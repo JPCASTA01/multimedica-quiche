@@ -5,11 +5,6 @@ services:
     plan: free
     branch: main
     rootDir: .
-<<<<<<< HEAD
-    buildCommand: ./mvnw clean package -DskipTests
-    startCommand: java -jar target/medident-0.0.1-SNAPSHOT.jar
-=======
->>>>>>> 2d92087 (Configurar despliegue Docker para Render)
     healthCheckPath: /login
     autoDeploy: true
     envVars:
