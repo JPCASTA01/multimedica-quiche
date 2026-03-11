@@ -13,8 +13,8 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: DB_URL
-        sync: false
+        sync: jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:5432/postgres
       - key: DB_USER
-        sync: false
+        sync: postgres.bycasrdmswaqhhvsunjf
       - key: DB_PASSWORD
-        sync: false
+        sync: MiPoesia2804*
