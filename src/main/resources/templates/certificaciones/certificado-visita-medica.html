@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page(
+        'Constancia de visita medica - MEDIDENT',
+        'Constancia de visita medica',
+        'certificaciones',
+        ~{::section}
+      )}">
+<section>
+
+    <style>
+        .page-wrap{ max-width:980px; margin:0 auto; }
+        .subtitle{ text-align:center; color:var(--muted); margin:0 0 14px 0; }
+        .section-title{ margin-top:16px; font-weight:800; }
+        .grid{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-top:12px; }
+        .field{ display:flex; flex-direction:column; gap:6px; }
+        label{ font-size:0.9rem; color:#334155; }
+        input, textarea{
+            padding:10px; border-radius:10px; border:1px solid var(--border);
+            font-size:0.95rem;
+        }
+        textarea{ min-height:120px; resize:vertical; }
+        input:focus, textarea:focus{ outline:none; border-color:var(--primary); box-shadow:0 0 0 2px rgba(25,118,210,0.15); }
+        .actions{ margin-top:18px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+        .hint{ margin-top:10px; text-align:center; color:var(--muted); font-size:0.9rem; }
+        .back-row{ margin-bottom:12px; }
+        @media (max-width: 820px){
+            .grid{ grid-template-columns:1fr; }
+        }
+    </style>
+
+    <div class="page-wrap">
+        <div class="back-row">
+            <a class="btn" th:href="@{/certificaciones}" style="text-decoration:none;">← Volver</a>
+        </div>
+
+        <div class="card">
+            <h1 style="text-align:center; margin:0 0 6px 0;">Constancia de visita medica</h1>
+            <p class="subtitle">Llena los campos y genera el PDF</p>
+
+            <form th:action="@{/certificaciones/visita-medica/pdf}" method="post" target="_blank">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <div class="section-title">Datos del doctor</div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Nombre del Dr.</label>
+                        <input type="text" name="doctorNombre" th:value="${doctorNombre}" required>
+                    </div>
+                    <div class="field">
+                        <label>No. de colegiado</label>
+                        <input type="text" name="doctorColegiado" th:value="${doctorColegiado}" placeholder="Ej: 25376" required>
+                    </div>
+                </div>
+
+                <div class="grid">
+                    <div class="field">
+                        <label>Universidad de donde fue egresado el Dr.</label>
+                        <input type="text" name="doctorUniversidad" th:value="${doctorUniversidad}" required>
+                    </div>
+                    <div class="field">
+                        <label>Ubicacion (ciudad)</label>
+                        <input type="text" name="ubicacion" th:value="${ubicacion}" placeholder="Ej: Ciudad de Guatemala" required>
+                    </div>
+                </div>
+
+                <div class="section-title">Datos del paciente</div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Nombre</label>
+                        <input type="text" name="pacienteNombre" th:value="${pacienteNombre}" required>
+                    </div>
+                    <div class="field">
+                        <label>Edad</label>
+                        <input type="text" name="pacienteEdad" th:value="${pacienteEdad}" placeholder="Ej: 29" required>
+                    </div>
+                </div>
+
+                <div class="grid">
+                    <div class="field">
+                        <label>No. de DPI</label>
+                        <input type="text" name="pacienteDpi" th:value="${pacienteDpi}" placeholder="Ej: 3000 63725 0101" required>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div class="section-title">Motivo de visita</div>
+                <div class="field" style="margin-top:12px;">
+                    <label>Motivo</label>
+                    <textarea name="motivoVisita" th:text="${motivoVisita}" required></textarea>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Generar PDF</button>
+                </div>
+
+                <div class="hint">El PDF se abrira en una nueva pestana para imprimir.</div>
+            </form>
+        </div>
+    </div>
+
+</section>
+</html>

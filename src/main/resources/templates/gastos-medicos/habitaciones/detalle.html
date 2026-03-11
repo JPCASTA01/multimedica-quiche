@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Gastos medicos - Detalle', 'Gastos medicos', 'gastos-medicos', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+    <style>
+        .gm-page-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:16px;
+            margin-bottom:14px;
+        }
+        .gm-title{
+            margin:0;
+            font-size:44px;
+            font-weight:900;
+            line-height:1.05;
+        }
+        .gm-muted{ color:#64748b; }
+        .gm-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+
+        .gm-tabs{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            margin: 10px 0 18px;
+        }
+        .gm-tabs a.btn{ border-radius: 12px; font-weight: 900; }
+        .gm-tabs a.gm-active{ box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
+
+        .gm-section-card{
+            background:#fff;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(15,23,42,.08);
+            padding: 18px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(15,23,42,.06);
+        }
+        .gm-section-header{
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:12px;
+            margin-bottom: 12px;
+        }
+        .gm-section-header h2{
+            margin:0;
+            font-size:20px;
+            font-weight:900;
+            color:#0f172a;
+        }
+
+        .gm-grid-2{ display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .gm-grid-3{ display:grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+        .gm-grid-3b{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+        @media (max-width: 980px){
+            .gm-grid-3{ grid-template-columns: 1fr; }
+            .gm-grid-3b{ grid-template-columns: 1fr; }
+            .gm-grid-2{ grid-template-columns: 1fr; }
+            .gm-title{ font-size: 34px; }
+        }
+
+        label{ display:block; font-size: 13px; font-weight: 800; margin-bottom: 6px; color:#0f172a; }
+        .input{
+            width:100%;
+            border-radius: 12px;
+            padding: 10px 12px;
+            border: 1px solid rgba(15,23,42,.14);
+            outline: none;
+            background:#fff;
+        }
+        .input[readonly]{ background: rgba(15,23,42,.03); }
+        .input:focus{
+            border-color: rgba(37,99,235,.55);
+            box-shadow: 0 0 0 3px rgba(37,99,235,.18);
+        }
+
+        .gm-table{
+            width:100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .gm-table th, .gm-table td{
+            padding: 10px 8px;
+            border-bottom: 1px solid rgba(15,23,42,.08);
+            font-size: 13px;
+            vertical-align: middle;
+        }
+        .gm-table th{
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            font-size: 12px;
+            color:#475569;
+        }
+        .gm-right{ text-align:right; }
+        .gm-total-line{
+            display:flex;
+            justify-content:flex-end;
+            margin-top: 10px;
+            font-weight: 900;
+            font-size: 18px;
+        }
+
+        /* Autocomplete (farmacia) */
+        .gm-ac-wrap{ position:relative; }
+        .gm-ac-panel{
+            position:absolute;
+            top: calc(100% + 6px);
+            left:0;
+            right:0;
+            background:#fff;
+            border: 1px solid rgba(15,23,42,.12);
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(15,23,42,.15);
+            overflow:hidden;
+            z-index: 50;
+            max-height: 260px;
+            display:none;
+        }
+        .gm-ac-item{
+            width:100%;
+            text-align:left;
+            padding: 10px 12px;
+            border:0;
+            background:#fff;
+            cursor:pointer;
+            display:flex;
+            justify-content:space-between;
+            gap:10px;
+        }
+        .gm-ac-item:hover{ background: rgba(37,99,235,.06); }
+        .gm-ac-name{ font-weight: 900; color:#0f172a; }
+        .gm-ac-sub{ font-size: 12px; color:#64748b; margin-top: 2px; }
+        .gm-ac-meta{ font-size: 12px; color:#475569; white-space:nowrap; }
+
+        /* Modal blur */
+        .gm-modal{ position: fixed; inset: 0; display:none; align-items:center; justify-content:center; z-index: 999; }
+        .gm-modal.is-open{ display:flex; }
+        .gm-modal .gm-backdrop{ position:absolute; inset:0; background: rgba(15,23,42,.35); backdrop-filter: blur(6px); }
+        .gm-modal .gm-dialog{
+            position:relative;
+            width: min(520px, calc(100% - 26px));
+            background:#fff;
+            border-radius: 16px;
+            box-shadow: 0 30px 80px rgba(15,23,42,.25);
+            border: 1px solid rgba(15,23,42,.10);
+            padding: 16px;
+        }
+        .gm-dialog h3{ margin:0 0 6px; font-size: 18px; font-weight: 900; }
+        .gm-dialog p{ margin:0 0 14px; color:#475569; }
+        .gm-dialog .gm-dialog-actions{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+
+        /* Totales tile */
+        .gm-tiles{
+            display:grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+        @media (max-width: 980px){ .gm-tiles{ grid-template-columns: 1fr; } }
+        .gm-tile{
+            border: 1px solid rgba(15,23,42,.08);
+            border-radius: 16px;
+            padding: 14px;
+            background: rgba(15,23,42,.02);
+        }
+        .gm-tile .k{ font-size: 12px; color:#64748b; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; }
+        .gm-tile .v{ margin-top: 8px; font-size: 22px; font-weight: 900; color:#0f172a; }
+        .gm-tile .h{ margin-top: 6px; font-size: 12px; color:#64748b; }
+
+        /* Insumos selector */
+        .gm-insumos-wrap{ display:grid; grid-template-columns: 1.2fr .8fr; gap: 14px; }
+        @media (max-width: 980px){ .gm-insumos-wrap{ grid-template-columns: 1fr; } }
+        .gm-insumos-list{ border: 1px solid rgba(15,23,42,.10); border-radius: 14px; overflow: hidden; background:#fff; }
+        .gm-insumos-head{ padding: 12px; border-bottom: 1px solid rgba(15,23,42,.08); background: rgba(15,23,42,.02); }
+        .gm-insumos-scroll{ max-height: 230px; overflow-y: auto; }
+        .gm-insumo-row{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(15,23,42,.06);
+        }
+        .gm-insumo-row:last-child{ border-bottom:0; }
+        .gm-insumo-name{ font-weight: 900; color:#0f172a; }
+        .gm-insumo-price{ font-weight: 900; color:#0f172a; white-space:nowrap; }
+        .gm-insumo-meta{ font-size:12px; color:#64748b; }
+        .gm-pill{ display:inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; background: rgba(37,99,235,.10); color:#1d4ed8; }
+
+        /* Farmacia selector */
+        .gm-farma-wrap{ display:grid; grid-template-columns: 1.2fr .8fr; gap: 14px; }
+        @media (max-width: 980px){ .gm-farma-wrap{ grid-template-columns: 1fr; } }
+        .gm-farma-list{ border: 1px solid rgba(15,23,42,.10); border-radius: 14px; overflow: hidden; background:#fff; }
+        .gm-farma-head{ padding: 12px; border-bottom: 1px solid rgba(15,23,42,.08); background: rgba(15,23,42,.02); }
+        .gm-farma-scroll{ max-height: 230px; overflow-y: auto; }
+        .gm-farma-row{
+            width:100%;
+            border:0;
+            background:#fff;
+            cursor:pointer;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(15,23,42,.06);
+            text-align:left;
+        }
+        .gm-farma-row:last-child{ border-bottom:0; }
+        .gm-farma-row:hover{ background: rgba(37,99,235,.06); }
+        .gm-farma-row.is-selected{
+            background: rgba(37,99,235,.10);
+            box-shadow: inset 0 0 0 2px rgba(37,99,235,.25);
+        }
+        .gm-farma-name{ font-weight: 900; color:#0f172a; }
+        .gm-farma-sub{ font-size:12px; color:#64748b; margin-top: 2px; }
+        .gm-farma-meta{ font-size:12px; color:#475569; white-space:nowrap; font-weight: 900; }
+    </style>
+
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <!-- HEADER -->
+            <div class="gm-page-head">
+                <div>
+                    <h1 class="gm-title" th:text="'Habitacion: ' + ${habitacion.nombre}">Habitacion</h1>
+                    <div class="gm-muted">
+                        Estado: <b th:text="${habitacion.estado}">OCUPADA</b>
+                    </div>
+                </div>
+
+                <div class="gm-actions">
+                    <a class="btn btn-back" th:href="@{/gastos-medicos/habitaciones}">Volver</a>
+
+                    <a class="btn btn-success"
+                       th:href="@{|/gastos-medicos/habitaciones/${habitacion.id}/resumen/parcial/pdf|}"
+                       target="_blank" rel="noopener">
+                        Generar PDF
+                    </a>
+
+                    <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/eliminar|}" method="post" style="margin:0">
+                        <button class="btn btn-danger" type="button" id="btnEliminarHabitacion">Eliminar</button>
+                        <button type="submit" id="submitEliminarHabitacion" style="display:none"></button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TABS -->
+            <div class="gm-tabs">
+                <a class="btn btn-secondary" href="#paciente">Paciente</a>
+                <a class="btn btn-secondary" href="#farmacia">Farmacia interna</a>
+                <a class="btn btn-secondary" href="#insumos">Hospitalización e insumos</a>
+                <a class="btn btn-secondary" href="#honorarios">Honorarios</a>
+                <a class="btn btn-secondary" href="#totales">Totales</a>
+                <a class="btn btn-secondary" href="#finalizar">Finalizar</a>
+            </div>
+
+            <!-- 1) PACIENTE -->
+            <section id="paciente" class="gm-section-card" style="margin-bottom:24px;">
+                <div class="gm-section-header">
+                    <div>
+                        <h2>Paciente</h2>
+                        <div class="gm-muted" style="margin-top:6px;"
+                             th:if="${habitacion.pacienteDpi != null and !#strings.isEmpty(habitacion.pacienteDpi)}">
+                            ✅ Paciente Guardado para esta Habitación.
+                        </div>
+                    </div>
+                </div>
+
+                <form id="gmPacienteForm"
+                      th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/paciente|}"
+                      method="post"
+                      data-keep-hash="#paciente"
+                      th:attr="data-locked=${habitacion.pacienteDpi != null and !#strings.isEmpty(habitacion.pacienteDpi)}">
+
+                    <!-- Selector Nuevo / Registrado -->
+                    <div class="gm-grid-2" style="grid-template-columns: 1fr 2fr; gap:14px; align-items:end;">
+                        <div class="gm-field">
+                            <label>Tipo</label>
+                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:900; margin:0;">
+                                    <input type="radio" name="gmTipoPaciente" value="NUEVO" checked>
+                                    Nuevo
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:900; margin:0;">
+                                    <input type="radio" name="gmTipoPaciente" value="REGISTRADO">
+                                    Registrado
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Buscador (solo cuando es Registrado) -->
+                        <div class="gm-field" id="gmPacienteBuscadorWrap" style="display:none;">
+                            <label>Buscar paciente</label>
+                            <div class="gm-ac-wrap">
+                                <input class="input" type="text" id="gmPacienteBuscar"
+                                       placeholder="Escribe 2+ letras (nombre / apellido / DPI)"
+                                       autocomplete="off">
+                                <div class="gm-ac-panel" id="gmPacienteSug"></div>
+                            </div>
+
+                            <input type="hidden" id="gmPacienteIdSel" name="pacienteId" value="">
+                            <div class="gm-muted" style="font-size:12px; margin-top:6px;">
+                                Al seleccionar, se autollenan: Nombre, Edad, Teléfono, DPI, Correo.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form fields -->
+                    <div class="gm-grid-3" style="grid-template-columns: 2fr 1fr; gap:14px; margin-top:14px;">
+                        <div class="gm-field">
+                            <label>Nombre</label>
+                            <input class="input" type="text" id="gmPacienteNombre" name="pacienteNombre"
+                                   th:value="${habitacion.pacienteNombre}" />
+                        </div>
+
+                        <div class="gm-field">
+                            <label>Edad</label>
+                            <input class="input" type="number" id="gmPacienteEdad" name="pacienteEdad"
+                                   th:value="${habitacion.pacienteEdad}" />
+                        </div>
+                    </div>
+
+                    <div class="gm-grid-3b" style="margin-top:16px;">
+                        <div class="gm-field">
+                            <label>Teléfono</label>
+                            <input class="input" type="text" id="gmPacienteTelefono" name="pacienteTelefono"
+                                   th:value="${habitacion.pacienteTelefono}" />
+                        </div>
+
+                        <div class="gm-field">
+                            <label>DPI</label>
+                            <input class="input" type="text" id="gmPacienteDpi" name="pacienteDpi"
+                                   th:value="${habitacion.pacienteDpi}" />
+                        </div>
+
+                        <div class="gm-field">
+                            <label>Correo</label>
+                            <input class="input" type="email" id="gmPacienteCorreo" name="pacienteCorreo"
+                                   th:value="${habitacion.pacienteCorreo}" />
+                        </div>
+                    </div>
+
+                    <div class="gm-grid-2" style="margin-top:16px;">
+                        <div class="gm-field">
+                            <label>Diagnóstico</label>
+                            <input class="input" type="text" id="gmDiagnostico" name="tituloProcedimiento"
+                                   th:value="${habitacion.tituloProcedimiento}" />
+                        </div>
+                        <div class="gm-field">
+                            <label>Plan de Tratamiento</label>
+                            <textarea class="input" id="gmPlanTratamiento" name="planTratamiento" rows="2"
+                                      style="resize:vertical;"
+                                      th:text="${habitacion.planTratamiento}"></textarea>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
+                        <a class="btn btn-secondary"
+                           th:href="@{|/gastos-medicos/habitaciones/${habitacion.id}/agendar-procedimiento|}"
+                           style="min-width:220px;">
+                            Agendar procedimiento
+                        </a>
+
+                        <button type="submit"
+                                id="gmBtnGuardarPaciente"
+                                class="btn btn-success"
+                                style="min-width:220px;"
+                                th:disabled="${habitacion.pacienteDpi != null and !#strings.isEmpty(habitacion.pacienteDpi)}"
+                                th:text="${(habitacion.pacienteDpi != null and !#strings.isEmpty(habitacion.pacienteDpi)) ? 'Paciente guardado' : 'Guardar paciente'}">
+                            Guardar paciente
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+
+            <!-- 2) FARMACIA INTERNA -->
+            <section id="farmacia" class="gm-section-card">
+                <div class="gm-section-header">
+                    <div>
+                        <h2>Gastos Farmacia Interna</h2>
+                        <div class="gm-muted">Busca y agrega insumos/medicamentos consumidos. Esto descuenta stock real.</div>
+                    </div>
+                </div>
+
+                <form id="gmFarmaciaForm"
+                      th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/gastos-farmacia/agregar|}"
+                      method="post" data-keep-hash="#farmacia">
+
+                    <input type="hidden" name="medicamentoId" id="gmMedicamentoId" value="">
+
+                    <div class="gm-farma-wrap">
+
+                        <div class="gm-farma-list">
+                            <div class="gm-farma-head">
+                                <label>Buscar item (farmacia interna)</label>
+                                <input class="input" type="text" id="gmBuscarInput" placeholder="Escribe para buscar..." autocomplete="off">
+                            </div>
+                            <div class="gm-farma-scroll" id="gmFarmaScroll">
+                                <div class="gm-muted" style="padding:12px;">Cargando items...</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div>
+                                <label>Disponible</label>
+                                <input class="input" type="text" id="gmDisponible" value="0" readonly>
+                            </div>
+
+                            <div class="gm-grid-2" style="margin-top:14px; align-items:end;">
+                                <div>
+                                    <label>Cantidad a usar</label>
+                                    <input class="input" type="number" name="cantidad" id="gmCantidad" value="1" min="1">
+                                </div>
+                                <div style="display:flex; justify-content:flex-end;">
+                                    <button class="btn btn-primary" type="submit" style="min-width: 140px;">Agregar</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </form>
+
+                <table class="gm-table">
+                    <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th class="gm-right">Cantidad</th>
+                        <th class="gm-right">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="it : ${habitacion.gastosFarmacia}"
+                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}">
+                        <td>
+                            <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+                            <div class="gm-muted" style="font-size:12px;" th:text="${it.presentacion}">Presentacion</div>
+                        </td>
+                        <td class="gm-right" th:text="${qty}">1</td>
+                        <td class="gm-right">
+                            <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/gastos-farmacia/${it.id}/eliminar|}"
+                                  method="post" style="margin:0" data-keep-hash="#farmacia">
+                                <button class="btn btn-danger" type="submit">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="gm-total-line">
+                    <span>
+                        Total farmacia:&nbsp; Q.&nbsp;
+                        <span th:text="${#numbers.formatDecimal(habitacion.totalGastosFarmacia, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </span>
+                </div>
+            </section>
+
+            <!-- 3) HOSPITALIZACION E INSUMOS -->
+            <section id="insumos" class="gm-section-card">
+                <div class="gm-section-header">
+                    <div>
+                        <h2>Hospitalización e insumos</h2>
+                        <div class="gm-muted">Selecciona uno o varios insumos (costos fijos) y agrégalos a la cuenta.</div>
+                    </div>
+                </div>
+
+                <div class="gm-insumos-wrap">
+                    <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/hospitalizacion-insumos/agregar|}"
+                          method="post" data-keep-hash="#insumos">
+
+                        <div class="gm-insumos-list">
+                            <div class="gm-insumos-head">
+                                <label>Buscar insumo</label>
+                                <input class="input" id="gmInsumoBuscar" type="text" placeholder="Escribe para buscar...">
+                                <div class="gm-muted" style="margin-top:8px; font-size:12px;">
+                                    <span class="gm-pill">Selección múltiple</span>
+                                </div>
+                            </div>
+
+                            <div class="gm-insumos-scroll" id="gmInsumosScroll">
+                                <div class="gm-muted" style="padding:12px;">Cargando insumos...</div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                            <button class="btn btn-primary" type="submit" style="min-width:220px;">
+                                Agregar seleccionados
+                            </button>
+                        </div>
+                    </form>
+
+                    <div>
+                        <div class="gm-muted" style="font-size:12px; margin-bottom:8px;">Agregados a la cuenta</div>
+
+                        <table class="gm-table">
+                            <thead>
+                            <tr>
+                                <th>INSUMO</th>
+                                <th class="gm-right">CANT</th>
+                                <th class="gm-right">ACCIONES</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="i : ${insumosAgregados}"
+                                th:with="qty=${i.cantidad != null ? i.cantidad : 0}">
+                                <td>
+                                    <div style="font-weight:900;" th:text="${i.nombre}">Insumo</div>
+                                    <div class="gm-muted" style="font-size:12px;" th:text="${i.presentacion}">Desc</div>
+                                </td>
+                                <td class="gm-right" th:text="${qty}">1</td>
+                                <td class="gm-right">
+                                    <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/hospitalizacion-insumos/${i.id}/eliminar|}"
+                                          method="post" style="margin:0" data-keep-hash="#insumos">
+                                        <button class="btn btn-danger" type="submit">Eliminar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="gm-total-line">
+                            <span>
+                                Total insumos:&nbsp; Q.&nbsp;
+                                <span th:text="${#numbers.formatDecimal(totalInsumos, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4) HONORARIOS -->
+            <section id="honorarios" class="gm-section-card">
+                <div class="gm-section-header">
+                    <div>
+                        <h2>Opcional Honorarios Medicos</h2>
+                        <div class="gm-muted">Agrega uno o varios doctores (doctor + rol + monto). Se suman al total.</div>
+                    </div>
+                </div>
+
+                <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/honorarios/agregar|}" method="post" data-keep-hash="#honorarios">
+                    <div class="gm-grid-2">
+                        <div>
+                            <label>Doctor</label>
+                            <input class="input" type="text" name="doctorNombre" placeholder="Nombre del doctor">
+                        </div>
+                        <div>
+                            <label>Rol</label>
+                            <input class="input" type="text" name="cargo" placeholder="Ej: Cirujano / Anestesiologo / Ayudante">
+                        </div>
+                    </div>
+
+                    <div class="gm-grid-2" style="margin-top:14px;">
+                        <div>
+                            <label>Monto (Q.)</label>
+                            <input class="input" type="number" step="0.01" name="monto" value="0.00" min="0">
+                        </div>
+                        <div style="display:flex; align-items:flex-end; justify-content:flex-end;">
+                            <button class="btn btn-primary" type="submit" style="min-width: 220px;">Agregar honorario</button>
+                        </div>
+                    </div>
+                </form>
+
+                <table class="gm-table">
+                    <thead>
+                    <tr>
+                        <th>Doctor</th>
+                        <th>Rol</th>
+                        <th class="gm-right">Monto (Q.)</th>
+                        <th class="gm-right">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${habitacion.honorariosMedicos == null or #lists.isEmpty(habitacion.honorariosMedicos)}">
+                        <td colspan="4" class="gm-muted">Aun no has agregado honorarios medicos.</td>
+                    </tr>
+
+                    <tr th:each="h : ${habitacion.honorariosMedicos}">
+                        <td th:text="${h.doctorNombre}">Doctor</td>
+                        <td th:text="${h.cargo}">Rol</td>
+                        <td class="gm-right" th:text="${#numbers.formatDecimal(h.monto, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                        <td class="gm-right">
+                            <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/honorarios/${h.id}/eliminar|}"
+                                  method="post" style="margin:0" data-keep-hash="#honorarios">
+                                <button class="btn btn-danger" type="submit">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="gm-total-line">
+                    <span>
+                        Total honorarios:&nbsp; Q.&nbsp;
+                        <span th:text="${#numbers.formatDecimal(habitacion.totalHonorariosMedicos, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </span>
+                </div>
+            </section>
+
+            <!-- 5) TOTALES -->
+            <section id="totales" class="gm-section-card">
+                <div class="gm-section-header">
+                    <div>
+                        <h2>Totales</h2>
+                        <div class="gm-muted">Resumen del total de la intervención (farmacia + insumos + honorarios).</div>
+                    </div>
+                </div>
+
+                <div class="gm-tiles">
+                    <div class="gm-tile">
+                        <div class="k">Farmacia interna</div>
+                        <div class="v">Q. <span th:text="${#numbers.formatDecimal(habitacion.totalGastosFarmacia, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+                        <div class="h">Total de items consumidos.</div>
+                    </div>
+
+                    <div class="gm-tile">
+                        <div class="k">Hospitalización e insumos</div>
+                        <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalInsumos, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+                        <div class="h">Costos fijos agregados.</div>
+                    </div>
+
+                    <div class="gm-tile">
+                        <div class="k">Honorarios médicos</div>
+                        <div class="v">Q. <span th:text="${#numbers.formatDecimal(habitacion.totalHonorariosMedicos, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+                        <div class="h">Suma de doctores/roles agregados.</div>
+                    </div>
+                </div>
+
+                <div class="gm-total-line" style="margin-top: 14px;">
+                    <span>
+                        Total intervención:&nbsp; <span id="gmTotalIntervencionTxt">Q. 0.00</span>
+                    </span>
+                </div>
+            </section>
+
+            <!-- 6) FINALIZAR -->
+            <section id="finalizar" class="gm-section-card">
+                <div class="gm-section-header">
+                    <div>
+                        <h2>Finalizar</h2>
+                        <div class="gm-muted">Cierra la cuenta y limpia la habitación.</div>
+
+                        <div class="gm-muted" style="margin-top:10px; display:flex; gap:14px; flex-wrap:wrap;">
+                            <div>
+                                <span style="font-weight:900; color:#0f172a;">Total:</span>
+                                <span id="gmTotalIntervencionTxt2">Q. 0.00</span>
+                            </div>
+                            <div>
+                                <span style="font-weight:900; color:#0f172a;">Pagado:</span>
+                                <span id="gmTotalPagadoTxt">Q. 0.00</span>
+                            </div>
+                            <div>
+                                <span id="gmBalanceLabel" style="font-weight:900; color:#0f172a;">Pendiente:</span>
+                                <span id="gmBalanceTxt">Q. 0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+                    <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/pagos/parcial|}"
+                          method="post"
+                          style="margin:0"
+                          data-keep-hash="#finalizar"
+                          id="gmPagoParcialForm">
+                        <input type="hidden" name="monto" id="gmPagoParcialMonto" value="0">
+                        <button class="btn"
+                                type="button"
+                                id="btnPagoParcial"
+                                style="min-width:220px; background:#064e3b; border:1px solid rgba(0,0,0,.08); color:#fff;">
+                            Pago parcial
+                        </button>
+                        <button type="submit" id="submitPagoParcial" style="display:none"></button>
+                    </form>
+
+                    <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/finalizar|}"
+                          method="post"
+                          style="margin:0"
+                          data-keep-hash="#finalizar">
+                        <button class="btn btn-primary" type="button" id="btnFinalizar" style="min-width: 220px;">
+                            Finalizar cuenta
+                        </button>
+                        <button type="submit" id="submitFinalizar" style="display:none"></button>
+
+                        <input type="hidden" name="costoHabitacion" value="0">
+                        <input type="hidden" name="diasHabitacion" value="0">
+                    </form>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- MODAL: eliminar habitacion -->
+    <div class="gm-modal" id="gmModalEliminarHabitacion">
+        <div class="gm-backdrop"></div>
+        <div class="gm-dialog">
+            <h3>Eliminar habitación</h3>
+            <p>Esta acción no se puede deshacer. ¿Deseas continuar?</p>
+            <div class="gm-dialog-actions">
+                <button class="btn btn-secondary" type="button" data-close="gmModalEliminarHabitacion">Cancelar</button>
+                <button class="btn btn-danger" type="button" id="gmConfirmEliminarHabitacion">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: finalizar -->
+    <div class="gm-modal" id="gmModalFinalizar">
+        <div class="gm-backdrop"></div>
+        <div class="gm-dialog">
+            <h3>Finalizar cuenta</h3>
+            <p>Se limpiará toda la información de esta habitación (paciente, farmacia, insumos y honorarios). ¿Deseas continuar?</p>
+            <div class="gm-dialog-actions">
+                <button class="btn btn-secondary" type="button" data-close="gmModalFinalizar">Cancelar</button>
+                <button class="btn btn-primary" type="button" id="gmConfirmFinalizar">Sí, finalizar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: pago parcial -->
+    <div class="gm-modal" id="gmModalPagoParcial">
+        <div class="gm-backdrop"></div>
+        <div class="gm-dialog">
+            <h3>Pago parcial</h3>
+            <p class="gm-muted" style="margin-top:6px;">
+                Ingresa el monto a abonar. Te mostramos cuánto queda pendiente o si queda saldo a favor.
+            </p>
+
+            <div style="margin-top:14px;">
+                <label style="display:block; font-weight:900; color:#0f172a; margin-bottom:6px;">Monto (Q.)</label>
+                <input class="input" id="gmPagoMontoInput" type="number" min="0" step="0.01" value="0.00">
+            </div>
+
+            <div class="gm-muted" style="margin-top:12px; display:grid; gap:6px;">
+                <div><span style="font-weight:900; color:#0f172a;">Total:</span> <span id="gmPagoTotalTxt">Q. 0.00</span></div>
+                <div><span style="font-weight:900; color:#0f172a;">Pagado (antes):</span> <span id="gmPagoPagadoAntesTxt">Q. 0.00</span></div>
+                <div><span style="font-weight:900; color:#0f172a;">Pagado (después):</span> <span id="gmPagoPagadoDespuesTxt">Q. 0.00</span></div>
+                <div>
+                    <span id="gmPagoBalanceLabel" style="font-weight:900; color:#0f172a;">Pendiente:</span>
+                    <span id="gmPagoBalanceTxt">Q. 0.00</span>
+                </div>
+            </div>
+
+            <div class="gm-dialog-actions" style="margin-top:14px;">
+                <button class="btn btn-secondary" type="button" data-close="gmModalPagoParcial">Cancelar</button>
+                <button class="btn" type="button" id="gmConfirmPagoParcial"
+                        style="background:#064e3b; border:1px solid rgba(0,0,0,.08); color:#fff;">
+                    Registrar pago
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            document.querySelectorAll('form[data-keep-hash]').forEach(f => {
+                f.addEventListener('submit', () => {
+                    try { sessionStorage.setItem('gm_last_hash', f.getAttribute('data-keep-hash')); } catch (e) {}
+                });
+            });
+
+            function restoreHash() {
+                try {
+                    const last = sessionStorage.getItem('gm_last_hash');
+                    if (last) {
+                        sessionStorage.removeItem('gm_last_hash');
+                        if (window.location.hash !== last) window.location.hash = last;
+                    }
+                } catch (e) {}
+            }
+
+            function setActiveTab() {
+                const hash = (window.location.hash || '#paciente');
+                document.querySelectorAll('.gm-tabs a').forEach(a => {
+                    if (a.getAttribute('href') === hash) a.classList.add('gm-active');
+                    else a.classList.remove('gm-active');
+                });
+            }
+
+            function fmt2(n) {
+                const x = Number(n || 0);
+                return x.toFixed(2);
+            }
+
+            function parseMoneyText(s) {
+                try {
+                    const x = String(s || '0').replace(/,/g, '');
+                    const n = Number(x);
+                    return isNaN(n) ? 0 : n;
+                } catch (e) {
+                    return 0;
+                }
+            }
+
+            function calcTotales() {
+                const totalIntTxt = document.getElementById('gmTotalIntervencionTxt');
+                const totalIntTxt2 = document.getElementById('gmTotalIntervencionTxt2');
+
+                const farmaciaVal = parseMoneyText("[[${#numbers.formatDecimal(habitacion.totalGastosFarmacia,1,'COMMA',2,'POINT')}]]");
+                const honorariosVal = parseMoneyText("[[${#numbers.formatDecimal(habitacion.totalHonorariosMedicos,1,'COMMA',2,'POINT')}]]");
+                const insumosVal = parseMoneyText("[[${#numbers.formatDecimal(totalInsumos,1,'COMMA',2,'POINT')}]]");
+
+                const pagadoVal = parseMoneyText("[[${#numbers.formatDecimal(totalPagado,1,'COMMA',2,'POINT')}]]");
+
+                const totalInterv = farmaciaVal + insumosVal + honorariosVal;
+
+                if (totalIntTxt) totalIntTxt.textContent = 'Q. ' + totalInterv.toFixed(2);
+                if (totalIntTxt2) totalIntTxt2.textContent = 'Q. ' + totalInterv.toFixed(2);
+
+                const pagadoTxt = document.getElementById('gmTotalPagadoTxt');
+                const balLabel = document.getElementById('gmBalanceLabel');
+                const balTxt = document.getElementById('gmBalanceTxt');
+
+                if (pagadoTxt) pagadoTxt.textContent = 'Q. ' + pagadoVal.toFixed(2);
+
+                const diff = totalInterv - pagadoVal;
+                if (diff >= 0) {
+                    if (balLabel) balLabel.textContent = 'Pendiente:';
+                    if (balTxt) {
+                        balTxt.textContent = 'Q. ' + diff.toFixed(2);
+                        balTxt.style.color = '#b91c1c';
+                        balTxt.style.fontWeight = '900';
+                    }
+                } else {
+                    if (balLabel) balLabel.textContent = 'A favor:';
+                    if (balTxt) {
+                        balTxt.textContent = 'Q. ' + Math.abs(diff).toFixed(2);
+                        balTxt.style.color = '#064e3b';
+                        balTxt.style.fontWeight = '900';
+                    }
+                }
+
+                window.__gmTotalInterv = totalInterv;
+                window.__gmPagado = pagadoVal;
+            }
+
+            // ==============================
+            // INSUMOS
+            // ==============================
+            const insumoInput = document.getElementById('gmInsumoBuscar');
+            const insumoScroll = document.getElementById('gmInsumosScroll');
+            let insumoTimer = null;
+
+            function insumoEmpty(msg) {
+                if (!insumoScroll) return;
+                insumoScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">' + msg + '</div>';
+            }
+
+            function renderInsumos(items) {
+                if (!insumoScroll) return;
+                insumoScroll.innerHTML = '';
+
+                if (!items || items.length === 0) {
+                    insumoEmpty('No se encontraron resultados.');
+                    return;
+                }
+
+                (items || []).slice(0, 10).forEach(it => {
+                    const row = document.createElement('div');
+                    row.className = 'gm-insumo-row';
+
+                    row.innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input type="checkbox" name="insumoIds" value="${it.id}" style="transform:scale(1.05);"/>
+          <div>
+            <div class="gm-insumo-name">${it.titulo || ''}</div>
+            <div class="gm-insumo-meta">${it.descripcion || ''}</div>
+          </div>
+        </div>
+        <div class="gm-insumo-price">Q. ${fmt2(it.costo)}</div>
+      `;
+
+                    insumoScroll.appendChild(row);
+                });
+            }
+
+            async function fetchInsumos(q) {
+                const qq = (q || '').trim();
+                const url = '/api/insumos?q=' + encodeURIComponent(qq);
+                const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+
+                if (!resp.ok) {
+                    insumoEmpty('No se pudo consultar insumos.');
+                    return;
+                }
+
+                const ct = (resp.headers.get('content-type') || '').toLowerCase();
+                if (!ct.includes('application/json')) {
+                    insumoEmpty('La API no devolvió JSON.');
+                    return;
+                }
+
+                const data = await resp.json();
+                renderInsumos(Array.isArray(data) ? data : []);
+            }
+
+            function preloadInsumosTop() {
+                if (!insumoScroll) return;
+                insumoEmpty('Cargando insumos...');
+                fetchInsumos('').catch(() => insumoEmpty('Escribe para buscar insumos.'));
+            }
+
+            function setupInsumosSearch() {
+                if (!insumoInput || !insumoScroll) return;
+
+                preloadInsumosTop();
+
+                insumoInput.addEventListener('focus', () => {
+                    const q = (insumoInput.value || '').trim();
+                    if (q.length === 0) preloadInsumosTop();
+                });
+
+                insumoInput.addEventListener('input', () => {
+                    if (insumoTimer) clearTimeout(insumoTimer);
+                    insumoTimer = setTimeout(() => {
+                        const q = (insumoInput.value || '').trim();
+                        if (q.length === 0) {
+                            preloadInsumosTop();
+                            return;
+                        }
+                        if (q.length < 2) {
+                            insumoEmpty('Escribe al menos 2 letras para buscar.');
+                            return;
+                        }
+                        fetchInsumos(q).catch(() => insumoEmpty('Error consultando insumos.'));
+                    }, 220);
+                });
+            }
+
+            // ==============================
+            // FARMACIA
+            // ==============================
+            const farmaInput = document.getElementById('gmBuscarInput');
+            const farmaScroll = document.getElementById('gmFarmaScroll');
+            const hidId = document.getElementById('gmMedicamentoId');
+            const txtDisp = document.getElementById('gmDisponible');
+            const qtyInput = document.getElementById('gmCantidad');
+
+            let farmaTimer = null;
+            let farmaSelectedId = null;
+
+            function farmaEmpty(msg) {
+                if (!farmaScroll) return;
+                farmaScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">' + msg + '</div>';
+            }
+
+            async function fetchFarmacia(q) {
+                const qq = (q || '').trim();
+                const url = '/api/farmacia-interna/medicamentos?q=' + encodeURIComponent(qq);
+                const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+
+                if (!resp.ok) return [];
+
+                const ct = (resp.headers.get('content-type') || '').toLowerCase();
+                if (!ct.includes('application/json')) return [];
+
+                const data = await resp.json();
+                return Array.isArray(data) ? data : [];
+            }
+
+            function clearFarmaciaSelection() {
+                farmaSelectedId = null;
+                if (hidId) hidId.value = '';
+                if (txtDisp) txtDisp.value = '0';
+            }
+
+            function selectFarmaciaItem(it, renderList) {
+                const stock = (it.stockActual == null ? 0 : it.stockActual);
+
+                farmaSelectedId = (it.id != null ? String(it.id) : null);
+
+                if (hidId) hidId.value = farmaSelectedId || '';
+                if (txtDisp) txtDisp.value = String(stock);
+
+                if (typeof renderList === 'function') renderList();
+            }
+
+            function renderFarmacia(items) {
+                if (!farmaScroll) return;
+                farmaScroll.innerHTML = '';
+
+                if (!items || items.length === 0) {
+                    farmaEmpty('No se encontraron resultados.');
+                    return;
+                }
+
+                (items || []).slice(0, 10).forEach(it => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'gm-farma-row' + ((farmaSelectedId && String(farmaSelectedId) === String(it.id)) ? ' is-selected' : '');
+
+                    const nombre = (it.nombre || 'Item');
+                    const pres = (it.presentacion || '');
+                    const stock = (it.stockActual == null ? 0 : it.stockActual);
+
+                    btn.innerHTML = `
+        <div>
+          <div class="gm-farma-name">${nombre}</div>
+          <div class="gm-farma-sub">${pres}</div>
+        </div>
+        <div class="gm-farma-meta">Stock: ${stock}</div>
+      `;
+
+                    btn.addEventListener('click', () => {
+                        selectFarmaciaItem(it, () => renderFarmacia(items));
+                    });
+
+                    farmaScroll.appendChild(btn);
+                });
+            }
+
+            function preloadFarmaciaTop() {
+                if (!farmaScroll) return;
+                farmaEmpty('Cargando items...');
+                fetchFarmacia('')
+                    .then(items => {
+                        if (!items || items.length === 0) {
+                            farmaEmpty('Escribe para buscar items.');
+                            return;
+                        }
+                        renderFarmacia(items);
+                    })
+                    .catch(() => farmaEmpty('Escribe para buscar items.'));
+            }
+
+            function setupFarmaciaSearch() {
+                if (!farmaInput || !farmaScroll) return;
+
+                preloadFarmaciaTop();
+
+                farmaInput.addEventListener('focus', () => {
+                    const q = (farmaInput.value || '').trim();
+                    if (q.length === 0) preloadFarmaciaTop();
+                });
+
+                farmaInput.addEventListener('input', () => {
+                    const q = (farmaInput.value || '').trim();
+
+                    clearFarmaciaSelection();
+
+                    if (farmaTimer) clearTimeout(farmaTimer);
+                    farmaTimer = setTimeout(() => {
+                        if (q.length === 0) {
+                            preloadFarmaciaTop();
+                            return;
+                        }
+                        if (q.length < 2) {
+                            farmaEmpty('Escribe al menos 2 letras para buscar.');
+                            return;
+                        }
+
+                        farmaEmpty('Buscando...');
+                        fetchFarmacia(q)
+                            .then(items => renderFarmacia(items))
+                            .catch(() => farmaEmpty('Error consultando farmacia.'));
+                    }, 220);
+                });
+
+                const farmaciaFormEl = document.getElementById('gmFarmaciaForm');
+                if (farmaciaFormEl) {
+                    farmaciaFormEl.addEventListener('submit', (ev) => {
+                        const medId = String((hidId && hidId.value) ? hidId.value : '').trim();
+                        const disp = Number((txtDisp && txtDisp.value) ? txtDisp.value : 0) || 0;
+                        const qty = Number((qtyInput && qtyInput.value) ? qtyInput.value : 0) || 0;
+
+                        if (!medId) {
+                            ev.preventDefault();
+                            alert('Selecciona un item de la lista antes de agregar.');
+                            farmaInput && farmaInput.focus();
+                            return;
+                        }
+                        if (qty <= 0) {
+                            ev.preventDefault();
+                            alert('La cantidad debe ser mayor a 0.');
+                            qtyInput && qtyInput.focus();
+                            return;
+                        }
+                        if (qty > disp) {
+                            ev.preventDefault();
+                            alert('La cantidad no puede ser mayor al disponible (' + disp + ').');
+                            qtyInput && qtyInput.focus();
+                            return;
+                        }
+                    });
+                }
+            }
+
+            // ==============================
+            // Modales
+            // ==============================
+            function openModal(m) { if (m) m.classList.add('is-open'); }
+            function closeModal(m) { if (m) m.classList.remove('is-open'); }
+
+            function setupModals() {
+                const modalDel = document.getElementById('gmModalEliminarHabitacion');
+                const btnDel = document.getElementById('btnEliminarHabitacion');
+                const btnDelOk = document.getElementById('gmConfirmEliminarHabitacion');
+                const submitDel = document.getElementById('submitEliminarHabitacion');
+
+                if (btnDel && modalDel) btnDel.addEventListener('click', () => openModal(modalDel));
+                if (btnDelOk && submitDel) btnDelOk.addEventListener('click', () => submitDel.click());
+
+                const modalFin = document.getElementById('gmModalFinalizar');
+                const btnFin = document.getElementById('btnFinalizar');
+                const btnFinOk = document.getElementById('gmConfirmFinalizar');
+                const submitFin = document.getElementById('submitFinalizar');
+
+                if (btnFin && modalFin) btnFin.addEventListener('click', () => openModal(modalFin));
+                if (btnFinOk && submitFin) btnFinOk.addEventListener('click', () => submitFin.click());
+
+                const modalPago = document.getElementById('gmModalPagoParcial');
+                const btnPago = document.getElementById('btnPagoParcial');
+                const btnPagoOk = document.getElementById('gmConfirmPagoParcial');
+                const submitPago = document.getElementById('submitPagoParcial');
+                const montoInput = document.getElementById('gmPagoMontoInput');
+                const montoHidden = document.getElementById('gmPagoParcialMonto');
+
+                function paintPagoPreview() {
+                    const total = Number(window.__gmTotalInterv || 0);
+                    const pagadoAntes = Number(window.__gmPagado || 0);
+                    const monto = Number((montoInput && montoInput.value) ? montoInput.value : 0) || 0;
+                    const pagadoDespues = pagadoAntes + Math.max(0, monto);
+                    const diff = total - pagadoDespues;
+
+                    const t1 = document.getElementById('gmPagoTotalTxt');
+                    const t2 = document.getElementById('gmPagoPagadoAntesTxt');
+                    const t3 = document.getElementById('gmPagoPagadoDespuesTxt');
+                    const lab = document.getElementById('gmPagoBalanceLabel');
+                    const val = document.getElementById('gmPagoBalanceTxt');
+
+                    if (t1) t1.textContent = 'Q. ' + total.toFixed(2);
+                    if (t2) t2.textContent = 'Q. ' + pagadoAntes.toFixed(2);
+                    if (t3) t3.textContent = 'Q. ' + pagadoDespues.toFixed(2);
+
+                    if (diff >= 0) {
+                        if (lab) lab.textContent = 'Pendiente:';
+                        if (val) { val.textContent = 'Q. ' + diff.toFixed(2); val.style.color = '#b91c1c'; val.style.fontWeight = '900'; }
+                    } else {
+                        if (lab) lab.textContent = 'A favor:';
+                        if (val) { val.textContent = 'Q. ' + Math.abs(diff).toFixed(2); val.style.color = '#064e3b'; val.style.fontWeight = '900'; }
+                    }
+                }
+
+                if (btnPago && modalPago) {
+                    btnPago.addEventListener('click', () => {
+                        if (montoInput) montoInput.value = '0.00';
+                        paintPagoPreview();
+                        openModal(modalPago);
+                        setTimeout(() => { try { montoInput && montoInput.focus(); } catch(e){} }, 50);
+                    });
+                }
+
+                if (montoInput) montoInput.addEventListener('input', paintPagoPreview);
+
+                if (btnPagoOk && submitPago) {
+                    btnPagoOk.addEventListener('click', () => {
+                        const monto = Number((montoInput && montoInput.value) ? montoInput.value : 0) || 0;
+                        if (monto <= 0) {
+                            alert('El monto debe ser mayor a 0.');
+                            montoInput && montoInput.focus();
+                            return;
+                        }
+                        if (montoHidden) montoHidden.value = monto.toFixed(2);
+                        submitPago.click();
+                    });
+                }
+
+                document.querySelectorAll('[data-close]').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const id = el.getAttribute('data-close');
+                        closeModal(document.getElementById(id));
+                    });
+                });
+
+                document.querySelectorAll('.gm-modal').forEach(m => {
+                    m.addEventListener('click', (ev) => {
+                        if (ev.target && ev.target.classList && ev.target.classList.contains('gm-backdrop')) closeModal(m);
+                    });
+                });
+
+                document.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Escape') {
+                        closeModal(modalDel);
+                        closeModal(modalFin);
+                        closeModal(document.getElementById('gmModalPagoParcial'));
+                    }
+                });
+            }
+
+            // ==============================
+            // PACIENTE: Nuevo / Registrado + Suggest
+            // ==============================
+            function setupPacienteNuevoRegistrado() {
+                const radios = document.querySelectorAll('input[name="gmTipoPaciente"]');
+                const buscadorWrap = document.getElementById('gmPacienteBuscadorWrap');
+                const inputBuscar = document.getElementById('gmPacienteBuscar');
+                const panel = document.getElementById('gmPacienteSug');
+                const hidIdSel = document.getElementById('gmPacienteIdSel');
+
+                const inNombre = document.getElementById('gmPacienteNombre');
+                const inEdad = document.getElementById('gmPacienteEdad');
+                const inTel = document.getElementById('gmPacienteTelefono');
+                const inDpi = document.getElementById('gmPacienteDpi');
+                const inCorreo = document.getElementById('gmPacienteCorreo');
+
+                const form = document.getElementById('gmPacienteForm');
+
+                if (!radios.length || !buscadorWrap || !inputBuscar || !panel || !inNombre || !form) return;
+
+                const isLocked = String(form.getAttribute('data-locked') || 'false') === 'true';
+
+                form.addEventListener('submit', (ev) => {
+                    if (isLocked) {
+                        ev.preventDefault();
+                        alert('Este paciente ya fue guardado para esta habitación. Para cambiarlo, finaliza la cuenta.');
+                    }
+                });
+
+                const closePanel = () => { panel.style.display = 'none'; panel.innerHTML = ''; };
+                const openPanel = () => { panel.style.display = 'block'; };
+
+                const setMode = (mode) => {
+                    const isReg = (mode === 'REGISTRADO');
+                    buscadorWrap.style.display = isReg ? '' : 'none';
+
+                    if (!isReg) {
+                        if (hidIdSel) hidIdSel.value = '';
+                        if (inputBuscar) inputBuscar.value = '';
+                        closePanel();
+                    }
+                };
+
+                radios.forEach(r => {
+                    r.addEventListener('change', () => setMode(r.value));
+                    if (r.checked) setMode(r.value);
+                });
+
+                const debounce = (fn, ms) => {
+                    let t = null;
+                    return (...args) => {
+                        clearTimeout(t);
+                        t = setTimeout(() => fn(...args), ms);
+                    };
+                };
+
+                async function fetchSuggest(q) {
+                    const res = await fetch('/pacientes/suggest?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) return [];
+                    const ct = (res.headers.get('content-type') || '').toLowerCase();
+                    if (!ct.includes('application/json')) return [];
+                    const data = await res.json();
+                    return Array.isArray(data) ? data : [];
+                }
+
+                async function fetchPacienteJson(id) {
+                    const res = await fetch('/pacientes/' + encodeURIComponent(id) + '/json', { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) return null;
+                    const ct = (res.headers.get('content-type') || '').toLowerCase();
+                    if (!ct.includes('application/json')) return null;
+                    return await res.json();
+                }
+
+                function renderSug(items) {
+                    if (!items || items.length === 0) { closePanel(); return; }
+
+                    openPanel();
+                    panel.innerHTML = items.map(it => `
+            <button type="button" class="gm-ac-item" data-id="${it.id}">
+                <div>
+                    <div class="gm-ac-name">${it.label || ''}</div>
+                    <div class="gm-ac-sub">Tel: ${it.telefono || '—'} · DPI: ${it.dpi || '—'}</div>
+                </div>
+                <div class="gm-ac-meta">Seleccionar</div>
+            </button>
+        `).join('');
+
+                    panel.querySelectorAll('button[data-id]').forEach(btn => {
+                        btn.addEventListener('click', async () => {
+                            if (isLocked) {
+                                alert('Este paciente ya fue guardado para esta habitación. Para cambiarlo, finaliza la cuenta.');
+                                closePanel();
+                                return;
+                            }
+
+                            const id = btn.getAttribute('data-id');
+                            if (hidIdSel) hidIdSel.value = id || '';
+                            closePanel();
+
+                            try {
+                                const p = await fetchPacienteJson(id);
+                                if (!p) return;
+
+                                const fullName = ((p.nombres || '') + ' ' + (p.apellidos || '')).trim();
+                                if (inNombre) inNombre.value = fullName;
+                                if (inEdad) inEdad.value = (p.edad != null ? p.edad : '');
+                                if (inTel) inTel.value = (p.telefono || '');
+                                if (inDpi) inDpi.value = (p.dpi || '');
+                                if (inCorreo) inCorreo.value = (p.email || '');
+                            } catch (e) {}
+                        });
+                    });
+                }
+
+                const onType = debounce(async () => {
+                    const q = (inputBuscar.value || '').trim();
+                    if (q.length < 2) { closePanel(); return; }
+                    renderSug(await fetchSuggest(q));
+                }, 180);
+
+                inputBuscar.addEventListener('input', onType);
+                inputBuscar.addEventListener('focus', () => {
+                    const q = (inputBuscar.value || '').trim();
+                    if (q.length >= 2) onType();
+                });
+
+                document.addEventListener('click', (ev) => {
+                    if (!panel.contains(ev.target) && ev.target !== inputBuscar) closePanel();
+                });
+
+                document.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Escape') closePanel();
+                });
+            }
+
+            window.addEventListener('hashchange', setActiveTab);
+
+            window.addEventListener('DOMContentLoaded', () => {
+                restoreHash();
+                setActiveTab();
+                calcTotales();
+
+                setupInsumosSearch();
+                setupFarmaciaSearch();
+                setupModals();
+                setupPacienteNuevoRegistrado();
+            });
+        })();
+    </script>
+
+</div>
+</body>
+</html>

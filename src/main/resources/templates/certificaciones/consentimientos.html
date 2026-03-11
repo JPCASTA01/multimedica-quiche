@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page(
+        'Consentimientos Informados - MEDIDENT',
+        'Certificaciones',
+        'certificaciones',
+        ~{::section}
+      )}">
+<section>
+
+    <style>
+        .wrap{ max-width:1100px; margin:0 auto; }
+
+        .head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:14px;
+            margin-bottom:14px;
+        }
+        .title{
+            margin:0;
+            font-size:2rem;
+            font-weight:900;
+            color:var(--text);
+        }
+        .sub{ margin-top:6px; color:var(--muted); }
+
+        .grid{
+            display:grid;
+            grid-template-columns: 1fr;
+            gap:14px;
+        }
+
+        .box{
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:14px;
+            padding:14px;
+            box-shadow:0 2px 10px rgba(0,0,0,0.06);
+        }
+
+        .form-row{
+            display:grid;
+            grid-template-columns: 1.2fr 1fr auto;
+            gap:12px;
+            align-items:end;
+        }
+
+        label{ display:block; font-size:13px; font-weight:800; margin-bottom:6px; }
+        .input{
+            width:100%;
+            border-radius:12px;
+            padding:10px 12px;
+            border:1px solid rgba(15,23,42,.14);
+            outline:none;
+            background:#fff;
+        }
+        .input:focus{
+            border-color: rgba(37,99,235,.55);
+            box-shadow: 0 0 0 3px rgba(37,99,235,.18);
+        }
+
+        .tbl{ width:100%; border-collapse:collapse; margin-top:8px; }
+        .tbl th, .tbl td{ padding:10px 8px; border-bottom:1px solid rgba(15,23,42,.08); font-size:13px; }
+        .tbl th{ text-transform:uppercase; letter-spacing:.06em; font-size:12px; color:#475569; }
+        .right{ text-align:right; }
+
+        .actions{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+
+        /* Modal blur */
+        .m{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:999; }
+        .m.open{ display:flex; }
+        .m .bg{ position:absolute; inset:0; background: rgba(15,23,42,.35); backdrop-filter: blur(6px); }
+        .m .dlg{
+            position:relative;
+            width:min(560px, calc(100% - 26px));
+            background:#fff;
+            border-radius:16px;
+            border:1px solid rgba(15,23,42,.10);
+            box-shadow:0 30px 80px rgba(15,23,42,.25);
+            padding:16px;
+        }
+        .dlg h3{ margin:0 0 6px; font-size:18px; font-weight:900; }
+        .dlg p{ margin:0 0 12px; color:#475569; }
+        .dlg-actions{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+
+        @media (max-width: 900px){
+            .form-row{ grid-template-columns: 1fr; }
+        }
+    </style>
+
+    <div class="wrap">
+        <div class="card card-xl">
+
+            <div class="head">
+                <div>
+                    <h1 class="title">Consentimientos Informados</h1>
+                    <div class="sub">Banco de documentos listos para descargar cuando sea necesario.</div>
+                </div>
+
+                <div class="actions">
+                    <a class="btn btn-back" th:href="@{/certificaciones}">Volver</a>
+                </div>
+            </div>
+
+            <div th:if="${ok != null}" class="alert alert-success" th:text="${ok}"></div>
+            <div th:if="${error != null}" class="alert alert-error" th:text="${error}"></div>
+
+            <!-- Agregar -->
+            <div class="box">
+                <form th:action="@{/certificaciones/consentimientos}" method="post" enctype="multipart/form-data">
+                    <!-- ✅ CSRF -->
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                    <div class="form-row">
+                        <div>
+                            <label>Nombre del documento</label>
+                            <input class="input" type="text" name="nombre" placeholder="Ej: Consentimiento cirugía" required>
+                        </div>
+                        <div>
+                            <label>Documento</label>
+                            <input class="input" type="file" name="archivo" required>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button class="btn btn-primary" type="submit" style="min-width:180px;">Agregar</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Lista -->
+            <div class="box">
+                <table class="tbl">
+                    <thead>
+                    <tr>
+                        <th>Documento</th>
+                        <th class="right">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${docs == null or #lists.isEmpty(docs)}">
+                        <td colspan="2" style="color:var(--muted);">Aún no hay documentos cargados.</td>
+                    </tr>
+
+                    <tr th:each="d : ${docs}">
+                        <td>
+                            <div style="font-weight:900;" th:text="${d.nombre}">Nombre</div>
+                            <div style="color:var(--muted); font-size:12px;"
+                                 th:text="${d.originalFilename}">archivo.pdf</div>
+                        </td>
+
+                        <td class="right">
+                            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+                                <a class="btn btn-secondary"
+                                   th:href="@{|/certificaciones/consentimientos/${d.id}/descargar|}">
+                                    Descargar
+                                </a>
+
+                                <button class="btn btn-primary" type="button"
+                                        th:attr="data-edit-id=${d.id},
+                                                 data-edit-nombre=${d.nombre}">
+                                    Editar
+                                </button>
+
+                                <button class="btn btn-danger" type="button"
+                                        th:attr="data-del-id=${d.id},
+                                                 data-del-nombre=${d.nombre}">
+                                    Eliminar
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL: ELIMINAR -->
+    <div class="m" id="mDelete">
+        <div class="bg" data-close="mDelete"></div>
+        <div class="dlg">
+            <h3>Eliminar documento</h3>
+            <p id="mDeleteTxt">¿Deseas continuar?</p>
+            <div class="dlg-actions">
+                <button class="btn btn-secondary" type="button" data-close="mDelete">Cancelar</button>
+
+                <form id="mDeleteForm" method="post" style="margin:0">
+                    <!-- ✅ CSRF -->
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                    <button class="btn btn-danger" type="submit">Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDITAR -->
+    <div class="m" id="mEdit">
+        <div class="bg" data-close="mEdit"></div>
+        <div class="dlg">
+            <h3>Editar documento</h3>
+            <p>Actualiza el nombre y si deseas, reemplaza el archivo.</p>
+
+            <form id="mEditForm" method="post" enctype="multipart/form-data">
+                <!-- ✅ CSRF -->
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                <div style="display:grid; gap:12px; margin-top:10px;">
+                    <div>
+                        <label>Nombre</label>
+                        <input class="input" type="text" name="nombre" id="mEditNombre" required>
+                    </div>
+                    <div>
+                        <label>Reemplazar archivo (opcional)</label>
+                        <input class="input" type="file" name="archivo">
+                    </div>
+                </div>
+
+                <div class="dlg-actions" style="margin-top:14px;">
+                    <button class="btn btn-secondary" type="button" data-close="mEdit">Cancelar</button>
+                    <button class="btn btn-primary" type="submit">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            const mDelete = document.getElementById('mDelete');
+            const mDeleteTxt = document.getElementById('mDeleteTxt');
+            const mDeleteForm = document.getElementById('mDeleteForm');
+
+            const mEdit = document.getElementById('mEdit');
+            const mEditForm = document.getElementById('mEditForm');
+            const mEditNombre = document.getElementById('mEditNombre');
+
+            function open(m){ if(m) m.classList.add('open'); }
+            function close(m){ if(m) m.classList.remove('open'); }
+
+            document.querySelectorAll('[data-close]').forEach(b=>{
+                b.addEventListener('click', ()=>{
+                    const id = b.getAttribute('data-close');
+                    close(document.getElementById(id));
+                });
+            });
+
+            document.addEventListener('keydown', (e)=>{
+                if(e.key === 'Escape'){
+                    close(mDelete);
+                    close(mEdit);
+                }
+            });
+
+            // Eliminar
+            document.querySelectorAll('button[data-del-id]').forEach(btn=>{
+                btn.addEventListener('click', ()=>{
+                    const id = btn.getAttribute('data-del-id');
+                    const nombre = btn.getAttribute('data-del-nombre') || '';
+                    if(mDeleteTxt) mDeleteTxt.textContent = 'Se eliminará "' + nombre + '". ¿Deseas continuar?';
+                    if(mDeleteForm) mDeleteForm.action = '/certificaciones/consentimientos/' + encodeURIComponent(id) + '/eliminar';
+                    open(mDelete);
+                });
+            });
+
+            // Editar
+            document.querySelectorAll('button[data-edit-id]').forEach(btn=>{
+                btn.addEventListener('click', ()=>{
+                    const id = btn.getAttribute('data-edit-id');
+                    const nombre = btn.getAttribute('data-edit-nombre') || '';
+                    if(mEditNombre) mEditNombre.value = nombre;
+                    if(mEditForm) mEditForm.action = '/certificaciones/consentimientos/' + encodeURIComponent(id) + '/editar';
+                    open(mEdit);
+                });
+            });
+        })();
+    </script>
+
+</section>
+</html>

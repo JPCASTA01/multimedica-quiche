@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nuevo paciente - MEDIDENT', 'Pacientes', 'pacientes', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="card-header">
+                <div class="header-left">
+                    <div>
+                        <h1 class="page-title">Nuevo paciente</h1>
+                        <p class="page-subtitle">Registro de paciente para expediente clinico y atencion.</p>
+                    </div>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn btn-back" th:href="@{/pacientes}">Volver</a>
+                </div>
+            </div>
+
+            <!-- Mensaje bonito: DPI duplicado -->
+            <div th:if="${param.error != null and param.error[0] == 'dpi'}"
+                 style="margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border:1px solid #fecaca; background:#fef2f2; color:#7f1d1d; font-weight: 800;">
+                Ya existe un paciente registrado con ese <b>DPI</b>. Verifica el número o busca el paciente en la lista.
+            </div>
+
+            <form th:action="@{/pacientes}" method="post" id="frmNuevoPaciente">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                <div class="form-grid">
+                    <div>
+                        <label>Nombres</label>
+                        <input type="text" name="nombres" required>
+                    </div>
+
+                    <div>
+                        <label>Apellidos</label>
+                        <input type="text" name="apellidos" required>
+                    </div>
+
+                    <div>
+                        <label>DPI</label>
+                        <input type="text" name="dpi" inputmode="numeric" autocomplete="off">
+                    </div>
+
+                    <div>
+                        <label>Telefono</label>
+                        <input type="text" name="telefono">
+                    </div>
+
+                    <div class="span2">
+                        <label>Email</label>
+                        <input type="email" name="email">
+                    </div>
+
+                    <div>
+                        <label>Fecha nacimiento</label>
+                        <input type="date" name="fechaNacimiento">
+                    </div>
+
+                    <div>
+                        <label>Edad</label>
+                        <input type="number" name="edad" min="0">
+                    </div>
+
+                    <div class="span2">
+                        <label>Direccion</label>
+                        <input type="text" name="direccion">
+                    </div>
+
+                    <div>
+                        <label>Lugar nacimiento</label>
+                        <input type="text" name="lugarNacimiento">
+                    </div>
+
+                    <div>
+                        <label>Estado civil</label>
+                        <input type="text" name="estadoCivil">
+                    </div>
+
+                    <div>
+                        <label>Ocupacion</label>
+                        <input type="text" name="ocupacion">
+                    </div>
+
+                    <div>
+                        <label>Religion</label>
+                        <input type="text" name="religion">
+                    </div>
+
+                    <div>
+                        <label>NIT</label>
+                        <input type="text" name="nit">
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <a class="btn btn-outline" th:href="@{/pacientes}">Cancelar</a>
+                    <button class="btn btn-primary" type="submit" id="btnGuardarPaciente">Guardar paciente</button>
+                </div>
+            </form>
+
+            <script>
+                // Anti doble-click / spam click
+                (function () {
+                    const form = document.getElementById('frmNuevoPaciente');
+                    const btn = document.getElementById('btnGuardarPaciente');
+                    if (!form || !btn) return;
+
+                    form.addEventListener('submit', function () {
+                        btn.disabled = true;
+                        btn.dataset.originalText = btn.textContent;
+                        btn.textContent = 'Guardando...';
+                    });
+                })();
+            </script>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

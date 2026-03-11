@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('MEDIDENT - Inicio','Inicio','inicio', ~{::content})}">
+<head></head>
+<body>
+
+<div th:fragment="content">
+
+    <style>
+        /* --- Dashboard compacto (prioridad cirugías, sin scroll de página) --- */
+        .dash-wrap{ max-width:1200px; margin:0 auto; }
+        .dash-card{ padding:14px; }
+
+        /* Quitamos header: ya no usamos dash-top */
+        .dash-top{ display:none; }
+
+        /* Grid 2x2 */
+        .board{
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap:14px;
+            align-items:stretch;
+        }
+        @media (max-width: 980px){
+            .board{ grid-template-columns: 1fr; }
+        }
+
+        /* Cards */
+        .cell{
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background:#fff;
+            overflow:hidden;
+            box-shadow: 0 10px 22px rgba(0,0,0,.06);
+            display:flex;
+            flex-direction:column;
+        }
+
+        /* Ajuste: confirma que cabe sin scroll (aprovecha el espacio que liberamos) */
+        .cell.surg{ height: 385px; }
+        .cell.cons{ height: 175px; }
+
+        @media (max-width: 980px){
+            .cell.surg, .cell.cons { height:auto; }
+        }
+
+        /* Headers por tipo */
+        .cell-head{
+            color:#fff;
+            text-align:center;
+            font-weight:900;
+            letter-spacing:.6px;
+            text-transform:uppercase;
+            padding:10px 12px;
+            font-size:.92rem;
+            flex:0 0 auto;
+        }
+        .cell-head.surg-h{
+            background:#0f3b2f; /* verde bosque oscuro */
+        }
+        .cell-head.cons-h{
+            background:#0b1f3a; /* azul marino oscuro */
+        }
+
+        .cell-body{
+            padding: 6px 0;
+            overflow:auto; /* scroll interno si hay muchas filas */
+            flex:1 1 auto;
+        }
+
+        .empty-msg{
+            padding: 16px 12px;
+            text-align:center;
+            color:#1f2a44;
+            font-weight:900;
+            letter-spacing:.3px;
+            text-transform:uppercase;
+            font-size:.95rem;
+        }
+
+        /* --- Tarjeta evento --- */
+        .evt{
+            padding:10px 12px;
+            display:grid;
+            grid-template-columns: 82px 1fr auto;
+            gap:12px;
+            align-items:center;
+            border-top:1px solid var(--border);
+            cursor:pointer;
+            background:#fff;
+        }
+        .evt:first-child{ border-top:0; }
+        .evt:hover{ background:#fafafa; }
+
+        .datebox{
+            text-align:center;
+            color: var(--muted);
+            line-height:1.05;
+        }
+        .datebox .day{
+            font-size: 1.85rem;
+            font-weight: 900;
+            color:#1f2a44;
+        }
+        .datebox .mon{
+            font-size: .8rem;
+            font-weight:900;
+            text-transform:uppercase;
+            color:#1f2a44;
+            margin-top:2px;
+        }
+        .datebox .time{
+            font-size: .78rem;
+            margin-top:8px;
+            color: var(--muted);
+            font-weight:800;
+        }
+
+        .main{ min-width:0; }
+        .main .title{
+            font-weight: 900;
+            color:#1f2a44;
+            font-size: .96rem;
+            line-height:1.2;
+        }
+        .main .sub{
+            margin-top:3px;
+            color: var(--muted);
+            font-size: .85rem;
+            font-weight:500;
+            line-height:1.2;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+
+        /* Barras */
+        .bar-blue{ border-left:5px solid #2f80ff; padding-left:10px; }
+        .bar-yellow{ border-left:5px solid #f1d400; padding-left:10px; }
+
+        .actions{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            justify-content:flex-end;
+        }
+        .iconbtn{
+            width:38px;
+            height:38px;
+            border-radius: 12px;
+            border:1px solid rgba(0,0,0,0.10);
+            background:#fff;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            text-decoration:none;
+            color:#111827;
+            box-shadow: 0 10px 16px rgba(0,0,0,.08);
+        }
+        .iconbtn:hover{ background:#f7f7f7; }
+        .iconbtn svg{ width:20px; height:20px; }
+
+        /* ✅ FAB: Botón agenda abajo derecha (sin ocupar header) */
+        .agenda-fab{
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            z-index: 30;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font-weight: 900;
+            letter-spacing: .3px;
+            box-shadow: 0 18px 28px rgba(0,0,0,.18);
+            white-space: nowrap;
+        }
+
+        /* Evita tapar contenido: un “colchón” leve */
+        .dash-wrap{ padding-bottom: 62px; }
+
+        /* --- MODAL BLUR (dialog) --- */
+        .md-dialog {
+            border: 0;
+            padding: 0;
+            border-radius: 16px;
+            max-width: 760px;
+            width: calc(100% - 24px);
+            box-shadow: 0 22px 60px rgba(0,0,0,.30);
+            overflow:hidden;
+        }
+        .md-dialog::backdrop {
+            background: rgba(12, 20, 40, .40);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .md-head {
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:12px;
+            padding: 14px 16px;
+            background:#f4f6f8;
+            border-bottom:1px solid var(--border);
+        }
+        .md-title { margin:0; font-weight:900; color:#1f2a44; font-size:1.05rem; line-height:1.25; }
+        .md-sub { margin:6px 0 0; color: var(--muted); font-weight:800; font-size:.9rem; }
+
+        .md-close{
+            width:40px; height:40px;
+            border-radius:12px;
+            border:1px solid rgba(0,0,0,0.12);
+            background:#fff;
+            cursor:pointer;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+        .md-close:hover{ background:#f7f7f7; }
+        .md-close svg{ width:18px; height:18px; }
+
+        .md-body{ padding:16px; display:grid; gap:12px; }
+        .md-grid{
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap:12px;
+        }
+        @media (max-width: 720px){ .md-grid{ grid-template-columns:1fr; } }
+
+        .md-field{
+            border:1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            background:#fff;
+        }
+        .md-label{
+            font-size:.78rem;
+            color: var(--muted);
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.4px;
+        }
+        .md-value{ margin-top:6px; font-weight:900; color:#1f2a44; }
+        .md-muted{ margin-top:6px; color: var(--muted); font-weight:800; white-space:pre-line; }
+
+        .md-actions{
+            display:flex;
+            justify-content:flex-end;
+            flex-wrap:wrap;
+            gap:10px;
+            padding: 14px 16px;
+            border-top:1px solid var(--border);
+            background:#fff;
+        }
+    </style>
+
+    <div class="dash-wrap">
+        <div class="card dash-card">
+
+            <!-- ✅ Se elimina titulo grande y fecha (header) -->
+
+            <div class="board">
+
+                <!-- CIRUGÍAS HOY -->
+                <div class="cell surg">
+                    <div class="cell-head surg-h">PROCEDIMIENTOS Y CIRUGÍAS DE HOY</div>
+                    <div class="cell-body">
+
+                        <div th:if="${cirugiasHoy == null or #lists.isEmpty(cirugiasHoy)}" class="empty-msg">
+                            NO HAY CIRUGÍAS PROGRAMADAS
+                        </div>
+
+                        <div th:each="it : ${cirugiasHoy}"
+                             class="evt js-open-modal"
+                             th:attr="data-tipo=${it.tipo},
+                                      data-titulo=${it.titulo},
+                                      data-paciente=${it.paciente},
+                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
+                                      data-habitacion=${it.habitacion},
+                                      data-quirofano=${it.quirofano},
+                                      data-detalle=${it.detalle},
+                                      data-link=${it.linkEditar}">
+
+                            <div class="datebox">
+                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">14</div>
+                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
+                            </div>
+
+                            <div class="main bar-yellow">
+                                <div class="title" th:text="${it.titulo}">Procedimiento</div>
+                                <div class="sub" th:text="${it.paciente}">Paciente</div>
+                            </div>
+
+                            <div class="actions" aria-hidden="true">
+                                <a class="iconbtn js-direct-go"
+                                   th:href="${it.linkEditar}"
+                                   title="Ir a notas operatorias"
+                                   onclick="event.stopPropagation();">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="7"></circle>
+                                        <path d="M21 21l-4.3-4.3"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- CIRUGÍAS MAÑANA -->
+                <div class="cell surg">
+                    <div class="cell-head surg-h">PROCEDIMIENTOS Y CIRUGÍAS DE MAÑANA</div>
+                    <div class="cell-body">
+
+                        <div th:if="${cirugiasManana == null or #lists.isEmpty(cirugiasManana)}" class="empty-msg">
+                            NO HAY CIRUGÍAS PROGRAMADAS
+                        </div>
+
+                        <div th:each="it : ${cirugiasManana}"
+                             class="evt js-open-modal"
+                             th:attr="data-tipo=${it.tipo},
+                                      data-titulo=${it.titulo},
+                                      data-paciente=${it.paciente},
+                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
+                                      data-habitacion=${it.habitacion},
+                                      data-quirofano=${it.quirofano},
+                                      data-detalle=${it.detalle},
+                                      data-link=${it.linkEditar}">
+
+                            <div class="datebox">
+                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">15</div>
+                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">1:30PM</div>
+                            </div>
+
+                            <div class="main bar-yellow">
+                                <div class="title" th:text="${it.titulo}">Cirugía</div>
+                                <div class="sub" th:text="${it.paciente}">Paciente</div>
+                            </div>
+
+                            <div class="actions" aria-hidden="true">
+                                <a class="iconbtn js-direct-go"
+                                   th:href="${it.linkEditar}"
+                                   title="Ir a notas operatorias"
+                                   onclick="event.stopPropagation();">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="7"></circle>
+                                        <path d="M21 21l-4.3-4.3"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- CONSULTAS HOY -->
+                <div class="cell cons">
+                    <div class="cell-head cons-h">CONSULTAS DE HOY</div>
+                    <div class="cell-body">
+
+                        <div th:if="${consultasHoy == null or #lists.isEmpty(consultasHoy)}" class="empty-msg">
+                            NO HAY CITAS PROGRAMADAS
+                        </div>
+
+                        <div th:each="it : ${consultasHoy}"
+                             class="evt js-open-modal"
+                             th:attr="data-tipo=${it.tipo},
+                                      data-titulo=${it.titulo},
+                                      data-paciente=${it.paciente},
+                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
+                                      data-habitacion=${it.habitacion},
+                                      data-quirofano=${it.quirofano},
+                                      data-detalle=${it.detalle},
+                                      data-link=${it.linkEditar}">
+
+                            <div class="datebox">
+                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">22</div>
+                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">12:00PM</div>
+                            </div>
+
+                            <div class="main bar-blue">
+                                <div class="title" th:text="${it.paciente}">Paciente</div>
+                                <div class="sub" th:text="${it.titulo}">Motivo</div>
+                            </div>
+
+                            <div class="actions" aria-hidden="true">
+                                <button type="button" class="iconbtn js-open-only" title="Ver resumen">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="7"></circle>
+                                        <path d="M21 21l-4.3-4.3"></path>
+                                    </svg>
+                                </button>
+                                <a class="iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 20h9"></path>
+                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- CONSULTAS MAÑANA -->
+                <div class="cell cons">
+                    <div class="cell-head cons-h">CONSULTAS DE MAÑANA</div>
+                    <div class="cell-body">
+
+                        <div th:if="${consultasManana == null or #lists.isEmpty(consultasManana)}" class="empty-msg">
+                            NO HAY CITAS PROGRAMADAS
+                        </div>
+
+                        <div th:each="it : ${consultasManana}"
+                             class="evt js-open-modal"
+                             th:attr="data-tipo=${it.tipo},
+                                      data-titulo=${it.titulo},
+                                      data-paciente=${it.paciente},
+                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
+                                      data-habitacion=${it.habitacion},
+                                      data-quirofano=${it.quirofano},
+                                      data-detalle=${it.detalle},
+                                      data-link=${it.linkEditar}">
+
+                            <div class="datebox">
+                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">23</div>
+                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
+                            </div>
+
+                            <div class="main bar-blue">
+                                <div class="title" th:text="${it.paciente}">Paciente</div>
+                                <div class="sub" th:text="${it.titulo}">Motivo</div>
+                            </div>
+
+                            <div class="actions" aria-hidden="true">
+                                <button type="button" class="iconbtn js-open-only" title="Ver resumen">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="7"></circle>
+                                        <path d="M21 21l-4.3-4.3"></path>
+                                    </svg>
+                                </button>
+                                <a class="iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 20h9"></path>
+                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div><!-- /board -->
+
+        </div>
+    </div>
+
+    <!-- FAB Agenda -->
+    <a class="btn btn-primary agenda-fab" th:href="@{/citas}">VER AGENDA</a>
+
+    <!-- Modal Blur (dialog) -->
+    <dialog id="dlgEvento" class="md-dialog">
+        <div class="md-head">
+            <div>
+                <p class="md-title" id="dlgTitle">Detalle</p>
+                <p class="md-sub" id="dlgSub">—</p>
+            </div>
+            <button type="button" class="md-close" id="dlgClose" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6L6 18"></path>
+                    <path d="M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <div class="md-body">
+            <div class="md-grid">
+                <div class="md-field">
+                    <div class="md-label">Paciente</div>
+                    <div class="md-value" id="dlgPaciente">—</div>
+                </div>
+                <div class="md-field">
+                    <div class="md-label">Tipo</div>
+                    <div class="md-value" id="dlgTipo">—</div>
+                </div>
+                <div class="md-field">
+                    <div class="md-label">Fecha</div>
+                    <div class="md-value" id="dlgFecha">—</div>
+                    <div class="md-muted" id="dlgHora">—</div>
+                </div>
+                <div class="md-field">
+                    <div class="md-label">Ubicación</div>
+                    <div class="md-value" id="dlgLugar">—</div>
+                    <div class="md-muted" id="dlgQf">—</div>
+                </div>
+            </div>
+
+            <div class="md-field">
+                <div class="md-label">Resumen</div>
+                <div class="md-muted" id="dlgDetalle">—</div>
+            </div>
+        </div>
+
+        <div class="md-actions">
+            <button class="btn btn-ghost" type="button" id="dlgCancel">Cerrar</button>
+            <a class="btn btn-primary" href="#" id="dlgGo">Ir al registro</a>
+        </div>
+    </dialog>
+
+    <script>
+        (function(){
+            const dlg = document.getElementById('dlgEvento');
+
+            const dlgTitle = document.getElementById('dlgTitle');
+            const dlgSub = document.getElementById('dlgSub');
+            const dlgPaciente = document.getElementById('dlgPaciente');
+            const dlgTipo = document.getElementById('dlgTipo');
+            const dlgFecha = document.getElementById('dlgFecha');
+            const dlgHora = document.getElementById('dlgHora');
+            const dlgLugar = document.getElementById('dlgLugar');
+            const dlgQf = document.getElementById('dlgQf');
+            const dlgDetalle = document.getElementById('dlgDetalle');
+            const dlgGo = document.getElementById('dlgGo');
+
+            const btnClose = document.getElementById('dlgClose');
+            const btnCancel = document.getElementById('dlgCancel');
+
+            function safe(v){
+                if (v === null || v === undefined) return '';
+                const s = String(v).trim();
+                return (s === 'null' || s === 'undefined') ? '' : s;
+            }
+
+            function openFrom(el){
+                const tipo = safe(el.getAttribute('data-tipo')) || 'EVENTO';
+                const titulo = safe(el.getAttribute('data-titulo')) || '-';
+                const paciente = safe(el.getAttribute('data-paciente')) || '-';
+                const fecha = safe(el.getAttribute('data-fecha')) || '-';
+                const hora = safe(el.getAttribute('data-hora')) || '-';
+                const hab = safe(el.getAttribute('data-habitacion'));
+                const qf = safe(el.getAttribute('data-quirofano'));
+                const detalle = safe(el.getAttribute('data-detalle')) || titulo;
+                const link = safe(el.getAttribute('data-link')) || '#';
+
+                dlgTitle.textContent = (tipo === 'PROCEDIMIENTO') ? 'PROCEDIMIENTO / CIRUGÍA' : 'CONSULTA';
+                dlgSub.textContent = titulo;
+
+                dlgPaciente.textContent = paciente;
+                dlgTipo.textContent = (tipo === 'PROCEDIMIENTO') ? 'PROCEDIMIENTO' : 'CONSULTA';
+
+                dlgFecha.textContent = fecha;
+                dlgHora.textContent = hora;
+
+                dlgLugar.textContent = hab ? hab : '—';
+                dlgQf.textContent = qf ? ('Quirófano: ' + qf) : '';
+
+                dlgDetalle.textContent = detalle;
+                dlgGo.href = link;
+
+                if (typeof dlg.showModal === 'function') dlg.showModal();
+            }
+
+            function closeDlg(){
+                if (dlg.open) dlg.close();
+            }
+
+            document.addEventListener('click', function(ev){
+                const onlyBtn = ev.target.closest('.js-open-only');
+                if (onlyBtn) {
+                    ev.preventDefault();
+                    const card = onlyBtn.closest('.js-open-modal');
+                    if (card) openFrom(card);
+                    return;
+                }
+
+                const card = ev.target.closest('.js-open-modal');
+                if (card) openFrom(card);
+            });
+
+            btnClose.addEventListener('click', closeDlg);
+            btnCancel.addEventListener('click', closeDlg);
+
+            document.addEventListener('keydown', function(ev){
+                if (ev.key === 'Escape') closeDlg();
+            });
+        })();
+    </script>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Editar paciente', 'Pacientes', 'pacientes', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="card module-card" style="max-width:980px;">
+
+        <div class="page-head">
+            <div>
+                <h1 class="page-title">Editar paciente</h1>
+                <p class="page-subtitle" th:text="${paciente.nombres + ' ' + paciente.apellidos}">Paciente</p>
+            </div>
+            <div class="module-actions">
+                <a class="btn btn-back" th:href="@{/pacientes/{id}(id=${paciente.id})}">Atras</a>
+            </div>
+        </div>
+
+        <form method="post" th:action="@{/pacientes/{id}/actualizar(id=${paciente.id})}">
+            <div class="form-grid-2">
+                <div>
+                    <label>Nombres</label>
+                    <input type="text" name="nombres" th:value="${paciente.nombres}" required>
+                </div>
+                <div>
+                    <label>Apellidos</label>
+                    <input type="text" name="apellidos" th:value="${paciente.apellidos}" required>
+                </div>
+
+                <div>
+                    <label>DPI</label>
+                    <input type="text" name="dpi" th:value="${paciente.dpi}">
+                </div>
+                <div>
+                    <label>Telefono</label>
+                    <input type="text" name="telefono" th:value="${paciente.telefono}">
+                </div>
+
+                <div>
+                    <label>Email</label>
+                    <input type="email" name="email" th:value="${paciente.email}">
+                </div>
+                <div>
+                    <label>Sexo</label>
+                    <select name="sexo">
+                        <option value="" th:selected="${paciente.sexo == null}">-- Seleccionar --</option>
+                        <option value="MASCULINO" th:selected="${paciente.sexo != null and paciente.sexo.name() == 'MASCULINO'}">MASCULINO</option>
+                        <option value="FEMENINO" th:selected="${paciente.sexo != null and paciente.sexo.name() == 'FEMENINO'}">FEMENINO</option>
+                        <option value="OTRO" th:selected="${paciente.sexo != null and paciente.sexo.name() == 'OTRO'}">OTRO</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Fecha de nacimiento</label>
+                    <input type="date" name="fechaNacimiento" th:value="${paciente.fechaNacimiento}">
+                </div>
+                <div>
+                    <label>Tipo de sangre</label>
+                    <input type="text" name="tipoSangre" th:value="${paciente.tipoSangre}">
+                </div>
+
+                <div style="grid-column:1 / -1;">
+                    <label>Direccion</label>
+                    <input type="text" name="direccion" th:value="${paciente.direccion}">
+                </div>
+
+                <div style="grid-column:1 / -1;">
+                    <label>Alergias</label>
+                    <textarea name="alergias" th:text="${paciente.alergias}"></textarea>
+                </div>
+
+                <div>
+                    <label>Contacto de emergencia (Nombre)</label>
+                    <input type="text" name="contactoEmergenciaNombre" th:value="${paciente.contactoEmergenciaNombre}">
+                </div>
+                <div>
+                    <label>Contacto de emergencia (Telefono)</label>
+                    <input type="text" name="contactoEmergenciaTelefono" th:value="${paciente.contactoEmergenciaTelefono}">
+                </div>
+            </div>
+
+            <div class="actions">
+                <a class="btn btn-outline" th:href="@{/pacientes/{id}(id=${paciente.id})}">Cancelar</a>
+                <button class="btn btn-primary" type="submit">Guardar cambios</button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+</body>
+</html>

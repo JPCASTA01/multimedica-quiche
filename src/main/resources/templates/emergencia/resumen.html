@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Emergencia - Resumen', 'Emergencia', 'emergencia', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+    <style>
+        /* ====== RESUMEN (modal dentro del layout) ====== */
+        .em-modal{
+            position:fixed;
+            inset:0;
+            /* ✅ La página del layout puede tener overflow hidden; aquí forzamos el scroll dentro del modal */
+            display:flex;
+            flex-direction:column;
+            padding:18px 14px;
+            overflow:hidden;
+            z-index:50;
+        }
+        .em-backdrop{
+            position:fixed;
+            inset:0;
+            background:rgba(17,24,39,.35);
+        }
+        .em-dialog{
+            position:relative;
+            width:min(980px, 100%);
+            background:#fff;
+            border-radius: 18px;
+            box-shadow: 0 24px 60px rgba(0,0,0,.22);
+            /* ✅ scroll interno */
+            overflow:auto;
+            flex:1;
+            min-height:0;
+            max-height: calc(100vh - 36px);
+            align-self:center;
+        }
+        .em-head{
+            padding:16px 18px;
+            border-bottom:1px solid #E5E7EB;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+        }
+        .em-title{
+            margin:0;
+            font-size:1.15rem;
+            font-weight:900;
+            color:#0f172a;
+        }
+        .em-badge{
+            font-size:.85rem;
+            padding:6px 10px;
+            border-radius:999px;
+            background:#EEF2FF;
+            color:#3730A3;
+            font-weight:800;
+            white-space:nowrap;
+        }
+        .em-section{
+            padding:14px 18px;
+        }
+        .em-grid{
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap:10px 14px;
+        }
+        .em-kv{
+            border:1px solid #E5E7EB;
+            border-radius: 12px;
+            padding:10px 12px;
+            background:#fff;
+        }
+        .em-k{ font-size:.78rem; color:#64748b; font-weight:800; margin-bottom:3px; }
+        .em-v{ font-size:.95rem; color:#0f172a; font-weight:800; }
+
+        .em-table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:10px;
+        }
+        .em-table th, .em-table td{
+            border-bottom:1px solid #E5E7EB;
+            padding:10px 8px;
+            text-align:left;
+            font-size:.92rem;
+        }
+        .em-table th{
+            font-size:.8rem;
+            text-transform:uppercase;
+            letter-spacing:.04em;
+            color:#64748b;
+            font-weight:900;
+        }
+        .em-right{ text-align:right; }
+        .em-total{
+            margin-top:12px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            align-items:center;
+        }
+        .em-total .label{
+            font-weight:900;
+            color:#0f172a;
+        }
+        .em-total .val{
+            font-weight:950;
+            font-size:1.1rem;
+            color:#0f172a;
+            padding:8px 12px;
+            border-radius:12px;
+            border:1px solid #E5E7EB;
+            background:#F8FAFC;
+        }
+        .em-actions{
+            display:flex;
+            gap:10px;
+            justify-content:flex-end;
+            padding: 14px 18px 18px;
+            border-top:1px solid #E5E7EB;
+            background:#fff;
+            position:sticky;
+            bottom:0;
+        }
+        .btn{
+            border:none;
+            border-radius:12px;
+            padding:10px 14px;
+            font-weight:900;
+            cursor:pointer;
+            text-decoration:none;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+        }
+        .btn-gray{ background:#F1F5F9; color:#0f172a; }
+        .btn-green{ background:#0f766e; color:#fff; }
+        .btn-blue{ background:#1d4ed8; color:#fff; }
+        @media (max-width: 720px){
+            .em-grid{ grid-template-columns: 1fr; }
+        }
+    </style>
+
+    <div class="em-modal">
+        <div class="em-backdrop"></div>
+
+        <div class="em-dialog">
+            <div class="em-head">
+                <h2 class="em-title">Resumen de Cuenta</h2>
+                <span class="em-badge" th:text="${resumen.tipoCierre}">RESUMEN</span>
+            </div>
+
+            <div class="em-section">
+                <div class="em-grid">
+                    <div class="em-kv">
+                        <div class="em-k">Habitación</div>
+                        <div class="em-v" th:text="${resumen.habitacionNombre}">Habitación</div>
+                    </div>
+                    <div class="em-kv">
+                        <div class="em-k">Estado anterior</div>
+                        <div class="em-v" th:text="${resumen.estadoAntes}">Estado</div>
+                    </div>
+
+                    <div class="em-kv">
+                        <div class="em-k">Paciente</div>
+                        <div class="em-v" th:text="${resumen.pacienteNombre}">Paciente</div>
+                    </div>
+                    <div class="em-kv">
+                        <div class="em-k">Edad</div>
+                        <div class="em-v" th:text="${resumen.pacienteEdad}">0</div>
+                    </div>
+
+                    <div class="em-kv">
+                        <div class="em-k">DPI</div>
+                        <div class="em-v" th:text="${resumen.pacienteDpi}">-</div>
+                    </div>
+                    <div class="em-kv">
+                        <div class="em-k">Teléfono</div>
+                        <div class="em-v" th:text="${resumen.pacienteTelefono}">-</div>
+                    </div>
+
+                    <div class="em-kv" style="grid-column:1/-1;">
+                        <div class="em-k">Diagnóstico</div>
+                        <div class="em-v" th:text="${resumen.diagnostico}">-</div>
+                    </div>
+
+                    <div class="em-kv" style="grid-column:1/-1;">
+                        <div class="em-k">Plan de tratamiento</div>
+                        <div class="em-v" th:text="${resumen.planTratamiento}">-</div>
+                    </div>
+                </div>
+
+                <!-- FARMACIA -->
+                <div style="margin-top:14px;">
+                    <div class="em-k" style="margin-bottom:6px;">Farmacia</div>
+                    <table class="em-table" th:if="${resumen.medicamentos != null and !#lists.isEmpty(resumen.medicamentos)}">
+                        <thead>
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>Presentación</th>
+                            <th class="em-right">P. Unit</th>
+                            <th class="em-right">Cant</th>
+                            <th class="em-right">Subtotal</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${resumen.medicamentos}">
+                            <td th:text="${m.nombre}">-</td>
+                            <td th:text="${m.presentacion}">-</td>
+                            <td class="em-right" th:text="${m.precioUnitario}">0</td>
+                            <td class="em-right" th:text="${m.cantidad}">0</td>
+                            <td class="em-right" th:text="${m.subtotal}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="em-total">
+                        <div class="label">Total Farmacia</div>
+                        <div class="val" th:text="${resumen.totalMedicamentosFmt}">0.00</div>
+                    </div>
+                </div>
+
+                <!-- INSUMOS -->
+                <div style="margin-top:14px;">
+                    <div class="em-k" style="margin-bottom:6px;">Insumos</div>
+                    <table class="em-table" th:if="${resumen.insumos != null and !#lists.isEmpty(resumen.insumos)}">
+                        <thead>
+                        <tr>
+                            <th>Insumo</th>
+                            <th>Descripción</th>
+                            <th class="em-right">Costo Unit</th>
+                            <th class="em-right">Cant</th>
+                            <th class="em-right">Subtotal</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="i : ${resumen.insumos}">
+                            <td th:text="${i.nombre}">-</td>
+                            <td th:text="${i.descripcion}">-</td>
+                            <td class="em-right" th:text="${i.costoUnitario}">0</td>
+                            <td class="em-right" th:text="${i.cantidad}">0</td>
+                            <td class="em-right" th:text="${i.subtotal}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="em-total">
+                        <div class="label">Total Insumos</div>
+                        <div class="val" th:text="${resumen.totalInsumosFmt}">0.00</div>
+                    </div>
+                </div>
+
+                <!-- HONORARIOS -->
+                <div style="margin-top:14px;">
+                    <div class="em-k" style="margin-bottom:6px;">Honorarios</div>
+                    <table class="em-table" th:if="${resumen.honorarios != null and !#lists.isEmpty(resumen.honorarios)}">
+                        <thead>
+                        <tr>
+                            <th>Médico</th>
+                            <th>Cargo</th>
+                            <th class="em-right">Monto</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="h : ${resumen.honorarios}">
+                            <td th:text="${h.doctorNombre}">-</td>
+                            <td th:text="${h.cargo}">-</td>
+                            <td class="em-right" th:text="${h.monto}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="em-total">
+                        <div class="label">Total Honorarios</div>
+                        <div class="val" th:text="${resumen.totalHonorariosFmt}">0.00</div>
+                    </div>
+                </div>
+
+                <!-- TOTAL FINAL -->
+                <div style="margin-top:14px;">
+                    <div class="em-total">
+                        <div class="label">TOTAL CUENTA</div>
+                        <div class="val" th:text="${resumen.totalCuentaFmt}">0.00</div>
+                    </div>
+
+                    <div class="em-total" style="justify-content:space-between;">
+                        <div class="label">Saldo pendiente</div>
+                        <div class="val" th:text="${resumen.saldoPendienteFmt}">0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="em-actions">
+                <a class="btn btn-gray" th:href="@{/emergencia}">Volver</a>
+                <a class="btn btn-blue" th:href="@{/emergencia/{id}/resumen/pdf(id=${id})}" target="_blank">PDF Resumen</a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

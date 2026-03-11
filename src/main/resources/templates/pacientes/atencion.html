@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Paciente - MEDIDENT', 'Pacientes', 'pacientes', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="card-header">
+                <div class="header-left">
+                    <div>
+                        <h1 class="page-title" th:text="${paciente.nombres + ' ' + paciente.apellidos}">Paciente</h1>
+                        <p class="page-subtitle">Atencion medica del paciente.</p>
+                    </div>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn btn-back" th:href="@{/pacientes}">Volver</a>
+                </div>
+            </div>
+
+            <!-- Tabs principales -->
+            <nav class="tabs-links" aria-label="Navegacion paciente">
+                <a class="tab-link"
+                   th:classappend="${activeTab == 'info'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/info|}">
+                    Informacion
+                </a>
+
+                <a class="tab-link"
+                   th:classappend="${activeTab == 'historial'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/historial|}">
+                    Historial clinico
+                </a>
+
+                <a class="tab-link"
+                   th:classappend="${activeTab == 'atencion'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/atencion|}">
+                    Atencion medica
+                </a>
+            </nav>
+
+            <!-- Tabs internos -->
+            <nav class="subtabs-links" aria-label="Secciones atencion">
+                <a class="subtab-link"
+                   th:classappend="${tab == 'historia'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/atencion?tab=historia|}">
+                    Historia clinica
+                </a>
+
+                <a class="subtab-link"
+                   th:classappend="${tab == 'labs'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/atencion?tab=labs|}">
+                    Laboratorios
+                </a>
+
+                <a class="subtab-link"
+                   th:classappend="${tab == 'plan'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/atencion?tab=plan|}">
+                    Imagenes / Plan
+                </a>
+            </nav>
+
+            <!-- ================== DATOS GENERALES (DEPRECADO EN UI) ================== -->
+            <section th:if="${tab == 'datos'}" class="section-box">
+                <div class="section-title">Datos generales</div>
+                <div class="empty-state" style="text-align:left; padding:12px 0;">
+                    Esta seccion fue movida a <a th:href="@{|/pacientes/${paciente.id}/info|}">Informacion</a>.
+                    Si estas viendo esto, es porque el controlador aun tiene <b>tab=datos</b> como default.
+                </div>
+
+                <!-- Se deja el formulario por compatibilidad temporal (se removera cuando ajustemos el controller y la pestaña Informacion) -->
+                <form th:action="@{|/pacientes/${paciente.id}/datos-generales|}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="tab" value="datos"/>
+
+                    <div class="form-grid">
+                        <div>
+                            <label>Nombres</label>
+                            <input name="nombres" th:value="${paciente.nombres}" required>
+                        </div>
+
+                        <div>
+                            <label>Apellidos</label>
+                            <input name="apellidos" th:value="${paciente.apellidos}" required>
+                        </div>
+
+                        <div>
+                            <label>Edad</label>
+                            <input type="number" name="edad" th:value="${paciente.edad}">
+                        </div>
+
+                        <div>
+                            <label>Fecha nacimiento</label>
+                            <input type="date" name="fechaNacimiento" th:value="${paciente.fechaNacimiento}">
+                        </div>
+
+                        <div>
+                            <label>Lugar nacimiento</label>
+                            <input name="lugarNacimiento" th:value="${paciente.lugarNacimiento}">
+                        </div>
+
+                        <div>
+                            <label>Estado civil</label>
+                            <input name="estadoCivil" th:value="${paciente.estadoCivil}">
+                        </div>
+
+                        <div>
+                            <label>Ocupacion</label>
+                            <input name="ocupacion" th:value="${paciente.ocupacion}">
+                        </div>
+
+                        <div>
+                            <label>Religion</label>
+                            <input name="religion" th:value="${paciente.religion}">
+                        </div>
+
+                        <div>
+                            <label>DPI</label>
+                            <input name="dpi" th:value="${paciente.dpi}">
+                        </div>
+
+                        <div>
+                            <label>NIT</label>
+                            <input name="nit" th:value="${paciente.nit}">
+                        </div>
+
+                        <div>
+                            <label>Telefono</label>
+                            <input name="telefono" th:value="${paciente.telefono}">
+                        </div>
+
+                        <div>
+                            <label>Email</label>
+                            <input name="email" th:value="${paciente.email}">
+                        </div>
+
+                        <div class="span2">
+                            <label>Direccion</label>
+                            <input name="direccion" th:value="${paciente.direccion}">
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button class="btn btn-primary" type="submit">Guardar</button>
+                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ================== HISTORIA CLINICA ================== -->
+            <section th:if="${tab == 'historia'}" class="section-box">
+                <div class="section-title">Historia clinica</div>
+
+                <form th:action="@{|/pacientes/${paciente.id}/historia-clinica|}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="tab" value="historia"/>
+
+                    <div class="form-grid">
+                        <div class="span2">
+                            <label>Motivo de consulta</label>
+                            <textarea name="motivoConsulta" th:text="${historiaClinica.motivoConsulta}"></textarea>
+                        </div>
+
+                        <div class="span2">
+                            <label>Enfermedad actual</label>
+                            <textarea name="enfermedadActual" th:text="${historiaClinica.enfermedadActual}"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Antecedentes en 2 columnas para ahorrar espacio -->
+                    <div class="form-grid" style="margin-top:6px;">
+                        <div>
+                            <label>Antecedentes medicos</label>
+                            <textarea name="antecedentesMedicos" th:text="${historiaClinica.antecedentesMedicos}"></textarea>
+                        </div>
+
+                        <div>
+                            <label>Antecedentes quirurgicos</label>
+                            <textarea name="antecedentesQuirurgicos" th:text="${historiaClinica.antecedentesQuirurgicos}"></textarea>
+                        </div>
+
+                        <div>
+                            <label>Antecedentes alergicos</label>
+                            <textarea name="antecedentesAlergicos" th:text="${historiaClinica.antecedentesAlergicos}"></textarea>
+                        </div>
+
+                        <div>
+                            <label>Antecedentes traumaticos</label>
+                            <textarea name="antecedentesTraumaticos" th:text="${historiaClinica.antecedentesTraumaticos}"></textarea>
+                        </div>
+
+                        <div>
+                            <label>Antecedentes ginecobstetricos</label>
+                            <textarea name="antecedentesGinecobstetricos" th:text="${historiaClinica.antecedentesGinecobstetricos}"></textarea>
+                        </div>
+
+                        <div>
+                            <label>Vicios y habitos</label>
+                            <textarea name="antecedentesViciosHabitos" th:text="${historiaClinica.antecedentesViciosHabitos}"></textarea>
+                        </div>
+
+                        <div class="span2">
+                            <label>Revision por sistemas</label>
+                            <textarea name="revisionSistemas" th:text="${historiaClinica.revisionSistemas}"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="section-subtitle" style="margin-top:12px;">Examen fisico</div>
+
+                    <div class="form-grid" style="grid-template-columns:repeat(5, minmax(0, 1fr));">
+                        <div>
+                            <label>PA</label>
+                            <input name="examenPA" th:value="${historiaClinica.examenPA}" placeholder="Ej. 120/80">
+                        </div>
+                        <div>
+                            <label>FC</label>
+                            <input name="examenFc" th:value="${historiaClinica.examenFc}" placeholder="Ej. 72">
+                        </div>
+                        <div>
+                            <label>FR</label>
+                            <input name="examenFr" th:value="${historiaClinica.examenFr}" placeholder="Ej. 18">
+                        </div>
+                        <div>
+                            <label>T</label>
+                            <input name="examenT" th:value="${historiaClinica.examenT}" placeholder="Ej. 36.8">
+                        </div>
+                        <div>
+                            <label>SO2</label>
+                            <input name="examenSo2" th:value="${historiaClinica.examenSo2}" placeholder="Ej. 98%">
+                        </div>
+                    </div>
+
+                    <div class="form-grid" style="margin-top:12px;">
+                        <div class="span2">
+                            <label>Examen fisico - descripcion</label>
+                            <textarea name="examenFisicoDescripcion" th:text="${historiaClinica.examenFisicoDescripcion}"></textarea>
+                        </div>
+
+                        <div class="span2">
+                            <label>Impresion clinica</label>
+                            <textarea name="impresionClinica" th:text="${historiaClinica.impresionClinica}"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button class="btn btn-primary" type="submit">Guardar</button>
+                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ================== LABORATORIOS ================== -->
+            <section th:if="${tab == 'labs'}" class="section-box">
+                <div class="section-title">Laboratorios</div>
+
+                <form th:action="@{|/pacientes/${paciente.id}/laboratorios|}" method="post" enctype="multipart/form-data">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="tab" value="labs"/>
+
+                    <div class="form-grid">
+                        <div class="span2">
+                            <label>Titulo</label>
+                            <input name="titulo" placeholder="Ej. Hemograma completo">
+                        </div>
+
+                        <div class="span2">
+                            <label>Archivo</label>
+                            <input type="file" name="archivo" required>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button class="btn btn-primary" type="submit">Subir</button>
+                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                    </div>
+                </form>
+
+                <div style="margin-top:14px;">
+                    <div class="section-subtitle" style="margin-bottom:10px;">Cargados (atencion actual)</div>
+
+                    <div th:if="${laboratorios == null || laboratorios.isEmpty()}" class="empty-state" style="text-align:left; padding:10px 0;">
+                        No hay laboratorios cargados.
+                    </div>
+
+                    <div class="file-grid" th:if="${laboratorios != null && !laboratorios.isEmpty()}">
+                        <div class="file-card" th:each="img : ${laboratorios}">
+                            <div class="file-head">
+                                <div>
+                                    <div class="file-title" th:text="${img.titulo}">Titulo</div>
+                                    <div class="file-meta" th:text="${img.fechaSubida}">Fecha</div>
+                                </div>
+                                <a class="file-open" th:href="@{|/imagenes-paciente/${img.id}|}" target="_blank">Abrir</a>
+                            </div>
+
+                            <div class="preview-box">
+                                <img class="preview-img"
+                                     th:src="@{|/imagenes-paciente/${img.id}|}"
+                                     alt="Vista previa"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="preview-fallback" style="display:none;">Vista previa no disponible</div>
+                            </div>
+
+                            <form th:action="@{|/pacientes/${paciente.id}/imagenes-paciente/${img.id}/eliminar|}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <input type="hidden" name="tab" value="labs"/>
+                                <button class="btn btn-danger" type="submit">Eliminar</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================== IMAGENES VARIAS + PLAN ================== -->
+            <section th:if="${tab == 'plan'}" class="section-box">
+                <div class="section-title">Imagenes / Plan</div>
+
+                <form th:action="@{|/pacientes/${paciente.id}/imagenes-varias|}" method="post" enctype="multipart/form-data">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="tab" value="plan"/>
+
+                    <div class="form-grid">
+                        <div class="span2">
+                            <label>Plan de Tratamiento</label>
+                            <textarea name="planAccion" th:text="${historiaClinica.planAccion}"></textarea>
+                        </div>
+
+                        <div class="span2">
+                            <label>Titulo (opcional)</label>
+                            <input name="titulo" placeholder="Ej. Radiografia, receta, etc.">
+                        </div>
+
+                        <div class="span2">
+                            <label>Archivo (opcional)</label>
+                            <input type="file" name="archivo">
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button class="btn btn-primary" type="submit">Guardar</button>
+                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                    </div>
+                </form>
+
+                <div style="margin-top:14px;">
+                    <div class="section-subtitle" style="margin-bottom:10px;">Imagenes varias cargadas (atencion actual)</div>
+
+                    <div th:if="${imagenesVarias == null || imagenesVarias.isEmpty()}" class="empty-state" style="text-align:left; padding:10px 0;">
+                        No hay imagenes varias cargadas.
+                    </div>
+
+                    <div class="file-grid" th:if="${imagenesVarias != null && !imagenesVarias.isEmpty()}">
+                        <div class="file-card" th:each="img : ${imagenesVarias}">
+                            <div class="file-head">
+                                <div>
+                                    <div class="file-title" th:text="${img.titulo}">Titulo</div>
+                                    <div class="file-meta" th:text="${img.fechaSubida}">Fecha</div>
+                                </div>
+                                <a class="file-open" th:href="@{|/imagenes-paciente/${img.id}|}" target="_blank">Abrir</a>
+                            </div>
+
+                            <div class="preview-box">
+                                <img class="preview-img"
+                                     th:src="@{|/imagenes-paciente/${img.id}|}"
+                                     alt="Vista previa"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="preview-fallback" style="display:none;">Vista previa no disponible</div>
+                            </div>
+
+                            <form th:action="@{|/pacientes/${paciente.id}/imagenes-paciente/${img.id}/eliminar|}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <input type="hidden" name="tab" value="plan"/>
+                                <button class="btn btn-danger" type="submit">Eliminar</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

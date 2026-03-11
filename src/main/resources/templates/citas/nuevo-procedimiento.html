@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nuevo Procedimiento - MEDIDENT', 'Calendario', 'citas', ~{::content})}">
+<body>
+<section th:fragment="content">
+
+    <style>
+        .wrap{ max-width:1000px; margin:0 auto; }
+        .cardx{ background:#fff; border:1px solid var(--border); border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); padding:18px; }
+        .head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+        h1{ margin:0; font-size:34px; }
+        p{ margin:6px 0 0; color:var(--muted); }
+        .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+        @media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
+        label{ font-weight:900; display:block; margin-bottom:6px; }
+        .input{ width:100%; height:40px; border-radius:12px; border:1px solid var(--border); padding:0 12px; }
+        .actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
+        .btn{ height:38px; border-radius:12px; padding:0 14px; font-weight:900; border:1px solid var(--border); background:#fff; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+        .btn-blue{ background:#2563eb; border-color:#2563eb; color:#fff; }
+
+        .hint {
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .badge {
+            display:inline-flex;
+            align-items:center;
+            height:22px;
+            padding:0 10px;
+            border-radius:999px;
+            font-weight:900;
+            font-size:12px;
+            border:1px solid var(--border);
+            background:#fff;
+        }
+        .badge-ok { border-color:#16a34a33; background:#16a34a14; color:#166534; }
+        .badge-warn { border-color:#f59e0b33; background:#f59e0b14; color:#92400e; }
+        .badge-off { border-color:#64748b33; background:#64748b14; color:#334155; }
+
+        .alert{
+            margin: 10px 0 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            font-weight: 800;
+        }
+        .alert-error{ border-color:#ef444433; background:#ef444414; color:#991b1b; }
+        .alert-success{ border-color:#16a34a33; background:#16a34a14; color:#166534; }
+    </style>
+
+    <div class="wrap">
+        <div class="cardx">
+            <div class="head">
+                <div>
+                    <h1 th:text="${p != null ? 'Editar Procedimiento' : 'Nuevo Procedimiento'}">Nuevo Procedimiento</h1>
+                    <p>Selecciona una habitación y completa los datos del procedimiento.</p>
+                </div>
+            </div>
+
+            <!-- ✅ Mensajes Flash (antes no se miraban, por eso parecía que “solo recargaba”) -->
+            <div th:if="${error}" class="alert alert-error" th:text="${error}">
+                Error
+            </div>
+            <div th:if="${success}" class="alert alert-success" th:text="${success}">
+                Éxito
+            </div>
+
+            <form th:action="${p != null} ? @{/citas/procedimiento/{id}/editar(id=${p.id})} : @{/citas/nuevo-procedimiento}"
+                  method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="returnTo" th:value="${returnTo}"/>
+
+                <div class="grid">
+
+                    <div>
+                        <label>Habitación</label>
+
+                        <select class="input" id="habitacionSelect" name="habitacionId" required>
+                            <option value="" disabled th:selected="${p == null}">-- Selecciona --</option>
+
+                            <option th:each="h : ${habitaciones}"
+                                    th:value="${h.id}"
+                                    th:selected="${p != null and p.habitacionId == h.id}"
+                                    th:attr="data-estado=${h.estado},data-paciente=${h.pacienteNombre}"
+                                    th:text="${h.nombre + '  (#' + h.id + ')'}">
+                                Habitación
+                            </option>
+                        </select>
+
+                        <div class="hint" id="habitacionHint">
+                            <span class="badge badge-off">Selecciona una habitación</span>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label># Quirófano</label>
+                        <input class="input" name="quirofano" required placeholder="Ej: 2"
+                               th:value="${p != null ? p.quirofano : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>Fecha</label>
+                        <input class="input" type="date" name="fecha" required
+                               th:value="${p != null ? #temporals.format(p.fechaHora, 'yyyy-MM-dd') : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>Hora</label>
+                        <input class="input" type="time" name="hora" required
+                               th:value="${p != null ? #temporals.format(p.fechaHora, 'HH:mm') : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>Tiempo aprox. (horas)</label>
+                        <input class="input" type="number" min="1" step="1" name="duracionHoras" placeholder="Ej: 2" required
+                               th:value="${duracionHoras != null ? duracionHoras : 2}"/>
+                    </div>
+
+                    <div>
+                        <label>Cirujano</label>
+                        <input class="input" name="cirujano" placeholder="Opcional"
+                               th:value="${p != null ? p.cirujano : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>1er Ayudante</label>
+                        <input class="input" name="primerAyudante" placeholder="Opcional"
+                               th:value="${p != null ? p.primerAyudante : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>2do Ayudante</label>
+                        <input class="input" name="segundoAyudante" placeholder="Opcional"
+                               th:value="${p != null ? p.segundoAyudante : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>Anestesiólogo</label>
+                        <input class="input" name="anestesiologo" placeholder="Opcional"
+                               th:value="${p != null ? p.anestesiologo : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>Enfermería</label>
+                        <input class="input" name="enfermeria" placeholder="Opcional"
+                               th:value="${p != null ? p.enfermeria : ''}"/>
+                    </div>
+
+                </div>
+
+                <div class="actions">
+                    <a class="btn" th:href="${returnTo}">Cancelar</a>
+                    <button class="btn btn-blue" type="submit"
+                            th:text="${p != null ? 'Guardar cambios' : 'Agendar procedimiento'}">
+                        Agendar procedimiento
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            const sel = document.getElementById('habitacionSelect');
+            const hint = document.getElementById('habitacionHint');
+            if(!sel || !hint) return;
+
+            function render(){
+                const opt = sel.options[sel.selectedIndex];
+                const estado = opt ? (opt.getAttribute('data-estado') || '') : '';
+                const paciente = opt ? (opt.getAttribute('data-paciente') || '') : '';
+
+                const badge = hint.querySelector('.badge');
+                const text = hint.querySelector('span:last-child');
+
+                if(!sel.value){
+                    badge.className = 'badge badge-off';
+                    badge.textContent = 'Selecciona una habitación';
+                    text.textContent = '';
+                    return;
+                }
+
+                if(estado === 'DISPONIBLE'){
+                    badge.className = 'badge badge-ok';
+                    badge.textContent = 'Disponible';
+                    text.textContent = '';
+                    return;
+                }
+
+                if(estado === 'OCUPADA'){
+                    badge.className = 'badge badge-warn';
+                    badge.textContent = 'Ocupada';
+                    text.textContent = paciente ? ('Por paciente: ' + paciente) : 'Por paciente: (sin nombre)';
+                    return;
+                }
+
+                badge.className = 'badge badge-off';
+                badge.textContent = estado || 'Estado';
+                text.textContent = paciente ? ('Paciente: ' + paciente) : '';
+            }
+
+            sel.addEventListener('change', render);
+            render();
+        })();
+    </script>
+
+</section>
+</body>
+</html>

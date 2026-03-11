@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!--
+  UI Fragments - MEDIDENT
+  Objetivo: reutilizar header, card, tabs y acciones.
+-->
+
+<!-- Wrapper: page container + card -->
+<div th:fragment="cardPage(title, subtitle, actionsFrag, bodyFrag)">
+  <div class="page-container">
+    <div class="card card-xl">
+      <div th:replace="~{layout/ui :: pageHeader(${title}, ${subtitle}, ${actionsFrag})}"></div>
+      <div th:replace="${bodyFrag}"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Header: titulo + subtitulo + acciones a la derecha -->
+<div th:fragment="pageHeader(title, subtitle, actionsFrag)">
+  <div class="page-head">
+    <div class="page-head-left">
+      <h1 class="page-title" th:text="${title}">Titulo</h1>
+      <p class="page-subtitle" th:if="${subtitle != null}" th:text="${subtitle}">Subtitulo</p>
+    </div>
+    <div class="module-actions" th:if="${actionsFrag != null}" th:replace="${actionsFrag}"></div>
+  </div>
+</div>
+
+<!-- Acciones estándar: Volver + Generar PDF (sin negrita) -->
+<div th:fragment="actionsBackPdf(backHref, pdfHref)">
+  <div class="module-actions">
+    <a class="btn btn-back" th:href="${backHref}">Volver</a>
+    <a class="btn btn-pdf" th:if="${pdfHref != null}" th:href="${pdfHref}">Generar PDF</a>
+  </div>
+</div>
+
+<!-- Acciones estándar: solo Volver -->
+<div th:fragment="actionsBackOnly(backHref)">
+  <div class="module-actions">
+    <a class="btn btn-back" th:href="${backHref}">Volver</a>
+  </div>
+</div>
+
+<!-- Tabs (links) - estilo subrayado tipo screenshot -->
+<nav th:fragment="tabs(activeKey, items)"
+     class="tabs-links"
+     aria-label="Tabs">
+  <!--
+    items: lista de objetos/mapas con:
+      - key
+      - label
+      - href
+  -->
+  <a th:each="it : ${items}"
+     class="tab-link"
+     th:classappend="${it.key == activeKey} ? ' is-active' : ''"
+     th:href="${it.href}"
+     th:text="${it.label}">
+    Tab
+  </a>
+</nav>
+
+<!-- Subtabs (links) -->
+<nav th:fragment="subtabs(activeKey, items)"
+     class="subtabs-links"
+     aria-label="Subtabs">
+  <a th:each="it : ${items}"
+     class="subtab-link"
+     th:classappend="${it.key == activeKey} ? ' is-active' : ''"
+     th:href="${it.href}"
+     th:text="${it.label}">
+    Subtab
+  </a>
+</nav>
+
+<!-- Contenedor de tabla con overflow -->
+<div th:fragment="tableWrap(bodyFrag)" class="table-wrap">
+  <div th:replace="${bodyFrag}"></div>
+</div>
+
+<!-- Estado vacío -->
+<div th:fragment="emptyState(text)" class="empty-state" th:text="${text}">
+  No hay datos.
+</div>
+
+</html>

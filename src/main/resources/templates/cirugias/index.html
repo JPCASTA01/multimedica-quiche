@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page(
+        'Cirugías - MEDIDENT',
+        'Cirugías',
+        ${activeKey},
+        ~{::content}
+      )}">
+
+<div th:fragment="content">
+
+    <div th:replace="~{layout/ui :: cardPage(
+      'Cirugías',
+      'Historial de procedimientos/cirugías registradas.',
+      ~{::actions},
+      ~{::body}
+    )}"></div>
+
+    <!-- Evita duplicados: fragmentos viven aquí pero no se imprimen en su lugar -->
+    <div th:remove="all">
+        <div th:fragment="actions">
+            <div class="module-actions">
+                <a class="btn btn-back" th:href="${backHref}">Volver</a>
+
+                <a class="btn btn-ghost" href="#" id="btnExportExcel">Exportar Excel</a>
+
+                <a class="btn btn-primary" th:href="${nuevoHref}">Nueva Cirugía</a>
+            </div>
+        </div>
+
+        <div th:fragment="body">
+
+            <!-- Filtros rápidos -->
+            <form class="search-live" th:action="@{/cirugias}" method="get" style="margin-top:14px;">
+                <input class="input"
+                       id="qPaciente"
+                       type="text"
+                       placeholder="Filtrar por paciente" />
+
+                <input class="input"
+                       id="qDx"
+                       type="text"
+                       placeholder="Filtrar por diagnóstico / procedimiento (ej. vesícula)" />
+
+                <button class="btn btn-primary" type="button" id="btnBuscar">Buscar</button>
+                <button class="btn btn-ghost" type="button" id="btnLimpiar">Limpiar</button>
+            </form>
+
+            <div class="table-wrap" style="margin-top:14px; position:relative;">
+                <table class="table" id="tblCirugias">
+                    <thead>
+                    <tr>
+                        <th>Paciente</th>
+
+                        <th class="th-filter" data-filter-key="cirugia">
+                            <button type="button" class="th-filter-btn">
+                                Cirugía
+                                <span class="th-filter-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg>
+                                </span>
+                            </button>
+                        </th>
+
+                        <th>Fecha y Hora</th>
+
+                        <th class="th-filter" data-filter-key="cirujano">
+                            <button type="button" class="th-filter-btn">
+                                Cirujano
+                                <span class="th-filter-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg>
+                                </span>
+                            </button>
+                        </th>
+
+                        <th class="th-filter" data-filter-key="primer">
+                            <button type="button" class="th-filter-btn">
+                                1er
+                                <span class="th-filter-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg>
+                                </span>
+                            </button>
+                        </th>
+
+                        <th class="th-filter" data-filter-key="segundo">
+                            <button type="button" class="th-filter-btn">
+                                2do
+                                <span class="th-filter-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg>
+                                </span>
+                            </button>
+                        </th>
+
+                        <th class="th-filter" data-filter-key="anestesia">
+                            <button type="button" class="th-filter-btn">
+                                Anestesia
+                                <span class="th-filter-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg>
+                                </span>
+                            </button>
+                        </th>
+
+                        <th class="th-filter" data-filter-key="enfermeria">
+                            <button type="button" class="th-filter-btn">
+                                Enfermería
+                                <span class="th-filter-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg>
+                                </span>
+                            </button>
+                        </th>
+
+                        <th style="width: 160px;">Acciones</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(rows)}" id="rowEmptyServer">
+                        <td colspan="9" style="padding:18px;">
+                            <div class="empty-state">No hay cirugías para mostrar.</div>
+                        </td>
+                    </tr>
+
+                    <tr th:each="r : ${rows}"
+                        class="cir-row"
+                        th:attr="
+                          data-paciente=${#strings.toLowerCase((r.paciente!=null?r.paciente:''))},
+                          data-dx=${#strings.toLowerCase((r.tituloCirugia!=null?r.tituloCirugia:''))},
+                          data-search=${#strings.toLowerCase((r.paciente!=null?r.paciente:'') + ' ' + (r.tituloCirugia!=null?r.tituloCirugia:'') + ' ' + (r.quirofano!=null?r.quirofano:''))},
+                          data-cirugia=${r.tituloCirugia},
+                          data-cirujano=${r.cirujano},
+                          data-primer=${r.primerAyudante},
+                          data-segundo=${r.segundoAyudante},
+                          data-anestesia=${r.anestesiologo},
+                          data-enfermeria=${r.enfermeria}
+                        ">
+
+                        <td th:text="${r.paciente}">Paciente</td>
+
+                        <td>
+                            <div style="display:flex; flex-direction:column; gap:2px;">
+                                <div th:text="${r.tituloCirugia}" style="font-weight:700;">Procedimiento</div>
+                                <div th:text="${'Quirófano: ' + r.quirofano}" style="opacity:.8;">Quirófano</div>
+                            </div>
+                        </td>
+
+                        <td>
+                            <div style="display:flex; flex-direction:column; gap:2px;">
+                                <div th:text="${r.fechaStr}" style="font-weight:700;">01/01/2026</div>
+                                <div th:text="${r.horaStr}" style="opacity:.8;">08:00</div>
+                            </div>
+                        </td>
+
+                        <td th:text="${r.cirujano}">-</td>
+                        <td th:text="${r.primerAyudante}">-</td>
+                        <td th:text="${r.segundoAyudante}">-</td>
+                        <td th:text="${r.anestesiologo}">-</td>
+                        <td th:text="${r.enfermeria}">-</td>
+
+                        <td>
+                            <div style="display:flex; gap:10px; align-items:center;">
+                                <a class="btn btn-green"
+                                   th:href="@{/cirugias/{id}(id=${r.id})}">
+                                    Ver
+                                </a>
+
+                                <form th:id="${'delForm-' + r.id}"
+                                      th:action="@{/citas/procedimiento/{id}/eliminar(id=${r.id})}"
+                                      method="post"
+                                      style="margin:0;">
+                                    <input type="hidden" name="returnTo" value="/cirugias"/>
+                                    <input type="hidden" th:if="${_csrf != null}"
+                                           th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                                    <button type="button"
+                                            class="btn btn-danger"
+                                            th:attr="data-form-id=${'delForm-' + r.id}, data-paciente=${r.paciente}">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="empty-state" id="emptyClient" style="display:none; padding:18px;">
+                    No se encontraron resultados con esos filtros.
+                </div>
+
+                <!-- Dropdown de filtro (reutilizable) -->
+                <div id="colFilter" class="col-filter" style="display:none;">
+                    <div class="col-filter-head">
+                        <div class="col-filter-title" id="cfTitle">Filtro</div>
+                        <button type="button" class="col-filter-x" id="cfClose" aria-label="Cerrar">×</button>
+                    </div>
+
+                    <input class="input col-filter-search" id="cfSearch" type="text" placeholder="Buscar..." />
+
+                    <div class="col-filter-list" id="cfList"></div>
+
+                    <div class="col-filter-foot">
+                        <button type="button" class="btn btn-ghost" id="cfClear">Limpiar</button>
+                        <button type="button" class="btn btn-primary" id="cfOk">Aceptar</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal confirm (blur) -->
+            <dialog id="dlgDelete" class="md-dialog">
+                <form method="dialog" class="md-dialog-card">
+                    <h3 class="md-dialog-title">Confirmar eliminación</h3>
+                    <p class="md-dialog-text">
+                        ¿Eliminar el procedimiento de <span id="dlgPaciente" style="font-weight:600;">este paciente</span>?
+                        <br/>
+                        Esto también lo quitará del calendario.
+                    </p>
+
+                    <div class="md-dialog-actions">
+                        <button class="btn btn-ghost" value="cancel">Cancelar</button>
+                        <button class="btn btn-danger" id="dlgConfirm" value="ok">Eliminar</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <style>
+                /* Botón verde “pro” (mismo de ver.html) */
+                .btn.btn-green{
+                    background:#16a34a;
+                    border:1px solid #0f7a36;
+                    color:#fff;
+                    font-weight:700;
+                }
+                .btn.btn-green:hover{
+                    filter: brightness(0.98);
+                    box-shadow: 0 0 0 4px rgba(22,163,74,.15);
+                }
+
+                /* Card más ancha SOLO para este módulo */
+                .page-container{
+                    max-width: 1360px;
+                }
+
+                .search-live{
+                    display:flex;
+                    gap:10px;
+                    align-items:center;
+                    flex-wrap: wrap;
+                }
+                .search-live .input{
+                    flex:1;
+                    min-width: 260px;
+                }
+
+                /* Header clickeable tipo excel */
+                .th-filter { padding: 0; }
+                .th-filter-btn{
+                    width:100%;
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    gap:10px;
+                    padding: 12px 14px;
+                    font: inherit;
+                    font-weight: 700;
+                    border:0;
+                    background: transparent;
+                    cursor: pointer;
+                }
+                .th-filter-btn:hover{ background: rgba(0,0,0,.03); border-radius: 8px; }
+                .th-filter-ico{
+                    width: 18px; height: 18px;
+                    display:flex; align-items:center; justify-content:center;
+                    opacity: .55;
+                }
+                .th-filter-ico svg{ width: 18px; height: 18px; }
+
+                /* Dropdown (más ancho y con alineación fija) */
+                .col-filter{
+                    position: fixed;
+                    z-index: 9999;
+                    width: 420px;
+                    max-width: calc(100vw - 40px);
+                    background: #fff;
+                    border: 1px solid rgba(0,0,0,.12);
+                    border-radius: 14px;
+                    box-shadow: 0 20px 50px rgba(0,0,0,.18);
+                    padding: 12px;
+                    text-align: left;
+                }
+                .col-filter *{ text-align: left; }
+
+                .col-filter-head{
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    gap:10px;
+                    margin-bottom: 10px;
+                }
+                .col-filter-title{ font-weight: 800; }
+                .col-filter-x{
+                    border:0;
+                    background: transparent;
+                    font-size: 22px;
+                    line-height: 1;
+                    cursor: pointer;
+                    opacity: .65;
+                }
+                .col-filter-search{ width:100%; margin-bottom: 10px; }
+
+                .col-filter-list{
+                    max-height: 260px;
+                    overflow:auto;
+                    border: 1px solid rgba(0,0,0,.08);
+                    border-radius: 12px;
+                    padding: 8px;
+                }
+
+                .col-filter-item{
+                    display:grid;
+                    grid-template-columns: 22px 1fr;
+                    align-items:center;
+                    gap: 10px;
+                    padding: 10px 10px;
+                    border-radius: 12px;
+                    cursor: pointer;
+                    user-select: none;
+                    line-height: 1.15;
+                }
+                .col-filter-item:hover{ background: rgba(0,0,0,.03); }
+                .col-filter-item input{
+                    margin: 0;
+                    width: 16px;
+                    height: 16px;
+                }
+                .col-filter-item span{
+                    justify-self: start;
+                    text-align: left;
+                    white-space: normal;
+                    word-break: break-word;
+                }
+
+                .col-filter-foot{
+                    display:flex;
+                    justify-content:flex-end;
+                    gap:10px;
+                    margin-top: 10px;
+                }
+
+                .md-dialog {
+                    border: 0;
+                    padding: 0;
+                    border-radius: 14px;
+                    max-width: 520px;
+                    width: calc(100% - 24px);
+                    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+                }
+                .md-dialog::backdrop {
+                    background: rgba(12, 20, 40, .40);
+                    backdrop-filter: blur(6px);
+                }
+                .md-dialog-card { padding: 18px; }
+                .md-dialog-title { margin: 0 0 8px 0; }
+                .md-dialog-text { margin: 0 0 14px 0; color:#2b2f38; line-height:1.35; }
+                .md-dialog-actions { display:flex; gap:10px; justify-content:flex-end; }
+            </style>
+
+            <script>
+                (function () {
+                    // -------- Modal eliminar ----------
+                    const dlg = document.getElementById('dlgDelete');
+                    const dlgPaciente = document.getElementById('dlgPaciente');
+                    const btnConfirm = document.getElementById('dlgConfirm');
+                    let currentFormId = null;
+
+                    document.addEventListener('click', function (ev) {
+                        const btn = ev.target.closest('button[data-form-id]');
+                        if (!btn) return;
+
+                        ev.preventDefault();
+                        currentFormId = btn.getAttribute('data-form-id');
+                        dlgPaciente.textContent = btn.getAttribute('data-paciente') || 'este paciente';
+                        dlg.showModal();
+                    });
+
+                    btnConfirm.addEventListener('click', function (ev) {
+                        if (!currentFormId) return;
+                        ev.preventDefault();
+                        dlg.close();
+                        const form = document.getElementById(currentFormId);
+                        if (form) form.submit();
+                        currentFormId = null;
+                    });
+
+                    dlg.addEventListener('close', function () { currentFormId = null; });
+
+                    // -------- Datos base ----------
+                    const inputPaciente = document.getElementById('qPaciente');
+                    const inputDx = document.getElementById('qDx');
+                    const btnBuscar = document.getElementById('btnBuscar');
+                    const btnLimpiar = document.getElementById('btnLimpiar');
+
+                    const rows = Array.from(document.querySelectorAll('.cir-row'));
+                    const emptyClient = document.getElementById('emptyClient');
+                    const emptyServer = document.getElementById('rowEmptyServer');
+
+                    const filters = {
+                        cirugia: new Set(),
+                        cirujano: new Set(),
+                        primer: new Set(),
+                        segundo: new Set(),
+                        anestesia: new Set(),
+                        enfermeria: new Set()
+                    };
+
+                    function normalize(v){
+                        return (v || '').toString().trim();
+                    }
+
+                    function getRowVal(tr, key){
+                        switch (key) {
+                            case 'cirugia': return normalize(tr.getAttribute('data-cirugia'));
+                            case 'cirujano': return normalize(tr.getAttribute('data-cirujano'));
+                            case 'primer': return normalize(tr.getAttribute('data-primer'));
+                            case 'segundo': return normalize(tr.getAttribute('data-segundo'));
+                            case 'anestesia': return normalize(tr.getAttribute('data-anestesia'));
+                            case 'enfermeria': return normalize(tr.getAttribute('data-enfermeria'));
+                            default: return '';
+                        }
+                    }
+
+                    function rowMatchesFilters(tr){
+                        for (const key of Object.keys(filters)) {
+                            const set = filters[key];
+                            if (!set || set.size === 0) continue;
+                            const v = getRowVal(tr, key);
+                            if (v === '' || v === '-') return false;
+                            if (!set.has(v)) return false;
+                        }
+                        return true;
+                    }
+
+                    function applyFilter(){
+                        const qP = (inputPaciente.value || '').trim().toLowerCase();
+                        const qDx = (inputDx.value || '').trim().toLowerCase();
+
+                        let visible = 0;
+                        if (rows.length === 0) return;
+
+                        rows.forEach(tr => {
+                            const hayPaciente = (tr.getAttribute('data-paciente') || '');
+                            const hayDx = (tr.getAttribute('data-dx') || '');
+
+                            const okPaciente = (qP === '' || hayPaciente.includes(qP));
+                            const okDx = (qDx === '' || hayDx.includes(qDx));
+                            const okCols = rowMatchesFilters(tr);
+
+                            const match = okPaciente && okDx && okCols;
+                            tr.style.display = match ? '' : 'none';
+                            if (match) visible++;
+                        });
+
+                        if (emptyServer) emptyServer.style.display = 'none';
+                        emptyClient.style.display = (visible === 0) ? '' : 'none';
+                    }
+
+                    inputPaciente && inputPaciente.addEventListener('input', applyFilter);
+                    inputDx && inputDx.addEventListener('input', applyFilter);
+                    btnBuscar && btnBuscar.addEventListener('click', applyFilter);
+
+                    btnLimpiar && btnLimpiar.addEventListener('click', function(){
+                        inputPaciente.value = '';
+                        inputDx.value = '';
+                        Object.keys(filters).forEach(k => filters[k].clear());
+                        applyFilter();
+                    });
+
+                    // -------- Export Excel ----------
+                    const btnExport = document.getElementById('btnExportExcel');
+                    btnExport && btnExport.addEventListener('click', function(ev){
+                        ev.preventDefault();
+                        const p = encodeURIComponent((inputPaciente.value || '').trim());
+                        const dx = encodeURIComponent((inputDx.value || '').trim());
+                        const url = '/cirugias/export.xlsx?paciente=' + p + '&dx=' + dx;
+                        window.location.href = url;
+                    });
+
+                    // -------- Dropdown tipo Excel ----------
+                    const cf = document.getElementById('colFilter');
+                    const cfTitle = document.getElementById('cfTitle');
+                    const cfClose = document.getElementById('cfClose');
+                    const cfSearch = document.getElementById('cfSearch');
+                    const cfList = document.getElementById('cfList');
+                    const cfClear = document.getElementById('cfClear');
+                    const cfOk = document.getElementById('cfOk');
+
+                    let activeKey = null;
+
+                    function titleForKey(key){
+                        switch (key) {
+                            case 'cirugia': return 'Filtrar Cirugía';
+                            case 'cirujano': return 'Filtrar Cirujano';
+                            case 'primer': return 'Filtrar 1er';
+                            case 'segundo': return 'Filtrar 2do';
+                            case 'anestesia': return 'Filtrar Anestesia';
+                            case 'enfermeria': return 'Filtrar Enfermería';
+                            default: return 'Filtro';
+                        }
+                    }
+
+                    function uniqueValuesForKey(key){
+                        const set = new Set();
+                        rows.forEach(tr => {
+                            const v = getRowVal(tr, key);
+                            if (!v || v === '-') return;
+                            set.add(v);
+                        });
+                        return Array.from(set).sort((a,b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+                    }
+
+                    function renderList(key){
+                        const all = uniqueValuesForKey(key);
+                        const q = (cfSearch.value || '').trim().toLowerCase();
+
+                        cfList.innerHTML = '';
+                        const selected = filters[key];
+                        const filtered = all.filter(v => q === '' || v.toLowerCase().includes(q));
+
+                        filtered.forEach(v => {
+                            const id = 'cf_' + key + '_' + btoa(unescape(encodeURIComponent(v))).replace(/=+$/,'');
+                            const checked = selected.has(v);
+
+                            const row = document.createElement('label');
+                            row.className = 'col-filter-item';
+                            row.setAttribute('for', id);
+
+                            const cb = document.createElement('input');
+                            cb.type = 'checkbox';
+                            cb.id = id;
+                            cb.checked = checked;
+
+                            const txt = document.createElement('span');
+                            txt.textContent = v;
+
+                            cb.addEventListener('change', (e) => {
+                                if (e.target.checked) selected.add(v);
+                                else selected.delete(v);
+                                applyFilter();
+                            });
+
+                            row.appendChild(cb);
+                            row.appendChild(txt);
+                            cfList.appendChild(row);
+                        });
+
+                        if (cfList.children.length === 0) {
+                            const empty = document.createElement('div');
+                            empty.style.padding = '10px';
+                            empty.style.opacity = '.7';
+                            empty.textContent = 'Sin resultados';
+                            cfList.appendChild(empty);
+                        }
+                    }
+
+                    function openFilterAt(thEl, key){
+                        activeKey = key;
+                        cfTitle.textContent = titleForKey(key);
+                        cfSearch.value = '';
+                        renderList(key);
+
+                        const thRect = thEl.getBoundingClientRect();
+                        let left = thRect.left;
+                        let top = thRect.bottom + 8;
+
+                        cf.style.display = 'block';
+
+                        const vw = window.innerWidth;
+                        const vh = window.innerHeight;
+                        const cfRect = cf.getBoundingClientRect();
+
+                        if (left + cfRect.width > vw - 10) {
+                            left = Math.max(10, vw - cfRect.width - 10);
+                        }
+                        if (left < 10) left = 10;
+
+                        const spaceBelow = vh - top - 10;
+                        if (spaceBelow < cfRect.height) {
+                            top = thRect.top - cfRect.height - 8;
+                            if (top < 10) top = 10;
+                        }
+
+                        cf.style.left = left + 'px';
+                        cf.style.top = top + 'px';
+
+                        setTimeout(() => cfSearch.focus(), 0);
+                    }
+
+                    function closeFilter(){
+                        cf.style.display = 'none';
+                        activeKey = null;
+                    }
+
+                    document.querySelectorAll('.th-filter').forEach(th => {
+                        th.addEventListener('click', function(){
+                            const key = th.getAttribute('data-filter-key');
+                            if (!key) return;
+
+                            if (cf.style.display === 'block' && activeKey === key) {
+                                closeFilter();
+                                return;
+                            }
+                            openFilterAt(th, key);
+                        });
+                    });
+
+                    cfClose.addEventListener('click', closeFilter);
+
+                    cfSearch.addEventListener('input', function(){
+                        if (!activeKey) return;
+                        renderList(activeKey);
+                    });
+
+                    cfClear.addEventListener('click', function(){
+                        if (!activeKey) return;
+                        filters[activeKey].clear();
+                        renderList(activeKey);
+                        applyFilter();
+                    });
+
+                    cfOk.addEventListener('click', closeFilter);
+
+                    document.addEventListener('mousedown', function(ev){
+                        if (cf.style.display !== 'block') return;
+                        if (cf.contains(ev.target)) return;
+                        const th = ev.target.closest('.th-filter');
+                        if (th) return;
+                        closeFilter();
+                    });
+
+                    applyFilter();
+                })();
+                window.addEventListener('scroll', function(){
+                    const cf = document.getElementById('colFilter');
+                    if (cf && cf.style.display === 'block') cf.style.display = 'none';
+                }, true);
+            </script>
+
+        </div>
+    </div>
+</div>
+</html>

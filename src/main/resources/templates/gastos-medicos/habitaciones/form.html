@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Gastos medicos - Habitacion','Gastos medicos','gastosMedicos', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+  <div class="page-container">
+    <div class="card card-xl">
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title"
+              th:text="${modo} == 'editar' ? 'Editar habitacion' : 'Nueva habitacion'">
+            Nueva habitacion
+          </h1>
+          <p class="page-subtitle">Define el nombre de la habitacion.</p>
+        </div>
+
+        <div class="module-actions">
+          <a class="btn btn-back" th:href="@{/gastos-medicos/habitaciones}">
+            Volver
+          </a>
+        </div>
+      </div>
+
+      <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+      <!-- ✅ SIEMPRE postea al endpoint base -->
+      <form th:action="@{/gastos-medicos/habitaciones}"
+            method="post"
+            autocomplete="off">
+
+        <!-- ✅ Si existe id = es edición -->
+        <input type="hidden"
+               name="id"
+               th:if="${habitacion.id != null}"
+               th:value="${habitacion.id}" />
+
+        <div class="section-box">
+          <div class="section-head">
+            <div class="section-badge">Habitacion</div>
+            <div class="section-title">Datos</div>
+          </div>
+
+          <div class="form-grid">
+            <div class="span2">
+              <label>Nombre</label>
+              <input type="text"
+                     name="nombre"
+                     maxlength="80"
+                     placeholder="Ej: Habitacion 101"
+                     th:value="${habitacion.nombre}"
+                     required>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a class="btn btn-secondary"
+               th:href="@{/gastos-medicos/habitaciones}">
+              Cancelar
+            </a>
+            <button class="btn btn-primary" type="submit">
+              Guardar
+            </button>
+          </div>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

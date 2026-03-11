@@ -1,0 +1,61 @@
+# Maven / build
+target/
+out/
+build/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Java / logs
+*.class
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+
+# Spring local configs
+src/main/resources/application-local.properties
+src/main/resources/application-secrets.properties
+src/main/resources/application-dev-local.properties
+
+# Uploads / storage / temp
+uploads/
+storage/
+temp/
+tmp/
+data/
+data/**
+/var/data/
+/var/data/**
+src/main/resources/static/uploads/
+
+# Database dumps / backups
+*.sql
+*.dump
+*.backup
+*.bak
+
+# Node leftovers if ever used
+node_modules/
+dist/
+coverage/

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nueva clinica - MEDIDENT', 'Clinicas', 'clinicas', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="page-head">
+                <div>
+                    <h1 class="page-title">Nueva clinica / ubicacion</h1>
+                    <p class="page-subtitle">Completa los datos y guarda los cambios.</p>
+                </div>
+                <div class="module-actions">
+                    <a class="btn btn-back" th:href="@{/clinicas}">Volver</a>
+                </div>
+            </div>
+
+            <form th:action="@{/clinicas}" th:object="${clinica}" method="post" class="form">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <label for="nombre">Nombre</label>
+                <input id="nombre" type="text" th:field="*{nombre}" required>
+
+                <label for="direccion">Direccion</label>
+                <textarea id="direccion" th:field="*{direccion}" rows="3"></textarea>
+
+                <label for="telefono">Telefono</label>
+                <input id="telefono" type="text" th:field="*{telefono}">
+
+                <div class="actions">
+                    <a class="btn btn-back" th:href="@{/clinicas}">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page(${tituloFarmacia} + ' - MEDIDENT', ${tituloFarmacia}, 'medicamentos', ~{::content})}">
+
+<th:block th:fragment="content">
+
+    <style>
+        .inv-wrap { max-width: 1100px; margin: 0 auto; }
+
+        .inv-header{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:16px;
+            flex-wrap:wrap;
+        }
+
+        .inv-title h1{ margin:0; font-size:28px; line-height:1.1; }
+        .inv-title .sub{ margin-top:6px; color:var(--muted); }
+
+        .inv-actions{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        .inv-actions .btn{ white-space:nowrap; }
+
+        .inv-search{
+            margin-top:16px;
+            padding-top:14px;
+            border-top:1px solid var(--border);
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        .inv-search .input{
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .inv-table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:14px;
+        }
+        .inv-table th, .inv-table td{
+            padding:10px 12px;
+            border-bottom:1px solid var(--border);
+            vertical-align:middle;
+            white-space:nowrap;
+        }
+        .inv-table th{
+            font-size:12px;
+            text-transform:uppercase;
+            letter-spacing:.04em;
+            color:var(--muted);
+            background: rgba(0,0,0,0.02);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .td-name{ white-space:normal; min-width:220px; }
+        .muted{ color:var(--muted); }
+
+        .low-stock-row{ background: rgba(255,193,7,0.10); }
+        .badge-low{
+            display:inline-block;
+            margin-left:8px;
+            padding:3px 8px;
+            border-radius:999px;
+            font-size:12px;
+            border:1px solid var(--border);
+            background:#fff;
+            color:#7a5a00;
+        }
+
+        .actions-cell{ width:140px; }
+        .btn-outline{
+            border:1px solid var(--border);
+            background:#fff;
+        }
+    </style>
+
+    <div class="card inv-wrap">
+
+        <div class="inv-header">
+            <div class="inv-title">
+                <h1 th:text="${tituloFarmacia}">Farmacia</h1>
+                <div class="sub">Inventario de medicamentos de la clinica.</div>
+            </div>
+
+            <div class="inv-actions">
+                <a class="btn btn-outline" th:href="@{/medicamentos}">Volver</a>
+
+                <a class="btn btn-primary"
+                   th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">
+                    + Nuevo
+                </a>
+            </div>
+        </div>
+
+        <form class="inv-search" method="get"
+              th:action="${tipoFarmacia == T(com.medident.medident.model.TipoFarmacia).INTERNA}
+                     ? @{/medicamentos/interna}
+                     : @{/medicamentos/publico}">
+            <input class="input" type="text" name="buscar" th:value="${buscar}"
+                   placeholder="Buscar por nombre o presentacion...">
+
+            <button type="submit" class="btn btn-primary">Buscar</button>
+
+            <a class="btn btn-outline"
+               th:href="${tipoFarmacia == T(com.medident.medident.model.TipoFarmacia).INTERNA}
+                  ? @{/medicamentos/interna}
+                  : @{/medicamentos/publico}">
+                Limpiar
+            </a>
+        </form>
+
+        <div style="overflow:auto;">
+            <table class="inv-table">
+                <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Presentacion</th>
+                    <th>Stock</th>
+                    <th>Minimo</th>
+                    <th>Proveedor</th>
+                    <th>Precio</th>
+                    <th>Activo</th>
+                    <th class="actions-cell">Acciones</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="m : ${medicamentos}"
+                    th:classappend="${m.stockActual != null and m.stockMinimo != null and m.stockActual < m.stockMinimo} ? 'low-stock-row' : ''">
+
+                    <td class="td-name">
+                        <span th:text="${m.nombre}">Nombre</span>
+                    </td>
+
+                    <td>
+                        <span th:text="${m.presentacion != null && !#strings.isEmpty(m.presentacion) ? m.presentacion : '—'}">—</span>
+                    </td>
+
+                    <td>
+                        <span th:text="${m.stockActual != null ? m.stockActual : '—'}">0</span>
+                        <span th:if="${m.stockActual != null and m.stockMinimo != null and m.stockActual < m.stockMinimo}"
+                              class="badge-low">Bajo</span>
+                    </td>
+
+                    <td th:text="${m.stockMinimo != null ? m.stockMinimo : '—'}">0</td>
+
+                    <td>
+                        <span th:text="${m.proveedor != null ? m.proveedor.nombre : '—'}">—</span>
+                    </td>
+
+                    <td>
+                        <span th:text="${m.precioVenta != null ? 'Q ' + #numbers.formatDecimal(m.precioVenta,1,2) : '—'}">Q 0.00</span>
+                    </td>
+
+                    <td th:text="${m.activo ? 'Si' : 'No'}">Si</td>
+
+                    <td class="actions-cell">
+                        <a class="btn btn-outline"
+                           th:href="@{/medicamentos/{id}/editar(id=${m.id}, tipoFarmacia=${tipoFarmacia})}">
+                            Editar
+                        </a>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(medicamentos)}">
+                    <td colspan="8" style="padding:14px; text-align:center; color:var(--muted);">
+                        No hay medicamentos para mostrar.
+                    </td>
+                </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</th:block>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page(
+        'Consultas - MEDIDENT',
+        'Consultas',
+        ${activeKey},
+        ~{::content}
+      )}">
+
+<div th:fragment="content">
+
+    <div th:replace="~{layout/ui :: cardPage(
+      'Consultas',
+      'Historial de consultas registradas.',
+      ~{::actions},
+      ~{::body}
+    )}"></div>
+
+    <!--
+      IMPORTANTÍSIMO:
+      - Este contenedor NO se imprime (th:remove="all") => evita duplicados
+      - Pero adentro usamos <div> normales con th:fragment => cuando se insertan, sí se renderizan
+    -->
+    <div th:remove="all">
+
+        <div th:fragment="actions">
+            <div class="module-actions">
+                <a class="btn btn-back" th:href="${backHref}">Volver</a>
+                <a class="btn btn-primary" th:href="${nuevaConsultaHref}">Nueva Consulta</a>
+            </div>
+        </div>
+
+        <div th:fragment="body">
+
+            <!-- Buscador: input + Buscar a la derecha -->
+            <form class="search-live" th:action="@{/citas/consultas}" method="get" style="margin-top:14px;">
+                <input class="input"
+                       id="qInput"
+                       type="text"
+                       name="q"
+                       th:value="${q}"
+                       placeholder="Buscar por nombre del paciente" />
+
+                <button class="btn btn-primary" type="submit">Buscar</button>
+                <a class="btn btn-ghost" th:href="@{/citas/consultas}">Limpiar</a>
+            </form>
+
+            <div class="table-wrap" style="margin-top:14px;">
+                <table class="table" id="tblConsultas">
+                    <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Edad</th>
+                        <th>Teléfono</th>
+                        <th>Motivo</th>
+                        <th>Tipo</th>
+                        <th style="width: 220px;">Acciones</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="tblBody">
+                    <tr th:if="${#lists.isEmpty(rows)}" id="rowEmptyServer">
+                        <td colspan="6" style="padding:18px;">
+                            <div class="empty-state">No hay consultas para mostrar.</div>
+                        </td>
+                    </tr>
+
+                    <tr th:each="r : ${rows}"
+                        class="consulta-row"
+                        th:attr="data-search=${#strings.toLowerCase(
+                          (r.pacienteNombre != null ? r.pacienteNombre : '') + ' ' +
+                          (r.motivo3 != null ? r.motivo3 : '') + ' ' +
+                          (r.tipo != null ? r.tipo : '') + ' ' +
+                          (r.telefono != null ? r.telefono : '')
+                        )}">
+                        <td th:text="${r.pacienteNombre}">Paciente</td>
+                        <td th:text="${r.edad != null ? r.edad : '-'}">-</td>
+                        <td th:text="${r.telefono != null && !r.telefono.isBlank() ? r.telefono : '-'}">-</td>
+                        <td th:text="${r.motivo3}">Motivo</td>
+                        <td th:text="${r.tipo}">PRIMERA</td>
+
+                        <td>
+                            <div class="row-actions" style="display:flex; gap:10px; align-items:center;">
+                                <a class="btn btn-primary"
+                                   th:if="${r.pacienteId != null}"
+                                   th:href="@{/pacientes/{id}/atencion(id=${r.pacienteId})}">
+                                    Ver Paciente
+                                </a>
+
+                                <form th:id="${'delForm-' + r.citaId}"
+                                      th:action="@{/citas/{id}/eliminar(id=${r.citaId})}"
+                                      method="post"
+                                      style="margin:0;">
+                                    <input type="hidden" name="returnTo" value="/citas/consultas"/>
+                                    <input type="hidden" th:if="${_csrf != null}"
+                                           th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                                    <button type="button"
+                                            class="btn btn-danger"
+                                            th:attr="data-form-id=${'delForm-' + r.citaId}, data-paciente=${r.pacienteNombre}">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+
+                </table>
+
+                <!-- Empty state (client-side) -->
+                <div class="empty-state" id="emptyClient" style="display:none; padding:18px;">
+                    No se encontraron consultas con ese criterio.
+                </div>
+            </div>
+
+            <!-- Modal confirm (blur) -->
+            <dialog id="dlgDelete" class="md-dialog">
+                <form method="dialog" class="md-dialog-card">
+                    <h3 class="md-dialog-title">Confirmar eliminación</h3>
+                    <p class="md-dialog-text">
+                        ¿Eliminar la consulta de <span id="dlgPaciente" style="font-weight:600;">este paciente</span>?
+                        <br/>
+                        Esto también la quitará del calendario.
+                    </p>
+
+                    <div class="md-dialog-actions">
+                        <button class="btn btn-ghost" value="cancel">Cancelar</button>
+                        <button class="btn btn-danger" id="dlgConfirm" value="ok">Eliminar</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <style>
+                /* Buscar a la derecha */
+                .search-live{
+                    display:flex;
+                    gap:10px;
+                    align-items:center;
+                }
+                .search-live .input{
+                    flex:1;
+                    min-width: 280px;
+                }
+
+                .md-dialog {
+                    border: 0;
+                    padding: 0;
+                    border-radius: 14px;
+                    max-width: 520px;
+                    width: calc(100% - 24px);
+                    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+                }
+                .md-dialog::backdrop {
+                    background: rgba(12, 20, 40, .40);
+                    backdrop-filter: blur(6px);
+                }
+                .md-dialog-card { padding: 18px; }
+                .md-dialog-title { margin: 0 0 8px 0; }
+                .md-dialog-text {
+                    margin: 0 0 14px 0;
+                    color: #2b2f38;
+                    line-height: 1.35;
+                }
+                .md-dialog-actions {
+                    display: flex;
+                    gap: 10px;
+                    justify-content: flex-end;
+                }
+            </style>
+
+            <script>
+                (function () {
+                    // ---- Eliminar modal ----
+                    const dlg = document.getElementById('dlgDelete');
+                    const dlgPaciente = document.getElementById('dlgPaciente');
+                    const btnConfirm = document.getElementById('dlgConfirm');
+                    let currentFormId = null;
+
+                    document.addEventListener('click', function (ev) {
+                        const btn = ev.target.closest('button[data-form-id]');
+                        if (!btn) return;
+
+                        ev.preventDefault();
+                        currentFormId = btn.getAttribute('data-form-id');
+
+                        const paciente = btn.getAttribute('data-paciente') || 'este paciente';
+                        dlgPaciente.textContent = paciente;
+
+                        dlg.showModal();
+                    });
+
+                    btnConfirm.addEventListener('click', function (ev) {
+                        if (!currentFormId) return;
+
+                        ev.preventDefault();
+                        dlg.close();
+
+                        const form = document.getElementById(currentFormId);
+                        if (form) form.submit();
+
+                        currentFormId = null;
+                    });
+
+                    dlg.addEventListener('close', function () {
+                        currentFormId = null;
+                    });
+
+                    // ---- Filtro en vivo (client-side) ----
+                    const input = document.getElementById('qInput');
+                    const rows = Array.from(document.querySelectorAll('.consulta-row'));
+                    const emptyClient = document.getElementById('emptyClient');
+                    const emptyServer = document.getElementById('rowEmptyServer');
+
+                    function applyFilter() {
+                        const q = (input.value || '').trim().toLowerCase();
+                        let visible = 0;
+
+                        // Si no hay rows (solo empty server), no hacemos nada extra
+                        if (rows.length === 0) return;
+
+                        rows.forEach(tr => {
+                            const hay = (tr.getAttribute('data-search') || '');
+                            const match = q === '' || hay.includes(q);
+                            tr.style.display = match ? '' : 'none';
+                            if (match) visible++;
+                        });
+
+                        // ocultar empty server si existe, porque ahora el empty lo manejamos con emptyClient
+                        if (emptyServer) emptyServer.style.display = 'none';
+
+                        emptyClient.style.display = (visible === 0) ? '' : 'none';
+                    }
+
+                    input && input.addEventListener('input', applyFilter);
+
+                    // aplicar una vez por si viene con q precargado
+                    applyFilter();
+                })();
+            </script>
+
+        </div>
+
+    </div>
+
+</div>
+</html>

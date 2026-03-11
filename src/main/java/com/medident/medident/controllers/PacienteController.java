@@ -1,0 +1,1480 @@
+package com.medident.medident.controllers;
+
+import com.itextpdf.text.*;
+import com.itextpdf.text.pdf.*;
+import com.medident.medident.model.*;
+import com.medident.medident.repositories.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+@Controller
+public class PacienteController {
+
+    private final PacienteRepository pacienteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final HistorialMedicoRepository historialMedicoRepository;
+    private final HistoriaClinicaRepository historiaClinicaRepository;
+    private final ImagenPacienteRepository imagenPacienteRepository;
+
+    private final Path uploadRoot = Paths.get("uploads");
+
+    public PacienteController(PacienteRepository pacienteRepository,
+                              UsuarioRepository usuarioRepository,
+                              HistorialMedicoRepository historialMedicoRepository,
+                              HistoriaClinicaRepository historiaClinicaRepository,
+                              ImagenPacienteRepository imagenPacienteRepository) {
+        this.pacienteRepository = pacienteRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.historialMedicoRepository = historialMedicoRepository;
+        this.historiaClinicaRepository = historiaClinicaRepository;
+        this.imagenPacienteRepository = imagenPacienteRepository;
+    }
+
+    // ========= LISTA DE PACIENTES (CON BUSCADOR) =========
+    @GetMapping("/pacientes")
+    public String listarPacientes(@RequestParam(required = false) String buscar, Model model) {
+
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
+
+        List<Paciente> pacientes;
+
+        if (clinicaId == null) {
+            if (buscar != null && !buscar.isBlank()) {
+                pacientes = pacienteRepository
+                        .findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
+                                buscar, buscar, buscar
+                        );
+            } else {
+                pacientes = pacienteRepository.findAll();
+            }
+        } else {
+            if (buscar != null && !buscar.isBlank()) {
+                pacientes = pacienteRepository.searchByClinica(clinicaId, buscar.trim()); // ya ordena por ID ASC
+            } else {
+                pacientes = pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId);
+            }
+        }
+
+        // ✅ Asegurar orden por ID ASC siempre (por si algún query viene desordenado)
+        pacientes.sort(Comparator.comparing(Paciente::getId, Comparator.nullsLast(Long::compareTo)));
+
+        model.addAttribute("pacientes", pacientes);
+        model.addAttribute("buscar", buscar);
+        return "pacientes/lista";
+    }
+
+    // ========= SUGGEST (BUSCADOR EN VIVO - PACIENTE REGISTRADO) =========
+    @GetMapping("/pacientes/suggest")
+    @ResponseBody
+    public List<SugPaciente> suggestPacientes(@RequestParam("q") String q) {
+
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
+
+        String texto = (q == null) ? "" : q.trim();
+        if (texto.length() < 2) return List.of();
+
+        List<Paciente> encontrados;
+        if (clinicaId == null) {
+            encontrados = pacienteRepository
+                    .findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
+                            texto, texto, texto
+                    );
+        } else {
+            encontrados = pacienteRepository.searchByClinica(clinicaId, texto);
+        }
+
+        return encontrados.stream()
+                .limit(20)
+                .map(p -> new SugPaciente(
+                        p.getId(),
+                        buildPacienteLabel(p),
+                        safe(p.getTelefono()),
+                        safe(p.getDpi())
+                ))
+                .toList();
+    }
+
+    // ========= JSON (PARA AUTOLLENAR FORMULARIOS) =========
+    @GetMapping("/pacientes/{id}/json")
+    @ResponseBody
+    public PacienteJson pacienteJson(@PathVariable Long id) {
+        Paciente p = getPacienteDeClinicaOrThrow(id);
+
+        return new PacienteJson(
+                p.getId(),
+                safe(p.getNombres()),
+                safe(p.getApellidos()),
+                p.getEdad(),
+                safe(p.getTelefono()),
+                safe(p.getDpi()),
+                safe(p.getNit()),
+                safe(p.getEmail()),
+                safe(p.getDireccion())
+        );
+    }
+
+    private String buildPacienteLabel(Paciente p) {
+        String nombre = (safe(p.getNombres()) + " " + safe(p.getApellidos())).trim();
+        String dpi = safe(p.getDpi());
+        if (!dpi.isBlank()) return nombre + " — DPI: " + dpi;
+        return nombre;
+    }
+
+    private String safe(String s) {
+        return (s == null) ? "" : s.trim();
+    }
+
+    // DTOs simples para UI
+    public record SugPaciente(Long id, String label, String telefono, String dpi) {}
+    public record PacienteJson(Long id, String nombres, String apellidos, Integer edad,
+                               String telefono, String dpi, String nit, String email, String direccion) {}
+
+    // ========= NUEVO PACIENTE =========
+    @GetMapping("/pacientes/nuevo")
+    public String mostrarFormularioNuevoPaciente(Model model) {
+        model.addAttribute("paciente", new Paciente());
+        return "pacientes/nuevo";
+    }
+
+    @PostMapping("/pacientes")
+    public String guardarNuevoPaciente(
+            @RequestParam String nombres,
+            @RequestParam String apellidos,
+            @RequestParam(required = false) Integer edad,
+            @RequestParam(required = false) String fechaNacimiento,
+            @RequestParam(required = false) String lugarNacimiento,
+            @RequestParam(required = false) String direccion,
+            @RequestParam(required = false) String estadoCivil,
+            @RequestParam(required = false) String ocupacion,
+            @RequestParam(required = false) String religion,
+            @RequestParam(required = false) String dpi,
+            @RequestParam(required = false) String nit,
+            @RequestParam(required = false) String telefono,
+            @RequestParam(required = false) String email
+    ) {
+
+        Usuario usuarioActual = getUsuarioActual();
+        Clinica clinica = usuarioActual.getClinica();
+
+        Paciente paciente = new Paciente();
+        paciente.setNombres(nombres);
+        paciente.setApellidos(apellidos);
+        paciente.setEdad(edad);
+
+        if (fechaNacimiento != null && !fechaNacimiento.isBlank()) {
+            paciente.setFechaNacimiento(LocalDate.parse(fechaNacimiento));
+        }
+
+        paciente.setLugarNacimiento(lugarNacimiento);
+        paciente.setDireccion(direccion);
+        paciente.setEstadoCivil(estadoCivil);
+        paciente.setOcupacion(ocupacion);
+        paciente.setReligion(religion);
+        paciente.setDpi(dpi);
+        paciente.setNit(nit);
+        paciente.setTelefono(telefono);
+        paciente.setEmail(email);
+        paciente.setClinica(clinica);
+
+        try {
+            // Normalizamos DPI para evitar "123 " vs "123"
+            if (dpi != null) dpi = dpi.trim();
+            paciente.setDpi(dpi);
+
+            paciente = pacienteRepository.save(paciente);
+            return "redirect:/pacientes/" + paciente.getId() + "/atencion";
+
+        } catch (DataIntegrityViolationException ex) {
+            // Cuando el DPI ya existe por el constraint unique
+            // (PostgreSQL permite varios NULL, así que solo afecta cuando hay valor)
+            return "redirect:/pacientes/nuevo?error=dpi";
+        }
+    }
+
+
+
+    // ========= INFO COMPLETA =========
+    @GetMapping("/pacientes/{id}/info")
+    public String infoPaciente(@PathVariable Long id,
+                               @RequestParam(required = false, defaultValue = "false") boolean edit,
+                               Model model) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        HistoriaClinica historia = historiaClinicaRepository.findByPacienteId(id)
+                .orElseGet(() -> new HistoriaClinica(paciente));
+
+        HistorialMedico ultima = getUltimaAtencion(paciente.getId());
+        LocalDateTime ultimaFecha = (ultima != null ? ultima.getFechaCreacion() : null);
+
+        model.addAttribute("paciente", paciente);
+        model.addAttribute("historiaClinica", historia);
+
+        model.addAttribute("ultimaAtencion", ultima);
+        model.addAttribute("ultimaAtencionFecha", ultimaFecha);
+        model.addAttribute("hasAtencion", ultimaFecha != null);
+
+        model.addAttribute("editMode", edit);
+
+        model.addAttribute("activeTab", "info");
+        model.addAttribute("activePacienteTab", "info");
+
+        return "pacientes/info";
+    }
+
+    @PostMapping("/pacientes/{id}/info")
+    public String actualizarInfoPaciente(@PathVariable Long id,
+                                         @RequestParam String nombres,
+                                         @RequestParam String apellidos,
+                                         @RequestParam(required = false) Integer edad,
+                                         @RequestParam(required = false) String fechaNacimiento,
+                                         @RequestParam(required = false) String lugarNacimiento,
+                                         @RequestParam(required = false) String direccion,
+                                         @RequestParam(required = false) String estadoCivil,
+                                         @RequestParam(required = false) String ocupacion,
+                                         @RequestParam(required = false) String religion,
+                                         @RequestParam(required = false) String dpi,
+                                         @RequestParam(required = false) String nit,
+                                         @RequestParam(required = false) String telefono,
+                                         @RequestParam(required = false) String email) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        paciente.setNombres(nombres);
+        paciente.setApellidos(apellidos);
+        paciente.setEdad(edad);
+
+        if (fechaNacimiento != null && !fechaNacimiento.isBlank()) {
+            paciente.setFechaNacimiento(LocalDate.parse(fechaNacimiento));
+        } else {
+            paciente.setFechaNacimiento(null);
+        }
+
+        paciente.setLugarNacimiento(lugarNacimiento);
+        paciente.setDireccion(direccion);
+        paciente.setEstadoCivil(estadoCivil);
+        paciente.setOcupacion(ocupacion);
+        paciente.setReligion(religion);
+        paciente.setDpi(dpi);
+        paciente.setNit(nit);
+        paciente.setTelefono(telefono);
+        paciente.setEmail(email);
+
+        pacienteRepository.save(paciente);
+
+        return "redirect:/pacientes/" + id + "/info";
+    }
+
+    // ========= HISTORIAL (LISTA) =========
+    @GetMapping("/pacientes/{id}/historial")
+    public String historialPaciente(@PathVariable Long id, Model model) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        List<HistorialMedico> notas = historialMedicoRepository.findByPacienteId(id);
+        if (notas != null) {
+            notas = notas.stream()
+                    .sorted(Comparator.comparing(HistorialMedico::getFechaCreacion,
+                            Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                    .collect(Collectors.toList());
+        }
+
+        List<HistorialListItem> items = (notas == null ? List.of() : notas.stream()
+                .map(h -> new HistorialListItem(
+                        h.getId(),
+                        h.getFechaCreacion(),
+                        extraerMotivoConsulta(h.getDescripcion(), h.getTitulo()),
+                        (h.getMedico() != null ? safe(h.getMedico().getNombreCompleto()) : "-")
+                ))
+                .collect(Collectors.toList()));
+
+        model.addAttribute("paciente", paciente);
+        model.addAttribute("notas", items);
+
+        model.addAttribute("activeTab", "historial");
+        model.addAttribute("activePacienteTab", "historial");
+
+        return "pacientes/historial";
+    }
+
+    @PostMapping("/pacientes/{id}/historial/{notaId}/eliminar")
+    public String eliminarHistorial(@PathVariable Long id,
+                                    @PathVariable Long notaId) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        HistorialMedico nota = historialMedicoRepository.findById(notaId)
+                .orElseThrow(() -> new RuntimeException("Nota de historial no encontrada"));
+
+        if (nota.getPaciente() == null || nota.getPaciente().getId() == null || !nota.getPaciente().getId().equals(paciente.getId())) {
+            throw new RuntimeException("La nota no pertenece al paciente indicado");
+        }
+
+        historialMedicoRepository.delete(nota);
+        return "redirect:/pacientes/" + id + "/historial";
+    }
+
+    @GetMapping("/pacientes/{id}/historial/{notaId}")
+    public String detalleHistorial(@PathVariable Long id,
+                                   @PathVariable Long notaId,
+                                   Model model) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        HistorialMedico nota = historialMedicoRepository.findById(notaId)
+                .orElseThrow(() -> new RuntimeException("Nota de historial no encontrada"));
+
+        if (nota.getPaciente() == null || nota.getPaciente().getId() == null || !nota.getPaciente().getId().equals(id)) {
+            throw new RuntimeException("La nota no pertenece al paciente indicado");
+        }
+
+        ResumenAtencion resumen = parseResumenAtencion(nota.getDescripcion());
+
+        List<ArchivoView> labs = resumen.labs.stream()
+                .map(this::buildArchivoView)
+                .collect(Collectors.toList());
+
+        List<ArchivoView> varias = resumen.varias.stream()
+                .map(this::buildArchivoView)
+                .collect(Collectors.toList());
+
+        String fechaNotaFmt = "";
+        if (nota.getFechaCreacion() != null) {
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            fechaNotaFmt = nota.getFechaCreacion().format(fmt);
+        }
+
+        model.addAttribute("paciente", paciente);
+        model.addAttribute("nota", nota);
+        model.addAttribute("fechaNotaFmt", fechaNotaFmt);
+
+        model.addAttribute("resumen", resumen);
+        model.addAttribute("labs", labs);
+        model.addAttribute("varias", varias);
+
+        model.addAttribute("historial", nota);
+        model.addAttribute("laboratorios", labs);
+        model.addAttribute("imagenes", varias);
+
+        model.addAttribute("activeTab", "historial");
+        model.addAttribute("activePacienteTab", "historial");
+
+        return "pacientes/historial-detalle";
+    }
+
+    // ========= ATENCION =========
+    @GetMapping("/pacientes/{id}/atencion")
+    public String atenderPaciente(@PathVariable Long id,
+                                  @RequestParam(required = false, defaultValue = "historia") String tab,
+                                  Model model) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        HistoriaClinica historia = historiaClinicaRepository.findByPacienteId(id).orElse(null);
+        if (historia == null) historia = new HistoriaClinica(paciente);
+
+        LocalDateTime desde = getFechaInicioAtencionActual(paciente.getId());
+
+        List<ImagenPaciente> labsAll = imagenPacienteRepository.findByPacienteIdAndTipo(id, TipoImagen.LABORATORIO);
+        List<ImagenPaciente> variasAll = imagenPacienteRepository.findByPacienteIdAndTipo(id, TipoImagen.VARIA);
+
+        List<ImagenPaciente> laboratorios = filtrarPorFecha(labsAll, desde);
+        List<ImagenPaciente> imagenesVarias = filtrarPorFecha(variasAll, desde);
+
+        model.addAttribute("paciente", paciente);
+        model.addAttribute("historiaClinica", historia);
+
+        model.addAttribute("laboratorios", laboratorios);
+        model.addAttribute("imagenesVarias", imagenesVarias);
+
+        model.addAttribute("tab", normalizarTab(tab));
+
+        model.addAttribute("activeTab", "atencion");
+        model.addAttribute("activePacienteTab", "atencion");
+
+        return "pacientes/atencion";
+    }
+
+    @GetMapping("/pacientes/{id}/post-guardar")
+    public String postGuardarPaciente(@PathVariable Long id, Model model) {
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+        model.addAttribute("paciente", paciente);
+        return "pacientes/post-guardar";
+    }
+
+    private String redirectAtencion(Long id, String tab) {
+        if (tab == null || tab.isBlank()) return "redirect:/pacientes/" + id + "/atencion";
+        String enc = URLEncoder.encode(tab, StandardCharsets.UTF_8);
+        return "redirect:/pacientes/" + id + "/atencion?tab=" + enc;
+    }
+
+    // ========= ELIMINAR PACIENTE =========
+    @PostMapping("/pacientes/{id}/eliminar")
+    public String eliminarPaciente(@PathVariable Long id, RedirectAttributes ra) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        // 1) Eliminar imágenes (BD + archivo)
+        for (TipoImagen tipo : TipoImagen.values()) {
+            List<ImagenPaciente> imgs = imagenPacienteRepository.findByPacienteIdAndTipo(id, tipo);
+            for (ImagenPaciente img : imgs) {
+                try {
+                    if (img.getNombreArchivo() != null && !img.getNombreArchivo().isBlank()) {
+                        Path archivo = uploadRoot.resolve(img.getNombreArchivo());
+                        Files.deleteIfExists(archivo);
+                    }
+                } catch (IOException ignored) {
+                    // No detenemos la eliminación si un archivo no existe o falla
+                }
+            }
+            if (!imgs.isEmpty()) {
+                imagenPacienteRepository.deleteAll(imgs);
+            }
+        }
+
+        // 2) Eliminar historial médico
+        List<HistorialMedico> notas = historialMedicoRepository.findByPacienteId(id);
+        if (notas != null && !notas.isEmpty()) {
+            historialMedicoRepository.deleteAll(notas);
+        }
+
+        // 3) Eliminar historia clínica (si existe)
+        historiaClinicaRepository.findByPacienteId(id).ifPresent(historiaClinicaRepository::delete);
+
+        // 4) Eliminar paciente
+        pacienteRepository.delete(paciente);
+
+        ra.addFlashAttribute("okMsg", "Paciente eliminado correctamente.");
+        return "redirect:/pacientes";
+    }
+
+    /**
+     * Si por alguna razón llega un GET /pacientes/{id}/eliminar (por ejemplo URL pegada),
+     * evitamos 404 y no eliminamos por GET.
+     */
+    @GetMapping("/pacientes/{id}/eliminar")
+    public String eliminarPacienteGet(@PathVariable Long id, RedirectAttributes ra) {
+        ra.addFlashAttribute("errMsg", "Para eliminar un paciente, usa el botón Eliminar.");
+        return "redirect:/pacientes";
+    }
+
+    // ----- Datos generales (Atencion) -----
+    @PostMapping("/pacientes/{id}/datos-generales")
+    public String actualizarDatosGenerales(@PathVariable Long id,
+                                           @RequestParam String nombres,
+                                           @RequestParam String apellidos,
+                                           @RequestParam(required = false) Integer edad,
+                                           @RequestParam(required = false) String fechaNacimiento,
+                                           @RequestParam(required = false) String lugarNacimiento,
+                                           @RequestParam(required = false) String direccion,
+                                           @RequestParam(required = false) String estadoCivil,
+                                           @RequestParam(required = false) String ocupacion,
+                                           @RequestParam(required = false) String religion,
+                                           @RequestParam(required = false) String dpi,
+                                           @RequestParam(required = false) String nit,
+                                           @RequestParam(required = false) String telefono,
+                                           @RequestParam(required = false) String email,
+                                           @RequestParam(required = false) String accion,
+                                           @RequestParam(required = false) String tab) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        paciente.setNombres(nombres);
+        paciente.setApellidos(apellidos);
+        paciente.setEdad(edad);
+
+        if (fechaNacimiento != null && !fechaNacimiento.isBlank()) {
+            paciente.setFechaNacimiento(LocalDate.parse(fechaNacimiento));
+        } else {
+            paciente.setFechaNacimiento(null);
+        }
+
+        paciente.setLugarNacimiento(lugarNacimiento);
+        paciente.setDireccion(direccion);
+        paciente.setEstadoCivil(estadoCivil);
+        paciente.setOcupacion(ocupacion);
+        paciente.setReligion(religion);
+        paciente.setDpi(dpi);
+        paciente.setNit(nit);
+        paciente.setTelefono(telefono);
+        paciente.setEmail(email);
+
+        pacienteRepository.save(paciente);
+
+        if ("finalizar".equalsIgnoreCase(accion)) {
+            finalizarAtencion(paciente);
+            return "redirect:/pacientes/" + id + "/post-guardar";
+        }
+
+        return redirectAtencion(id, tab);
+    }
+
+    // ----- Historia clinica -----
+    @PostMapping("/pacientes/{id}/historia-clinica")
+    public String guardarHistoriaClinica(@PathVariable Long id,
+                                         @RequestParam(required = false) String motivoConsulta,
+                                         @RequestParam(required = false) String enfermedadActual,
+                                         @RequestParam(required = false) String antecedentesMedicos,
+                                         @RequestParam(required = false) String antecedentesQuirurgicos,
+                                         @RequestParam(required = false) String antecedentesAlergicos,
+                                         @RequestParam(required = false) String antecedentesTraumaticos,
+                                         @RequestParam(required = false) String antecedentesGinecobstetricos,
+                                         @RequestParam(required = false) String antecedentesViciosHabitos,
+                                         @RequestParam(required = false) String revisionSistemas,
+                                         @RequestParam(required = false) String examenPA,
+                                         @RequestParam(required = false) String examenFc,
+                                         @RequestParam(required = false) String examenFr,
+                                         @RequestParam(required = false) String examenT,
+                                         @RequestParam(required = false) String examenSo2,
+                                         @RequestParam(required = false) String examenFisicoDescripcion,
+                                         @RequestParam(required = false) String impresionClinica,
+                                         @RequestParam(required = false) String accion,
+                                         @RequestParam(required = false) String tab) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        HistoriaClinica historia = historiaClinicaRepository.findByPacienteId(id)
+                .orElse(new HistoriaClinica(paciente));
+
+        historia.setMotivoConsulta(motivoConsulta);
+        historia.setEnfermedadActual(enfermedadActual);
+        historia.setAntecedentesMedicos(antecedentesMedicos);
+        historia.setAntecedentesQuirurgicos(antecedentesQuirurgicos);
+        historia.setAntecedentesAlergicos(antecedentesAlergicos);
+        historia.setAntecedentesTraumaticos(antecedentesTraumaticos);
+        historia.setAntecedentesGinecobstetricos(antecedentesGinecobstetricos);
+        historia.setAntecedentesViciosHabitos(antecedentesViciosHabitos);
+        historia.setRevisionSistemas(revisionSistemas);
+
+        historia.setExamenPA(examenPA);
+        historia.setExamenFc(examenFc);
+        historia.setExamenFr(examenFr);
+        historia.setExamenT(examenT);
+        historia.setExamenSo2(examenSo2);
+
+        historia.setExamenFisicoDescripcion(examenFisicoDescripcion);
+        historia.setImpresionClinica(impresionClinica);
+
+        historiaClinicaRepository.save(historia);
+
+        if ("finalizar".equalsIgnoreCase(accion)) {
+            finalizarAtencion(paciente);
+            return "redirect:/pacientes/" + id + "/post-guardar";
+        }
+
+        return redirectAtencion(id, tab);
+    }
+
+    // ----- Laboratorios -----
+    @PostMapping("/pacientes/{id}/laboratorios")
+    public String subirLaboratorio(@PathVariable Long id,
+                                   @RequestParam(required = false) String titulo,
+                                   @RequestParam("archivo") MultipartFile archivo,
+                                   @RequestParam(required = false) String accion,
+                                   @RequestParam(required = false) String tab) throws IOException {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        if (archivo != null && !archivo.isEmpty()) {
+            String carpeta = "laboratorios";
+            String filename = System.currentTimeMillis() + "_" + archivo.getOriginalFilename();
+
+            Path dir = uploadRoot.resolve(carpeta);
+            Files.createDirectories(dir);
+
+            Path destino = dir.resolve(filename);
+            Files.copy(archivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
+
+            ImagenPaciente imagen = new ImagenPaciente(
+                    titulo,
+                    carpeta + "/" + filename,
+                    TipoImagen.LABORATORIO,
+                    paciente,
+                    LocalDateTime.now()
+            );
+            imagenPacienteRepository.save(imagen);
+        }
+
+        if ("finalizar".equalsIgnoreCase(accion)) {
+            finalizarAtencion(paciente);
+            return "redirect:/pacientes/" + id + "/post-guardar";
+        }
+
+        return redirectAtencion(id, tab);
+    }
+
+    // ----- Imagenes varias + Plan -----
+    @PostMapping("/pacientes/{id}/imagenes-varias")
+    public String subirImagenVarIa(@PathVariable Long id,
+                                   @RequestParam(required = false) String titulo,
+                                   @RequestParam(name = "archivo", required = false) MultipartFile archivo,
+                                   @RequestParam(required = false) String planAccion,
+                                   @RequestParam(required = false) String accion,
+                                   @RequestParam(required = false) String tab) throws IOException {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        HistoriaClinica historia = historiaClinicaRepository.findByPacienteId(id)
+                .orElse(new HistoriaClinica(paciente));
+        historia.setPlanAccion(planAccion);
+        historiaClinicaRepository.save(historia);
+
+        if (archivo != null && !archivo.isEmpty()) {
+            String carpeta = "varias";
+            String filename = System.currentTimeMillis() + "_" + archivo.getOriginalFilename();
+
+            Path dir = uploadRoot.resolve(carpeta);
+            Files.createDirectories(dir);
+
+            Path destino = dir.resolve(filename);
+            Files.copy(archivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
+
+            ImagenPaciente imagen = new ImagenPaciente(
+                    titulo,
+                    carpeta + "/" + filename,
+                    TipoImagen.VARIA,
+                    paciente,
+                    LocalDateTime.now()
+            );
+            imagenPacienteRepository.save(imagen);
+        }
+
+        if ("finalizar".equalsIgnoreCase(accion)) {
+            finalizarAtencion(paciente);
+            return "redirect:/pacientes/" + id + "/post-guardar";
+        }
+
+        return redirectAtencion(id, tab);
+    }
+
+    // ----- Ver imagen -----
+    @GetMapping("/imagenes-paciente/{imagenId}")
+    public ResponseEntity<byte[]> verImagenPaciente(@PathVariable Long imagenId) throws IOException {
+
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
+
+        ImagenPaciente imagen = imagenPacienteRepository.findById(imagenId)
+                .orElseThrow(() -> new RuntimeException("Imagen no encontrada"));
+
+        if (clinicaId != null) {
+            if (imagen.getPaciente() == null || imagen.getPaciente().getClinica() == null
+                    || !clinicaId.equals(imagen.getPaciente().getClinica().getId())) {
+                return ResponseEntity.status(403).build();
+            }
+        }
+
+        Path archivo = uploadRoot.resolve(imagen.getNombreArchivo());
+        if (!Files.exists(archivo)) return ResponseEntity.notFound().build();
+
+        String contentType = Files.probeContentType(archivo);
+        if (contentType == null) contentType = "application/octet-stream";
+
+        byte[] bytes = Files.readAllBytes(archivo);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(bytes);
+    }
+
+    @PostMapping("/pacientes/{pacienteId}/imagenes-paciente/{imagenId}/eliminar")
+    public String eliminarImagenPaciente(@PathVariable Long pacienteId,
+                                         @PathVariable Long imagenId,
+                                         @RequestParam(required = false) String tab) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(pacienteId);
+
+        imagenPacienteRepository.findById(imagenId).ifPresent(imagen -> {
+            if (imagen.getPaciente() == null || !paciente.getId().equals(imagen.getPaciente().getId())) return;
+
+            try {
+                Path archivo = uploadRoot.resolve(imagen.getNombreArchivo());
+                Files.deleteIfExists(archivo);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            imagenPacienteRepository.delete(imagen);
+        });
+
+        return redirectAtencion(pacienteId, tab);
+    }
+
+    // =========================================================
+    // ====================== PDF (NUEVO) =======================
+    // =========================================================
+
+    // ✅ PDF SOLO de una nota (historial seleccionado)
+    @GetMapping("/pacientes/{id}/historial/{notaId}/pdf")
+    public ResponseEntity<byte[]> generarPdfHistorial(@PathVariable Long id, @PathVariable Long notaId) {
+        try {
+            Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+            HistorialMedico nota = historialMedicoRepository.findById(notaId)
+                    .orElseThrow(() -> new RuntimeException("Nota de historial no encontrada"));
+
+            if (nota.getPaciente() == null || nota.getPaciente().getId() == null || !nota.getPaciente().getId().equals(paciente.getId())) {
+                throw new RuntimeException("La nota no pertenece al paciente indicado");
+            }
+
+            byte[] pdfBytes = buildPdfFromNota(paciente, nota);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+
+            String nombreCompleto = (nvl(paciente.getNombres()) + " " + nvl(paciente.getApellidos())).trim();
+            LocalDate fecha = (nota.getFechaCreacion() != null ? nota.getFechaCreacion().toLocalDate() : LocalDate.now());
+            String filename = sanitizeFilename(nombreCompleto) + "_" + fecha + ".pdf";
+
+            headers.setContentDispositionFormData("attachment", filename);
+
+            return ResponseEntity.ok().headers(headers).body(pdfBytes);
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    // (Opcional) compatibilidad si alguien pega /pacientes/{id}/pdf:
+    // genera el PDF de la ultima atencion. (ya no lo mostramos en UI)
+    @GetMapping("/pacientes/{id}/pdf")
+    public ResponseEntity<byte[]> generarPdfUltimaAtencion(@PathVariable Long id) {
+        try {
+            Paciente paciente = getPacienteDeClinicaOrThrow(id);
+            HistorialMedico ultima = getUltimaAtencion(id);
+            if (ultima == null) return ResponseEntity.notFound().build();
+
+            byte[] pdfBytes = buildPdfFromNota(paciente, ultima);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+
+            String nombreCompleto = (nvl(paciente.getNombres()) + " " + nvl(paciente.getApellidos())).trim();
+            LocalDate fecha = (ultima.getFechaCreacion() != null ? ultima.getFechaCreacion().toLocalDate() : LocalDate.now());
+            String filename = sanitizeFilename(nombreCompleto) + "_" + fecha + ".pdf";
+
+            headers.setContentDispositionFormData("attachment", filename);
+            return ResponseEntity.ok().headers(headers).body(pdfBytes);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    private byte[] buildPdfFromNota(Paciente paciente, HistorialMedico nota) throws Exception {
+
+        ResumenAtencion resumen = parseResumenAtencion(nota.getDescripcion());
+
+        List<ArchivoView> labs = resumen.labs.stream()
+                .map(this::buildArchivoView)
+                .collect(Collectors.toList());
+
+        List<ArchivoView> varias = resumen.varias.stream()
+                .map(this::buildArchivoView)
+                .collect(Collectors.toList());
+
+        Document document = new Document(PageSize.LETTER, 50, 50, 55, 55);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        PdfWriter writer = PdfWriter.getInstance(document, baos);
+        writer.setPageEvent(new PageBorderEvent(4.25f));
+
+        document.open();
+
+        Font title = new Font(Font.FontFamily.HELVETICA, 16, Font.BOLD);
+        Font subtitle = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL);
+        Font section = new Font(Font.FontFamily.HELVETICA, 13, Font.BOLD);
+        Font normal = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL);
+        Font bold = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
+
+        String nombreCompleto = (nvl(paciente.getNombres()) + " " + nvl(paciente.getApellidos())).trim();
+
+        Paragraph pTitle = new Paragraph(nombreCompleto, title);
+        pTitle.setAlignment(Element.ALIGN_CENTER);
+        document.add(pTitle);
+
+        String fechaStr = "";
+        if (nota.getFechaCreacion() != null) {
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            fechaStr = nota.getFechaCreacion().format(fmt);
+        }
+
+        Paragraph pSub = new Paragraph("Atencion medica" + (fechaStr.isBlank() ? "" : " - " + fechaStr), subtitle);
+        pSub.setAlignment(Element.ALIGN_CENTER);
+        document.add(pSub);
+
+        if (nota.getMedico() != null && nota.getMedico().getNombreCompleto() != null && !nota.getMedico().getNombreCompleto().isBlank()) {
+            Paragraph pDoc = new Paragraph("Medico: " + nota.getMedico().getNombreCompleto(), subtitle);
+            pDoc.setAlignment(Element.ALIGN_CENTER);
+            document.add(pDoc);
+        }
+
+        document.add(new Paragraph(" "));
+
+        // Encabezado compacto (sin vacios)
+        addSectionTitle(document, "Resumen", section);
+
+        PdfPTable head = keyValueTable();
+        addKVIfNotBlank(head, "ID paciente", String.valueOf(paciente.getId()), bold, normal);
+
+        String dpi = !resumen.getDpi().isBlank() ? resumen.getDpi() : nvl(paciente.getDpi());
+        String tel = !resumen.getTelefono().isBlank() ? resumen.getTelefono() : nvl(paciente.getTelefono());
+        String dir = !resumen.getDireccion().isBlank() ? resumen.getDireccion() : nvl(paciente.getDireccion());
+
+        addKVIfNotBlank(head, "DPI", dpi, bold, normal);
+        addKVIfNotBlank(head, "Telefono", tel, bold, normal);
+        addKVIfNotBlank(head, "Direccion", dir, bold, normal);
+
+        document.add(head);
+
+        // Historia clinica (solo keys con datos)
+        addSectionTitle(document, "Historia clinica", section);
+
+        boolean hayHistoria = (resumen.getHistoria() != null && !resumen.getHistoria().isEmpty());
+        boolean hayExamen = (resumen.getExamen() != null && !resumen.getExamen().isEmpty());
+
+        if (!hayHistoria && !hayExamen) {
+            document.add(new Paragraph("No se registraron datos clinicos en esta atencion.", normal));
+        } else {
+
+            if (hayHistoria) {
+                for (var e : resumen.getHistoria().entrySet()) {
+                    String k = e.getKey();
+                    String v = e.getValue();
+                    if (v == null || v.isBlank()) continue;
+                    addBlock(document, k, v, bold, normal);
+                }
+            }
+
+            if (hayExamen) {
+                document.add(new Paragraph("Examen fisico (valores)", bold));
+                PdfPTable ef = keyValueTable();
+                for (var e : resumen.getExamen().entrySet()) {
+                    if (e.getValue() == null || e.getValue().isBlank()) continue;
+                    addKVIfNotBlank(ef, e.getKey(), e.getValue(), bold, normal);
+                }
+                document.add(ef);
+            }
+        }
+
+        // Laboratorios adjuntos
+        addSectionTitle(document, "Laboratorios (adjuntos)", section);
+        if (labs == null || labs.isEmpty()) {
+            document.add(new Paragraph("No se cargaron laboratorios en esta atencion.", normal));
+        } else {
+            for (ArchivoView a : labs) {
+                document.add(new Paragraph("Titulo: " + nvl(a.getTitulo()), bold));
+                if (a.getFecha() != null && !a.getFecha().isBlank()) {
+                    document.add(new Paragraph("Fecha: " + a.getFecha(), normal));
+                }
+
+                ImagenPaciente imgDb = imagenPacienteRepository.findById(a.getId()).orElse(null);
+                if (imgDb != null && imgDb.getNombreArchivo() != null) {
+                    Path imgPath = uploadRoot.resolve(imgDb.getNombreArchivo());
+                    if (Files.exists(imgPath) && a.isEsImagen()) {
+                        try {
+                            Image img = Image.getInstance(Files.readAllBytes(imgPath));
+                            img.scaleToFit(500f, 400f);
+                            img.setAlignment(Element.ALIGN_CENTER);
+                            document.add(img);
+                        } catch (Exception e) {
+                            document.add(new Paragraph("[No se pudo renderizar el adjunto.]", normal));
+                        }
+                    } else {
+                        document.add(new Paragraph("Adjunto: /imagenes-paciente/" + a.getId(), normal));
+                    }
+                } else {
+                    document.add(new Paragraph("Adjunto: /imagenes-paciente/" + a.getId(), normal));
+                }
+
+                document.add(new Paragraph(" "));
+            }
+        }
+
+        // Imagenes varias adjuntas
+        addSectionTitle(document, "Imagenes / Plan (adjuntos)", section);
+        if (varias == null || varias.isEmpty()) {
+            document.add(new Paragraph("No se cargaron imagenes varias en esta atencion.", normal));
+        } else {
+            for (ArchivoView a : varias) {
+                document.add(new Paragraph("Titulo: " + nvl(a.getTitulo()), bold));
+                if (a.getFecha() != null && !a.getFecha().isBlank()) {
+                    document.add(new Paragraph("Fecha: " + a.getFecha(), normal));
+                }
+
+                ImagenPaciente imgDb = imagenPacienteRepository.findById(a.getId()).orElse(null);
+                if (imgDb != null && imgDb.getNombreArchivo() != null) {
+                    Path imgPath = uploadRoot.resolve(imgDb.getNombreArchivo());
+                    if (Files.exists(imgPath) && a.isEsImagen()) {
+                        try {
+                            Image img = Image.getInstance(Files.readAllBytes(imgPath));
+                            img.scaleToFit(500f, 400f);
+                            img.setAlignment(Element.ALIGN_CENTER);
+                            document.add(img);
+                        } catch (Exception e) {
+                            document.add(new Paragraph("[No se pudo renderizar el adjunto.]", normal));
+                        }
+                    } else {
+                        document.add(new Paragraph("Adjunto: /imagenes-paciente/" + a.getId(), normal));
+                    }
+                } else {
+                    document.add(new Paragraph("Adjunto: /imagenes-paciente/" + a.getId(), normal));
+                }
+
+                document.add(new Paragraph(" "));
+            }
+        }
+
+        document.close();
+        return baos.toByteArray();
+    }
+
+    private String sanitizeFilename(String input) {
+        if (input == null) return "paciente";
+        String s = Normalizer.normalize(input, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        s = s.replaceAll("[^a-zA-Z0-9\\-_ ]", "");
+        s = s.trim().replaceAll("\\s+", "_");
+        s = s.replaceAll("_+", "_");
+        if (s.isBlank()) return "paciente";
+        return s;
+    }
+
+    // =========================================================
+    // =============== FINALIZAR ATENCION =======================
+    // =========================================================
+    private void finalizarAtencion(Paciente paciente) {
+        try {
+            Usuario medico = getUsuarioActual();
+
+            LocalDateTime desde = getFechaInicioAtencionActual(paciente.getId());
+            LocalDateTime ahora = LocalDateTime.now();
+
+            HistoriaClinica historia = historiaClinicaRepository.findByPacienteId(paciente.getId()).orElse(null);
+
+            List<ImagenPaciente> labsAll = imagenPacienteRepository.findByPacienteIdAndTipo(paciente.getId(), TipoImagen.LABORATORIO);
+            List<ImagenPaciente> variasAll = imagenPacienteRepository.findByPacienteIdAndTipo(paciente.getId(), TipoImagen.VARIA);
+
+            List<ImagenPaciente> labsActual = filtrarPorFecha(labsAll, desde);
+            List<ImagenPaciente> variasActual = filtrarPorFecha(variasAll, desde);
+
+            String titulo = "Atencion medica - " + ahora.toLocalDate();
+            String descripcion = construirResumenAtencion(paciente, historia, labsActual, variasActual);
+
+            HistorialMedico nota = new HistorialMedico();
+            nota.setPaciente(paciente);
+            nota.setMedico(medico);
+            nota.setFechaCreacion(ahora);
+            nota.setTitulo(titulo);
+            nota.setDescripcion(descripcion);
+
+            historialMedicoRepository.save(nota);
+
+            if (historia != null) {
+                limpiarHistoriaClinica(historia);
+                historiaClinicaRepository.save(historia);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private String construirResumenAtencion(Paciente p,
+                                            HistoriaClinica h,
+                                            List<ImagenPaciente> labs,
+                                            List<ImagenPaciente> varias) {
+
+        StringBuilder sb = new StringBuilder();
+
+        sb.append("PACIENTE: ").append(nvl(p.getNombres())).append(" ").append(nvl(p.getApellidos())).append("\n");
+        sb.append("DPI: ").append(nvl(p.getDpi())).append(" | TELEFONO: ").append(nvl(p.getTelefono())).append("\n");
+        sb.append("DIRECCION: ").append(nvl(p.getDireccion())).append("\n\n");
+
+        sb.append("=== HISTORIA CLINICA ===\n");
+        if (h == null) {
+            sb.append("No hay historia clinica registrada.\n\n");
+        } else {
+            addLinea(sb, "Motivo de consulta", h.getMotivoConsulta());
+            addLinea(sb, "Enfermedad actual", h.getEnfermedadActual());
+
+            addLinea(sb, "Antecedentes medicos", h.getAntecedentesMedicos());
+            addLinea(sb, "Antecedentes quirurgicos", h.getAntecedentesQuirurgicos());
+            addLinea(sb, "Antecedentes alergicos", h.getAntecedentesAlergicos());
+            addLinea(sb, "Antecedentes traumaticos", h.getAntecedentesTraumaticos());
+            addLinea(sb, "Antecedentes ginecobstetricos", h.getAntecedentesGinecobstetricos());
+            addLinea(sb, "Vicios y habitos", h.getAntecedentesViciosHabitos());
+            addLinea(sb, "Revision por sistemas", h.getRevisionSistemas());
+
+            sb.append("\n--- Examen fisico (valores) ---\n");
+            addLinea(sb, "PA", h.getExamenPA());
+            addLinea(sb, "FC", h.getExamenFc());
+            addLinea(sb, "FR", h.getExamenFr());
+            addLinea(sb, "T", h.getExamenT());
+            addLinea(sb, "SO2", h.getExamenSo2());
+
+            sb.append("\n");
+            addLinea(sb, "Examen fisico - descripcion", h.getExamenFisicoDescripcion());
+            addLinea(sb, "Impresion clinica", h.getImpresionClinica());
+            addLinea(sb, "Plan de accion", h.getPlanAccion());
+            sb.append("\n");
+        }
+
+        sb.append("=== LABORATORIOS (ATENCION) ===\n");
+        if (labs == null || labs.isEmpty()) {
+            sb.append("No se cargaron laboratorios.\n\n");
+        } else {
+            for (ImagenPaciente img : labs) {
+                sb.append("- ").append(nvl(img.getTitulo()));
+                if (img.getFechaSubida() != null) sb.append(" (").append(img.getFechaSubida()).append(")");
+                sb.append(" | Ver: /imagenes-paciente/").append(img.getId()).append("\n");
+            }
+            sb.append("\n");
+        }
+
+        sb.append("=== IMAGENES VARIAS (ATENCION) ===\n");
+        if (varias == null || varias.isEmpty()) {
+            sb.append("No se cargaron imagenes varias.\n");
+        } else {
+            for (ImagenPaciente img : varias) {
+                sb.append("- ").append(nvl(img.getTitulo()));
+                if (img.getFechaSubida() != null) sb.append(" (").append(img.getFechaSubida()).append(")");
+                sb.append(" | Ver: /imagenes-paciente/").append(img.getId()).append("\n");
+            }
+        }
+
+        return sb.toString();
+    }
+
+    private void addLinea(StringBuilder sb, String k, String v) {
+        if (v == null || v.isBlank()) return;
+        sb.append(k).append(": ").append(v).append("\n");
+    }
+
+    private void limpiarHistoriaClinica(HistoriaClinica h) {
+        h.setMotivoConsulta(null);
+        h.setEnfermedadActual(null);
+        h.setAntecedentesMedicos(null);
+        h.setAntecedentesQuirurgicos(null);
+        h.setAntecedentesAlergicos(null);
+        h.setAntecedentesTraumaticos(null);
+        h.setAntecedentesGinecobstetricos(null);
+        h.setAntecedentesViciosHabitos(null);
+        h.setRevisionSistemas(null);
+
+        h.setExamenPA(null);
+        h.setExamenFc(null);
+        h.setExamenFr(null);
+        h.setExamenT(null);
+        h.setExamenSo2(null);
+
+        h.setExamenFisicoDescripcion(null);
+        h.setImpresionClinica(null);
+
+        h.setPlanAccion(null);
+    }
+
+    private LocalDateTime getFechaInicioAtencionActual(Long pacienteId) {
+        HistorialMedico ultima = getUltimaAtencion(pacienteId);
+        return (ultima != null && ultima.getFechaCreacion() != null) ? ultima.getFechaCreacion() : null;
+    }
+
+    private HistorialMedico getUltimaAtencion(Long pacienteId) {
+        List<HistorialMedico> notas = historialMedicoRepository.findByPacienteId(pacienteId);
+        if (notas == null || notas.isEmpty()) return null;
+
+        return notas.stream()
+                .filter(n -> n.getFechaCreacion() != null)
+                .max(Comparator.comparing(HistorialMedico::getFechaCreacion))
+                .orElse(null);
+    }
+
+    private List<ImagenPaciente> filtrarPorFecha(List<ImagenPaciente> lista, LocalDateTime desde) {
+        if (lista == null) return List.of();
+        return lista.stream()
+                .filter(Objects::nonNull)
+                .filter(img -> {
+                    if (desde == null) return true;
+                    if (img.getFechaSubida() == null) return false;
+                    return !img.getFechaSubida().isBefore(desde);
+                })
+                .sorted(Comparator.comparing(ImagenPaciente::getFechaSubida, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .collect(Collectors.toList());
+    }
+
+    private String normalizarTab(String tab) {
+        if (tab == null) return "historia";
+        tab = tab.trim().toLowerCase();
+
+        return switch (tab) {
+            case "historia", "labs", "plan", "datos" -> tab;
+            default -> "historia";
+        };
+    }
+
+    private Usuario getUsuarioActual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth.getName();
+
+        return usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Usuario actual no encontrado"));
+    }
+
+    private Paciente getPacienteDeClinicaOrThrow(Long pacienteId) {
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
+
+        if (clinicaId == null) {
+            return pacienteRepository.findById(pacienteId)
+                    .orElseThrow(() -> new RuntimeException("Paciente no encontrado"));
+        }
+
+        return pacienteRepository.findByIdAndClinica_Id(pacienteId, clinicaId)
+                .orElseThrow(() -> new RuntimeException("Paciente no encontrado"));
+    }
+
+    // ===== Helpers PDF =====
+    private void addSectionTitle(Document document, String text, Font font) throws DocumentException {
+        Paragraph p = new Paragraph(text, font);
+        p.setSpacingAfter(6f);
+        document.add(p);
+
+        PdfPTable line = new PdfPTable(1);
+        line.setWidthPercentage(100);
+        PdfPCell cell = new PdfPCell(new Phrase(""));
+        cell.setFixedHeight(6f);
+        cell.setBorder(Rectangle.BOTTOM);
+        cell.setBorderWidthBottom(1f);
+        cell.setBorderColorBottom(BaseColor.BLACK);
+        cell.setPadding(0);
+        line.addCell(cell);
+        document.add(line);
+
+        document.add(new Paragraph(" "));
+    }
+
+    private PdfPTable keyValueTable() throws DocumentException {
+        PdfPTable t = new PdfPTable(2);
+        t.setWidthPercentage(100);
+        t.setWidths(new float[]{1f, 2.2f});
+        t.setSpacingAfter(10f);
+        return t;
+    }
+
+    private void addKVIfNotBlank(PdfPTable t, String k, String v, Font bold, Font normal) {
+        if (v == null || v.isBlank()) return;
+        addKV(t, k, v, bold, normal);
+    }
+
+    private void addKV(PdfPTable t, String k, String v, Font bold, Font normal) {
+        PdfPCell c1 = new PdfPCell(new Phrase(k, bold));
+        c1.setBorder(Rectangle.BOX);
+        c1.setBorderColor(BaseColor.LIGHT_GRAY);
+        c1.setPadding(6f);
+
+        PdfPCell c2 = new PdfPCell(new Phrase(nvl(v), normal));
+        c2.setBorder(Rectangle.BOX);
+        c2.setBorderColor(BaseColor.LIGHT_GRAY);
+        c2.setPadding(6f);
+
+        t.addCell(c1);
+        t.addCell(c2);
+    }
+
+    private void addBlock(Document document, String title, String body, Font bold, Font normal) throws DocumentException {
+        if (body == null || body.isBlank()) return;
+        document.add(new Paragraph(title + ":", bold));
+        document.add(new Paragraph(nvl(body), normal));
+        document.add(new Paragraph(" "));
+    }
+
+    private String nvl(String text) {
+        return text != null ? text : "";
+    }
+
+    private static class PageBorderEvent extends PdfPageEventHelper {
+        private final float lineWidth;
+
+        PageBorderEvent(float lineWidth) {
+            this.lineWidth = lineWidth;
+        }
+
+        @Override
+        public void onEndPage(PdfWriter writer, Document document) {
+            PdfContentByte cb = writer.getDirectContent();
+            Rectangle page = document.getPageSize();
+
+            float inset = 18f;
+
+            cb.saveState();
+            cb.setLineWidth(lineWidth);
+            cb.setColorStroke(BaseColor.BLACK);
+            cb.rectangle(
+                    page.getLeft(inset),
+                    page.getBottom(inset),
+                    page.getRight(inset) - page.getLeft(inset),
+                    page.getTop(inset) - page.getBottom(inset)
+            );
+            cb.stroke();
+            cb.restoreState();
+        }
+    }
+
+    // ===================== HELPERS DETALLE HISTORIAL =====================
+
+    public static class ArchivoItem {
+        private String titulo;
+        private String fecha;
+        private Long imagenId;
+
+        public ArchivoItem(String titulo, String fecha, Long imagenId) {
+            this.titulo = titulo;
+            this.fecha = fecha;
+            this.imagenId = imagenId;
+        }
+
+        public String getTitulo() { return titulo; }
+        public String getFecha() { return fecha; }
+        public Long getImagenId() { return imagenId; }
+    }
+
+    public static class ArchivoView {
+        private Long id;
+        private String titulo;
+        private String fecha;
+        private boolean esImagen;
+
+        public ArchivoView(Long id, String titulo, String fecha, boolean esImagen) {
+            this.id = id;
+            this.titulo = titulo;
+            this.fecha = fecha;
+            this.esImagen = esImagen;
+        }
+
+        public Long getId() { return id; }
+        public String getTitulo() { return titulo; }
+        public String getFecha() { return fecha; }
+        public String getFechaSubida() { return fecha; }
+        public boolean isEsImagen() { return esImagen; }
+    }
+
+    public static class ResumenAtencion {
+
+        private String nombrePaciente = "";
+        private String dpi = "";
+        private String telefono = "";
+        private String direccion = "";
+
+        private java.util.LinkedHashMap<String, String> historia = new java.util.LinkedHashMap<>();
+        private java.util.LinkedHashMap<String, String> examen = new java.util.LinkedHashMap<>();
+
+        private java.util.List<ArchivoItem> labs = new java.util.ArrayList<>();
+        private java.util.List<ArchivoItem> varias = new java.util.ArrayList<>();
+
+        public String getNombrePaciente() { return nombrePaciente; }
+        public String getDpi() { return dpi; }
+        public String getTelefono() { return telefono; }
+        public String getDireccion() { return direccion; }
+
+        public java.util.LinkedHashMap<String, String> getHistoria() { return historia; }
+        public java.util.LinkedHashMap<String, String> getExamen() { return examen; }
+
+        public java.util.List<ArchivoItem> getLabs() { return labs; }
+        public java.util.List<ArchivoItem> getVarias() { return varias; }
+
+        public void setNombrePaciente(String v) { this.nombrePaciente = v; }
+        public void setDpi(String v) { this.dpi = v; }
+        public void setTelefono(String v) { this.telefono = v; }
+        public void setDireccion(String v) { this.direccion = v; }
+    }
+
+    private ResumenAtencion parseResumenAtencion(String descripcion) {
+
+        ResumenAtencion r = new ResumenAtencion();
+        if (descripcion == null) return r;
+
+        String[] lines = descripcion.split("\\R");
+
+        enum Sec { NONE, HISTORIA, LABS, VARIAS }
+        Sec sec = Sec.NONE;
+
+        java.util.Set<String> examKeys = java.util.Set.of("PA", "FC", "FR", "T", "SO2");
+
+        java.util.regex.Pattern pFile = java.util.regex.Pattern.compile(
+                "^\\-\\s*(.*?)\\s*(?:\\((.*?)\\))?\\s*\\|\\s*Ver:\\s*/imagenes\\-paciente/(\\d+)\\s*$"
+        );
+
+        for (String raw : lines) {
+            if (raw == null) continue;
+            String line = raw.trim();
+            if (line.isBlank()) continue;
+
+            if (line.startsWith("PACIENTE:")) {
+                r.setNombrePaciente(line.replace("PACIENTE:", "").trim());
+                continue;
+            }
+
+            if (line.startsWith("DPI:")) {
+                String tmp = line.replace("DPI:", "").trim();
+                String[] parts = tmp.split("\\|");
+                if (parts.length > 0) r.setDpi(parts[0].trim());
+
+                for (String p : parts) {
+                    String t = p.trim();
+                    if (t.startsWith("TELEFONO:")) {
+                        r.setTelefono(t.replace("TELEFONO:", "").trim());
+                    }
+                }
+                continue;
+            }
+
+            if (line.startsWith("DIRECCION:")) {
+                r.setDireccion(line.replace("DIRECCION:", "").trim());
+                continue;
+            }
+
+            if (line.startsWith("=== HISTORIA CLINICA")) {
+                sec = Sec.HISTORIA;
+                continue;
+            }
+
+            if (line.startsWith("=== LABORATORIOS")) {
+                sec = Sec.LABS;
+                continue;
+            }
+
+            if (line.startsWith("=== IMAGENES VARIAS")) {
+                sec = Sec.VARIAS;
+                continue;
+            }
+
+            if (sec == Sec.HISTORIA) {
+                int idx = line.indexOf(":");
+                if (idx > 0) {
+                    String k = line.substring(0, idx).trim();
+                    String v = line.substring(idx + 1).trim();
+
+                    if (!k.isBlank() && !v.isBlank()) {
+                        if (examKeys.contains(k.toUpperCase())) {
+                            r.getExamen().put(k.toUpperCase(), v);
+                        } else {
+                            r.getHistoria().put(k, v);
+                        }
+                    }
+                }
+                continue;
+            }
+
+            if (sec == Sec.LABS || sec == Sec.VARIAS) {
+                java.util.regex.Matcher m = pFile.matcher(line);
+                if (m.find()) {
+                    String titulo = safe(m.group(1));
+                    String fecha = safe(m.group(2));
+                    Long imgId = Long.parseLong(m.group(3));
+
+                    ArchivoItem item = new ArchivoItem(
+                            titulo.isBlank() ? "Archivo" : titulo,
+                            fecha,
+                            imgId
+                    );
+
+                    if (sec == Sec.LABS) r.getLabs().add(item);
+                    else r.getVarias().add(item);
+                }
+            }
+        }
+
+        return r;
+    }
+
+    private ArchivoView buildArchivoView(ArchivoItem item) {
+        boolean esImagen = true;
+
+        ImagenPaciente img = imagenPacienteRepository.findById(item.getImagenId()).orElse(null);
+        if (img != null && img.getNombreArchivo() != null) {
+            esImagen = isImageFile(img.getNombreArchivo());
+        } else {
+            esImagen = true;
+        }
+
+        return new ArchivoView(
+                item.getImagenId(),
+                item.getTitulo(),
+                item.getFecha(),
+                esImagen
+        );
+    }
+
+    private boolean isImageFile(String path) {
+        String p = path.toLowerCase();
+        return p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".jpeg")
+                || p.endsWith(".gif") || p.endsWith(".webp") || p.endsWith(".bmp");
+    }
+
+    // ===================== HISTORIAL: DTO + parser =====================
+
+    public static class HistorialListItem {
+        private final Long id;
+        private final LocalDateTime fechaCreacion;
+        private final String motivoConsulta;
+        private final String medico;
+
+        public HistorialListItem(Long id, LocalDateTime fechaCreacion, String motivoConsulta, String medico) {
+            this.id = id;
+            this.fechaCreacion = fechaCreacion;
+            this.motivoConsulta = motivoConsulta;
+            this.medico = medico;
+        }
+
+        public Long getId() { return id; }
+        public LocalDateTime getFechaCreacion() { return fechaCreacion; }
+        public String getMotivoConsulta() { return motivoConsulta; }
+        public String getMedico() { return medico; }
+    }
+
+    private String extraerMotivoConsulta(String descripcion, String fallback) {
+        if (descripcion == null || descripcion.isBlank()) return (fallback != null ? fallback : "-");
+
+        String[] lines = descripcion.split("\\R");
+        for (String raw : lines) {
+            if (raw == null) continue;
+            String line = raw.trim();
+            if (line.isBlank()) continue;
+
+            String lower = line.toLowerCase();
+            if (lower.startsWith("motivo de consulta:")) {
+                int idx = line.indexOf(":");
+                if (idx >= 0 && idx + 1 < line.length()) {
+                    String val = line.substring(idx + 1).trim();
+                    if (!val.isBlank()) return val;
+                }
+            }
+        }
+
+        return (fallback != null && !fallback.isBlank()) ? fallback : "-";
+    }
+}

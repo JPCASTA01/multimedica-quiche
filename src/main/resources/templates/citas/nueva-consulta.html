@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nueva Consulta - MEDIDENT', 'Calendario', 'citas', ~{::content})}">
+<body>
+<section th:fragment="content">
+
+  <style>
+    .wrap{ max-width:1000px; margin:0 auto; }
+    .cardx{ background:#fff; border:1px solid var(--border); border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); padding:18px; }
+    .head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+    h1{ margin:0; font-size:34px; }
+    p{ margin:6px 0 0; color:var(--muted); }
+    .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+    @media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
+    label{ font-weight:900; display:block; margin-bottom:6px; }
+    .input{ width:100%; height:40px; border-radius:12px; border:1px solid var(--border); padding:0 12px; }
+    .actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
+    .btn{ height:38px; border-radius:12px; padding:0 14px; font-weight:900; border:1px solid var(--border); background:#fff; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+    .btn-green{ background:#16a34a; border-color:#16a34a; color:#fff; }
+
+    .ac-wrap{ position:relative; }
+    .ac-list{
+      position:absolute; z-index:50; left:0; right:0;
+      top: calc(40px + 8px);
+      background:#fff; border:1px solid var(--border);
+      border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.10);
+      padding:6px; max-height:260px; overflow:auto; display:none;
+    }
+    .ac-item{ border-radius:10px; padding:10px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
+    .ac-item:hover{ background:#f5f7ff; }
+    .ac-top{ font-weight:900; }
+    .ac-sub{ font-size:12px; color:var(--muted); font-weight:700; }
+    .ac-empty{ padding:10px; color:var(--muted); font-weight:800; }
+    .hint{ margin-top:8px; font-size:13px; color:var(--muted); font-weight:800; }
+  </style>
+
+  <div class="wrap">
+    <div class="cardx">
+      <div class="head">
+        <div>
+          <h1>Nueva Consulta</h1>
+          <p>Selecciona un paciente y completa la información de la consulta.</p>
+        </div>
+      </div>
+
+      <form id="formConsulta" th:action="@{/citas/nueva-consulta}" method="post" autocomplete="off">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <input type="hidden" name="returnTo" th:value="${returnTo}"/>
+
+        <!-- ✅ valor REAL que se envía -->
+        <input type="hidden" id="pacienteId" name="pacienteId"/>
+
+        <div class="grid">
+
+          <div style="grid-column:1 / -1;">
+            <label>Paciente</label>
+
+            <div class="ac-wrap">
+              <input class="input" id="pacienteQuery" placeholder="Escribe nombre o DPI..." />
+
+              <div class="ac-list" id="pacienteList"></div>
+
+              <div class="hint" id="pacienteHint">Selecciona un paciente de la lista.</div>
+            </div>
+          </div>
+
+          <div>
+            <label>Fecha</label>
+            <input class="input" type="date" name="fecha" required th:value="${fecha}"/>
+          </div>
+
+          <div>
+            <label>Hora</label>
+            <input class="input" type="time" name="hora" required/>
+          </div>
+
+          <div>
+            <label>Tiempo aprox. (horas)</label>
+            <input class="input" type="number" name="duracionHoras" min="1" step="1" placeholder="Ej: 1" required/>
+          </div>
+
+          <div>
+            <label>Tipo de consulta</label>
+            <select class="input" name="tipoConsulta" required>
+              <option value="" disabled selected>-- Selecciona --</option>
+              <option value="PRIMERA_CONSULTA">Primera consulta</option>
+              <option value="RECONSULTA">Re-consulta</option>
+            </select>
+          </div>
+
+          <div style="grid-column:1 / -1;">
+            <label>Motivo</label>
+            <input class="input" name="motivo" required placeholder="Ej: Dolor abdominal"/>
+          </div>
+
+        </div>
+
+        <div class="actions">
+          <a class="btn" th:href="${returnTo}">Cancelar</a>
+          <button class="btn btn-green" type="submit">Agendar consulta</button>
+        </div>
+      </form>
+
+      <!-- ✅ viene del controller -->
+      <script type="application/json" id="pacientesData" th:utext="${pacientesJson}">[]</script>
+
+      <script>
+        (function(){
+          const q = document.getElementById('pacienteQuery');
+          const hid = document.getElementById('pacienteId');
+          const list = document.getElementById('pacienteList');
+          const hint = document.getElementById('pacienteHint');
+          const form = document.getElementById('formConsulta');
+          const dataEl = document.getElementById('pacientesData');
+
+          let pacientes = [];
+          try { pacientes = JSON.parse((dataEl && dataEl.textContent) ? dataEl.textContent : "[]"); } catch(e){ pacientes = []; }
+
+          function norm(s){
+            return (s || '')
+                    .toString()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+                    .toLowerCase().trim();
+          }
+
+          function hideList(){ list.style.display = 'none'; }
+
+          function clearSelection(){
+            hid.value = '';
+            hint.textContent = 'Selecciona un paciente de la lista.';
+          }
+
+          function selectItem(id, label){
+            hid.value = id;
+            q.value = label;
+            hint.textContent = 'Paciente seleccionado.';
+            hideList();
+          }
+
+          function showList(items){
+            if(!items || items.length === 0){
+              list.innerHTML = '<div class="ac-empty">No hay resultados.</div>';
+              list.style.display = 'block';
+              return;
+            }
+            list.innerHTML = items.map(it => {
+              const sub = `Edad: ${it.edad ?? '-'} · DPI: ${it.dpi ?? '-'}`;
+              const safeLabel = (it.nombre || '').replaceAll('"','&quot;');
+              return `
+                <div class="ac-item" data-id="${it.id}" data-label="${safeLabel}">
+                  <div class="ac-top">${it.nombre}</div>
+                  <div class="ac-sub">${sub}</div>
+                </div>
+              `;
+            }).join('');
+            list.style.display = 'block';
+          }
+
+          q.addEventListener('input', function(){
+            const term = norm(q.value);
+            clearSelection();
+
+            if(term.length < 2){
+              hideList();
+              return;
+            }
+
+            const filtered = pacientes
+                    .filter(p => norm(p.nombre).includes(term) || norm(p.dpi).includes(term))
+                    .slice(0, 12);
+
+            showList(filtered);
+          });
+
+          list.addEventListener('click', function(ev){
+            const item = ev.target.closest('.ac-item');
+            if(!item) return;
+            selectItem(item.getAttribute('data-id'), item.getAttribute('data-label'));
+          });
+
+          document.addEventListener('click', function(ev){
+            if(!ev.target.closest('.ac-wrap')) hideList();
+          });
+
+          q.addEventListener('keydown', function(ev){
+            if(ev.key === 'Escape') hideList();
+          });
+
+          form.addEventListener('submit', function(ev){
+            if(!hid.value){
+              ev.preventDefault();
+              alert('Selecciona un paciente de la lista antes de agendar.');
+              q.focus();
+            }
+          });
+        })();
+      </script>
+
+    </div>
+  </div>
+
+</section>
+</body>
+</html>

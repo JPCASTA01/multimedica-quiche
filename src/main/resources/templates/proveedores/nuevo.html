@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nuevo proveedor - MEDIDENT', 'Proveedores', 'proveedores', ~{::content})}">
+
+<th:block th:fragment="content">
+
+    <style>
+        .wrap{ max-width: 900px; margin:0 auto; }
+        .muted{ color:var(--muted); }
+        .grid-row{ display:flex; gap:12px; flex-wrap:wrap; }
+        .grid-row > div{ flex:1; min-width:260px; }
+        label{ display:block; margin-top:10px; }
+        .input, textarea.input{
+            width:100%;
+            padding:10px;
+            border-radius:10px;
+            border:1px solid var(--border);
+            box-sizing:border-box;
+        }
+        textarea.input{ min-height: 90px; resize: vertical; }
+        .actions{ margin-top:16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+        .btn-danger{
+            border:none; background:#c62828; color:#fff;
+        }
+    </style>
+
+    <div class="card wrap">
+
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
+            <div>
+                <h1 style="margin:0;">Nuevo proveedor</h1>
+                <div class="muted" style="margin-top:6px;">Registro de proveedor para compras y abastecimiento.</div>
+            </div>
+
+            <a class="btn" th:href="@{/proveedores}" style="border:1px solid var(--border); background:#fff;">
+                Volver
+            </a>
+        </div>
+
+        <form th:action="@{/proveedores}" method="post" style="margin-top:16px;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+            <div class="grid-row">
+                <div>
+                    <label>Nombre de la empresa</label>
+                    <input class="input" name="nombre" type="text" required>
+                </div>
+                <div>
+                    <label>Persona de contacto</label>
+                    <input class="input" name="contacto" type="text">
+                </div>
+            </div>
+
+            <div class="grid-row" style="margin-top:2px;">
+                <div>
+                    <label>Telefono</label>
+                    <input class="input" name="telefono" type="text">
+                </div>
+                <div>
+                    <label>Email</label>
+                    <input class="input" name="email" type="email">
+                </div>
+            </div>
+
+            <div style="margin-top:2px;">
+                <label>Direccion</label>
+                <input class="input" name="direccion" type="text">
+            </div>
+
+            <div style="margin-top:2px;">
+                <label>Notas</label>
+                <textarea class="input" name="notas"
+                          placeholder="Observaciones, horarios de atencion, condiciones de credito, etc."></textarea>
+            </div>
+
+            <div class="actions">
+                <a class="btn" th:href="@{/proveedores}" style="border:1px solid var(--border); background:#fff;">
+                    Cancelar
+                </a>
+                <button type="submit" class="btn btn-primary">Guardar proveedor</button>
+            </div>
+        </form>
+
+    </div>
+
+</th:block>
+</html>

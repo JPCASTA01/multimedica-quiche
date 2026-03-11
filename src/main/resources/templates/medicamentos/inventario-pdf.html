@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${titulo}">Inventario</title>
+    <style>
+        body{ font-family: Arial, sans-serif; margin: 28px; color:#0f172a; }
+        .top{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+        h1{ margin:0; font-size:20px; }
+        .meta{ color:#475569; font-size:12px; margin-top:6px; }
+        .btns{ display:flex; gap:10px; }
+        .btn{
+            border:1px solid #cbd5e1;
+            padding:8px 10px;
+            border-radius:10px;
+            background:#fff;
+            cursor:pointer;
+            font-weight:700;
+        }
+
+        .card{ margin-top:14px; border:1px solid #e2e8f0; border-radius:14px; padding:14px; }
+        table{ width:100%; border-collapse:collapse; margin-top:10px; }
+        th, td{ border-bottom:1px solid #e2e8f0; padding:10px 8px; font-size:12px; text-align:left; }
+        th{ text-transform:uppercase; letter-spacing:.06em; font-size:11px; color:#475569; }
+        .right{ text-align:right; }
+        .muted{ color:#64748b; }
+
+        @media print {
+            .btns{ display:none; }
+            body{ margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="top">
+    <div>
+        <h1 th:text="${titulo}">Inventario</h1>
+        <div class="meta">
+            Clínica: <b th:text="${clinicaNombre}">—</b>
+            &nbsp;|&nbsp; Fecha: <b th:text="${fecha}">—</b>
+        </div>
+    </div>
+    <div class="btns">
+        <button class="btn" onclick="window.print()">Imprimir</button>
+        <button class="btn" onclick="window.close()">Cerrar</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="muted" th:text="${tipoFarmacia == T(com.medident.medident.model.TipoFarmacia).INTERNA ? 'Inventario interno' : 'Inventario externo'}">
+        Inventario
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Presentación</th>
+            <th class="right">Stock</th>
+            <th class="right">Mínimo</th>
+            <th>Proveedor</th>
+            <th class="right">Precio</th>
+            <th class="right">Activo</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(medicamentos)}">
+            <td colspan="7" class="muted">No hay datos para imprimir.</td>
+        </tr>
+        <tr th:each="m : ${medicamentos}">
+            <td><b th:text="${m.nombre}">—</b></td>
+            <td th:text="${(m.presentacion != null and !#strings.isEmpty(m.presentacion)) ? m.presentacion : '—'}">—</td>
+            <td class="right" th:text="${m.stockActual != null ? m.stockActual : '—'}">—</td>
+            <td class="right" th:text="${m.stockMinimo != null ? m.stockMinimo : '—'}">—</td>
+            <td th:text="${m.proveedor != null ? m.proveedor.nombre : '—'}">—</td>
+            <td class="right" th:text="${m.precioVenta != null ? 'Q ' + #numbers.formatDecimal(m.precioVenta,1,2) : '—'}">—</td>
+            <td class="right" th:text="${m.activo ? 'SI' : 'NO'}">SI</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // opcional: auto-enfocar para imprimir rápido
+    // window.print();
+</script>
+
+</body>
+</html>

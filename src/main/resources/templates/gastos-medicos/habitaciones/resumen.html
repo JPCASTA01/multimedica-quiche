@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Gastos medicos - Resumen', 'Gastos medicos', 'gastos-medicos', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <style>
+        /*
+          Modal tipo "hoja" con scroll interno.
+          Antes quedaba fijo y sin overflow, lo que bloqueaba el scroll para ver tablas al final.
+        */
+        .gm-modal{
+            position: fixed;
+            inset: 0;
+            display:flex;
+            align-items:flex-start;
+            justify-content:center;
+            z-index: 999;
+            overflow: auto;
+            padding: 18px 0;
+        }
+        .gm-backdrop{ position:absolute; inset:0; background: rgba(15,23,42,.35); backdrop-filter: blur(6px); }
+        .gm-dialog{
+            position:relative;
+            width: min(980px, calc(100% - 26px));
+            background:#fff;
+            border-radius: 16px;
+            box-shadow: 0 30px 80px rgba(15,23,42,.25);
+            border: 1px solid rgba(15,23,42,.10);
+            padding: 18px;
+            max-height: calc(100vh - 36px);
+            overflow: auto;
+        }
+        .gm-head{ display:flex; justify-content:space-between; gap:14px; align-items:flex-start; margin-bottom:12px; }
+        .gm-title{ margin:0; font-size:22px; font-weight:900; color:#0f172a; }
+        .gm-muted{ color:#64748b; font-size: 13px; }
+        .gm-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media(max-width:980px){ .gm-grid{ grid-template-columns:1fr; } }
+        .gm-card{ border:1px solid rgba(15,23,42,.08); border-radius:14px; padding:12px; background: rgba(15,23,42,.02); }
+        .gm-k{ font-size:12px; color:#64748b; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
+        .gm-v{ margin-top:6px; font-size:14px; color:#0f172a; font-weight:800; }
+        .gm-table{ width:100%; border-collapse: collapse; margin-top: 10px; }
+        .gm-table th,.gm-table td{ padding:10px 8px; border-bottom:1px solid rgba(15,23,42,.08); font-size: 13px; vertical-align:top; }
+        .gm-table th{ text-transform: uppercase; letter-spacing:.06em; font-size:12px; color:#475569; }
+        .gm-right{ text-align:right; }
+        .gm-actions{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    </style>
+
+    <div class="gm-modal">
+        <div class="gm-backdrop"></div>
+
+        <div class="gm-dialog">
+            <div class="gm-head">
+                <div>
+                    <h2 class="gm-title">Resumen de cuenta</h2>
+                    <div class="gm-muted">
+                        Habitacion: <b th:text="${resumen.habitacionNombre}">Habitacion</b>
+                        &nbsp;|&nbsp; Estado antes: <b th:text="${resumen.estadoAntes}">OCUPADA</b>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Datos -->
+            <div class="gm-grid">
+                <div class="gm-card">
+                    <div class="gm-k">Paciente</div>
+                    <div class="gm-v">
+                        <div><b th:text="${resumen.pacienteNombre}">Paciente</b></div>
+                        <div class="gm-muted">
+                            Edad: <span th:text="${resumen.pacienteEdad}">0</span> |
+                            DPI: <span th:text="${resumen.pacienteDpi}">-</span>
+                        </div>
+                        <div class="gm-muted">
+                            Correo: <span th:text="${resumen.pacienteCorreo}">-</span> |
+                            Tel: <span th:text="${resumen.pacienteTelefono}">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gm-card">
+                    <div class="gm-k">Procedimiento</div>
+                    <div class="gm-v">
+                        <div th:text="${resumen.tituloProcedimiento}">Procedimiento</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Totales -->
+            <div class="gm-grid" style="margin-top:12px;">
+                <div class="gm-card">
+                    <div class="gm-k">Total Farmacia Interna</div>
+                    <div class="gm-v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
+                </div>
+
+                <div class="gm-card">
+                    <div class="gm-k">Total Hospitalización e Insumos</div>
+                    <div class="gm-v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
+                </div>
+
+                <div class="gm-card">
+                    <div class="gm-k">Total Honorarios</div>
+                    <div class="gm-v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
+                </div>
+
+                <div class="gm-card">
+                    <div class="gm-k">TOTAL INTERVENCION</div>
+                    <div class="gm-v" style="font-size:18px;">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla farmacia -->
+            <div style="margin-top: 12px;">
+                <div class="gm-k">Detalle Farmacia Interna</div>
+                <table class="gm-table">
+                    <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th class="gm-right">PU (Q.)</th>
+                        <th class="gm-right">Cant</th>
+                        <th class="gm-right">Subtotal (Q.)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${resumen.farmacia == null or #lists.isEmpty(resumen.farmacia)}">
+                        <td colspan="4" class="gm-muted">Sin items de farmacia.</td>
+                    </tr>
+                    <tr th:each="it : ${resumen.farmacia}">
+                        <td>
+                            <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+                            <div class="gm-muted" th:text="${it.presentacion}">Presentacion</div>
+                        </td>
+                        <td class="gm-right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
+                        <td class="gm-right" th:text="${it.cantidad}">0</td>
+                        <td class="gm-right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla insumos -->
+            <div style="margin-top: 12px;">
+                <div class="gm-k">Detalle Hospitalización e Insumos</div>
+                <table class="gm-table">
+                    <thead>
+                    <tr>
+                        <th>Insumo</th>
+                        <th class="gm-right">PU (Q.)</th>
+                        <th class="gm-right">Cant</th>
+                        <th class="gm-right">Subtotal (Q.)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${resumen.insumos == null or #lists.isEmpty(resumen.insumos)}">
+                        <td colspan="4" class="gm-muted">Sin insumos.</td>
+                    </tr>
+                    <tr th:each="it : ${resumen.insumos}">
+                        <td>
+                            <div style="font-weight:900;" th:text="${it.nombre}">Insumo</div>
+                        </td>
+                        <td class="gm-right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
+                        <td class="gm-right" th:text="${it.cantidad}">0</td>
+                        <td class="gm-right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla honorarios -->
+            <div style="margin-top: 12px;">
+                <div class="gm-k">Detalle Honorarios</div>
+                <table class="gm-table">
+                    <thead>
+                    <tr>
+                        <th>Doctor</th>
+                        <th>Rol</th>
+                        <th class="gm-right">Monto (Q.)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${resumen.honorarios == null or #lists.isEmpty(resumen.honorarios)}">
+                        <td colspan="3" class="gm-muted">Sin honorarios.</td>
+                    </tr>
+                    <tr th:each="h : ${resumen.honorarios}">
+                        <td th:text="${h.doctorNombre}">Doctor</td>
+                        <td th:text="${h.cargo}">Rol</td>
+                        <td class="gm-right" th:text="${#numbers.formatDecimal(h.monto,1,'COMMA',2,'POINT')}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="gm-actions">
+                <a class="btn btn-secondary" th:href="@{/gastos-medicos/habitaciones}">Cerrar</a>
+                <a class="btn btn-pdf" th:href="@{|/gastos-medicos/habitaciones/${id}/resumen/pdf|}" target="_blank" rel="noopener">Generar PDF</a>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

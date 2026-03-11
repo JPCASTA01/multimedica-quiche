@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Mi Perfil - MEDIDENT', 'Mi Perfil', 'perfil', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+  <div th:replace="~{layout/ui :: cardPage(
+            'Mi Perfil',
+            'Información de tu cuenta (solo lectura).',
+            ~{::cardActions},
+            ~{::cardBody}
+    )}"></div>
+
+  <div th:remove="all">
+
+    <div th:fragment="cardActions">
+      <a class="btn btn-back" th:href="@{/inicio}">Volver</a>
+    </div>
+
+    <div th:fragment="cardBody">
+
+      <div th:if="${usuario == null}" class="alert alert-error">
+        No se pudo cargar tu información.
+      </div>
+
+      <div th:if="${usuario != null}" class="perfil-grid">
+
+        <div class="perfil-head">
+          <div class="perfil-photo">
+            <img th:if="${usuario.fotoPerfilUrl != null}" th:src="${usuario.fotoPerfilUrl}" alt="Foto perfil">
+            <div th:if="${usuario.fotoPerfilUrl == null}" class="perfil-ph">Sin foto</div>
+          </div>
+
+          <div>
+            <div class="perfil-name" th:text="${usuario.nombreCompleto}">Nombre</div>
+            <div class="perfil-user">
+              <span class="muted">Usuario:</span>
+              <b th:text="${usuario.username}">usuario</b>
+            </div>
+            <div class="perfil-user">
+              <span class="muted">Rol:</span>
+              <b th:text="${usuario.rol}">ROL</b>
+            </div>
+          </div>
+        </div>
+
+        <div class="perfil-cards">
+          <div class="perfil-card">
+            <div class="k">Fecha de nacimiento</div>
+            <div class="v" th:text="${usuario.fechaNacimiento != null ? usuario.fechaNacimiento : '---'}">---</div>
+          </div>
+          <div class="perfil-card">
+            <div class="k">Teléfono</div>
+            <div class="v" th:text="${usuario.telefono != null ? usuario.telefono : '---'}">---</div>
+          </div>
+          <div class="perfil-card">
+            <div class="k">DPI</div>
+            <div class="v" th:text="${usuario.dpi != null ? usuario.dpi : '---'}">---</div>
+          </div>
+          <div class="perfil-card">
+            <div class="k">Correo institucional</div>
+            <div class="v" th:text="${usuario.correoInstitucional != null ? usuario.correoInstitucional : '---'}">---</div>
+          </div>
+        </div>
+
+      </div>
+
+      <style>
+        .alert { padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; }
+        .alert-error { background: #fff1f1; border: 1px solid #f1b9b9; }
+
+        .perfil-grid{ display:grid; gap:14px; max-width: 980px; }
+        .perfil-head{
+          display:flex;
+          gap:14px;
+          align-items:center;
+          padding: 12px;
+          border:1px solid var(--border);
+          border-radius: 16px;
+          background:#fff;
+        }
+        .perfil-photo{
+          width:96px; height:96px;
+          border-radius: 18px;
+          overflow:hidden;
+          border:1px solid var(--border);
+          background:#f8fafc;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          flex: 0 0 auto;
+        }
+        .perfil-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+        .perfil-ph{ color:#64748b; font-weight:950; }
+
+        .perfil-name{ font-size: 1.2rem; font-weight: 950; color:#0f172a; }
+        .perfil-user{ margin-top:4px; color:#111827; }
+        .muted{ color: var(--muted); }
+
+        .perfil-cards{
+          display:grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap:12px;
+        }
+        .perfil-card{
+          border:1px solid var(--border);
+          border-radius: 16px;
+          background:#fff;
+          padding: 12px;
+        }
+        .perfil-card .k{ color: var(--muted); font-weight: 800; font-size: .9rem; }
+        .perfil-card .v{ margin-top:6px; font-weight: 950; color:#0f172a; }
+      </style>
+
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>

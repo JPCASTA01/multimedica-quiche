@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Calendario - MEDIDENT', 'Calendario', 'citas', ~{::content})}">
+<body>
+<section th:fragment="content">
+
+  <style>
+    .wrap{ max-width:1200px; margin:0 auto; }
+    .cardx{ background:#fff; border:1px solid var(--border); border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); padding:18px; }
+    .head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+    .title h1{ margin:0; font-size:40px; line-height:1.05; letter-spacing:-.5px; }
+    .title p{ margin:6px 0 0; color:var(--muted); }
+
+    /* CONTROLES */
+    .controls{
+      width:100%;
+      display:grid;
+      grid-template-columns: auto 1fr auto;
+      gap:12px;
+      align-items:center;
+      margin-top:4px;
+    }
+    .controls-left{ display:flex; align-items:center; gap:10px; }
+    .controls-mid{ display:flex; align-items:center; justify-content:center; gap:10px; }
+    .controls-right{ display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+
+    @media (max-width: 900px){
+      .controls{ grid-template-columns: 1fr; justify-items:stretch; }
+      .controls-left, .controls-mid, .controls-right{ justify-content:flex-start; }
+    }
+
+    .btn{
+      height:36px; border-radius:10px; padding:0 14px; font-weight:800;
+      border:1px solid var(--border); background:#fff; cursor:pointer;
+      text-decoration:none; display:inline-flex; align-items:center; gap:8px;
+      white-space:nowrap;
+    }
+    .btn-green{ background:#16a34a; border-color:#16a34a; color:#fff; }
+    .btn-blue{ background:#2563eb; border-color:#2563eb; color:#fff; }
+    .btn-ghost{ background:#fff; width:40px; justify-content:center; padding:0; }
+    .btn-danger{ background:#ef4444; border-color:#ef4444; color:#fff; }
+
+    .input{
+      height:36px;
+      border-radius:10px;
+      border:1px solid var(--border);
+      padding:0 10px;
+      width:180px;
+      max-width:180px;
+      flex:0 0 auto;
+    }
+
+    .seg{ display:inline-flex; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#fff; }
+    .seg a{ text-decoration:none; font-weight:900; padding:8px 12px; color:#0f172a; border-right:1px solid var(--border); background:#fff; }
+    .seg a:last-child{ border-right:none; }
+    .seg a.active{ background:#0f172a; color:#fff; }
+
+    /* =========================
+       DIA
+       ========================= */
+    .cal{ display:grid; grid-template-columns: 90px 1fr; gap:10px; margin-top:10px; }
+    .times{ border-right:1px solid var(--border); padding-right:10px; }
+    .time{ height:60px; display:flex; align-items:flex-start; justify-content:flex-end; padding-top:6px; color:#64748b; font-weight:800; font-size:.85rem; }
+
+    .grid{ position:relative; border:1px solid var(--border); border-radius:14px; overflow:hidden; background:#fff; }
+    .items{
+      position:relative;
+      height: var(--h);
+      min-height: 300px;
+
+      /* grid más legible:
+         - línea fuerte cada hora (60px)
+         - línea suave cada 30min (30px) */
+      background-image:
+              repeating-linear-gradient(
+                      to bottom,
+                      rgba(15,23,42,.08) 0px,
+                      rgba(15,23,42,.08) 1px,
+                      transparent 1px,
+                      transparent 60px
+              ),
+              repeating-linear-gradient(
+                      to bottom,
+                      rgba(15,23,42,.05) 0px,
+                      rgba(15,23,42,.05) 1px,
+                      transparent 1px,
+                      transparent 30px
+              );
+    }
+
+    /* Tarjeta base */
+    .ev{
+      position:absolute;
+      left:12px;
+      right:auto;
+      width: calc(100% - 24px);
+      max-width: 460px;         /* ✅ más angosta */
+      border-radius:12px;
+      border:2px solid #cbd5e1;
+      padding:10px 12px;
+      cursor:pointer;
+      box-shadow:0 6px 18px rgba(2,6,23,.08);
+      overflow:hidden;
+      background:#f8fafc;
+      z-index:2;
+      transition: transform .08s ease;
+    }
+    .ev:hover{ transform: translateY(-1px); }
+
+    .ev .row1{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .ev .t{ font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ev .pill{ font-size:.75rem; font-weight:900; padding:2px 8px; border-radius:999px; border:1px solid var(--border); background:#fff; white-space:nowrap; }
+    .ev .row2{ margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .ev .sum{ font-weight:400; color:#0f172a; } /* ✅ resumen negro, NO negrita */
+    .ev .row3{ margin-top:6px; color:#64748b; font-weight:800; font-size:.85rem; }
+
+    /* Tag tipo (solo palabra) */
+    .tag{
+      font-size:.75rem;
+      font-weight:900;
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(2,6,23,.12);
+      background:#fff;
+      white-space:nowrap;
+    }
+    .tag-consulta{ color:#16a34a; }
+    .tag-proc{ color:#2563eb; }
+
+    /* Color borde por tipo */
+    .ev-consulta{ border-color:#16a34a; box-shadow:0 0 0 2px rgba(22,163,74,.10), 0 6px 18px rgba(2,6,23,.08); }
+    .ev-proc{ border-color:#2563eb; box-shadow:0 0 0 2px rgba(37,99,235,.10), 0 6px 18px rgba(2,6,23,.08); }
+
+    /* =========================
+       SEMANA (resumida)
+       ========================= */
+    .week{ margin-top:12px; border:1px solid var(--border); border-radius:14px; overflow:hidden; background:#fff; }
+    .week-head{ display:grid; grid-template-columns: repeat(7, 1fr); background:#fafafa; border-bottom:1px solid var(--border); }
+    .week-head div{ padding:10px 12px; font-weight:900; color:#0f172a; }
+
+    .week-grid{ display:grid; grid-template-columns: repeat(7, 1fr); min-height:420px; }
+    .week-day{ border-right:1px solid var(--border); padding:10px; overflow:auto; }
+    .week-day:last-child{ border-right:none; }
+
+    .wk-item{
+      border:2px solid #cbd5e1;
+      border-radius:10px;
+      padding:6px 8px;
+      margin-bottom:8px;
+      cursor:pointer;
+      background:#f8fafc;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      font-weight:800;
+      font-size:.85rem;
+      white-space:nowrap;
+      overflow:hidden;
+    }
+    .wk-text{ overflow:hidden; text-overflow:ellipsis; }
+    .wk-consulta{ border-color:#16a34a; }
+    .wk-proc{ border-color:#2563eb; }
+
+    /* =========================
+       MES (resumido)
+       ========================= */
+    .month{ margin-top:12px; border:1px solid var(--border); border-radius:14px; overflow:hidden; background:#fff; }
+    .month-head{ display:grid; grid-template-columns: repeat(7, 1fr); background:#fafafa; border-bottom:1px solid var(--border); }
+    .month-head div{ padding:10px 12px; font-weight:900; color:#0f172a; }
+
+    .month-week{ display:grid; grid-template-columns: repeat(7, 1fr); min-height:120px; border-bottom:1px solid var(--border); }
+    .month-week:last-child{ border-bottom:none; }
+
+    .month-day{ border-right:1px solid var(--border); padding:10px; overflow:hidden; }
+    .month-day:last-child{ border-right:none; }
+
+    .md-num{ font-weight:900; color:#0f172a; }
+    .md-muted{ color:#94a3b8; }
+
+    .md-items{ margin-top:8px; display:flex; flex-direction:column; gap:6px; }
+    .md-pill{
+      border:2px solid #cbd5e1;
+      border-radius:10px;
+      padding:5px 7px;
+      cursor:pointer;
+      background:#f8fafc;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      font-weight:800;
+      font-size:.82rem;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+    }
+    .md-text{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .md-consulta{ border-color:#16a34a; }
+    .md-proc{ border-color:#2563eb; }
+
+    /* =========================
+       MODAL BLUR
+       ========================= */
+    .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
+    .md-modal.show{ display:block; }
+    .md-backdrop{ position:absolute; inset:0; background:rgba(15,23,42,.35); backdrop-filter: blur(6px); }
+    .md-dialog{ position:relative; width:min(760px, calc(100% - 32px)); margin:10vh auto 0; background:#fff; border-radius:14px; box-shadow:0 20px 60px rgba(2,6,23,.25); border:1px solid #e5e7eb; overflow:hidden; }
+    .md-head{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #eef2f7; }
+    .md-title{ font-weight:900; color:#0f172a; }
+    .md-x{ width:34px; height:34px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; cursor:pointer; font-size:20px; line-height:28px; color:#334155; }
+    .md-body{ padding:14px 16px; color:#334155; }
+    .md-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .kv{ border:1px solid #eef2f7; border-radius:12px; padding:10px; background:#fafafa; }
+    .kv .k{ color:#64748b; font-weight:900; font-size:.8rem; }
+    .kv .v{ margin-top:4px; font-weight:900; color:#0f172a; }
+    .md-actions{ padding:14px 16px; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #eef2f7; flex-wrap:wrap; align-items:center; }
+    .hidden{ display:none !important; }
+
+    #confirm-wrap{ display:none; padding:14px 16px; border-top:1px solid #eef2f7; }
+  </style>
+
+  <div class="wrap">
+    <div class="cardx">
+      <div class="head">
+        <div class="title">
+          <h1>Calendario</h1>
+          <p>Vista día / semana / mes. Haz clic en un item para ver el resumen y acciones.</p>
+        </div>
+
+        <div class="controls">
+          <div class="controls-left">
+            <div class="seg">
+              <a th:href="@{/citas/calendario(view='dia', fecha=${baseDate})}" th:classappend="${view=='dia'}?'active':''">Día</a>
+              <a th:href="@{/citas/calendario(view='semana', fecha=${baseDate})}" th:classappend="${view=='semana'}?'active':''">Semana</a>
+              <a th:href="@{/citas/calendario(view='mes', fecha=${baseDate})}" th:classappend="${view=='mes'}?'active':''">Mes</a>
+            </div>
+          </div>
+
+          <div class="controls-mid">
+            <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${prevDate})}">◀</a>
+            <input class="input" type="date" id="fecha" th:value="${#temporals.format(baseDate,'yyyy-MM-dd')}"/>
+            <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${nextDate})}">▶</a>
+          </div>
+
+          <div class="controls-right">
+            <a class="btn btn-green"
+               th:href="@{/citas/nueva-consulta(returnTo=${'/citas/calendario?view='+view+'&fecha='+#temporals.format(baseDate,'yyyy-MM-dd')})}">
+              + Nueva Consulta
+            </a>
+
+            <a class="btn btn-blue"
+               th:href="@{/citas/nuevo-procedimiento(returnTo=${'/citas/calendario?view='+view+'&fecha='+#temporals.format(baseDate,'yyyy-MM-dd')})}">
+              + Nuevo Procedimiento
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================
+           DIA
+           ========================= -->
+      <div th:if="${view=='dia'}">
+        <div class="cal">
+          <div class="times">
+            <div th:each="h : ${#numbers.sequence(startHour, endHour - 1)}"
+                 class="time"
+                 th:text="${(h<10?'0':'')+h+':00'}">06:00</div>
+          </div>
+
+          <div class="grid">
+            <div class="items" id="day-items" th:style="${'--h:' + timelineHeight + 'px;'}">
+
+              <div th:each="it : ${items}"
+                   class="ev"
+                   th:classappend="${it.tipo == 'procedimiento' ? ' ev-proc ev-proc' : ' ev-consulta ev-consulta'}"
+                   th:style="${'top:' + it.top + 'px;height:' + it.height + 'px;'}"
+                   th:attr="data-id=${it.id},
+                            data-tipo=${it.tipo},
+                            data-hora=${#temporals.format(it.fechaHora,'HH:mm')},
+                            data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                            data-paciente=${it.paciente},
+                            data-diagnostico=${it.diagnostico},
+                            data-habitacion=${it.habitacion},
+                            data-quirofano=${it.quirofano},
+                            data-cirujano=${it.cirujano},
+                            data-pacienteid=${it.pacienteId},
+                            data-habitacionid=${it.habitacionId}"
+                   onclick="openItem(this)">
+
+                <div class="row1">
+                  <div class="t">
+                    <span class="pt-title">Paciente</span>
+                  </div>
+                  <div class="pill" th:text="${#temporals.format(it.fechaHora,'HH:mm')}">10:30</div>
+                </div>
+
+                <div class="row2">
+                  <span class="tag"
+                        th:classappend="${it.tipo=='procedimiento' ? ' tag-proc' : ' tag-consulta'}"
+                        th:text="${it.tipo=='procedimiento' ? 'Procedimiento' : 'Consulta'}">Consulta</span>
+
+                  <span class="sum">Resumen</span>
+
+                  <span class="pill qf-pill" th:if="${it.tipo=='procedimiento'}">Quirófano: -</span>
+                </div>
+
+                <div class="row3 proc-only" th:if="${it.tipo=='procedimiento'}">
+                  Cirujano: <span class="surgeon">-</span>
+                </div>
+
+              </div>
+
+              <div th:if="${items == null or #lists.isEmpty(items)}"
+                   style="padding:18px; color:#64748b;">
+                No hay registros para este día.
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================
+           SEMANA (resumida: solo nombre + hora)
+           weekDays es String yyyy-MM-dd
+           ========================= -->
+      <div th:if="${view=='semana'}" class="week">
+        <div class="week-head">
+          <div th:each="d : ${weekDays}"
+               th:with="ld=${T(java.time.LocalDate).parse(d)}"
+               th:text="${#temporals.format(ld,'EEE dd/MM')}">Lun 12/01</div>
+        </div>
+
+        <div class="week-grid">
+          <div th:each="d : ${weekDays}" class="week-day"
+               th:with="k=${d}, list=${weekItems.get(k)}">
+
+            <div th:if="${list == null or #lists.isEmpty(list)}"
+                 style="color:#94a3b8; font-weight:800;">
+              Sin registros
+            </div>
+
+            <div th:each="it : ${list}"
+                 class="wk-item"
+                 th:classappend="${it.tipo=='procedimiento' ? ' wk-proc' : ' wk-consulta'}"
+                 th:attr="data-id=${it.id},
+                          data-tipo=${it.tipo},
+                          data-hora=${#temporals.format(it.fechaHora,'HH:mm')},
+                          data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                          data-paciente=${it.paciente},
+                          data-diagnostico=${it.diagnostico},
+                          data-habitacion=${it.habitacion},
+                          data-quirofano=${it.quirofano},
+                          data-cirujano=${it.cirujano},
+                          data-pacienteid=${it.pacienteId},
+                          data-habitacionid=${it.habitacionId}"
+                 onclick="openItem(this)">
+              <span class="wk-text">--</span>
+              <span class="tag"
+                    th:classappend="${it.tipo=='procedimiento' ? ' tag-proc' : ' tag-consulta'}"
+                    th:text="${it.tipo=='procedimiento' ? 'Procedimiento' : 'Consulta'}">Consulta</span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================
+           MES (resumido: solo nombre + hora)
+           monthWeeks son Strings yyyy-MM-dd
+           ========================= -->
+      <div th:if="${view=='mes'}" class="month">
+        <div class="month-head">
+          <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+        </div>
+
+        <div th:each="row : ${monthWeeks}" class="month-week">
+          <div th:each="d : ${row}" class="month-day"
+               th:with="k=${d}, list=${monthItems.get(k)}, ld=${T(java.time.LocalDate).parse(d)}">
+
+            <div class="md-num"
+                 th:classappend="${#temporals.format(ld,'yyyy-MM') == #temporals.format(monthFirst,'yyyy-MM')} ? '' : ' md-muted'"
+                 th:text="${#temporals.format(ld,'d')}">1</div>
+
+            <div class="md-items">
+              <div th:each="it : ${list}"
+                   class="md-pill"
+                   th:classappend="${it.tipo=='procedimiento' ? ' md-proc' : ' md-consulta'}"
+                   th:attr="data-id=${it.id},
+                            data-tipo=${it.tipo},
+                            data-hora=${#temporals.format(it.fechaHora,'HH:mm')},
+                            data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                            data-paciente=${it.paciente},
+                            data-diagnostico=${it.diagnostico},
+                            data-habitacion=${it.habitacion},
+                            data-quirofano=${it.quirofano},
+                            data-cirujano=${it.cirujano},
+                            data-pacienteid=${it.pacienteId},
+                            data-habitacionid=${it.habitacionId}"
+                   onclick="openItem(this)">
+                <span class="md-text">--</span>
+                <span class="tag"
+                      th:classappend="${it.tipo=='procedimiento' ? ' tag-proc' : ' tag-consulta'}"
+                      th:text="${it.tipo=='procedimiento' ? 'Procedimiento' : 'Consulta'}">Consulta</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================
+           MODAL
+           ========================= -->
+      <div id="md-detail" class="md-modal" aria-hidden="true">
+        <div class="md-backdrop" onclick="closeDetail()"></div>
+
+        <div class="md-dialog" role="dialog" aria-modal="true">
+          <div class="md-head">
+            <div class="md-title">Detalle</div>
+            <button type="button" class="md-x" onclick="closeDetail()" aria-label="Cerrar">×</button>
+          </div>
+
+          <div class="md-body">
+            <div class="md-grid">
+              <div class="kv"><div class="k">Tipo</div><div class="v" id="d-tipo">-</div></div>
+              <div class="kv"><div class="k">Fecha / Hora</div><div class="v" id="d-fechaHora">-</div></div>
+
+              <div class="kv" style="grid-column:1 / -1;">
+                <div class="k">Paciente</div><div class="v" id="d-paciente">-</div>
+              </div>
+
+              <div class="kv" style="grid-column:1 / -1;">
+                <div class="k">Resumen</div><div class="v" id="d-diagnostico">-</div>
+              </div>
+
+              <div class="kv"><div class="k">Habitación</div><div class="v" id="d-habitacion">-</div></div>
+              <div class="kv"><div class="k">Quirófano</div><div class="v" id="d-quirofano">-</div></div>
+
+              <div class="kv" id="kv-cirujano" style="grid-column:1 / -1; display:none;">
+                <div class="k">Cirujano</div><div class="v" id="d-cirujano">-</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md-actions">
+            <div id="actions-consulta">
+              <a id="btn-ver-paciente" class="btn btn-green" href="#">Ver Paciente</a>
+              <a id="btn-editar-consulta" class="btn" href="#">Editar</a>
+              <button type="button" class="btn btn-danger" onclick="openConfirmDelete()">Eliminar</button>
+            </div>
+
+            <div id="actions-proc" class="hidden">
+              <a id="btn-ver-habitacion" class="btn btn-blue" href="#">Ver Habitación</a>
+              <a id="btn-editar-proc" class="btn" href="#">Editar</a>
+              <button type="button" class="btn btn-danger" onclick="openConfirmDelete()">Eliminar</button>
+            </div>
+
+            <button type="button" class="btn" onclick="closeDetail()">Cerrar</button>
+          </div>
+
+          <div id="confirm-wrap">
+            <div style="font-weight:900; color:#0f172a;">¿Eliminar este registro?</div>
+            <div style="color:#64748b; margin-top:6px;">Esta acción no se puede deshacer.</div>
+
+            <form id="delete-form" method="post" style="margin-top:10px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+              <input type="hidden" name="returnTo" id="delete-returnTo"/>
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+              <button type="button" class="btn" onclick="closeConfirmDelete()">Cancelar</button>
+              <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const inp = document.getElementById('fecha');
+          if (inp) {
+            inp.addEventListener('change', () => {
+              const v = inp.value;
+              if (!v) return;
+              const view = '[[${view}]]';
+              window.location.href = '/citas/calendario?view=' + encodeURIComponent(view) + '&fecha=' + v;
+            });
+          }
+
+          // ✅ layout overlaps SOLO en día
+          layoutDayOverlaps();
+
+          // ✅ re-formatear tarjetas (día/semana/mes)
+          hydrateCards();
+
+          document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeDetail(); });
+        });
+
+        function firstNWords(text, n){
+          const s = (text || '').trim();
+          if(!s) return '';
+          const parts = s.split(/\s+/).filter(Boolean);
+          return parts.slice(0, n).join(' ');
+        }
+
+        function parsePaciente(raw){
+          // formatos típicos que tenemos:
+          // "Jose Castaneda · 29a"
+          // "Bianca Gabriela Castañeda · 29a"
+          const s = (raw || '').trim();
+          if(!s) return { nombre:'-', edad:null };
+
+          const byDot = s.split('·');
+          if(byDot.length >= 2){
+            const nombre = byDot[0].trim();
+            const edadRaw = byDot[1].trim(); // "29a"
+            const m = edadRaw.match(/(\d+)/);
+            return { nombre, edad: m ? m[1] : null };
+          }
+          return { nombre:s, edad:null };
+        }
+
+        function parseConsultaTipo(diagnostico){
+          // "PRIMERA_CONSULTA - Dolor de Cabeza"
+          // "RECONSULTA - ..."
+          const s = (diagnostico || '').trim();
+          const up = s.toUpperCase();
+          if(up.startsWith('PRIMERA_CONSULTA')) return 'Primera Consulta';
+          if(up.startsWith('RECONSULTA')) return 'Re-consulta';
+          return 'Consulta';
+        }
+
+        function parseResumen(diagnostico){
+          // toma texto después de "-" y limita 3 palabras
+          const s = (diagnostico || '').trim();
+          const parts = s.split('-');
+          const tail = (parts.length >= 2 ? parts.slice(1).join('-') : s).trim();
+          return firstNWords(tail, 3);
+        }
+
+        function normalizeQuirofano(raw){
+          const s = (raw || '').trim();
+          if(!s) return '-';
+          return s.replace(/^QF\s*/i,'').replace(/^QUIR[ÓO]FANO:\s*/i,'').trim() || '-';
+        }
+
+        function hydrateCards(){
+          // Día
+          document.querySelectorAll('.ev[data-tipo]').forEach(el => {
+            const tipo = (el.getAttribute('data-tipo') || '').trim();
+            const pacienteRaw = el.getAttribute('data-paciente') || '';
+            const diag = el.getAttribute('data-diagnostico') || '';
+            const qfRaw = el.getAttribute('data-quirofano') || '';
+            const cirujano = el.getAttribute('data-cirujano') || '';
+
+            const p = parsePaciente(pacienteRaw);
+            const resumen = parseResumen(diag);
+
+            const titleEl = el.querySelector('.pt-title');
+            const sumEl = el.querySelector('.sum');
+            const qfEl = el.querySelector('.qf-pill');
+            const surgEl = el.querySelector('.surgeon');
+
+            if(tipo === 'procedimiento'){
+              const title = `${p.nombre}${p.edad ? (' Edad: ' + p.edad) : ''}`;
+              if(titleEl) titleEl.textContent = title;
+
+              if(sumEl) sumEl.textContent = resumen;
+
+              if(qfEl) qfEl.textContent = 'Quirófano: ' + normalizeQuirofano(qfRaw);
+
+              if(surgEl) surgEl.textContent = (cirujano && cirujano.trim()) ? cirujano.trim() : '-';
+            }else{
+              const tipoConsulta = parseConsultaTipo(diag);
+              const title = `${p.nombre}${p.edad ? (' Edad: ' + p.edad) : ''} - ${tipoConsulta}`;
+              if(titleEl) titleEl.textContent = title;
+
+              if(sumEl) sumEl.textContent = resumen;
+
+              if(qfEl) qfEl.textContent = '';
+            }
+          });
+
+          // Semana (mini)
+          document.querySelectorAll('.wk-item[data-tipo]').forEach(el => {
+            const hora = el.getAttribute('data-hora') || '';
+            const pacienteRaw = el.getAttribute('data-paciente') || '';
+            const p = parsePaciente(pacienteRaw);
+            const text = `${hora} • ${p.nombre}`;
+
+            const t = el.querySelector('.wk-text');
+            if(t) t.textContent = text;
+          });
+
+          // Mes (mini)
+          document.querySelectorAll('.md-pill[data-tipo]').forEach(el => {
+            const hora = el.getAttribute('data-hora') || '';
+            const pacienteRaw = el.getAttribute('data-paciente') || '';
+            const p = parsePaciente(pacienteRaw);
+            const text = `${hora} • ${p.nombre}`;
+
+            const t = el.querySelector('.md-text');
+            if(t) t.textContent = text;
+          });
+        }
+
+        // =========================================================
+        // Overlaps: detecta items que chocan en el eje Y y
+        // los divide en columnas (en vez de encimarlos)
+        // =========================================================
+        function layoutDayOverlaps(){
+          const container = document.getElementById('day-items');
+          if(!container) return;
+
+          const events = Array.from(container.querySelectorAll('.ev'));
+          if(!events.length) return;
+
+          const boxes = events.map((el, idx) => {
+            const top = parseInt(el.style.top || '0', 10) || 0;
+            const height = parseInt(el.style.height || '0', 10) || 0;
+            return {
+              el,
+              idx,
+              top,
+              bottom: top + height,
+              col: 0,
+              group: -1
+            };
+          });
+
+          boxes.sort((a,b) => (a.top - b.top) || (a.bottom - b.bottom));
+
+          const groups = [];
+          let current = [];
+          let currentMaxBottom = -1;
+
+          for(const b of boxes){
+            if(current.length === 0){
+              current = [b];
+              currentMaxBottom = b.bottom;
+              continue;
+            }
+            if(b.top < currentMaxBottom){
+              current.push(b);
+              currentMaxBottom = Math.max(currentMaxBottom, b.bottom);
+            }else{
+              groups.push(current);
+              current = [b];
+              currentMaxBottom = b.bottom;
+            }
+          }
+          if(current.length) groups.push(current);
+
+          groups.forEach((g, gi) => {
+            const columnsEnd = [];
+            g.forEach(item => {
+              let placed = false;
+              for(let c=0; c<columnsEnd.length; c++){
+                if(item.top >= columnsEnd[c]){
+                  item.col = c;
+                  columnsEnd[c] = item.bottom;
+                  placed = true;
+                  break;
+                }
+              }
+              if(!placed){
+                item.col = columnsEnd.length;
+                columnsEnd.push(item.bottom);
+              }
+              item.group = gi;
+            });
+
+            const cols = Math.max(1, columnsEnd.length);
+
+            const padding = 12;
+            const gap = 8;
+            const totalW = container.clientWidth - padding*2;
+            const colW = Math.max(120, Math.min(460, Math.floor((totalW - gap*(cols-1)) / cols)));
+
+            g.forEach(item => {
+              const left = padding + item.col * (colW + gap);
+              item.el.style.left = left + 'px';
+              item.el.style.right = 'auto';
+              item.el.style.width = colW + 'px';
+              item.el.style.zIndex = (10 + item.col).toString();
+            });
+          });
+        }
+
+        // =========================================================
+        // Modal
+        // =========================================================
+        function openItem(el){
+          const tipo = (el.getAttribute('data-tipo') || '').trim();
+          const paciente = el.getAttribute('data-paciente') || '-';
+          const fecha = el.getAttribute('data-fecha') || '-';
+          const hora = el.getAttribute('data-hora') || '-';
+          const diagnostico = el.getAttribute('data-diagnostico') || '-';
+          const habitacion = el.getAttribute('data-habitacion') || '-';
+          const quirofano = el.getAttribute('data-quirofano') || '-';
+          const cirujano = el.getAttribute('data-cirujano') || '-';
+
+          const pacienteId = el.getAttribute('data-pacienteid') || '';
+          const habitacionId = el.getAttribute('data-habitacionid') || '';
+          const id = el.getAttribute('data-id') || '';
+
+          const isProc = (tipo === 'procedimiento');
+
+          document.getElementById('d-tipo').textContent = isProc ? 'Procedimiento' : 'Consulta';
+          document.getElementById('d-fechaHora').textContent = fecha + ' ' + hora;
+          document.getElementById('d-paciente').textContent = paciente;
+          document.getElementById('d-diagnostico').textContent = diagnostico;
+          document.getElementById('d-habitacion').textContent = habitacion;
+          document.getElementById('d-quirofano').textContent = normalizeQuirofano(quirofano);
+
+          const kvCir = document.getElementById('kv-cirujano');
+          if(isProc){
+            kvCir.style.display = '';
+            document.getElementById('d-cirujano').textContent = (cirujano && cirujano.trim()) ? cirujano.trim() : '-';
+          }else{
+            kvCir.style.display = 'none';
+            document.getElementById('d-cirujano').textContent = '-';
+          }
+
+          const view = '[[${view}]]';
+          const base = '[[${#temporals.format(baseDate,"yyyy-MM-dd")}]]';
+          const returnTo = '/citas/calendario?view=' + encodeURIComponent(view) + '&fecha=' + encodeURIComponent(base);
+
+          const aConsulta = document.getElementById('actions-consulta');
+          const aProc = document.getElementById('actions-proc');
+
+          if (isProc) {
+            aConsulta.classList.add('hidden');
+            aProc.classList.remove('hidden');
+
+            document.getElementById('btn-ver-habitacion').href =
+                    habitacionId ? ('/gastos-medicos/habitaciones/' + habitacionId) : '#';
+
+            document.getElementById('btn-editar-proc').href =
+                    id ? ('/citas/procedimiento/' + id + '/editar?returnTo=' + encodeURIComponent(returnTo)) : '#';
+
+            document.getElementById('delete-form').action =
+                    id ? ('/citas/procedimiento/' + id + '/eliminar') : '#';
+          } else {
+            aProc.classList.add('hidden');
+            aConsulta.classList.remove('hidden');
+
+            document.getElementById('btn-ver-paciente').href =
+                    pacienteId ? ('/pacientes/' + pacienteId + '/info') : '#';
+
+            document.getElementById('btn-editar-consulta').href =
+                    id ? ('/citas/' + id + '/editar?returnTo=' + encodeURIComponent(returnTo)) : '#';
+
+            document.getElementById('delete-form').action =
+                    id ? ('/citas/' + id + '/eliminar') : '#';
+          }
+
+          document.getElementById('delete-returnTo').value = returnTo;
+          closeConfirmDelete();
+
+          const m = document.getElementById('md-detail');
+          m.classList.add('show');
+          m.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeDetail(){
+          const m = document.getElementById('md-detail');
+          if(!m) return;
+          m.classList.remove('show');
+          m.setAttribute('aria-hidden', 'true');
+          closeConfirmDelete();
+        }
+
+        function openConfirmDelete(){
+          const c = document.getElementById('confirm-wrap');
+          if(c) c.style.display = 'block';
+        }
+        function closeConfirmDelete(){
+          const c = document.getElementById('confirm-wrap');
+          if(c) c.style.display = 'none';
+        }
+      </script>
+
+</section>
+</body>
+</html>

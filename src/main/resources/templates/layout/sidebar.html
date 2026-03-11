@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<aside class="sidebar" aria-label="Menu principal"
+       th:fragment="sidebar(activeKeyRaw)"
+       th:with="
+         ak0=${activeKeyRaw} != null ? activeKeyRaw : '',
+         ak1=${#strings.toLowerCase(ak0)},
+         activeKey=${#strings.replace(#strings.replace(ak1,'-',''),'_','')}
+       ">
+
+    <div class="sidebar-header">
+        <button class="burger" type="button" data-toggle-sidebar aria-label="Abrir/Cerrar menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/>
+            </svg>
+        </button>
+    </div>
+
+    <nav class="sidebar-nav">
+
+        <a class="nav-item"
+           th:href="@{/inicio}"
+           th:classappend="${activeKey}=='inicio' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Dashboard</span>
+        </a>
+
+        <a class="nav-item"
+           th:href="@{/pacientes}"
+           th:classappend="${activeKey}=='pacientes' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Pacientes</span>
+        </a>
+
+        <!-- Citas / Agenda (calendario general de citas) -->
+        <a class="nav-item"
+           th:href="@{/citas}"
+           th:classappend="${activeKey}=='citas' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 2h2v2h6V2h2v2h3v18H4V4h3V2zm13 6H6v12h14V8z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Calendario</span>
+        </a>
+
+        <!-- Farmacia (atencion) -->
+        <a class="nav-item"
+           th:href="@{/farmacia/atencion}"
+           th:classappend="${activeKey}=='farmaciaatencion' or ${activeKey}=='farmacia' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2zM7.2 14h9.9c.8 0 1.5-.5 1.8-1.2l2.1-5.2A1 1 0 0 0 20.1 6H6.3L5.9 4.6A1 1 0 0 0 5 4H3v2h1.3l2.2 8.2c.2.9 1 1.8 1.7 1.8zM6.8 8h11.8l-1.5 4H7.9L6.8 8z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Farmacia</span>
+        </a>
+
+        <!-- Inventario General -->
+        <a class="nav-item"
+           th:href="@{/medicamentos}"
+           th:classappend="${activeKey}=='inventariogeneral' or ${activeKey}=='medicamentos' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 2h10v4H7V2zm10 6H7a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-8a3 3 0 0 0-3-3zm-4 5h2v2h2v2h-2v2h-2v-2H9v-2h4v-2z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Inventario General</span>
+        </a>
+
+        <!-- Historial Financiero -->
+        <a class="nav-item"
+           th:href="@{/historial-financiero}"
+           th:classappend="${activeKey}=='historialfinanciero' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M4 3h16v18H4V3zm2 2v14h12V5H6zm2 10h2v2H8v-2zm0-4h2v2H8v-2zm0-4h2v2H8V7zm4 8h4v2h-4v-2zm0-4h6v2h-6v-2zm0-4h6v2h-6V7z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Historial financiero</span>
+        </a>
+
+        <!-- Emergencia -->
+        <a class="nav-item"
+           th:href="@{/emergencia}"
+           th:classappend="${activeKey}=='emergencia' or ${activeKey}=='emergencia247' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Emergencia 24/7</span>
+        </a>
+
+        <!-- General -->
+        <a class="nav-item"
+           th:href="@{/general}"
+           th:classappend="${activeKey}=='general' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M3 21V3h14v6h4v12H3zm2-2h2v-2H5v2zm0-4h2v-2H5v2zm0-4h2V9H5v2zm0-4h2V5H5v2zm4 12h2v-2H9v2zm0-4h2v-2H9v2zm0-4h2V9H9v2zm0-4h2V5H9v2zm4 12h2v-2h-2v2zm0-4h2v-2h-2v2z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">General</span>
+        </a>
+
+        <!-- Certificaciones -->
+        <a class="nav-item"
+           th:href="@{/certificaciones}"
+           th:classappend="${activeKey}=='certificaciones' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 2h10v2H7V2zm-1 4h12v16H6V6zm2 3v2h8V9H8zm0 4v2h8v-2H8z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Certificaciones</span>
+        </a>
+
+        <!-- Gastos Medicos -->
+        <a class="nav-item"
+           th:href="@{/gastos-medicos/habitaciones}"
+           th:classappend="${activeKey}=='gastosmedicos' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 2h10a2 2 0 0 1 2 2v18l-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1V4a2 2 0 0 1 2-2zm2 6h6v2H9V8zm0 4h6v2H9v-2z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Gastos medicos</span>
+        </a>
+
+    </nav>
+
+    <style>
+        .sidebar{
+            background:#0b1f3a !important;
+        }
+
+        .sidebar-header{
+            height: 96px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border-bottom: 1px solid rgba(255,255,255,.14);
+        }
+
+        .sidebar .burger,
+        .sidebar .nav-item,
+        .sidebar .sidebar-text,
+        .sidebar .nav-icon{
+            color: rgba(255,255,255,.92) !important;
+        }
+        .sidebar .nav-icon svg{
+            fill: currentColor !important;
+        }
+        .sidebar .nav-item:hover{
+            background: rgba(255,255,255,.08) !important;
+        }
+        .sidebar .nav-item.active{
+            background: rgba(255,255,255,.14) !important;
+        }
+
+        @media (max-width: 980px){
+            .sidebar-header{ height: 86px; }
+        }
+    </style>
+
+</aside>
+
+</body>
+</html>

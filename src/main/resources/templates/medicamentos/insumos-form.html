@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Insumo - MEDIDENT', 'Farmacia', 'medicamentos', ~{::content})}">
+
+<th:block th:fragment="content">
+    <style>
+        .wrap{ max-width:900px; margin:0 auto; }
+        .card2{ border:1px solid var(--border); border-radius:16px; background:#fff; box-shadow: var(--shadow); padding:16px; }
+        .head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+        .title{ margin:0; font-size:26px; font-weight:900; }
+        .sub{ margin-top:6px; color:var(--muted); }
+        .grid{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+        @media(max-width: 900px){ .grid{ grid-template-columns:1fr; } }
+        .field{ display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+        label{ font-size:12px; font-weight:900; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+        input, textarea{
+            width:100%;
+            padding:10px 12px;
+            border:1px solid var(--border);
+            border-radius:12px;
+            outline:none;
+            background:#fff;
+        }
+        .actions{ display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:12px; }
+        .check{ display:flex; align-items:center; gap:8px; margin-top:8px; font-weight:800; color:var(--text); }
+    </style>
+
+    <div class="wrap">
+        <div class="card2">
+
+            <div class="head">
+                <div>
+                    <h1 class="title" th:text="${modo == 'editar'} ? 'Editar insumo' : 'Nuevo insumo'">Nuevo insumo</h1>
+                    <div class="sub">Título, descripción y costo fijo.</div>
+                </div>
+                <a class="btn btn-outline" th:href="@{/medicamentos/insumos}">Volver</a>
+            </div>
+
+            <form th:action="${modo == 'editar'} ? @{/medicamentos/insumos/{id}(id=${insumo.id})} : @{/medicamentos/insumos}"
+                  method="post">
+
+                <div class="field">
+                    <label>Título</label>
+                    <input type="text" name="titulo" th:value="${insumo.titulo}" placeholder="Ej: Oxígeno, Uso de cama, Suero..." required>
+                </div>
+
+                <div class="field">
+                    <label>Descripción</label>
+                    <textarea name="descripcion" rows="3" placeholder="Opcional" th:text="${insumo.descripcion}"></textarea>
+                </div>
+
+                <div class="grid">
+                    <div class="field">
+                        <label>Costo (Q.)</label>
+                        <input type="number" name="costo" min="0" step="0.01" th:value="${insumo.costo}" placeholder="0.00" required>
+                    </div>
+
+                    <div class="field">
+                        <label>Estado</label>
+                        <div class="check">
+                            <input type="checkbox" name="activo" th:checked="${insumo.activo}">
+                            <span>Activo</span>
+                        </div>
+                        <div class="sub" style="margin-top:6px;">Si lo desactivas, se conserva pero no se usa.</div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <a class="btn btn-outline" th:href="@{/medicamentos/insumos}">Cancelar</a>
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Crear'">Crear</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</th:block>
+</html>

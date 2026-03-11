@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Usuarios - MEDIDENT', 'Usuarios', 'usuarios', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+    <div th:replace="~{layout/ui :: cardPage(
+            'Usuarios registrados',
+            'Gestión de cuentas, roles y módulos habilitados.',
+            ~{::cardActions},
+            ~{::cardBody}
+    )}"></div>
+
+    <div th:remove="all">
+
+        <div th:fragment="cardActions">
+            <a class="btn btn-back" th:href="@{/inicio}">Volver</a>
+            <a class="btn btn-primary" th:href="@{/usuarios/nuevo}">Nuevo usuario</a>
+        </div>
+
+        <div th:fragment="cardBody">
+
+            <div th:if="${ok != null}" class="alert alert-ok" th:text="${ok}"></div>
+
+            <!-- ✅ Tabla solo si realmente hay usuarios -->
+            <div th:if="${usuarios != null and #lists.size(usuarios) > 0}"
+                 th:replace="~{layout/ui :: tableWrap(~{::tablaUsuarios})}"></div>
+
+            <!-- Modal Confirmación (blur) -->
+            <div id="deleteModal" class="md-modal" aria-hidden="true">
+                <div class="md-modal-backdrop" data-close="true"></div>
+                <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+                    <div class="md-modal-head">
+                        <div>
+                            <div id="deleteTitle" class="md-modal-title">Confirmar eliminación</div>
+                            <div class="md-modal-subtitle">Esta acción no se puede deshacer.</div>
+                        </div>
+                    </div>
+
+                    <div class="md-modal-body">
+                        Vas a eliminar al usuario:
+                        <b id="deleteUserName">---</b>
+                    </div>
+
+                    <form id="deleteForm" method="post" class="md-modal-actions">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <button type="button" class="btn btn-back" data-close="true">Cancelar</button>
+                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+
+        <table th:fragment="tablaUsuarios" class="table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Usuario</th>
+                <th>Rol</th>
+                <th>Activo</th>
+                <th>Clínica</th>
+                <th style="width:220px;">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${usuarios}">
+                <td th:text="${u.id}">1</td>
+                <td th:text="${u.nombreCompleto}">Nombre</td>
+                <td th:text="${u.username}">usuario</td>
+                <td th:text="${u.rol}">ROL</td>
+                <td th:text="${u.activo ? 'Sí' : 'No'}">Sí</td>
+                <td th:text="${u.clinica != null ? u.clinica.nombre : '---'}">Clínica</td>
+                <td class="row-actions">
+                    <a class="btn btn-primary" th:href="@{|/usuarios/${u.id}/editar|}">Editar usuario</a>
+
+                    <button type="button"
+                            class="btn btn-danger btn-delete"
+                            th:attr="data-id=${u.id},data-name=${u.nombreCompleto}">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+    </div>
+
+    <style>
+        .row-actions{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            justify-content:flex-start;
+            flex-wrap:nowrap;
+        }
+        .row-actions .btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            white-space:nowrap;
+        }
+
+        .btn-danger{
+            background:#dc2626;
+            border:1px solid #dc2626;
+            color:#fff;
+        }
+        .btn-danger:hover{ filter: brightness(0.95); }
+
+        .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
+        .md-modal.is-open{ display:block; }
+        .md-modal-backdrop{
+            position:absolute; inset:0;
+            background: rgba(0,0,0,0.25);
+            backdrop-filter: blur(6px);
+        }
+        .md-modal-card{
+            position:relative;
+            width:min(520px, calc(100% - 32px));
+            margin: 12vh auto 0 auto;
+            background:#fff;
+            border-radius:16px;
+            border:1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 18px 40px rgba(0,0,0,0.12);
+            padding:16px;
+        }
+        .md-modal-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+        .md-modal-title{ font-size:1.15rem; font-weight:800; }
+        .md-modal-subtitle{ color: var(--muted); margin-top:4px; }
+        .md-modal-body{ padding:12px 0; color:#111827; }
+        .md-modal-actions{ display:flex; justify-content:flex-end; gap:10px; padding-top:8px; }
+    </style>
+
+    <script>
+        (function () {
+            const modal = document.getElementById('deleteModal');
+            const form = document.getElementById('deleteForm');
+            const nameEl = document.getElementById('deleteUserName');
+
+            function openModal(userId, userName) {
+                nameEl.textContent = userName || '---';
+                form.action = '/usuarios/' + userId + '/eliminar';
+                modal.classList.add('is-open');
+                modal.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeModal() {
+                modal.classList.remove('is-open');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+
+            document.addEventListener('click', function (e) {
+                const btn = e.target.closest('.btn-delete');
+                if (btn) {
+                    openModal(btn.getAttribute('data-id'), btn.getAttribute('data-name'));
+                    return;
+                }
+                if (e.target && e.target.getAttribute('data-close') === 'true') {
+                    closeModal();
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeModal();
+            });
+        })();
+    </script>
+
+</div>
+
+</body>
+</html>

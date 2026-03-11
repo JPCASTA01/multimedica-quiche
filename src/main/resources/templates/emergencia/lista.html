@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Emergencia - Habitaciones', 'Emergencia', 'emergencia', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+    <style>
+        /* =========================
+           Layout (Habitaciones arriba + Créditos abajo)
+        ========================= */
+        .em-wrap{
+            display: grid;
+            gap: 18px;
+            align-items: start;
+        }
+
+        /* =========================
+           Grid estilo GM, pero más grande
+        ========================= */
+        .gm-room-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            align-items: stretch;
+        }
+        @media (max-width: 1100px) {
+            .gm-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 720px) {
+            .gm-room-grid { grid-template-columns: 1fr; }
+        }
+
+        .gm-room-card {
+            background: #fff;
+            border-radius: 18px;
+            padding: 18px 18px 16px;
+            border: 1px solid rgba(37, 99, 235, 0.18);
+            box-shadow:
+                    0 0 0 1px rgba(37, 99, 235, 0.10),
+                    0 18px 60px rgba(37, 99, 235, 0.14);
+            transition: transform .15s ease, box-shadow .15s ease;
+
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 260px;
+        }
+
+        .gm-room-card:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                    0 0 0 1px rgba(37, 99, 235, 0.16),
+                    0 22px 70px rgba(37, 99, 235, 0.18);
+        }
+
+        .gm-room-head {
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .gm-room-title-wrap{
+            min-width: 0;
+        }
+
+        .gm-room-title {
+            font-size: 20px;
+            font-weight: 950;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .gm-room-meta {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.35;
+            margin-top: 8px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .gm-badge {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(15,23,42,.12);
+            background: #f8fafc;
+            color: #0f172a;
+            white-space: nowrap;
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+        }
+
+        .gm-badge.ocupada {
+            background: rgba(34,197,94,.12);
+            border-color: rgba(34,197,94,.22);
+            color: #166534;
+        }
+        .gm-badge.disponible {
+            background: rgba(59,130,246,.12);
+            border-color: rgba(59,130,246,.22);
+            color: #1e40af;
+        }
+
+        .gm-badge.credito{
+            background: rgba(245, 158, 11, .14);
+            border-color: rgba(245, 158, 11, .28);
+            color: #92400e;
+        }
+
+        .gm-ellipsis{
+            display:inline-block;
+            max-width: 280px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+
+        .gm-room-total {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid rgba(15,23,42,.08);
+            font-weight: 900;
+            gap: 10px;
+        }
+        .gm-room-total .v{
+            font-weight: 950;
+            font-size: 18px;
+        }
+
+        .gm-room-actions {
+            display:flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: nowrap;
+            align-items: center;
+        }
+        .gm-room-actions .btn{
+            flex: 1 1 0;
+            min-width: 0;
+            padding-left: 12px;
+            padding-right: 12px;
+            white-space: nowrap;
+        }
+        @media (max-width: 420px){
+            .gm-room-actions{ flex-wrap: wrap; }
+            .gm-room-actions .btn{ flex: 1 1 100%; }
+        }
+
+        /* =========================
+           Sección créditos (debajo) + tarjeta contenedora con sombra
+        ========================= */
+        .em-credit-section{
+            background:#fff;
+            border-radius: 18px;
+            border: 1px solid rgba(15,23,42,.10);
+            box-shadow: 0 18px 55px rgba(15,23,42,.10);
+            padding: 16px;
+        }
+
+        .em-credit-head{
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:12px;
+            padding: 2px 2px 12px;
+            border-bottom: 1px solid rgba(15,23,42,.08);
+            margin-bottom: 14px;
+        }
+        .em-credit-title{
+            margin:0;
+            font-size: 16px;
+            font-weight: 950;
+            color:#0f172a;
+        }
+        .em-credit-sub{
+            margin: 6px 0 0;
+            font-size: 12px;
+            color:#64748b;
+        }
+        .em-count{
+            font-weight: 800;
+            color:#64748b;
+            font-size: 12px;
+            white-space: nowrap;
+            margin-top: 2px;
+        }
+
+        .em-credit-grid{
+            display:grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+        @media (max-width: 1100px){
+            .em-credit-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 720px){
+            .em-credit-grid{ grid-template-columns: 1fr; }
+        }
+
+        /* Tarjeta individual de crédito */
+        .em-credit-item{
+            background:#fff;
+            border-radius: 16px;
+            border: 1px solid rgba(15,23,42,.10);
+            box-shadow: 0 12px 32px rgba(15,23,42,.10);
+            padding: 14px;
+            display:flex;
+            flex-direction:column;
+            gap: 10px;
+            min-height: 210px;
+        }
+        .em-credit-item-top{
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap: 10px;
+        }
+        .em-credit-name{
+            margin:0;
+            font-size: 16px;
+            font-weight: 950;
+            color:#0f172a;
+            letter-spacing:.2px;
+        }
+        .em-credit-meta{
+            color:#64748b;
+            font-size: 13px;
+            line-height: 1.35;
+            display:grid;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .em-credit-total{
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid rgba(15,23,42,.08);
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            font-weight: 900;
+        }
+        .em-credit-actions{
+            display:flex;
+            gap:10px;
+            margin-top: 12px;
+        }
+        .em-credit-actions .btn{
+            flex: 1 1 0;
+            white-space: nowrap;
+        }
+    </style>
+
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="card-header">
+                <div class="header-left">
+                    <div>
+                        <h1 class="page-title">Emergencia</h1>
+                        <p class="page-subtitle">Habitaciones activas y cuentas por cobrar (créditos por cerrar).</p>
+                    </div>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn btn-primary" th:href="@{/emergencia/nueva}">+ Nueva Habitación</a>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="em-wrap">
+
+                    <!-- =========================
+                         HABITACIONES
+                    ========================= -->
+                    <div th:if="${#lists.isEmpty(habitaciones)}" class="empty-state">
+                        <p class="empty-title">Aún no hay habitaciones creadas.</p>
+                        <p class="empty-subtitle">Crea una habitación para empezar.</p>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(habitaciones)}" class="gm-room-grid">
+                        <div th:each="h : ${habitaciones}" class="gm-room-card">
+
+                            <div class="gm-room-head">
+                                <div class="gm-room-title-wrap">
+                                    <h2 class="gm-room-title" th:text="${h.nombre}">EMERGENCIA 001</h2>
+
+                                    <div class="gm-room-meta">
+                                        <div>
+                                            Estado:
+                                            <span class="gm-badge"
+                                                  th:classappend="${h.estado != null and h.estado.name() == 'OCUPADA' ? ' ocupada' : ' disponible'}"
+                                                  th:text="${h.estado != null ? h.estado.name() : 'DISPONIBLE'}">DISPONIBLE</span>
+                                        </div>
+
+                                        <div th:if="${h.pacienteNombre != null and !#strings.isEmpty(h.pacienteNombre)}">
+                                            Paciente:
+                                            <b class="gm-ellipsis" th:text="${h.pacienteNombre}">Paciente</b>
+                                        </div>
+
+                                        <div th:if="${h.pacienteEdad != null}">
+                                            Edad:
+                                            <b th:text="${h.pacienteEdad}">0</b>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="gm-room-total">
+                                <div>Total:</div>
+                                <div class="v">
+                                    Q.
+                                    <span th:text="${h.totalCuenta != null ? #numbers.formatDecimal(h.totalCuenta,1,'COMMA',2,'POINT') : '0.00'}">0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="gm-room-actions">
+                                <a class="btn btn-primary" th:href="@{|/emergencia/${h.id}|}">Abrir</a>
+                                <a class="btn btn-secondary" th:href="@{|/emergencia/${h.id}/editar|}">Editar</a>
+
+                                <form th:action="@{|/emergencia/${h.id}/eliminar|}" method="post" style="margin:0; flex:1 1 0;">
+                                    <button type="button" class="btn btn-danger"
+                                            style="width:100%;"
+                                            data-confirm
+                                            data-confirm-message="¿Eliminar esta habitación? Solo se permite si está disponible."
+                                            data-confirm-confirmtext="Eliminar">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- =========================
+                         CUENTAS POR COBRAR (debajo)
+                    ========================= -->
+                    <div class="em-credit-section">
+                        <div class="em-credit-head">
+                            <div>
+                                <h3 class="em-credit-title">Cuentas por cobrar</h3>
+                                <p class="em-credit-sub">Créditos por cerrar</p>
+                            </div>
+                            <div class="em-count"
+                                 th:text="${creditos != null ? (#lists.size(creditos) + ' registro(s)') : '0 registro(s)'}">0 registro(s)</div>
+                        </div>
+
+                        <div th:if="${creditos == null or #lists.isEmpty(creditos)}" class="empty-state" style="padding: 6px 4px;">
+                            <p class="empty-title">No hay créditos pendientes.</p>
+                            <p class="empty-subtitle">Cuando envíes una cuenta a crédito, aparecerá aquí.</p>
+                        </div>
+
+                        <div th:if="${creditos != null and !#lists.isEmpty(creditos)}" class="em-credit-grid">
+
+                            <div th:each="c : ${creditos}" class="em-credit-item">
+
+                                <div class="em-credit-item-top">
+                                    <div>
+                                        <h4 class="em-credit-name"
+                                            th:text="${c.nombre != null ? c.nombre : 'Emergencia'}">
+                                            EMERGENCIA 001
+                                        </h4>
+
+                                        <div class="em-credit-meta">
+                                            <div>
+                                                Paciente:
+                                                <b th:text="${(c.pacienteNombre != null and !#strings.isEmpty(c.pacienteNombre)) ? c.pacienteNombre : '—'}">—</b>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <span class="gm-badge credito">Crédito</span>
+                                </div>
+
+                                <div class="em-credit-total">
+                                    <div>Total:</div>
+                                    <div>
+                                        Q.
+                                        <span th:text="${c.totalCuenta != null ? #numbers.formatDecimal(c.totalCuenta,1,'COMMA',2,'POINT') : '0.00'}">0.00</span>
+                                    </div>
+                                </div>
+
+                                <div class="em-credit-actions">
+                                    <!-- ✅ Ver resumen -->
+                                    <a class="btn btn-secondary"
+                                       th:href="@{|/emergencia/${c.id}/resumen|}">
+                                        Ver resumen
+                                    </a>
+
+                                    <!-- ✅ Finalizar (de crédito) -->
+                                    <form th:action="@{|/emergencia/${c.id}/finalizar|}"
+                                          method="post" style="margin:0; flex:1 1 0;">
+                                        <button type="submit" class="btn btn-primary" style="width:100%;">
+                                            Finalizar
+                                        </button>
+                                    </form>
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

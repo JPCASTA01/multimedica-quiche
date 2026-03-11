@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: medident-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: medident
+      POSTGRES_USER: medident
+      POSTGRES_PASSWORD: medident123
+    ports:
+      - "5432:5432"
+    volumes:
+      - medident_pgdata:/var/lib/postgresql/data
+
+volumes:
+  medident_pgdata:

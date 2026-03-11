@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Detalle historial - MEDIDENT', 'Pacientes', 'pacientes', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="card-header">
+                <div class="header-left">
+                    <div>
+                        <h1 class="page-title">Detalle del historial</h1>
+                        <p class="page-subtitle" th:text="${paciente.nombres + ' ' + paciente.apellidos}">Paciente</p>
+                    </div>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn btn-back" th:href="@{|/pacientes/${paciente.id}/historial|}">Volver</a>
+                    <a class="btn btn-primary" th:href="@{|/pacientes/${paciente.id}/atencion|}">Atencion</a>
+
+                    <!-- ✅ PDF permitido en Detalle, arriba derecha -->
+                    <a class="btn btn-pdf"
+                       th:href="@{|/pacientes/${paciente.id}/historial/${nota.id}/pdf|}">
+                        Generar PDF
+                    </a>
+                </div>
+            </div>
+
+            <nav class="tabs-links">
+                <a class="tab-link"
+                   th:classappend="${activePacienteTab == 'info'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/info|}">Informacion</a>
+
+                <a class="tab-link"
+                   th:classappend="${activePacienteTab == 'historial'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/historial|}">Historial clinico</a>
+
+                <a class="tab-link"
+                   th:classappend="${activePacienteTab == 'atencion'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/atencion|}">Atencion medica</a>
+            </nav>
+
+            <div class="section-box">
+                <div class="section-head">
+                    <div class="section-badge">Resumen</div>
+                    <div class="section-title" th:text="${nota.titulo}">Titulo</div>
+                </div>
+
+                <p style="margin:0 0 10px;">
+                    <b>Fecha:</b>
+                    <span th:text="${fechaNotaFmt != null && !fechaNotaFmt.isBlank() ? fechaNotaFmt : '--'}">--</span>
+                </p>
+
+                <div style="margin-top:10px;">
+                    <p style="margin:0 0 8px;"><b>Paciente:</b> <span th:text="${resumen.nombrePaciente}">-</span></p>
+                    <p style="margin:0 0 8px;"><b>DPI:</b> <span th:text="${resumen.dpi}">-</span></p>
+                    <p style="margin:0 0 8px;"><b>Telefono:</b> <span th:text="${resumen.telefono}">-</span></p>
+                    <p style="margin:0;"><b>Direccion:</b> <span th:text="${resumen.direccion}">-</span></p>
+                </div>
+            </div>
+
+            <div class="section-box" style="margin-top:14px;">
+                <div class="section-head">
+                    <div class="section-badge">Historia</div>
+                    <div class="section-title">Detalle clinico</div>
+                </div>
+
+                <div th:if="${resumen.historia == null || resumen.historia.isEmpty()}"
+                     style="color:#6b7280; font-weight:700;">
+                    No hay datos de historia clinica en este historial.
+                </div>
+
+                <div th:if="${resumen.historia != null && !resumen.historia.isEmpty()}">
+                    <div th:each="e : ${resumen.historia.entrySet()}">
+                        <p style="margin:0 0 8px;">
+                            <b th:text="${e.key + ':'}">Campo:</b>
+                            <span th:text="${e.value}">Valor</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div th:if="${resumen.examen != null && !resumen.examen.isEmpty()}" style="margin-top:10px;">
+                    <p style="margin:0 0 8px;"><b>Examen fisico:</b></p>
+                    <div th:each="ex : ${resumen.examen.entrySet()}">
+                        <p style="margin:0 0 6px;">
+                            <b th:text="${ex.key + ':'}">PA:</b>
+                            <span th:text="${ex.value}">-</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-box" style="margin-top:14px;">
+                <div class="section-head">
+                    <div class="section-badge">Archivos</div>
+                    <div class="section-title">Laboratorios</div>
+                </div>
+
+                <div th:if="${labs == null || labs.isEmpty()}" style="color:#6b7280; font-weight:700;">
+                    No hay laboratorios para este historial.
+                </div>
+
+                <div class="file-grid" th:if="${labs != null && !labs.isEmpty()}">
+                    <div class="file-card" th:each="a : ${labs}">
+                        <div>
+                            <div class="file-title" th:text="${a.titulo}">Titulo</div>
+                            <div class="file-meta" th:text="${a.fecha}">Fecha</div>
+                        </div>
+
+                        <div class="preview-box" th:if="${a.esImagen}">
+                            <img class="preview-img"
+                                 th:src="@{|/imagenes-paciente/${a.id}|}"
+                                 alt="Vista previa"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="preview-fallback" style="display:none;">Vista previa no disponible</div>
+                        </div>
+
+                        <a class="file-open" th:href="@{|/imagenes-paciente/${a.id}|}" target="_blank">Ver archivo</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-box" style="margin-top:14px;">
+                <div class="section-head">
+                    <div class="section-badge">Archivos</div>
+                    <div class="section-title">Imagenes / Plan</div>
+                </div>
+
+                <div th:if="${varias == null || varias.isEmpty()}" style="color:#6b7280; font-weight:700;">
+                    No hay imagenes para este historial.
+                </div>
+
+                <div class="file-grid" th:if="${varias != null && !varias.isEmpty()}">
+                    <div class="file-card" th:each="a : ${varias}">
+                        <div>
+                            <div class="file-title" th:text="${a.titulo}">Titulo</div>
+                            <div class="file-meta" th:text="${a.fecha}">Fecha</div>
+                        </div>
+
+                        <div class="preview-box" th:if="${a.esImagen}">
+                            <img class="preview-img"
+                                 th:src="@{|/imagenes-paciente/${a.id}|}"
+                                 alt="Vista previa"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="preview-fallback" style="display:none;">Vista previa no disponible</div>
+                        </div>
+
+                        <a class="file-open" th:href="@{|/imagenes-paciente/${a.id}|}" target="_blank">Ver archivo</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

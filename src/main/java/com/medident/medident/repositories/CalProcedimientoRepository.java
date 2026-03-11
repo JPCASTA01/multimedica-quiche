@@ -1,0 +1,23 @@
+package com.medident.medident.repositories;
+
+import com.medident.medident.model.CalProcedimiento;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+public interface CalProcedimientoRepository extends JpaRepository<CalProcedimiento, Long> {
+
+    List<CalProcedimiento> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
+            Long clinicaId,
+            LocalDateTime start,
+            LocalDateTime end
+    );
+
+    Optional<CalProcedimiento> findByIdAndClinica_Id(Long id, Long clinicaId);
+    Optional<CalProcedimiento> findTopByHabitacionIdOrderByFechaHoraDesc(Long habitacionId);
+
+    // ✅ NUEVO: para módulo Cirugías (más reciente arriba)
+    List<CalProcedimiento> findByClinica_IdOrderByFechaHoraDesc(Long clinicaId);
+}

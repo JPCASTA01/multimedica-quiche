@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Paciente guardado - MEDIDENT', 'Pacientes', 'pacientes', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="card-header">
+                <div class="header-left">
+                    <div>
+                        <h1 class="page-title">Atencion finalizada</h1>
+                        <p class="page-subtitle" th:text="${paciente.nombres + ' ' + paciente.apellidos}">Paciente</p>
+                    </div>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn btn-back" th:href="@{/pacientes}">Volver</a>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <p style="margin:0; font-weight:700;">
+                    Se guardo la informacion correctamente.
+                </p>
+
+                <div class="actions">
+                    <a class="btn btn-outline" th:href="@{|/pacientes/${paciente.id}/info|}">Ver informacion</a>
+                    <a class="btn btn-primary" th:href="@{|/pacientes/${paciente.id}/historial|}">Ver historial</a>
+                    <a class="btn btn-pdf" th:href="@{|/pacientes/${paciente.id}/pdf|}">PDF</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

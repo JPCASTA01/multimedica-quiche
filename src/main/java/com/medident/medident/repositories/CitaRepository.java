@@ -1,0 +1,25 @@
+package com.medident.medident.repositories;
+
+import com.medident.medident.model.Cita;
+import com.medident.medident.model.EstadoCita;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+public interface CitaRepository extends JpaRepository<Cita, Long> {
+
+    List<Cita> findByClinica_IdOrderByFechaHoraDesc(Long clinicaId);
+
+    List<Cita> findByClinica_IdAndEstadoOrderByFechaHoraDesc(Long clinicaId, EstadoCita estado);
+
+    List<Cita> findByClinica_IdAndEstadoInOrderByFechaHoraDesc(Long clinicaId, List<EstadoCita> estados);
+
+    Optional<Cita> findByIdAndClinica_Id(Long id, Long clinicaId);
+
+    List<Cita> findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(Long clinicaId, Long pacienteId);
+
+    // ✅ Calendario (rango)
+    List<Cita> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(Long clinicaId, LocalDateTime start, LocalDateTime end);
+}

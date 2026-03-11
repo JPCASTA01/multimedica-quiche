@@ -1,0 +1,293 @@
+package com.medident.medident.controllers;
+
+import com.medident.medident.model.ModuloSistema;
+import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.ClinicaRepository;
+import com.medident.medident.repositories.UsuarioRepository;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.Set;
+import java.util.UUID;
+
+@Controller
+@RequestMapping("/usuarios")
+public class UsuarioController {
+
+    private final UsuarioRepository usuarioRepository;
+    private final ClinicaRepository clinicaRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    private static final Path UPLOAD_DIR = Paths.get("uploads", "perfiles");
+
+    public UsuarioController(UsuarioRepository usuarioRepository,
+                             ClinicaRepository clinicaRepository,
+                             PasswordEncoder passwordEncoder) {
+        this.usuarioRepository = usuarioRepository;
+        this.clinicaRepository = clinicaRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @GetMapping
+    public String listarUsuarios(Model model) {
+        model.addAttribute("usuarios", usuarioRepository.findAll());
+        return "usuarios/lista";
+    }
+
+    @GetMapping("/nuevo")
+    public String nuevo(Model model) {
+        Usuario u = new Usuario();
+        u.setRol("RECEPCION"); // default manual
+        u.setActivo(true);
+        model.addAttribute("usuario", u);
+        cargarCatalogos(model);
+        model.addAttribute("modo", "nuevo");
+        return "usuarios/form";
+    }
+
+    @PostMapping
+    public String crear(@ModelAttribute("usuario") Usuario usuario,
+                        @RequestParam(name = "clinicaId", required = false) Long clinicaId,
+                        @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
+                        RedirectAttributes ra,
+                        Model model) {
+
+        // Rol obligatorio (texto)
+        if (!StringUtils.hasText(usuario.getRol())) {
+            model.addAttribute("error", "El rol es obligatorio (ej: ADMIN, FARMACIA, RECEPCION).");
+            cargarCatalogos(model);
+            model.addAttribute("modo", "nuevo");
+            return "usuarios/form";
+        }
+        usuario.setRol(usuario.getRol().trim().toUpperCase());
+
+        // Password obligatorio al crear
+        if (!StringUtils.hasText(usuario.getPasswordPlain())) {
+            model.addAttribute("error", "La contraseña es obligatoria para crear el usuario.");
+            cargarCatalogos(model);
+            model.addAttribute("modo", "nuevo");
+            return "usuarios/form";
+        }
+
+        // Validación horario: o vienen ambos o ninguno
+        if ((usuario.getAccesoDesde() == null) != (usuario.getAccesoHasta() == null)) {
+            model.addAttribute("error", "Si configuras horario, debes indicar 'Desde' y 'Hasta'.");
+            cargarCatalogos(model);
+            model.addAttribute("modo", "nuevo");
+            return "usuarios/form";
+        }
+
+        // ✅ Regla módulos: si NO es ADMIN, debe seleccionar módulos
+        if (!"ADMIN".equalsIgnoreCase(usuario.getRol())) {
+            Set<ModuloSistema> mods = usuario.getModulosHabilitados();
+            if (mods == null || mods.isEmpty()) {
+                model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
+                cargarCatalogos(model);
+                model.addAttribute("modo", "nuevo");
+                return "usuarios/form";
+            }
+
+            // ✅ Si eligió módulo inicial, debe estar dentro de los módulos habilitados
+            if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
+                model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
+                cargarCatalogos(model);
+                model.addAttribute("modo", "nuevo");
+                return "usuarios/form";
+            }
+        }
+
+        // ✅ Si moduloInicial viene null, está perfecto (sin seleccionar pantalla de inicio)
+        usuario.setPassword(passwordEncoder.encode(usuario.getPasswordPlain()));
+        usuario.setPasswordPlain(null);
+
+        // Clínica
+        if (clinicaId != null) {
+            clinicaRepository.findById(clinicaId).ifPresent(usuario::setClinica);
+        } else {
+            usuario.setClinica(null);
+        }
+
+        // Foto (opcional)
+        try {
+            String fotoUrl = guardarFotoSiAplica(fotoPerfil);
+            if (fotoUrl != null) {
+                usuario.setFotoPerfilUrl(fotoUrl);
+            }
+        } catch (IOException e) {
+            model.addAttribute("error", "No se pudo guardar la foto de perfil.");
+            cargarCatalogos(model);
+            model.addAttribute("modo", "nuevo");
+            return "usuarios/form";
+        }
+
+        usuarioRepository.save(usuario);
+        ra.addFlashAttribute("ok", "Usuario creado correctamente.");
+        return "redirect:/usuarios";
+    }
+
+    @GetMapping("/{id}/editar")
+    public String editar(@PathVariable Long id, Model model) {
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        usuario.setPasswordPlain(null);
+
+        model.addAttribute("usuario", usuario);
+        cargarCatalogos(model);
+        model.addAttribute("modo", "editar");
+        return "usuarios/form";
+    }
+
+    @PostMapping("/{id}")
+    public String actualizar(@PathVariable Long id,
+                             @ModelAttribute("usuario") Usuario form,
+                             @RequestParam(name = "clinicaId", required = false) Long clinicaId,
+                             @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
+                             RedirectAttributes ra,
+                             Model model) {
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        // Rol obligatorio
+        if (!StringUtils.hasText(form.getRol())) {
+            model.addAttribute("error", "El rol es obligatorio (ej: ADMIN, FARMACIA, RECEPCION).");
+            model.addAttribute("usuario", usuario);
+            cargarCatalogos(model);
+            model.addAttribute("modo", "editar");
+            return "usuarios/form";
+        }
+        String rol = form.getRol().trim().toUpperCase();
+
+        // Actualiza campos base
+        usuario.setNombreCompleto(form.getNombreCompleto());
+        usuario.setUsername(form.getUsername());
+        usuario.setRol(rol);
+        usuario.setActivo(form.isActivo());
+
+        // Perfil
+        usuario.setFechaNacimiento(form.getFechaNacimiento());
+        usuario.setTelefono(form.getTelefono());
+        usuario.setDpi(form.getDpi());
+        usuario.setCorreoInstitucional(form.getCorreoInstitucional());
+
+        // Permisos
+        usuario.setModulosHabilitados(form.getModulosHabilitados());
+        usuario.setModuloInicial(form.getModuloInicial());
+
+        // Horario
+        if ((form.getAccesoDesde() == null) != (form.getAccesoHasta() == null)) {
+            model.addAttribute("error", "Si configuras horario, debes indicar 'Desde' y 'Hasta'.");
+            model.addAttribute("usuario", usuario);
+            cargarCatalogos(model);
+            model.addAttribute("modo", "editar");
+            return "usuarios/form";
+        }
+        usuario.setAccesoDesde(form.getAccesoDesde());
+        usuario.setAccesoHasta(form.getAccesoHasta());
+
+        // ✅ Regla módulos para NO admin
+        if (!"ADMIN".equalsIgnoreCase(rol)) {
+            Set<ModuloSistema> mods = usuario.getModulosHabilitados();
+            if (mods == null || mods.isEmpty()) {
+                model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
+                model.addAttribute("usuario", usuario);
+                cargarCatalogos(model);
+                model.addAttribute("modo", "editar");
+                return "usuarios/form";
+            }
+            if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
+                model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
+                model.addAttribute("usuario", usuario);
+                cargarCatalogos(model);
+                model.addAttribute("modo", "editar");
+                return "usuarios/form";
+            }
+        }
+
+        // Clínica
+        if (clinicaId != null) {
+            clinicaRepository.findById(clinicaId).ifPresent(usuario::setClinica);
+        } else {
+            usuario.setClinica(null);
+        }
+
+        // Password (opcional)
+        if (StringUtils.hasText(form.getPasswordPlain())) {
+            usuario.setPassword(passwordEncoder.encode(form.getPasswordPlain()));
+        }
+
+        // Foto (opcional)
+        try {
+            String fotoUrl = guardarFotoSiAplica(fotoPerfil);
+            if (fotoUrl != null) {
+                usuario.setFotoPerfilUrl(fotoUrl);
+            }
+        } catch (IOException e) {
+            model.addAttribute("error", "No se pudo guardar la foto de perfil.");
+            model.addAttribute("usuario", usuario);
+            cargarCatalogos(model);
+            model.addAttribute("modo", "editar");
+            return "usuarios/form";
+        }
+
+        usuarioRepository.save(usuario);
+        ra.addFlashAttribute("ok", "Usuario actualizado correctamente.");
+        return "redirect:/usuarios";
+    }
+
+    @PostMapping("/{id}/eliminar")
+    public String eliminar(@PathVariable Long id,
+                           Authentication authentication,
+                           RedirectAttributes ra) {
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        if (authentication != null && authentication.getName() != null
+                && authentication.getName().equalsIgnoreCase(usuario.getUsername())) {
+            ra.addFlashAttribute("ok", "No puedes eliminar tu propio usuario.");
+            return "redirect:/usuarios";
+        }
+
+        usuarioRepository.deleteById(id);
+        ra.addFlashAttribute("ok", "Usuario eliminado correctamente.");
+        return "redirect:/usuarios";
+    }
+
+    private void cargarCatalogos(Model model) {
+        // ✅ ya no mandamos roles
+        model.addAttribute("modulos", ModuloSistema.selectables());
+        model.addAttribute("clinicas", clinicaRepository.findAll());
+    }
+
+    private String guardarFotoSiAplica(MultipartFile fotoPerfil) throws IOException {
+        if (fotoPerfil == null || fotoPerfil.isEmpty()) return null;
+
+        String original = StringUtils.cleanPath(fotoPerfil.getOriginalFilename() == null ? "" : fotoPerfil.getOriginalFilename());
+        String ext = "";
+        int dot = original.lastIndexOf('.');
+        if (dot >= 0 && dot < original.length() - 1) ext = original.substring(dot).toLowerCase();
+
+        if (!(ext.equals(".png") || ext.equals(".jpg") || ext.equals(".jpeg") || ext.equals(".webp"))) {
+            throw new IOException("Formato no permitido");
+        }
+
+        Files.createDirectories(UPLOAD_DIR);
+
+        String filename = UUID.randomUUID() + ext;
+        Path target = UPLOAD_DIR.resolve(filename).normalize();
+
+        Files.copy(fotoPerfil.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+
+        return "/uploads/perfiles/" + filename;
+    }
+}

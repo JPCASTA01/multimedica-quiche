@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Gastos medicos - Habitaciones', 'Gastos medicos', 'gastos-medicos', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+  <style>
+    /* Habitaciones grid */
+    .gm-room-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1100px) {
+      .gm-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .gm-room-grid { grid-template-columns: 1fr; }
+    }
+
+    .gm-room-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px 16px 14px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      box-shadow:
+              0 0 0 1px rgba(37, 99, 235, 0.10),
+              0 18px 60px rgba(37, 99, 235, 0.14);
+      transition: transform .15s ease, box-shadow .15s ease;
+
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 210px;
+    }
+
+    .gm-room-card:hover {
+      transform: translateY(-2px);
+      box-shadow:
+              0 0 0 1px rgba(37, 99, 235, 0.16),
+              0 22px 70px rgba(37, 99, 235, 0.18);
+    }
+
+    /* Header */
+    .gm-room-head {
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .gm-room-title-wrap{
+      min-width: 0;
+    }
+
+    .gm-room-title {
+      font-size: 18px;
+      font-weight: 900;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .gm-room-meta {
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.35;
+      margin-top: 6px;
+      display: grid;
+      gap: 6px;
+    }
+
+    /* Badges */
+    .gm-badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(15,23,42,.12);
+      background: #f8fafc;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .gm-badge.ocupada {
+      background: rgba(34,197,94,.12);
+      border-color: rgba(34,197,94,.22);
+      color: #166534;
+    }
+    .gm-badge.disponible {
+      background: rgba(59,130,246,.12);
+      border-color: rgba(59,130,246,.22);
+      color: #1e40af;
+    }
+
+    /* Texto truncado */
+    .gm-ellipsis{
+      display:inline-block;
+      max-width: 260px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: bottom;
+    }
+
+    /* Procedimiento ahora como linea debajo */
+    .gm-proc-line{
+      color:#475569;
+      font-size: 12px;
+    }
+    .gm-proc-line b{
+      color:#0f172a;
+    }
+
+    /* Total */
+    .gm-room-total {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid rgba(15,23,42,.08);
+      font-weight: 800;
+      gap: 10px;
+    }
+    .gm-room-total .v{
+      font-weight: 900;
+      font-size: 16px;
+    }
+
+    /* Actions: 3 botones en una sola fila */
+    .gm-room-actions {
+      display:flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: nowrap;      /* <-- clave: no se bajan */
+      align-items: center;
+    }
+    .gm-room-actions .btn{
+      flex: 1 1 0;            /* <-- los 3 del mismo ancho */
+      min-width: 0;
+      padding-left: 12px;
+      padding-right: 12px;
+      white-space: nowrap;
+    }
+
+    /* en pantallas muy angostas, permitimos que bajen para no romper */
+    @media (max-width: 420px){
+      .gm-room-actions{ flex-wrap: wrap; }
+      .gm-room-actions .btn{ flex: 1 1 100%; }
+    }
+  </style>
+
+  <div class="page-container">
+    <div class="card card-xl">
+
+      <div class="card-header">
+        <div class="header-left">
+          <div>
+            <h1 class="page-title">Habitaciones</h1>
+            <p class="page-subtitle">Control de paciente, farmacia interna y honorarios opcionales.</p>
+          </div>
+        </div>
+
+        <div class="module-actions">
+          <a class="btn btn-primary" th:href="@{/gastos-medicos/habitaciones/nueva}">Nueva habitacion</a>
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        <div th:if="${#lists.isEmpty(habitaciones)}" class="empty-state">
+          <p class="empty-title">Aun no hay habitaciones creadas.</p>
+          <p class="empty-subtitle">Crea una habitacion para empezar.</p>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(habitaciones)}" class="gm-room-grid">
+
+          <div th:each="h : ${habitaciones}" class="gm-room-card">
+
+            <div class="gm-room-head">
+              <div class="gm-room-title-wrap">
+                <h2 class="gm-room-title" th:text="${h.nombre}">Habitacion 101</h2>
+
+                <div class="gm-room-meta">
+                  <div>
+                    Estado:
+                    <span class="gm-badge"
+                          th:classappend="${h.estado.name() == 'OCUPADA' ? ' ocupada' : ' disponible'}"
+                          th:text="${h.estado.name()}">DISPONIBLE</span>
+                  </div>
+
+                  <div th:if="${h.pacienteNombre != null and !#strings.isEmpty(h.pacienteNombre)}">
+                    Paciente:
+                    <b class="gm-ellipsis" th:text="${h.pacienteNombre}">Paciente</b>
+                  </div>
+
+                  <!-- Procedimiento ahora abajo del paciente -->
+                  <div class="gm-proc-line"
+                       th:if="${h.tituloProcedimiento != null and !#strings.isEmpty(h.tituloProcedimiento)}">
+                    Procedimiento:
+                    <b class="gm-ellipsis" th:text="${h.tituloProcedimiento}">Inyeccion de Plasma</b>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+            <div class="gm-room-total">
+              <div>Total:</div>
+              <div class="v">Q. <span th:text="${#numbers.formatDecimal(h.totalCuenta,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+
+            <div class="gm-room-actions">
+              <a class="btn btn-primary" th:href="@{|/gastos-medicos/habitaciones/${h.id}|}">Abrir</a>
+              <a class="btn btn-secondary" th:href="@{|/gastos-medicos/habitaciones/${h.id}/editar|}">Editar</a>
+
+              <form th:action="@{|/gastos-medicos/habitaciones/${h.id}/eliminar|}" method="post" style="margin:0; flex:1 1 0;">
+                <button type="button" class="btn btn-danger"
+                        style="width:100%;"
+                        data-confirm
+                        data-confirm-message="Eliminar esta habitacion? Solo se permite si no tiene cuenta activa."
+                        data-confirm-confirmtext="Eliminar">
+                  Eliminar
+                </button>
+              </form>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

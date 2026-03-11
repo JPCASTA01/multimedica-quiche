@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Nueva receta - MEDIDENT</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; }
+        .navbar {
+            background-color: #1976d2; color: #fff; padding: 10px 24px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .navbar a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 0.9rem; }
+        .navbar a:hover { text-decoration: underline; }
+        .page { padding: 24px; }
+        .card {
+            max-width: 700px; margin: 0 auto; background-color: #fff;
+            border-radius: 12px; padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 { margin-top: 0; text-align: center; }
+        label { display: block; margin-top: 8px; font-size: 0.9rem; }
+        input, textarea {
+            width: 100%; padding: 6px; box-sizing: border-box; margin-top: 2px;
+            font-size: 0.9rem;
+        }
+        .row { display: flex; gap: 8px; }
+        .row > div { flex: 1; }
+        .actions { margin-top: 16px; text-align: right; }
+        .btn-primary {
+            padding: 6px 12px; border-radius: 6px; border: none;
+            background-color: #1976d2; color: #fff; cursor: pointer; font-size: 0.9rem;
+        }
+        .btn-primary:hover { background-color: #145ca3; }
+        .btn-secondary {
+            padding: 6px 12px; border-radius: 6px; border: 1px solid #9e9e9e;
+            background-color: #fff; color: #424242; cursor: pointer; font-size: 0.9rem;
+            margin-right: 8px;
+        }
+        .readonly {
+            background-color: #f5f5f5;
+        }
+    </style>
+</head>
+<body>
+<form ... target="_blank">
+
+<nav class="navbar">
+    <div>MEDIDENT</div>
+    <div>
+        <a th:href="@{/inicio}">Inicio</a>
+        <a th:href="@{/pacientes}">Pacientes</a>
+        <a th:href="@{/citas}">Citas</a>
+        <a th:href="@{/medicamentos}">Medicamentos</a>
+        <a th:href="@{/proveedores}">Proveedores</a>
+        <a th:href="@{/clinicas}">Clínicas &amp; ubicaciones</a>
+        <a th:href="@{/certificaciones}">Certificaciones</a>
+        <a th:href="@{/usuarios}">Usuarios</a>
+        <a th:href="@{/logout}">Cerrar sesión</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="card">
+        <!-- Título cambia un poco según el modo (opcional) -->
+        <h1 th:text="${modoLibre} ? 'Crear receta rápida' : 'Nueva receta'">Nueva receta</h1>
+
+        <!--
+            Si modoLibre = true    -> POST /recetas/libre (paciente suelto, solo PDF)
+            Si modoLibre = false   -> POST /pacientes/{id}/recetas (paciente registrado, guarda en BD)
+        -->
+        <form th:action="${modoLibre} ? @{/recetas/libre} : @{'/pacientes/' + ${paciente.id} + '/recetas'}"
+              method="post">
+
+            <!-- Fecha de creación (solo lectura, se toma del backend) -->
+            <div class="row">
+                <div>
+                    <label>Fecha</label>
+                    <input type="text"
+                           th:value="${receta.fechaCreacion}"
+                           class="readonly"
+                           readonly>
+                </div>
+                <div>
+                    <label for="nombrePaciente">Paciente</label>
+                    <input id="nombrePaciente"
+                           name="nombrePaciente"
+                           type="text"
+                           th:value="${paciente != null} ? ${paciente.nombres + ' ' + paciente.apellidos} : ''"
+                           th:readonly="${!modoLibre}"
+                           th:classappend="${!modoLibre} ? ' readonly'">
+                </div>
+            </div>
+
+            <!-- Cuerpo de la receta -->
+            <label for="contenido">Contenido de la receta (Rp.)</label>
+            <textarea id="contenido"
+                      name="contenido"
+                      rows="10"
+                      th:text="${receta.contenido}"
+                      required></textarea>
+
+            <!-- Próxima cita -->
+            <label for="proximaCita">Fecha de próxima cita</label>
+            <input id="proximaCita"
+                   name="proximaCita"
+                   type="date"
+                   th:value="${receta.proximaCita}">
+
+            <div class="actions">
+                <!--
+                    Cancelar:
+                    - modoLibre = true  -> vuelve a /inicio
+                    - modoLibre = false -> vuelve a las citas del paciente
+                -->
+                <a th:href="${modoLibre} ? @{/inicio} : @{'/pacientes/' + ${paciente.id} + '/citas'}">
+                    <button type="submit"
+                            class="btn-primary"
+                            formtarget="_blank">
+    <span th:text="${modoLibre} ? 'Generar PDF' : 'Guardar &amp; abrir PDF'">
+        Guardar &amp; abrir PDF
+    </span>
+                    </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Citas - MEDIDENT', 'Citas', 'citas', ~{::main})}">
+
+<main th:with="returnToSafe=${returnTo != null ? returnTo : '/citas'}">
+
+    <div class="citas-page">
+        <div class="card citas-card">
+
+            <div class="citas-header">
+                <div class="citas-title">
+                    <h1>Citas</h1>
+                    <p>Gestion de citas por clinica.</p>
+                </div>
+
+                <div class="citas-controls">
+                    <form th:action="@{/citas}" method="get"
+                          style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+
+                        <select class="select" name="estado"
+                                th:with="sel=${estadoSeleccionado != null ? estadoSeleccionado.name() : ''},
+                                         selUI=${sel == 'CONFIRMADA' ? 'ATENDIDA' : sel}">
+                            <option value="" th:selected="${selUI == ''}">-- Estado (Todos) --</option>
+                            <option value="PENDIENTE" th:selected="${selUI == 'PENDIENTE'}">PENDIENTE</option>
+                            <option value="CONFIRMADA" th:selected="${selUI == 'ATENDIDA'}">ATENDIDA</option>
+                            <option value="CANCELADA" th:selected="${selUI == 'CANCELADA'}">CANCELADA</option>
+                        </select>
+
+                        <button class="btn btn-primary" type="submit">Filtrar</button>
+                        <a class="btn btn-link" th:href="@{/citas}">Limpiar</a>
+
+                        <!-- ✅ NUEVO: calendario -->
+                        <a class="btn btn-info" th:href="@{/citas/calendario}">
+                            Ver calendario
+                        </a>
+
+                        <a class="btn btn-primary"
+                           th:href="@{/citas/nueva(returnTo=${returnToSafe})}">
+                            + Nueva cita
+                        </a>
+                    </form>
+                </div>
+            </div>
+
+            <div style="margin-top:10px; overflow:auto;">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th style="min-width:140px;">FECHA / HORA</th>
+                        <th>PACIENTE</th>
+                        <th>DOCTOR</th>
+                        <th>MOTIVO</th>
+                        <th style="min-width:180px;">ESTADO</th>
+                        <th>TIPO</th>
+                        <th style="min-width:260px; text-align:right;">ACCIONES</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="c : ${citas}"
+                        th:with="estadoKey=${c.estado != null ? c.estado.name() : 'PENDIENTE'},
+                                 estadoUI=${estadoKey == 'CONFIRMADA' ? 'ATENDIDA' : estadoKey},
+                                 estadoCss=${estadoUI == 'PENDIENTE' ? 'estado-pendiente' : (estadoUI == 'ATENDIDA' ? 'estado-atendida' : 'estado-cancelada')}">
+
+                        <td>
+                            <div th:text="${#temporals.format(c.fechaHora, 'dd/MM/yyyy HH:mm')}">24/12/2025 10:30</div>
+                        </td>
+
+                        <td th:text="${c.paciente != null ? c.paciente.nombres + ' ' + c.paciente.apellidos : '-'}">Paciente</td>
+
+                        <td th:text="${c.doctor != null ? c.doctor.nombreCompleto : '-'}">Doctor</td>
+
+                        <td th:text="${c.motivo}">Motivo</td>
+
+                        <td>
+                            <form th:action="@{/citas/{id}/estado(id=${c.id}) reveals}" method="post" style="display:inline;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <input type="hidden" name="returnTo" th:value="${returnToSafe}"/>
+
+                                <select name="estado"
+                                        class="estado-select"
+                                        th:classappend="' ' + ${estadoCss}"
+                                        onchange="this.form.submit()">
+
+                                    <option value="PENDIENTE" th:selected="${estadoUI == 'PENDIENTE'}">PENDIENTE</option>
+                                    <option value="CONFIRMADA" th:selected="${estadoUI == 'ATENDIDA'}">ATENDIDA</option>
+                                    <option value="CANCELADA" th:selected="${estadoUI == 'CANCELADA'}">CANCELADA</option>
+                                </select>
+                            </form>
+                        </td>
+
+                        <td th:text="${c.tipoConsulta}">TIPO</td>
+
+                        <td style="text-align:right;">
+                            <div class="acciones-grid">
+
+                                <a class="btn btn-info"
+                                   th:if="${c.paciente != null}"
+                                   th:href="@{/pacientes/{id}/info(id=${c.paciente.id})}">
+                                    Ver paciente
+                                </a>
+
+                                <a class="btn btn-info"
+                                   th:if="${c.paciente != null}"
+                                   th:href="@{/citas/paciente/{pid}(pid=${c.paciente.id}, returnTo=${returnToSafe})}">
+                                    Ver citas
+                                </a>
+
+                                <a class="btn btn-primary"
+                                   th:href="@{/citas/{id}/editar(id=${c.id}, returnTo=${returnToSafe})}">
+                                    Editar
+                                </a>
+
+                                <form th:action="@{/citas/{id}/eliminar(id=${c.id})}" method="post" style="margin:0;">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                    <input type="hidden" name="returnTo" th:value="${returnToSafe}"/>
+
+                                    <button class="btn btn-danger" type="submit"
+                                            onclick="return confirm('¿Eliminar esta cita?');"
+                                            style="width:100%;">
+                                        Eliminar
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    <tr th:if="${citas == null or #lists.isEmpty(citas)}">
+                        <td colspan="7" style="text-align:center; color:#64748b; padding:22px;">
+                            No hay citas registradas.
+                        </td>
+                    </tr>
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</main>
+</html>

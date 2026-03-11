@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Usuarios - MEDIDENT', 'Usuarios', 'usuarios', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+    <div th:replace="~{layout/ui :: cardPage(
+            ${modo == 'editar'} ? 'Editar usuario' : 'Nuevo usuario',
+            'Configura cuenta, perfil, acceso por módulos y horario.',
+            ~{::cardActions},
+            ~{::cardBody}
+    )}"></div>
+
+    <div th:remove="all">
+
+        <div th:fragment="cardActions">
+            <a class="btn btn-back" th:href="@{/usuarios}">Volver</a>
+        </div>
+
+        <div th:fragment="cardBody">
+
+            <div th:if="${error != null}" class="alert alert-error" th:text="${error}"></div>
+
+            <form th:object="${usuario}"
+                  th:action="${usuario.id != null} ? @{|/usuarios/${usuario.id}|} : @{/usuarios}"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <div class="u-grid">
+
+                    <!-- ========================= -->
+                    <!-- 1) INFORMACION DE USUARIO -->
+                    <!-- ========================= -->
+                    <section class="u-card">
+                        <div class="u-card-head">
+                            <div class="u-card-title">Información de Usuario</div>
+                            <div class="u-card-sub">Credenciales y datos principales.</div>
+                        </div>
+
+                        <div class="u-card-body u-form">
+
+                            <div class="u-row">
+                                <label class="u-label">Nombre completo</label>
+                                <input class="u-input" type="text" th:field="*{nombreCompleto}" required>
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">Usuario</label>
+                                <input class="u-input" type="text" th:field="*{username}" required>
+                            </div>
+
+                            <!-- ✅ ROL MANUAL (pero con id para el JS) -->
+                            <div class="u-row">
+                                <label class="u-label">Rol (manual)</label>
+                                <input id="rolSelect"
+                                       class="u-input"
+                                       type="text"
+                                       th:field="*{rol}"
+                                       list="rolesList"
+                                       placeholder="Ej: ADMIN, FARMACIA, RECEPCION"
+                                       required>
+                                <datalist id="rolesList">
+                                    <option value="ADMIN"></option>
+                                    <option value="FARMACIA"></option>
+                                    <option value="RECEPCION"></option>
+                                    <option value="DOCTOR"></option>
+                                </datalist>
+                                <div class="u-help">Tip: Si escribes <b>ADMIN</b>, tendrá acceso total.</div>
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">Clínica</label>
+                                <select class="u-select" name="clinicaId">
+                                    <option value="">-- Sin clínica --</option>
+                                    <option th:each="c : ${clinicas}"
+                                            th:value="${c.id}"
+                                            th:selected="${usuario.clinica != null and usuario.clinica.id == c.id}"
+                                            th:text="${c.nombre}">
+                                        Clínica
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label"
+                                       th:text="${modo == 'editar'} ? 'Contraseña (opcional)' : 'Contraseña'">Contraseña</label>
+                                <input class="u-input" type="password" th:field="*{passwordPlain}"
+                                       th:attr="required=${modo != 'editar'} ? 'required' : null">
+                                <div class="u-help" th:if="${modo == 'editar'}">Deja en blanco para mantener la actual.</div>
+                            </div>
+
+                            <div class="u-row u-row-inline">
+                                <label class="u-check">
+                                    <input type="checkbox" th:field="*{activo}">
+                                    <span>Usuario activo</span>
+                                </label>
+                                <div class="u-help">Si está desactivado, no podrá iniciar sesión.</div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <!-- ========================= -->
+                    <!-- 2) INFORMACION PERSONAL -->
+                    <!-- ========================= -->
+                    <section class="u-card">
+                        <div class="u-card-head">
+                            <div class="u-card-title">Información Personal</div>
+                            <div class="u-card-sub">El usuario podrá verla en su Perfil (solo lectura).</div>
+                        </div>
+
+                        <div class="u-card-body u-form">
+
+                            <div class="u-row">
+                                <label class="u-label">Fecha de nacimiento</label>
+                                <input class="u-input" type="date" th:field="*{fechaNacimiento}">
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">Teléfono</label>
+                                <input class="u-input" type="text" th:field="*{telefono}" placeholder="Ej: 5555-5555">
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">DPI</label>
+                                <input class="u-input" type="text" th:field="*{dpi}" placeholder="Ej: 1234 56789 0101">
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">Correo institucional</label>
+                                <input class="u-input" type="email" th:field="*{correoInstitucional}" placeholder="Ej: usuario@multimedica.com">
+                            </div>
+
+                            <div class="u-row" style="grid-column: 1 / -1;">
+                                <label class="u-label">Foto de perfil</label>
+
+                                <div class="u-photo-row">
+                                    <div class="u-photo-preview">
+                                        <img th:if="${usuario.fotoPerfilUrl != null}"
+                                             th:src="${usuario.fotoPerfilUrl}"
+                                             alt="Foto de perfil">
+                                        <div th:if="${usuario.fotoPerfilUrl == null}" class="u-photo-placeholder">Sin foto</div>
+                                    </div>
+
+                                    <div class="u-photo-upload">
+                                        <input class="u-input" type="file" name="fotoPerfil" accept="image/png,image/jpeg,image/webp">
+                                        <div class="u-help">PNG/JPG/WEBP. Si subes una nueva, reemplaza la anterior.</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <!-- ========================= -->
+                    <!-- 3) INFORMACION DE ACCESO -->
+                    <!-- ========================= -->
+                    <section class="u-card">
+                        <div class="u-card-head">
+                            <div class="u-card-title">Información de Acceso</div>
+                            <div class="u-card-sub">Módulos habilitados, horario permitido y módulo inicial.</div>
+                        </div>
+
+                        <div class="u-card-body u-form">
+
+                            <div class="u-row" style="grid-column: 1 / -1;">
+                                <label class="u-label">Horario permitido (opcional)</label>
+
+                                <div class="u-time-grid">
+                                    <div>
+                                        <div class="u-help" style="margin-bottom:6px;">Desde</div>
+                                        <input class="u-input" type="time" th:field="*{accesoDesde}">
+                                    </div>
+                                    <div>
+                                        <div class="u-help" style="margin-bottom:6px;">Hasta</div>
+                                        <input class="u-input" type="time" th:field="*{accesoHasta}">
+                                    </div>
+                                </div>
+                                <div class="u-help">Si llenas horario, debes completar ambos campos.</div>
+                            </div>
+
+                            <div class="u-row" style="grid-column: 1 / -1;">
+                                <label class="u-label">Módulo inicial (al iniciar sesión)</label>
+                                <select class="u-select" th:field="*{moduloInicial}">
+                                    <option value="">-- Inicio (por defecto) --</option>
+                                    <option th:each="m : ${modulos}" th:value="${m}" th:text="${m.label}">Módulo</option>
+                                </select>
+                                <div class="u-help">Tip: Si no eliges ninguno, se irá a Inicio.</div>
+                            </div>
+
+                            <div class="u-row" style="grid-column: 1 / -1;">
+                                <label class="u-label">Módulos habilitados</label>
+
+                                <div class="u-tiles" id="moduleTiles">
+                                    <label class="u-tile" th:each="m : ${modulos}" data-tile="true">
+                                        <input class="u-tile-check" type="checkbox"
+                                               th:field="*{modulosHabilitados}" th:value="${m}">
+                                        <span class="u-tile-inner" th:text="${m.label}">Módulo</span>
+                                    </label>
+                                </div>
+
+                                <div class="u-help">
+                                    Nota: ADMIN tiene acceso total aunque no marques módulos.
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <!-- ========================= -->
+                    <!-- 4) FINALIZAR USUARIO -->
+                    <!-- ========================= -->
+                    <section class="u-card u-card-final">
+                        <div class="u-card-head">
+                            <div class="u-card-title">Finalizar Usuario</div>
+                            <div class="u-card-sub">Confirma y guarda los cambios.</div>
+                        </div>
+
+                        <div class="u-card-body">
+                            <div class="u-final-actions">
+                                <a class="btn btn-back" th:href="@{/usuarios}">Cancelar</a>
+                                <button class="btn btn-primary" type="submit"
+                                        th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Crear usuario'">Guardar</button>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+            </form>
+
+            <style>
+                .alert { padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; }
+                .alert-error { background: #fff1f1; border: 1px solid #f1b9b9; }
+
+                .u-grid{
+                    display:grid;
+                    gap:14px;
+                    max-width: 1100px;
+                }
+
+                .u-card{
+                    background:#fff;
+                    border:1px solid var(--border);
+                    border-radius:16px;
+                    box-shadow: 0 2px 10px rgba(0,0,0,.06);
+                    overflow:hidden;
+                }
+                .u-card-head{
+                    padding: 14px 16px;
+                    border-bottom:1px solid rgba(0,0,0,.06);
+                    background: #f8fafc;
+                }
+                .u-card-title{
+                    font-weight: 950;
+                    font-size: 1.05rem;
+                    color:#0f172a;
+                }
+                .u-card-sub{
+                    margin-top:4px;
+                    color: var(--muted);
+                    font-size: .92rem;
+                }
+                .u-card-body{ padding: 14px 16px; }
+
+                .u-form{
+                    display:grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 12px;
+                }
+                @media (max-width: 900px){
+                    .u-form{ grid-template-columns: 1fr; }
+                }
+
+                .u-row{ display:flex; flex-direction:column; gap:6px; }
+                .u-row-inline{ gap:8px; }
+                .u-label{ font-weight: 900; color:#111827; }
+                .u-input, .u-select{
+                    padding:10px;
+                    border:1px solid var(--border);
+                    border-radius:12px;
+                    background:#fff;
+                }
+                .u-help{ color: var(--muted); font-size: .92rem; }
+
+                .u-check{
+                    display:flex;
+                    gap:10px;
+                    align-items:center;
+                    font-weight: 950;
+                }
+                .u-check input{ width:18px; height:18px; }
+
+                .u-time-grid{
+                    display:grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap:12px;
+                }
+                @media (max-width: 720px){
+                    .u-time-grid{ grid-template-columns: 1fr; }
+                }
+
+                .u-photo-row{
+                    display:grid;
+                    grid-template-columns: 140px 1fr;
+                    gap:12px;
+                    align-items:start;
+                }
+                .u-photo-preview{
+                    width:140px;
+                    height:140px;
+                    border-radius:16px;
+                    border:1px solid var(--border);
+                    background:#f8fafc;
+                    overflow:hidden;
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                }
+                .u-photo-preview img{
+                    width:100%;
+                    height:100%;
+                    object-fit:cover;
+                    display:block;
+                }
+                .u-photo-placeholder{
+                    color:#64748b;
+                    font-weight:950;
+                    font-size: 0.95rem;
+                }
+                .u-photo-upload{ display:flex; flex-direction:column; gap:8px; }
+
+                /* TILES */
+                .u-tiles{
+                    display:grid;
+                    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+                    gap:12px;
+                    padding-top:6px;
+                }
+                .u-tile{
+                    position:relative;
+                    display:block;
+                    cursor:pointer;
+                    user-select:none;
+                }
+                .u-tile-check{
+                    position:absolute;
+                    opacity:0;
+                    width:1px;
+                    height:1px;
+                    left:0;
+                    top:0;
+                }
+                .u-tile-inner{
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                    min-height:54px;
+                    padding:12px;
+                    border-radius:14px;
+                    border:1px solid var(--border);
+                    background:#ffffff;
+                    color:#1e40af;
+                    font-weight:950;
+                    transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+                    text-align:center;
+                }
+                .u-tile:hover .u-tile-inner{
+                    box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+                }
+
+                /* ✅ Seleccionado (verde bosque) */
+                .u-tile.is-checked .u-tile-inner{
+                    background:#14532d;
+                    color:#ffffff;
+                    border-color:#14532d;
+                }
+
+                /* ADMIN deshabilita tiles */
+                .u-tiles.module-disabled{
+                    opacity:.45;
+                    pointer-events:none;
+                }
+
+                /* Final */
+                .u-card-final .u-card-head{
+                    background: #0f172a;
+                    color:#fff;
+                }
+                .u-card-final .u-card-title{ color:#fff; }
+                .u-card-final .u-card-sub{ color: rgba(255,255,255,.82); }
+                .u-final-actions{
+                    display:flex;
+                    justify-content:flex-end;
+                    gap:10px;
+                    flex-wrap:wrap;
+                }
+            </style>
+
+            <script>
+                (function(){
+                    const rolInput = document.getElementById('rolSelect');
+                    const tiles = document.getElementById('moduleTiles');
+                    if(!tiles) return;
+
+                    function syncAll(){
+                        tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
+                            const cb = tile.querySelector('.u-tile-check');
+                            if(!cb) return;
+                            tile.classList.toggle('is-checked', cb.checked);
+                        });
+                    }
+
+                    // Click robusto + color robusto
+                    tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
+                        const cb = tile.querySelector('.u-tile-check');
+                        if(!cb) return;
+
+                        // sync inicial
+                        tile.classList.toggle('is-checked', cb.checked);
+
+                        cb.addEventListener('change', () => {
+                            tile.classList.toggle('is-checked', cb.checked);
+                        });
+
+                        tile.addEventListener('click', (e) => {
+                            if (tiles.classList.contains('module-disabled')) return;
+
+                            // Evitar doble toggle por comportamiento nativo del label
+                            e.preventDefault();
+
+                            cb.checked = !cb.checked;
+                            cb.dispatchEvent(new Event('change', { bubbles: true }));
+                        });
+                    });
+
+                    function refreshAdmin(){
+                        if(!rolInput) { syncAll(); return; }
+                        const isAdmin = (rolInput.value || '').trim().toUpperCase() === 'ADMIN';
+                        tiles.classList.toggle('module-disabled', isAdmin);
+                        syncAll();
+                    }
+
+                    if (rolInput) {
+                        rolInput.addEventListener('input', refreshAdmin);
+                        rolInput.addEventListener('change', refreshAdmin);
+                    }
+
+                    refreshAdmin();
+                })();
+            </script>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

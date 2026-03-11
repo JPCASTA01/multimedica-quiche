@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Historial - Farmacia', 'Historial Financiero', 'historial-financiero', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+  <style>
+    .fh-wrap{ max-width:1100px; margin:0 auto; }
+    .fh-title{ margin:0; font-size:28px; font-weight:900; color:#0f172a; line-height:1.1; }
+    .fh-sub{ margin:6px 0 0; color:#64748b; }
+
+    .fh-filter{
+      border:1px solid rgba(15,23,42,08);
+      border-radius:16px;
+      padding:14px;
+      background:#fff;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .fh-grid{ display:grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap:10px; align-items:end; }
+    @media(max-width: 980px){ .fh-grid{ grid-template-columns:1fr; } }
+
+    /* ✅ Ajuste estética MEDIDENT para títulos/labels */
+    label{
+      display:block;
+      font-size:12px;
+      font-weight:900;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      color:#334155;
+      margin-bottom:8px;
+    }
+
+    .input{
+      width:100%;
+      height:44px;
+      padding:10px 12px;
+      border:1px solid rgba(15,23,42,12);
+      border-radius:12px;
+      outline:none;
+      background:#fff;
+      font-size:14px;
+    }
+    .input:focus{ border-color: rgba(37,99,235,55); box-shadow: 0 0 0 3px rgba(37,99,235,18); }
+
+    /* ✅ Totales: 3 columnas arriba + Total Ventas full-width abajo */
+    .fh-tiles{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap:14px;
+      margin-bottom: 14px;
+    }
+    @media(max-width: 980px){
+      .fh-tiles{ grid-template-columns:1fr; }
+    }
+
+    .fh-tile{
+      background:#fff;
+      border:1px solid rgba(15,23,42,08);
+      border-radius:16px;
+      box-shadow: var(--shadow);
+      padding:14px;
+    }
+    .fh-k{ font-size:12px; color:#64748b; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
+    .fh-v{ margin-top:8px; font-size:22px; font-weight:900; color:#0f172a; }
+
+    /* ✅ Total Ventas destacado */
+    .fh-tile-total{
+      grid-column: 1 / -1; /* full width */
+      background:#0b3b2e;  /* verde bosque oscuro */
+      border-color: rgba(11,59,46,.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .fh-tile-total .fh-k{ color: rgba(255,255,255,.85); }
+    .fh-tile-total .fh-v{ color:#ffffff; font-size:26px; }
+
+    .fh-table{
+      width:100%;
+      border-collapse:collapse;
+      background:#fff;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid rgba(15,23,42,08);
+      box-shadow: var(--shadow);
+    }
+
+    .fh-table th, .fh-table td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(15,23,42,08);
+      font-size:13px;
+      vertical-align:top;
+    }
+
+    .fh-table thead tr{
+      background:#0f172a; /* azul marino */
+    }
+    .fh-table th{
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      font-size:12px;
+      color:#ffffff;
+      background:transparent;
+      text-align:left;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+
+    .right{ text-align:right; }
+    .muted{ color:#64748b; font-size:12px; }
+
+    /* ✅ Columna acciones centrada (encabezado + botones) */
+    .fh-actions-head{ text-align:center !important; }
+    .fh-actions-cell{ text-align:center; }
+    .actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+
+    /* ✅ Método de pago: clase propia para evitar colisión con CSS global */
+    .fh-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 12px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.15);
+      background:#0f172a;     /* marino */
+      color:#ffffff !important;
+      font-size:12px;
+      font-weight:900;
+      white-space:nowrap;
+      line-height:1;
+      letter-spacing:.02em;
+      min-width: 110px;
+      justify-content:center;
+    }
+
+    /* ✅ Total por venta más grande */
+    .fh-amount{
+      font-size:16px;
+      font-weight:900;
+      color:#0f172a;
+    }
+
+    /* ✅ Texto "Mostrando desde..." más limpio */
+    .fh-hint{
+      margin-top:10px;
+      padding-top:10px;
+      border-top:1px solid rgba(15,23,42,.06);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      color:#64748b;
+      font-size:12px;
+      line-height:1.35;
+    }
+    .fh-hint b{ color:#0f172a; font-weight:900; }
+
+    /* ✅ Flechas día (igual que Gastos Médicos) */
+    .fh-day-nav{ display:flex; gap:8px; margin-left: 6px; }
+    .fh-day-nav .btn{
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 900;
+    }
+
+    /* Modal blur PIN */
+    .pin-backdrop{
+      position:fixed; inset:0;
+      background: rgba(15,23,42,.35);
+      backdrop-filter: blur(6px);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      z-index: 1000;
+    }
+    .pin-modal{
+      width:min(520px, 100%);
+      background:#fff;
+      border:1px solid rgba(15,23,42,.10);
+      border-radius:18px;
+      box-shadow: 0 22px 80px rgba(15,23,42,.25);
+      overflow:hidden;
+    }
+    .pin-head{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(15,23,42,.08);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .pin-title{ font-weight:900; color:#0f172a; }
+    .pin-body{ padding:16px; }
+    .pin-row{ display:grid; gap:10px; }
+    .pin-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:12px; }
+    .btn-danger{
+      background:#ef4444;
+      border:1px solid rgba(0,0,0,0);
+      color:#fff;
+    }
+
+    @media print{
+      .no-print{ display:none !important; }
+      .fh-wrap{ max-width:none; }
+      .card{ box-shadow:none !important; border:none !important; }
+      .fh-filter{ box-shadow:none !important; }
+      .fh-table{ box-shadow:none !important; }
+    }
+  </style>
+
+  <div class="fh-wrap">
+    <div class="card card-xl">
+
+      <div class="card-header">
+        <div class="header-left">
+          <div>
+            <h1 class="fh-title">Historial de Farmacia (Ventas Externas)</h1>
+            <p class="fh-sub">
+              Estado de cuenta por período, totales y PDF por venta.
+            </p>
+          </div>
+        </div>
+
+        <div class="module-actions no-print">
+          <a class="btn btn-secondary" th:href="@{/historial-financiero}">Volver</a>
+          <a class="btn btn-primary" th:href="@{/farmacia/atencion}">Ir a Atención</a>
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        <!-- Mensajes -->
+        <div th:if="${fhOk != null}" class="no-print" style="margin-bottom:12px; padding:12px 14px; border-radius:14px; border:1px solid rgba(34,197,94,.25); background:rgba(34,197,94,.08); color:#166534; font-weight:800;"
+             th:text="${fhOk}">OK</div>
+        <div th:if="${fhError != null}" class="no-print" style="margin-bottom:12px; padding:12px 14px; border-radius:14px; border:1px solid rgba(239,68,68,.25); background:rgba(239,68,68,.08); color:#7f1d1d; font-weight:800;"
+             th:text="${fhError}">ERROR</div>
+
+        <!-- Filtros -->
+        <form class="fh-filter no-print" th:action="@{/historial-financiero/farmacia}" method="get" id="fhFilterForm">
+          <div class="fh-grid">
+            <div>
+              <label>Período</label>
+              <select class="input" name="periodo" id="fhPeriodo">
+                <option value="dia" th:selected="${periodo == 'dia'}">Día</option>
+                <option value="rango" th:selected="${periodo == 'rango'}">Rango de fechas</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Desde</label>
+              <input class="input" type="date" name="desde" id="fhDesde" th:value="${desde}">
+            </div>
+
+            <div>
+              <label>Hasta</label>
+              <input class="input" type="date" name="hasta" id="fhHasta" th:value="${hasta}">
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-primary" type="submit">Aplicar</button>
+              <button class="btn btn-pdf" type="button" onclick="window.print()">PDF (vista)</button>
+            </div>
+          </div>
+
+          <div class="fh-hint">
+            <span>Mostrando</span>
+            <span>desde</span> <b th:text="${desde}">—</b>
+            <span>hasta</span> <b th:text="${hasta}">—</b>.
+
+            <!-- ✅ Flechas día -->
+            <div class="fh-day-nav" id="fhDayNav">
+              <button class="btn btn-secondary" type="button" id="fhPrevDay">◀</button>
+              <button class="btn btn-secondary" type="button" id="fhNextDay">▶</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Totales (1era fila: efectivo/tarjeta/transferencia | 2da fila: total ventas full width) -->
+        <div class="fh-tiles">
+          <div class="fh-tile">
+            <div class="fh-k">Total efectivo</div>
+            <div class="fh-v">Q. <span th:text="${#numbers.formatDecimal(totalEfectivo,1,'COMMA',2,'POINT')}">0.00</span></div>
+          </div>
+          <div class="fh-tile">
+            <div class="fh-k">Total tarjeta</div>
+            <div class="fh-v">Q. <span th:text="${#numbers.formatDecimal(totalTarjeta,1,'COMMA',2,'POINT')}">0.00</span></div>
+          </div>
+          <div class="fh-tile">
+            <div class="fh-k">Total transferencia</div>
+            <div class="fh-v">Q. <span th:text="${#numbers.formatDecimal(totalTransferencia,1,'COMMA',2,'POINT')}">0.00</span></div>
+          </div>
+
+          <div class="fh-tile fh-tile-total">
+            <div class="fh-k">Total ventas</div>
+            <div class="fh-v">Q. <span th:text="${#numbers.formatDecimal(totalVentas,1,'COMMA',2,'POINT')}">0.00</span></div>
+          </div>
+        </div>
+
+        <!-- Tabla -->
+        <table class="fh-table">
+          <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Método</th>
+            <th class="right">Total</th>
+            <th class="fh-actions-head">Acciones</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:if="${ventas == null || #lists.isEmpty(ventas)}">
+            <td colspan="5" class="muted">No hay ventas registradas en este período.</td>
+          </tr>
+
+          <tr th:each="v : ${ventas}">
+            <td>
+              <div style="font-weight:900;"
+                   th:text="${#temporals.format(v.fechaHora, 'dd/MM/yyyy | HH:mm')}">
+                27/01/2026 | 22:46
+              </div>
+              <div class="muted">ID: <span th:text="${v.id}">0</span></div>
+            </td>
+
+            <td>
+              <div style="font-weight:900;"
+                   th:text="${v.cliente != null && !#strings.isEmpty(v.cliente) ? v.cliente : 'C/F'}">C/F</div>
+              <div class="muted">
+                NIT: <span th:text="${v.nit != null && !#strings.isEmpty(v.nit) ? v.nit : 'C/F'}">C/F</span>
+              </div>
+            </td>
+
+            <td>
+              <div>
+    <span class="fh-pill"
+          th:text="${v.metodoPago != null ? v.metodoPago.toString() : '—'}">
+      Efectivo
+    </span>
+              </div>
+
+              <!-- ✅ Número de transacción en pequeño -->
+              <div class="muted"
+                   th:if="${v.numeroTransaccion != null and !#strings.isEmpty(v.numeroTransaccion)}"
+                   style="margin-top:6px; font-size:11px;">
+                No. Transacción:
+                <span style="font-weight:900;"
+                      th:text="${v.numeroTransaccion}">123456</span>
+              </div>
+            </td>
+
+            <td class="right">
+              <span class="fh-amount"
+                    th:text="${#numbers.formatDecimal(v.total,1,'COMMA',2,'POINT')}">0.00</span>
+            </td>
+
+            <td class="fh-actions-cell">
+              <div class="actions no-print">
+                <a class="btn btn-pdf"
+                   th:href="@{|/farmacia/venta/${v.id}/pdf|}"
+                   target="_blank" rel="noopener">
+                  PDF
+                </a>
+                <a th:if="${v.voucherImagen != null}"
+                   th:href="@{|/farmacia/venta/${v.id}/voucher|}"
+                   class="btn btn-secondary"
+                   target="_blank">
+                  Voucher
+                </a>
+
+                <button type="button"
+                        class="btn btn-danger btn-delete"
+                        th:attr="data-venta-id=${v.id}">
+                  Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+
+        <!-- Form hidden para eliminar (con CSRF) -->
+        <form id="delForm" th:action="@{/farmacia/venta/0/eliminar}" method="post" style="display:none;">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          <input type="hidden" name="pin" id="delPinValue"/>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal PIN -->
+  <div class="pin-backdrop no-print" id="pinBackdrop">
+    <div class="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+      <div class="pin-head">
+        <div class="pin-title" id="pinTitle">Eliminar venta (Requiere Contraseña del Administrador)</div>
+        <button type="button" class="btn btn-secondary" id="pinClose">Cerrar</button>
+      </div>
+      <div class="pin-body">
+        <div class="pin-row">
+          <div class="muted" style="font-size:13px;">
+            Esta acción actualizará la caja y devolverá el stock. Por seguridad solo elimina ventas del día.
+          </div>
+          <div>
+            <label>PIN</label>
+            <input class="input" type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="Ingresa PIN">
+          </div>
+        </div>
+        <div class="pin-actions">
+          <button type="button" class="btn btn-secondary" id="pinCancel">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="pinConfirm">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script class="no-print">
+    (function(){
+      const periodo = document.getElementById('fhPeriodo');
+      const desde = document.getElementById('fhDesde');
+      const hasta = document.getElementById('fhHasta');
+      const form  = document.getElementById('fhFilterForm');
+
+      const dayNav = document.getElementById('fhDayNav');
+      const prev = document.getElementById('fhPrevDay');
+      const next = document.getElementById('fhNextDay');
+
+      function addDaysToISO(iso, delta){
+        try{
+          const d = new Date(iso + "T00:00:00");
+          d.setDate(d.getDate() + delta);
+          const y = d.getFullYear();
+          const m = String(d.getMonth()+1).padStart(2,'0');
+          const da = String(d.getDate()).padStart(2,'0');
+          return `${y}-${m}-${da}`;
+        }catch(e){
+          return iso;
+        }
+      }
+
+      function syncDia(){
+        // En modo DIA, hasta siempre igual a desde
+        if (periodo && periodo.value === 'dia' && desde && hasta){
+          hasta.value = desde.value;
+        }
+      }
+
+      function toggleDates(){
+        const p = (periodo && periodo.value) ? periodo.value : 'rango';
+
+        if (p === 'rango') {
+          // rango: habilita ambos y oculta flechas
+          if (desde) desde.disabled = false;
+          if (hasta) hasta.disabled = false;
+          if (dayNav) dayNav.style.display = 'none';
+        } else {
+          // dia: habilita desde, fija hasta, muestra flechas
+          if (desde) desde.disabled = false;
+          if (hasta) hasta.disabled = true;
+          syncDia();
+          if (dayNav) dayNav.style.display = 'flex';
+        }
+      }
+
+      if (periodo) periodo.addEventListener('change', () => {
+        toggleDates();
+      });
+
+      if (desde) desde.addEventListener('change', () => {
+        syncDia();
+      });
+
+      // Flechas día
+      if (prev && desde && form){
+        prev.addEventListener('click', () => {
+          if (!desde.value) return;
+          desde.value = addDaysToISO(desde.value, -1);
+          syncDia();
+          form.submit();
+        });
+      }
+      if (next && desde && form){
+        next.addEventListener('click', () => {
+          if (!desde.value) return;
+          desde.value = addDaysToISO(desde.value, +1);
+          syncDia();
+          form.submit();
+        });
+      }
+
+      toggleDates();
+
+      // Modal eliminar
+      const backdrop = document.getElementById('pinBackdrop');
+      const pinInput = document.getElementById('pinInput');
+      const btnClose = document.getElementById('pinClose');
+      const btnCancel = document.getElementById('pinCancel');
+      const btnConfirm = document.getElementById('pinConfirm');
+      const delForm = document.getElementById('delForm');
+      const delPinValue = document.getElementById('delPinValue');
+
+      let currentVentaId = null;
+
+      function openModal(id){
+        currentVentaId = id;
+        if (pinInput) pinInput.value = '';
+        if (backdrop) backdrop.style.display = 'flex';
+        setTimeout(() => pinInput && pinInput.focus(), 50);
+      }
+      function closeModal(){
+        currentVentaId = null;
+        if (backdrop) backdrop.style.display = 'none';
+      }
+
+      document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-venta-id');
+          openModal(id);
+        });
+      });
+
+      [btnClose, btnCancel].forEach(b => b && b.addEventListener('click', closeModal));
+      backdrop && backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeModal();
+      });
+
+      btnConfirm && btnConfirm.addEventListener('click', () => {
+        const pin = (pinInput && pinInput.value) ? pinInput.value.trim() : '';
+        if (!pin) { alert('Ingresa el PIN.'); pinInput && pinInput.focus(); return; }
+        if (!currentVentaId) return;
+
+        // set action /farmacia/venta/{id}/eliminar
+        const action = '/farmacia/venta/' + currentVentaId + '/eliminar';
+        delForm.setAttribute('action', action);
+        delPinValue.value = pin;
+        delForm.submit();
+      });
+
+      pinInput && pinInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+        if (e.key === 'Enter') btnConfirm && btnConfirm.click();
+      });
+    })();
+  </script>
+
+</div>
+</body>
+</html>

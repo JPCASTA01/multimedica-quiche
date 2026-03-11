@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Emergencia - Habitacion','Emergencia','emergencia', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="page-head">
+                <div>
+                    <h1 class="page-title"
+                        th:text="${modo} == 'editar' ? 'Editar área de emergencia' : 'Nueva área de emergencia'">
+                        Nueva área de emergencia
+                    </h1>
+                    <p class="page-subtitle">
+                        Define el nombre del área o cubículo de emergencia.
+                    </p>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn btn-back" th:href="@{/emergencia/habitaciones}">
+                        Volver
+                    </a>
+                </div>
+            </div>
+
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+            <form th:action="${modo}=='editar'
+                        ? @{|/emergencia/habitaciones/${habitacion.id}|}
+                        : @{/emergencia/habitaciones}"
+                  method="post">
+
+                <div class="section-box">
+                    <div class="section-head">
+                        <div class="section-badge">Emergencia</div>
+                        <div class="section-title">Datos</div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="span2">
+                            <label>Nombre</label>
+                            <input type="text"
+                                   name="nombre"
+                                   maxlength="80"
+                                   placeholder="Ej: Emergencia 1 / Cubículo A"
+                                   th:value="${habitacion.nombre}"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <a class="btn btn-secondary"
+                           th:href="@{/emergencia/habitaciones}">
+                            Cancelar
+                        </a>
+                        <button class="btn btn-primary" type="submit">
+                            Guardar
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Hospitalización e Insumos - MEDIDENT', 'Farmacia', 'medicamentos', ~{::content})}">
+
+<th:block th:fragment="content">
+  <style>
+    .wrap{ max-width:1100px; margin:0 auto; }
+    .card2{ border:1px solid var(--border); border-radius:16px; background:#fff; box-shadow: var(--shadow); padding:16px; }
+    .head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+    .title{ margin:0; font-size:28px; font-weight:900; }
+    .sub{ margin-top:6px; color:var(--muted); }
+    .actions{ display:flex; gap:10px; flex-wrap:wrap; }
+    .table-wrap{ margin-top:14px; overflow:auto; border:1px solid var(--border); border-radius:14px; }
+    table{ width:100%; border-collapse:collapse; }
+    th,td{ padding:12px 14px; border-bottom:1px solid var(--border); white-space:nowrap; }
+    th{ font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; background: rgba(0,0,0,0.02); }
+    tr:last-child td{ border-bottom:none; }
+    .name{ white-space:normal; min-width:240px; }
+    .muted{ color:var(--muted); font-size:12px; }
+    .right{ text-align:right; }
+    .badge{ display:inline-flex; padding:6px 10px; border-radius:999px; border:1px solid var(--border); font-weight:800; font-size:12px; background:#fff; }
+    .ok{ border-color: rgba(34,197,94,.25); background: rgba(34,197,94,.10); color: rgb(22,163,74); }
+    .off{ border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.10); color: rgb(220,38,38); }
+  </style>
+
+  <div class="wrap">
+    <div class="card2">
+      <div class="head">
+        <div>
+          <h1 class="title">Hospitalización e Insumos</h1>
+          <div class="sub">Costos fijos / insumos para facilitar Gastos Médicos.</div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-outline" th:href="@{/medicamentos/interna}">Volver</a>
+          <a class="btn btn-primary" th:href="@{/medicamentos/insumos/nuevo}">+ Nuevo</a>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>Título</th>
+            <th>Descripción</th>
+            <th class="right">Costo</th>
+            <th>Activo</th>
+            <th style="width:140px;">Acciones</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:if="${#lists.isEmpty(insumos)}">
+            <td colspan="5" class="muted" style="padding:16px; text-align:center;">
+              Aún no tienes insumos. Presiona “Nuevo” para agregar el primero.
+            </td>
+          </tr>
+
+          <tr th:each="i : ${insumos}">
+            <td class="name">
+              <b th:text="${i.titulo}">Título</b>
+            </td>
+            <td>
+              <span th:text="${(i.descripcion != null && !#strings.isEmpty(i.descripcion)) ? i.descripcion : '—'}">—</span>
+            </td>
+            <td class="right" th:text="${'Q ' + #numbers.formatDecimal(i.costo,1,2)}">Q 0.00</td>
+            <td>
+                            <span class="badge" th:classappend="${i.activo} ? ' ok' : ' off'"
+                                  th:text="${i.activo} ? 'SI' : 'NO'">SI</span>
+            </td>
+            <td>
+              <a class="btn btn-outline"
+                 th:href="@{/medicamentos/insumos/{id}/editar(id=${i.id})}">
+                Editar
+              </a>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</th:block>
+</html>

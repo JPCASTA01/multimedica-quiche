@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Iniciar sesión - MEDIDENT</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+
+    <style>
+        .login-page{
+            min-height:100vh;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:24px;
+            position: relative;
+            overflow: hidden;
+            background: #f6f7fb;
+        }
+
+        .login-page::before{
+            content:"";
+            position:absolute;
+            inset:-20%;
+            background:
+                    radial-gradient(900px 450px at 70% 30%, rgba(17, 35, 64, 0.10), transparent 60%),
+                    radial-gradient(800px 500px at 25% 70%, rgba(17, 35, 64, 0.08), transparent 60%),
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='900' viewBox='0 0 1400 900'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23112340' fill-opacity='0.10'%3E%3Cpath d='M260 720h880v80H260z'/%3E%3Cpath d='M360 360h260v440H360z'/%3E%3Cpath d='M780 300h260v500H780z'/%3E%3Cpath d='M650 420h120v380H650z'/%3E%3Cpath d='M420 420h40v60h-40z'/%3E%3Cpath d='M500 420h40v60h-40z'/%3E%3Cpath d='M420 520h40v60h-40z'/%3E%3Cpath d='M500 520h40v60h-40z'/%3E%3Cpath d='M840 380h40v60h-40z'/%3E%3Cpath d='M920 380h40v60h-40z'/%3E%3Cpath d='M840 480h40v60h-40z'/%3E%3Cpath d='M920 480h40v60h-40z'/%3E%3Cpath d='M690 455h40v110h-40z'/%3E%3Cpath d='M655 490h110v40H655z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            background-repeat:no-repeat;
+            background-position:center;
+            background-size: cover;
+            filter: blur(10px);
+            transform: rotate(-2deg);
+            pointer-events:none;
+        }
+        .login-page::after{
+            content:"";
+            position:absolute;
+            inset:0;
+            background: rgba(255,255,255,0.35);
+            pointer-events:none;
+        }
+
+        .login-card{
+            width: 420px;
+            background:#fff;
+            border-radius:14px;
+            box-shadow:0 2px 12px rgba(0,0,0,0.12);
+            overflow:hidden;
+            border:1px solid var(--border);
+            position: relative;
+            z-index: 2;
+        }
+
+        .login-header{
+            padding:22px 26px 18px;
+            text-align:center;
+            border-bottom:1px solid var(--border);
+        }
+
+        .login-logo{
+            display:block;
+            margin: 0 auto;
+            width: 320px;
+            max-width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .login-subtitle{
+            margin:10px 0 0;
+            color:#6b7280;
+            font-size:0.95rem;
+            line-height:1.25rem;
+        }
+
+        .login-body{ padding:22px 26px 26px; }
+        .login-field{ margin-top:14px; }
+        .login-field label{ font-size:0.95rem; font-weight:bold; color:#333; margin:0 0 6px; display:block; }
+
+        .login-input-wrap{ position:relative; }
+
+        .login-input{
+            width:100%;
+            padding:12px 12px;
+            border-radius:10px;
+            border:1px solid #cfd6e1;
+            font-size:1rem;
+            background:#fff;
+        }
+        .login-input:focus{
+            outline:none;
+            border-color: var(--primary);
+            box-shadow:0 0 0 2px rgba(25,118,210,0.15);
+        }
+
+        .pwd-toggle{
+            position:absolute;
+            right:10px;
+            top:50%;
+            transform:translateY(-50%);
+            border:none;
+            background:transparent;
+            cursor:pointer;
+            padding:6px;
+            border-radius:10px;
+            opacity:0.8;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+        .pwd-toggle:hover{ background:#f3f4f6; opacity:1; }
+        .pwd-toggle svg{ width:22px; height:22px; }
+        .pwd-toggle svg path{
+            fill:none;
+            stroke:#111827;
+            stroke-width:2;
+            stroke-linecap:round;
+            stroke-linejoin:round;
+        }
+
+        .login-btn{
+            width:100%;
+            margin-top:18px;
+            padding:12px;
+            border-radius:10px;
+            border:none;
+            background: var(--navy);
+            color:#fff;
+            cursor:pointer;
+            font-size:1.05rem;
+        }
+        .login-btn:hover{ background: var(--navy-hover); }
+
+        .alert{
+            margin-top:12px;
+            padding:10px;
+            border-radius:10px;
+            font-size:0.9rem;
+            text-align:center;
+        }
+        .alert-error{ background-color:#ffcdd2; color:#b71c1c; }
+        .alert-success{ background-color:#c8e6c9; color:#256029; }
+
+        /* ===== Modal blur (horario) ===== */
+        .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
+        .md-modal.is-open{ display:block; }
+        .md-modal-backdrop{
+            position:absolute; inset:0;
+            background: rgba(15, 23, 42, 0.22);
+            backdrop-filter: blur(10px);
+        }
+        .md-modal-card{
+            position:relative;
+            width:min(520px, calc(100% - 32px));
+            margin: 18vh auto 0 auto;
+            background:#fff;
+            border-radius:16px;
+            border:1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 18px 45px rgba(0,0,0,0.14);
+            overflow:hidden;
+        }
+        .md-modal-head{
+            padding:16px 18px;
+            background: var(--navy, #0b1f3a);
+            color:#fff;
+        }
+        .md-modal-title{ font-size:1.12rem; font-weight:900; }
+        .md-modal-subtitle{ opacity:.9; margin-top:4px; }
+        .md-modal-body{ padding:16px 18px; color:#111827; }
+        .md-modal-actions{ display:flex; justify-content:flex-end; gap:10px; padding: 12px 18px 16px; }
+    </style>
+</head>
+
+<body>
+<div class="login-page"
+     th:with="
+        errMsg=${session.LOGIN_ERROR_MSG},
+        isHorario=${param.error != null and errMsg != null and (
+                    #strings.containsIgnoreCase(errMsg,'horario')
+                 or #strings.containsIgnoreCase(errMsg,'fuera del horario')
+                 or #strings.containsIgnoreCase(errMsg,'acceso restringido')
+                 or #strings.containsIgnoreCase(errMsg,'horario permitido')
+                 or #strings.containsIgnoreCase(errMsg,'restringido por horario')
+                 )}
+     ">
+
+    <!-- ===== Modal blur SOLO para horario ===== -->
+    <div id="loginHorarioModal"
+         class="md-modal"
+         th:classappend="${isHorario} ? ' is-open' : ''"
+         aria-hidden="true">
+        <div class="md-modal-backdrop"></div>
+        <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="horarioTitle">
+            <div class="md-modal-head">
+                <div id="horarioTitle" class="md-modal-title">Acceso restringido por horario</div>
+                <div class="md-modal-subtitle">No puedes iniciar sesión en este momento.</div>
+            </div>
+
+            <div class="md-modal-body"
+                 th:text="${errMsg != null ? errMsg : 'Estás fuera del horario permitido.'}">
+                Estás fuera del horario permitido.
+            </div>
+
+            <div class="md-modal-actions">
+                <button type="button" class="btn btn-primary" id="btnCerrarHorario">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="login-card">
+        <div class="login-header">
+            <img class="login-logo"
+                 th:src="@{/img/logo-multimedica-index.png}"
+                 alt="Multimédica Quiché" />
+        </div>
+
+        <div class="login-body">
+
+            <!-- ✅ Error normal (solo cuando NO es horario) -->
+            <div th:if="${param.error != null and !isHorario}"
+                 class="alert alert-error"
+                 th:text="${errMsg != null ? errMsg : 'Usuario o contraseña incorrectos.'}">
+                Usuario o contraseña incorrectos.
+            </div>
+
+            <div th:if="${param.logout}" class="alert alert-success">
+                Sesión cerrada correctamente
+            </div>
+
+            <form th:action="@{/login}" method="post" autocomplete="on">
+                <div class="login-field">
+                    <label for="username">Usuario</label>
+                    <div class="login-input-wrap">
+                        <input id="username" name="username" type="text" class="login-input"
+                               placeholder="Ingresa tu usuario" required autofocus>
+                    </div>
+                </div>
+
+                <div class="login-field">
+                    <label for="password">Contraseña</label>
+                    <div class="login-input-wrap">
+                        <input id="password" name="password" type="password" class="login-input"
+                               placeholder="Ingresa tu contraseña" required>
+
+                        <button class="pwd-toggle" type="button"
+                                data-toggle-password="password"
+                                aria-label="Mostrar contraseña"
+                                aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path>
+                                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <button type="submit" class="login-btn">Iniciar sesión</button>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const OPEN_EYE = `
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path>
+            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
+          </svg>
+        `;
+        const CLOSED_EYE = `
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M3 3l18 18"></path>
+            <path d="M10.6 10.6a2.5 2.5 0 0 0 3.5 3.5"></path>
+            <path d="M6.5 6.5C4.2 8.2 2.7 10.7 2 12c1 2.5 5 7 10 7 2 0 3.8-.5 5.3-1.3"></path>
+            <path d="M9.9 4.2C10.6 4.1 11.3 4 12 4c5 0 9 4.5 10 8-0.4 1-1.3 2.6-2.7 4.1"></path>
+          </svg>
+        `;
+
+        document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+            const inputId = btn.getAttribute('data-toggle-password');
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const willShow = input.type === 'password';
+                input.type = willShow ? 'text' : 'password';
+                btn.innerHTML = willShow ? CLOSED_EYE : OPEN_EYE;
+                btn.setAttribute('aria-label', willShow ? 'Ocultar contraseña' : 'Mostrar contraseña');
+                btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+            });
+        });
+
+        // ✅ Cerrar modal horario (limpia ?error)
+        const btnCerrar = document.getElementById('btnCerrarHorario');
+        if (btnCerrar) {
+            btnCerrar.addEventListener('click', () => {
+                window.location.href = '/login';
+            });
+        }
+    });
+</script>
+
+</body>
+</html>

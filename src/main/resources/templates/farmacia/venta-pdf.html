@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Factura Farmacia</title>
+  <style>
+    body{ font-family: Arial, sans-serif; margin:24px; color:#0f172a; }
+    .wrap{ max-width:900px; margin:0 auto; border:2px solid #0f172a; border-radius:12px; padding:16px; }
+    .head{ display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+    h1{ font-size:18px; margin:0; }
+    .muted{ color:#64748b; font-size:12px; }
+    .meta b{ color:#0f172a; }
+    table{ width:100%; border-collapse:collapse; margin-top:12px; }
+    th,td{ border-bottom:1px solid #e5e7eb; padding:10px; text-align:left; font-size:12px; vertical-align:top; }
+    th{ background:#0f172a; color:#fff; text-transform:uppercase; letter-spacing:.06em; font-size:11px; }
+    .right{ text-align:right; }
+    .totals{ margin-top:12px; display:flex; justify-content:flex-end; }
+    .box{ border:1px solid #e5e7eb; border-radius:10px; padding:12px; min-width:240px; }
+    .k{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:#64748b; font-weight:700; }
+    .v{ font-size:18px; font-weight:900; margin-top:6px; }
+    .small{ font-size:11px; color:#64748b; margin-top:4px; }
+    .badge{
+      display:inline-block;
+      padding:3px 8px;
+      border:1px solid #e5e7eb;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:700;
+      color:#0f172a;
+      background:#f8fafc;
+      margin-left:6px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <img src="/img/logo-multimedica-index.png"
+           alt="Multimédica"
+           style="height:60px; width:auto; object-fit:contain;" />
+
+      <div>
+        <h1 th:text="${clinicaNombre != null ? clinicaNombre : 'Clínica'}">
+          Multimedica Quiche
+        </h1>
+        <div class="muted">Factura de Farmacia</div>
+      </div>
+    </div>
+
+    <div class="muted meta" style="text-align:right;">
+      <div><b>Venta #</b> <span th:text="${venta.id}">0</span></div>
+      <div th:text="${venta.fechaHora}">Fecha</div>
+
+      <div>
+        <b>Método:</b>
+        <span th:switch="${venta.metodoPago}">
+          <span th:case="'EFECTIVO'">Efectivo</span>
+          <span th:case="'TARJETA'">Tarjeta</span>
+          <span th:case="'TRANSFERENCIA'">Transferencia Bancaria</span>
+          <span th:case="*" th:text="${venta.metodoPago}">—</span>
+        </span>
+      </div>
+
+      <!-- ✅ NUEVO: Número de transacción (solo tarjeta/transferencia y no vacío) -->
+      <div th:if="${(venta.metodoPago == 'TARJETA' or venta.metodoPago == 'TRANSFERENCIA')
+                    and venta.numeroTransaccion != null
+                    and !#strings.isEmpty(venta.numeroTransaccion)}">
+        <b>No. Transacción:</b> <span th:text="${venta.numeroTransaccion}">—</span>
+      </div>
+
+      <div th:if="${venta.cliente != null && !#strings.isEmpty(venta.cliente)}">
+        <b>Cliente:</b> <span th:text="${venta.cliente}">—</span>
+      </div>
+
+      <div th:if="${venta.nit != null && !#strings.isEmpty(venta.nit)}">
+        <b>NIT / C.F:</b> <span th:text="${venta.nit}">—</span>
+      </div>
+
+      <!-- ✅ IMPORTANTE:
+           NO usamos venta.cuentaBancaria porque VentaFarmacia NO tiene esa propiedad (causaba 500).
+           Si en el controller algún día envías model.addAttribute("cuentaBancaria", <obj>), se mostrará.
+      -->
+      <div th:if="${cuentaBancaria != null}">
+        <b>Cuenta:</b>
+        <span th:text="${cuentaBancaria.banco}">BANCO</span>
+        <span class="badge" th:text="${cuentaBancaria.tipo}">TIPO</span>
+        <div class="small">
+          <span th:text="${cuentaBancaria.nombre}">NOMBRE</span> —
+          <span th:text="${cuentaBancaria.numeroCuenta}">000000</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <table>
+    <thead>
+    <tr>
+      <th>Item</th>
+      <th>Detalle</th>
+      <th class="right">Cant</th>
+      <th class="right">P. Unit</th>
+      <th class="right">Subtotal</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="d : ${detalles}">
+      <td th:text="${(d.nombreSnapshot != null && !#strings.isEmpty(d.nombreSnapshot)) ? d.nombreSnapshot : '—'}">Nombre</td>
+      <td th:text="${(d.presentacionSnapshot != null && !#strings.isEmpty(d.presentacionSnapshot)) ? d.presentacionSnapshot : '—'}">Detalle</td>
+
+      <td class="right" th:text="${d.cantidad != null ? d.cantidad : 1}">1</td>
+
+      <td class="right"
+          th:text="${d.precioUnitario != null ? ('Q ' + #numbers.formatDecimal(d.precioUnitario,1,2)) : 'Q 0.00'}">
+        Q 0.00
+      </td>
+
+      <td class="right"
+          th:text="${d.subtotal != null ? ('Q ' + #numbers.formatDecimal(d.subtotal,1,2)) : 'Q 0.00'}">
+        Q 0.00
+      </td>
+    </tr>
+    </tbody>
+  </table>
+
+  <div class="totals">
+    <div class="box">
+      <div class="k">Total</div>
+      <div class="v" th:text="${'Q ' + #numbers.formatDecimal(venta.total,1,2)}">Q 0.00</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,225 @@
+package com.medident.medident.model;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "cal_procedimiento")
+public class CalProcedimiento {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(optional = false)
+    private Clinica clinica;
+
+    @Column(nullable = false)
+    private Long habitacionId;
+
+    @Column(nullable = false)
+    private String quirofano;
+
+    @Column(nullable = false)
+    private LocalDateTime fechaHora;
+
+    private String cirujano;
+    private String primerAyudante;
+    private String segundoAyudante;
+    private String anestesiologo;
+    private String enfermeria;
+
+    private String tituloCirugiaSnapshot;
+
+    @Column(nullable = false)
+    private Integer duracionMinutos = 90;
+
+    // =========================================================
+    // SNAPSHOT HISTÓRICO DEL PACIENTE
+    // =========================================================
+    private String pacienteNombreSnapshot;
+    private Integer pacienteEdadSnapshot;
+    private String pacienteDpiSnapshot;
+
+    // =========================================================
+    // DIAGNÓSTICO POST-OPERATORIO
+    // =========================================================
+    @Column(columnDefinition = "TEXT")
+    private String dxPostOp;
+
+    // =========================================================
+    // NOTAS OPERATORIAS (TEXT en PostgreSQL, NO @Lob)
+    // =========================================================
+    @Column(columnDefinition = "TEXT")
+    private String notaEvolucion;
+
+    @Column(columnDefinition = "TEXT")
+    private String notaHallazgos;
+
+    @Column(columnDefinition = "TEXT")
+    private String notaProcedimiento;
+
+    @Column(columnDefinition = "TEXT")
+    private String notaComplicaciones;
+
+    // ===================== GETTERS / SETTERS =====================
+
+    public Long getId() {
+        return id;
+    }
+
+    public Clinica getClinica() {
+        return clinica;
+    }
+
+    public void setClinica(Clinica clinica) {
+        this.clinica = clinica;
+    }
+
+    public Long getHabitacionId() {
+        return habitacionId;
+    }
+
+    public void setHabitacionId(Long habitacionId) {
+        this.habitacionId = habitacionId;
+    }
+
+    public String getQuirofano() {
+        return quirofano;
+    }
+
+    public void setQuirofano(String quirofano) {
+        this.quirofano = quirofano;
+    }
+
+    public LocalDateTime getFechaHora() {
+        return fechaHora;
+    }
+
+    public void setFechaHora(LocalDateTime fechaHora) {
+        this.fechaHora = fechaHora;
+    }
+
+    public String getCirujano() {
+        return cirujano;
+    }
+
+    public void setCirujano(String cirujano) {
+        this.cirujano = cirujano;
+    }
+
+    public String getPrimerAyudante() {
+        return primerAyudante;
+    }
+
+    public void setPrimerAyudante(String primerAyudante) {
+        this.primerAyudante = primerAyudante;
+    }
+
+    public String getSegundoAyudante() {
+        return segundoAyudante;
+    }
+
+    public void setSegundoAyudante(String segundoAyudante) {
+        this.segundoAyudante = segundoAyudante;
+    }
+
+    public String getAnestesiologo() {
+        return anestesiologo;
+    }
+
+    public void setAnestesiologo(String anestesiologo) {
+        this.anestesiologo = anestesiologo;
+    }
+
+    public String getEnfermeria() {
+        return enfermeria;
+    }
+
+    public void setEnfermeria(String enfermeria) {
+        this.enfermeria = enfermeria;
+    }
+
+    public String getTituloCirugiaSnapshot() {
+        return tituloCirugiaSnapshot;
+    }
+
+    public void setTituloCirugiaSnapshot(String tituloCirugiaSnapshot) {
+        this.tituloCirugiaSnapshot = tituloCirugiaSnapshot;
+    }
+
+    public Integer getDuracionMinutos() {
+        return duracionMinutos;
+    }
+
+    public void setDuracionMinutos(Integer duracionMinutos) {
+        this.duracionMinutos = (duracionMinutos != null && duracionMinutos > 0)
+                ? duracionMinutos
+                : 90;
+    }
+
+    public String getPacienteNombreSnapshot() {
+        return pacienteNombreSnapshot;
+    }
+
+    public void setPacienteNombreSnapshot(String pacienteNombreSnapshot) {
+        this.pacienteNombreSnapshot = pacienteNombreSnapshot;
+    }
+
+    public Integer getPacienteEdadSnapshot() {
+        return pacienteEdadSnapshot;
+    }
+
+    public void setPacienteEdadSnapshot(Integer pacienteEdadSnapshot) {
+        this.pacienteEdadSnapshot = pacienteEdadSnapshot;
+    }
+
+    public String getPacienteDpiSnapshot() {
+        return pacienteDpiSnapshot;
+    }
+
+    public void setPacienteDpiSnapshot(String pacienteDpiSnapshot) {
+        this.pacienteDpiSnapshot = pacienteDpiSnapshot;
+    }
+
+    // ✅ NUEVO: Diagnóstico Post-Operatorio
+    public String getDxPostOp() {
+        return dxPostOp;
+    }
+
+    public void setDxPostOp(String dxPostOp) {
+        this.dxPostOp = dxPostOp;
+    }
+
+    public String getNotaEvolucion() {
+        return notaEvolucion;
+    }
+
+    public void setNotaEvolucion(String notaEvolucion) {
+        this.notaEvolucion = notaEvolucion;
+    }
+
+    public String getNotaHallazgos() {
+        return notaHallazgos;
+    }
+
+    public void setNotaHallazgos(String notaHallazgos) {
+        this.notaHallazgos = notaHallazgos;
+    }
+
+    public String getNotaProcedimiento() {
+        return notaProcedimiento;
+    }
+
+    public void setNotaProcedimiento(String notaProcedimiento) {
+        this.notaProcedimiento = notaProcedimiento;
+    }
+
+    public String getNotaComplicaciones() {
+        return notaComplicaciones;
+    }
+
+    public void setNotaComplicaciones(String notaComplicaciones) {
+        this.notaComplicaciones = notaComplicaciones;
+    }
+}
