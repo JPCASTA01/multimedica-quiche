@@ -275,7 +275,7 @@
             <!-- TABS -->
             <div class="gm-tabs">
                 <a class="btn btn-secondary" href="#paciente">Paciente</a>
-                <a class="btn btn-secondary" href="#farmacia">Farmacia externa</a>
+                <a class="btn btn-secondary" href="#farmacia">Inventario enfermería</a>
                 <a class="btn btn-secondary" href="#insumos">Hospitalización e insumos</a>
                 <a class="btn btn-secondary" href="#honorarios">Honorarios</a>
                 <a class="btn btn-secondary" href="#totales">Totales</a>
@@ -302,6 +302,8 @@
                       method="post"
                       data-keep-hash="#paciente"
                       th:attr="data-has-paciente=${((habitacion.pacienteDpi != null and !#strings.isEmpty(habitacion.pacienteDpi)) or (habitacion.pacienteNombre != null and !#strings.isEmpty(habitacion.pacienteNombre))) ? '1' : '0'}">
+
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
                     <!-- Selector Nuevo / Registrado -->
                     <div class="gm-grid-2" style="grid-template-columns: 1fr 2fr; gap:14px; align-items:end;">
@@ -380,7 +382,7 @@
                     <div class="gm-grid-2" style="margin-top:16px;">
                         <div class="gm-field">
                             <label>Diagnóstico</label>
-                            <input class="input" type="text" id="gmDiagnostico" name="tituloProcedimiento"
+                            <input class="input" type="text" id="gmDiagnostico" name="diagnostico"
                                    th:value="${habitacion.diagnostico}" />
                         </div>
                         <div class="gm-field">
@@ -390,6 +392,12 @@
                                       th:text="${habitacion.planTratamiento}"></textarea>
                         </div>
                     </div>
+
+                    <div id="gmAutoSaveStatus"
+                         class="gm-muted"
+                         style="margin-top:10px; font-size:12px; font-weight:900;">
+                    </div>
+
 
                     <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
                         <a class="btn btn-secondary"
@@ -411,8 +419,8 @@
             <section id="farmacia" class="gm-section-card">
                 <div class="gm-section-header">
                     <div>
-                        <h2>Gastos Farmacia Externa</h2>
-                        <div class="gm-muted">Busca y agrega insumos/medicamentos consumidos. Esto descuenta stock real.</div>
+                        <h2>Gastos Inventario Enfermería</h2>
+                        <div class="gm-muted">Busca y agrega medicamentos consumidos desde el inventario de enfermería. Esto descuenta stock real.</div>
                     </div>
                 </div>
 
@@ -426,7 +434,7 @@
 
                         <div class="gm-farma-list">
                             <div class="gm-farma-head">
-                                <label>Buscar item (farmacia externa)</label>
+                                <label>Buscar item (inventario enfermería)</label>
                                 <input class="input" type="text" id="gmBuscarInput" placeholder="Escribe para buscar..." autocomplete="off">
                             </div>
                             <div class="gm-farma-scroll" id="gmFarmaScroll">
@@ -663,6 +671,44 @@
                 </div>
             </section>
 
+            <section id="encamamiento" class="gm-section-card" style="margin-bottom:24px;">
+                <div class="gm-section-header">
+                    <div>
+                        <h2>Encamamiento</h2>
+                        <div class="gm-muted">
+                            Mueve toda la cuenta actual a una habitación disponible de Gastos Médicos.
+                            La habitación de Emergencia quedará limpia y disponible.
+                        </div>
+                    </div>
+                </div>
+
+                <form th:action="@{|/emergencia/${habitacion.id}/encamamiento|}"
+                      method="post"
+                      style="display:grid; gap:16px; max-width:780px;">
+                    <div class="gm-field">
+                        <label>Habitación de Gastos Médicos disponible</label>
+                        <select class="input" name="gmHabitacionId" required>
+                            <option value="">Selecciona una habitación</option>
+                            <option th:each="gm : ${habitacionesGmDisponibles}"
+                                    th:value="${gm.id}"
+                                    th:text="${gm.nombre}">
+                                Habitación
+                            </option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end;">
+                        <button type="button"
+                                class="btn btn-success"
+                                data-confirm
+                                data-confirm-message="¿Confirmas el encamamiento? La cuenta se moverá a Gastos Médicos y esta habitación de Emergencia quedará limpia."
+                                data-confirm-confirmtext="Encamar">
+                            Encamar paciente
+                        </button>
+                    </div>
+                </form>
+            </section>
+
             <!-- 6) FINALIZAR -->
             <section id="finalizar" class="gm-section-card">
                 <div class="gm-section-header">
@@ -830,19 +876,6 @@
             // ==============================
             // Anti doble-click (Guardar paciente)
             // ==============================
-            (function(){
-                const form = document.getElementById('gmPacienteForm');
-                const btn = document.getElementById('btnGuardarPacienteEmerg');
-                if (!form || !btn) return;
-
-                form.addEventListener('submit', function () {
-                    // evita doble submit por click repetido/lag
-                    btn.disabled = true;
-                    btn.dataset.originalText = btn.textContent;
-                    btn.textContent = 'Guardando...';
-                });
-            })();
-
             function restoreHash() {
                 try {
                     const last = sessionStorage.getItem('gm_last_hash');
@@ -1031,19 +1064,53 @@
                 farmaScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">' + msg + '</div>';
             }
 
+
             async function fetchFarmacia(q) {
-                const qq = (q || '').trim();
-                const url = '/emergencia/api/farmacia-externa/medicamentos?q=' + encodeURIComponent(qq);
-                const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const qq = (q || '').trim().toLowerCase();
+
+                const resp = await fetch('/api/enfermeria/inventario', {
+                    headers: { 'Accept': 'application/json' }
+                });
 
                 if (!resp.ok) return [];
                 const ct = (resp.headers.get('content-type') || '').toLowerCase();
                 if (!ct.includes('application/json')) return [];
 
                 const data = await resp.json();
-                return Array.isArray(data) ? data : [];
-            }
+                const raw = Array.isArray(data) ? data : [];
 
+                const dedup = new Map();
+
+                raw.forEach(it => {
+                    if (!it) return;
+
+                    const key = String(it.medicamentoId ?? '');
+                    if (!key) return;
+
+                    const nombre = String(it.nombre || '').toLowerCase();
+                    const presentacion = String(it.presentacion || '').toLowerCase();
+                    const stock = Number(it.stockActual || 0);
+
+                    if (stock <= 0) return;
+
+                    if (qq && !nombre.includes(qq) && !presentacion.includes(qq)) {
+                        return;
+                    }
+
+                    if (!dedup.has(key)) {
+                        dedup.set(key, {
+                            id: it.medicamentoId,
+                            idItem: it.idItem,
+                            nombre: it.nombre || '',
+                            presentacion: it.presentacion || '',
+                            stockActual: stock,
+                            precioVenta: it.precioVenta || 0
+                        });
+                    }
+                });
+
+                return Array.from(dedup.values()).slice(0, 10);
+            }
             function clearFarmaciaSelection() {
                 farmaSelectedId = null;
                 if (hidMedId) hidMedId.value = '';
@@ -1088,7 +1155,7 @@
                           <div class="gm-farma-name">${nombre}</div>
                           <div class="gm-farma-sub">${pres}</div>
                         </div>
-                        <div class="gm-farma-meta">Stock: ${stock} | Q. ${Number(precio || 0).toFixed(2)}</div>
+                        <div class="gm-farma-meta">Enfermería: ${stock} | Q. ${Number(precio || 0).toFixed(2)}</div>
                     `;
 
                     btn.addEventListener('click', () => {
@@ -1407,17 +1474,99 @@
                 const hasPaciente = (form.dataset.hasPaciente === '1');
 
                 if(hasPaciente){
-                    btn.disabled = true;
-                    btn.textContent = 'Paciente guardado';
-                    btn.title = 'Esta habitación ya tiene un paciente asignado.';
+                    btn.disabled = false;
+                    btn.textContent = 'Actualizar paciente';
+                    btn.title = 'Puedes seguir actualizando diagnóstico y plan de tratamiento.';
                 }
 
                 form.addEventListener('submit', () => {
-                    // Evita doble click / doble submit
                     btn.disabled = true;
                     btn.textContent = 'Guardando...';
                 });
             }
+            function setupAutoSaveDiagnosticoPlanEmergencia() {
+                const diag = document.getElementById('gmDiagnostico');
+                const plan = document.getElementById('gmPlanTratamiento');
+                const status = document.getElementById('gmAutoSaveStatus');
+                const form = document.getElementById('gmPacienteForm');
+
+                if (!diag || !plan || !form) return;
+
+                const action = form.getAttribute('action') || '';
+                const autoUrl = action.replace(/\/paciente$/, '/paciente/autoguardar');
+
+                const csrfInput = form.querySelector('input[name="_csrf"]');
+                const csrfToken = csrfInput ? csrfInput.value : '';
+
+                let timer = null;
+                let lastPayload = null;
+                let saving = false;
+
+                function setStatus(text, color) {
+                    if (!status) return;
+                    status.textContent = text || '';
+                    status.style.color = color || '#64748b';
+                }
+
+                async function send() {
+                    const payload = new URLSearchParams();
+                    payload.set('diagnostico', diag.value || '');
+                    payload.set('planTratamiento', plan.value || '');
+
+                    const payloadStr = payload.toString();
+                    if (payloadStr === lastPayload || saving) return;
+
+                    saving = true;
+                    setStatus('Guardando cambios...', '#1d4ed8');
+
+                    try {
+                        const headers = {
+                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        };
+
+                        if (csrfToken) {
+                            headers['X-CSRF-TOKEN'] = csrfToken;
+                        }
+
+                        const resp = await fetch(autoUrl, {
+                            method: 'POST',
+                            headers,
+                            body: payloadStr
+                        });
+
+                        if (!resp.ok) {
+                            throw new Error('HTTP ' + resp.status);
+                        }
+
+                        const data = await resp.json();
+
+                        if (data && data.ok) {
+                            lastPayload = payloadStr;
+                            setStatus('Cambios guardados.', '#065f46');
+                        } else {
+                            setStatus((data && data.message) ? data.message : 'No se pudieron guardar los cambios.', '#b91c1c');
+                        }
+                    } catch (e) {
+                        console.error('Autoguardado Emergencia error:', e);
+                        setStatus('Error al guardar en tiempo real.', '#b91c1c');
+                    } finally {
+                        saving = false;
+                    }
+                }
+
+                function queueSave() {
+                    if (timer) clearTimeout(timer);
+                    setStatus('Escribiendo...', '#64748b');
+                    timer = setTimeout(send, 700);
+                }
+
+                diag.addEventListener('input', queueSave);
+                plan.addEventListener('input', queueSave);
+                diag.addEventListener('blur', send);
+                plan.addEventListener('blur', send);
+            }
+
             // ==============================
             // Init
             // ==============================
@@ -1432,6 +1581,8 @@
                 setupFarmaciaSearch();
                 setupModals();
                 setupPacienteNuevoRegistrado();
+                setupPreventDoubleSubmitPaciente();
+                setupAutoSaveDiagnosticoPlanEmergencia();
             });
         })();
     </script>

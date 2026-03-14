@@ -1,0 +1,45 @@
+package com.medident.medident.repositories;
+
+import com.medident.medident.model.InventarioEnfermeriaItem;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface InventarioEnfermeriaItemRepository extends JpaRepository<InventarioEnfermeriaItem, Long> {
+
+    @Query("""
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            left join fetch m.proveedor p
+            order by m.nombre asc
+            """)
+    List<InventarioEnfermeriaItem> findAllConMedicamento();
+
+    @Query("""
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            left join fetch m.proveedor p
+            where ie.id = :id
+            """)
+    Optional<InventarioEnfermeriaItem> findByIdConMedicamento(@Param("id") Long id);
+
+    @Query("""
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            left join fetch m.proveedor p
+            where lower(m.nombre) like lower(concat('%', :q, '%'))
+               or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
+            order by m.nombre asc
+            """)
+    List<InventarioEnfermeriaItem> buscar(@Param("q") String q);
+
+    boolean existsByMedicamento_Id(Long medicamentoId);
+
+    Optional<InventarioEnfermeriaItem> findByMedicamento_Id(Long medicamentoId);
+}

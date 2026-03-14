@@ -11,6 +11,15 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
+import java.io.ByteArrayOutputStream;
+import java.time.format.DateTimeFormatter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -64,6 +73,274 @@ public class GastosMedicosHistorialController {
         HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId);
         bindModel(model, vm);
         return "gastos-medicos/habitaciones/historial/historial-pdf";
+    }
+
+    @GetMapping("/gastos-medicos/historial/excel")
+    public ResponseEntity<byte[]> historialExcel(
+            @RequestParam(value = "vista", required = false, defaultValue = "general") String vista,
+            @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "habitacionId", required = false) Long habitacionId
+    ) {
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId);
+
+            Sheet sheet = workbook.createSheet("Historial GM");
+            DataFormat dataFormat = workbook.createDataFormat();
+
+            CellStyle titleStyle = workbook.createCellStyle();
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 16);
+            titleStyle.setFont(titleFont);
+
+            CellStyle subtitleStyle = workbook.createCellStyle();
+            subtitleStyle.setAlignment(HorizontalAlignment.CENTER);
+            subtitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            Font subtitleFont = workbook.createFont();
+            subtitleFont.setFontHeightInPoints((short) 11);
+            subtitleStyle.setFont(subtitleFont);
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+
+            CellStyle textStyle = workbook.createCellStyle();
+            textStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            textStyle.setBorderTop(BorderStyle.THIN);
+            textStyle.setBorderBottom(BorderStyle.THIN);
+            textStyle.setBorderLeft(BorderStyle.THIN);
+            textStyle.setBorderRight(BorderStyle.THIN);
+            textStyle.setWrapText(true);
+
+            CellStyle centeredStyle = workbook.createCellStyle();
+            centeredStyle.cloneStyleFrom(textStyle);
+            centeredStyle.setAlignment(HorizontalAlignment.CENTER);
+
+            CellStyle moneyStyle = workbook.createCellStyle();
+            moneyStyle.cloneStyleFrom(textStyle);
+            moneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            moneyStyle.setDataFormat(dataFormat.getFormat("\"Q. \"#,##0.00"));
+
+            CellStyle totalLabelStyle = workbook.createCellStyle();
+            totalLabelStyle.cloneStyleFrom(headerStyle);
+            totalLabelStyle.setAlignment(HorizontalAlignment.RIGHT);
+
+            CellStyle totalMoneyStyle = workbook.createCellStyle();
+            totalMoneyStyle.cloneStyleFrom(moneyStyle);
+            totalMoneyStyle.setFillForegroundColor(IndexedColors.LIGHT_CORNFLOWER_BLUE.getIndex());
+            totalMoneyStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font totalMoneyFont = workbook.createFont();
+            totalMoneyFont.setBold(true);
+            totalMoneyStyle.setFont(totalMoneyFont);
+
+            boolean vistaHabitaciones = "habitaciones".equals(vm.vista);
+
+            int lastColumn = vistaHabitaciones ? 6 : 4;
+
+            Row rowTitulo = sheet.createRow(0);
+            rowTitulo.setHeightInPoints(24);
+            Cell tituloCell = rowTitulo.createCell(0);
+            tituloCell.setCellValue(vistaHabitaciones
+                    ? "Historial de Gastos Médicos - Habitación"
+                    : "Historial de Gastos Médicos - General");
+            tituloCell.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, lastColumn));
+
+            Row rowSubtitulo = sheet.createRow(1);
+            rowSubtitulo.setHeightInPoints(20);
+            Cell subtituloCell = rowSubtitulo.createCell(0);
+
+            String textoHabitacion = (vm.habitacionLabel != null && !vm.habitacionLabel.isBlank())
+                    ? " | Habitación: " + vm.habitacionLabel
+                    : "";
+
+            subtituloCell.setCellValue(
+                    "Período: " + vm.periodo.toUpperCase() +
+                            " | Desde: " + vm.desde +
+                            " | Hasta: " + vm.hasta +
+                            textoHabitacion +
+                            " | Generado: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+            );
+            subtituloCell.setCellStyle(subtitleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, lastColumn));
+
+            int resumenStart = 3;
+
+            Row resumen1 = sheet.createRow(resumenStart);
+            Cell r10 = resumen1.createCell(0);
+            r10.setCellValue("Total farmacia");
+            r10.setCellStyle(totalLabelStyle);
+            Cell r11 = resumen1.createCell(1);
+            r11.setCellValue(vm.totalFarmacia.doubleValue());
+            r11.setCellStyle(totalMoneyStyle);
+
+            Cell r12 = resumen1.createCell(3);
+            r12.setCellValue("Hosp. + Insumos");
+            r12.setCellStyle(totalLabelStyle);
+            Cell r13 = resumen1.createCell(4);
+            r13.setCellValue(vm.totalHospInsumos.doubleValue());
+            r13.setCellStyle(totalMoneyStyle);
+
+            Row resumen2 = sheet.createRow(resumenStart + 1);
+            Cell r20 = resumen2.createCell(0);
+            r20.setCellValue("Honorarios");
+            r20.setCellStyle(totalLabelStyle);
+            Cell r21 = resumen2.createCell(1);
+            r21.setCellValue(vm.totalHonorarios.doubleValue());
+            r21.setCellStyle(totalMoneyStyle);
+
+            Cell r22 = resumen2.createCell(3);
+            r22.setCellValue("Total general");
+            r22.setCellStyle(totalLabelStyle);
+            Cell r23 = resumen2.createCell(4);
+            r23.setCellValue(vm.totalGeneral.doubleValue());
+            r23.setCellStyle(totalMoneyStyle);
+
+            int headerRowIndex = 6;
+            Row headerRow = sheet.createRow(headerRowIndex);
+            headerRow.setHeightInPoints(22);
+
+            if (vistaHabitaciones) {
+                String[] headers = {"Habitación", "Paciente", "Edad", "Diagnóstico", "Farmacia", "Hosp. + Insumos", "Honorarios", "Total"};
+                for (int i = 0; i < headers.length; i++) {
+                    Cell cell = headerRow.createCell(i);
+                    cell.setCellValue(headers[i]);
+                    cell.setCellStyle(headerStyle);
+                }
+            } else {
+                String[] headers = {"Habitación", "Farmacia", "Hosp. + Insumos", "Honorarios", "Total"};
+                for (int i = 0; i < headers.length; i++) {
+                    Cell cell = headerRow.createCell(i);
+                    cell.setCellValue(headers[i]);
+                    cell.setCellStyle(headerStyle);
+                }
+            }
+
+            int rowIdx = headerRowIndex + 1;
+
+            for (Fila f : safeList(vm.filas)) {
+                Row row = sheet.createRow(rowIdx++);
+
+                if (vistaHabitaciones) {
+                    Cell c0 = row.createCell(0);
+                    c0.setCellValue(f.habitacionNombre != null && !f.habitacionNombre.isBlank()
+                            ? f.habitacionNombre
+                            : (f.habitacionId != null ? "Habitación " + f.habitacionId : "—"));
+                    c0.setCellStyle(textStyle);
+
+                    Cell c1 = row.createCell(1);
+                    c1.setCellValue(f.pacienteNombre != null && !f.pacienteNombre.isBlank() ? f.pacienteNombre : "—");
+                    c1.setCellStyle(textStyle);
+
+                    Cell c2 = row.createCell(2);
+                    if (f.pacienteEdad != null) c2.setCellValue(f.pacienteEdad);
+                    else c2.setCellValue("—");
+                    c2.setCellStyle(centeredStyle);
+
+                    Cell c3 = row.createCell(3);
+                    c3.setCellValue(f.diagnostico != null && !f.diagnostico.isBlank() ? f.diagnostico : "—");
+                    c3.setCellStyle(textStyle);
+
+                    Cell c4 = row.createCell(4);
+                    c4.setCellValue(f.totalFarmacia != null ? f.totalFarmacia.doubleValue() : 0.0);
+                    c4.setCellStyle(moneyStyle);
+
+                    Cell c5 = row.createCell(5);
+                    c5.setCellValue(f.totalHospInsumos != null ? f.totalHospInsumos.doubleValue() : 0.0);
+                    c5.setCellStyle(moneyStyle);
+
+                    Cell c6 = row.createCell(6);
+                    c6.setCellValue(f.totalHonorarios != null ? f.totalHonorarios.doubleValue() : 0.0);
+                    c6.setCellStyle(moneyStyle);
+
+                    Cell c7 = row.createCell(7);
+                    c7.setCellValue(f.totalGeneral != null ? f.totalGeneral.doubleValue() : 0.0);
+                    c7.setCellStyle(moneyStyle);
+
+                } else {
+                    Cell c0 = row.createCell(0);
+                    c0.setCellValue(f.habitacionNombre != null && !f.habitacionNombre.isBlank()
+                            ? f.habitacionNombre
+                            : (f.habitacionId != null ? "Habitación " + f.habitacionId : "—"));
+                    c0.setCellStyle(textStyle);
+
+                    Cell c1 = row.createCell(1);
+                    c1.setCellValue(f.totalFarmacia != null ? f.totalFarmacia.doubleValue() : 0.0);
+                    c1.setCellStyle(moneyStyle);
+
+                    Cell c2 = row.createCell(2);
+                    c2.setCellValue(f.totalHospInsumos != null ? f.totalHospInsumos.doubleValue() : 0.0);
+                    c2.setCellStyle(moneyStyle);
+
+                    Cell c3 = row.createCell(3);
+                    c3.setCellValue(f.totalHonorarios != null ? f.totalHonorarios.doubleValue() : 0.0);
+                    c3.setCellStyle(moneyStyle);
+
+                    Cell c4 = row.createCell(4);
+                    c4.setCellValue(f.totalGeneral != null ? f.totalGeneral.doubleValue() : 0.0);
+                    c4.setCellStyle(moneyStyle);
+                }
+            }
+
+            if (vistaHabitaciones) {
+                sheet.setColumnWidth(0, 28 * 256);
+                sheet.setColumnWidth(1, 28 * 256);
+                sheet.setColumnWidth(2, 10 * 256);
+                sheet.setColumnWidth(3, 34 * 256);
+                sheet.setColumnWidth(4, 16 * 256);
+                sheet.setColumnWidth(5, 18 * 256);
+                sheet.setColumnWidth(6, 16 * 256);
+                sheet.setColumnWidth(7, 16 * 256);
+
+                sheet.createFreezePane(0, headerRowIndex + 1);
+                sheet.setAutoFilter(new CellRangeAddress(headerRowIndex, Math.max(headerRowIndex, rowIdx - 1), 0, 7));
+            } else {
+                sheet.setColumnWidth(0, 30 * 256);
+                sheet.setColumnWidth(1, 16 * 256);
+                sheet.setColumnWidth(2, 18 * 256);
+                sheet.setColumnWidth(3, 16 * 256);
+                sheet.setColumnWidth(4, 16 * 256);
+
+                sheet.createFreezePane(0, headerRowIndex + 1);
+                sheet.setAutoFilter(new CellRangeAddress(headerRowIndex, Math.max(headerRowIndex, rowIdx - 1), 0, 4));
+            }
+
+            workbook.write(out);
+
+            String nombreArchivo = "historial_gastos_medicos_" +
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) +
+                    ".xlsx";
+
+            HttpHeaders headersHttp = new HttpHeaders();
+            headersHttp.setContentType(MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ));
+            headersHttp.set(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"" + nombreArchivo + "\"");
+
+            return ResponseEntity.ok()
+                    .headers(headersHttp)
+                    .body(out.toByteArray());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     private void bindModel(Model model, HistorialVM vm) {

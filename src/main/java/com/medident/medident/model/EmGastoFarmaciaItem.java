@@ -11,6 +11,11 @@ public class EmGastoFarmaciaItem {
     private BigDecimal precioUnitario;
     private Integer cantidad;
 
+    // NUEVO: origen del item
+    // ENFERMERIA = vino del inventario de enfermeria
+    // INTERNA    = agregado ya dentro de gastos medicos / flujo interno
+    private String origen;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -28,4 +33,11 @@ public class EmGastoFarmaciaItem {
 
     public Integer getCantidad() { return cantidad; }
     public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
+
+    public String getOrigen() { return origen; }
+    public void setOrigen(String origen) { this.origen = origen; }
+
+    public boolean isOrigenEnfermeria() {
+        return "ENFERMERIA".equalsIgnoreCase(origen);
+    }
 }

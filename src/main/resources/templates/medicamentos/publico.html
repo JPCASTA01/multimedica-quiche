@@ -236,23 +236,31 @@
         <div class="m-dialog" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Importar inventario (JSON)</h3>
-                    <div class="m-sub">Arrastra el archivo o selecciónalo. Puedes <b>sustituir</b> o <b>sumar</b> al stock.</div>
+                    <h3 class="m-title">Importar inventario (Excel)</h3>
+                    <div class="m-sub">
+                        Sube un archivo <b>.xlsx</b> con la hoja <b>medicamentos_import</b>.
+                        Puedes <b>sustituir</b> o <b>sumar</b> al stock.
+                    </div>
                 </div>
                 <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeImport()">Cerrar</button>
             </div>
 
-            <form th:action="@{/medicamentos/import-json}" method="post" enctype="multipart/form-data">
+            <form th:action="@{/medicamentos/import-excel}" method="post" enctype="multipart/form-data">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <input type="hidden" name="tipoFarmacia" value="PUBLICO">
 
-                <input id="fileInputPublico" type="file" name="file" accept=".json,application/json" style="display:none" required>
+                <input id="fileInputPublico" type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" required>
 
                 <div id="dropzonePublico" class="drop" onclick="Pub.pickFile()">
                     <div>
                         <b>Arrastra o selecciona archivo</b>
-                        <small id="fileNamePublico">Formato .json</small>
+                        <small id="fileNamePublico">Formato .xlsx</small>
                     </div>
+                </div>
+
+                <div style="margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:14px; background:#fafafa; font-size:13px; color:#475569;">
+                    <b>Columnas requeridas:</b><br>
+                    nombre | presentacion | stockActual | stockMinimo | costo | precioVenta | porcentajeGanancia | lote | fechaVencimiento | activo | proveedorId
                 </div>
 
                 <div class="m-row">
@@ -263,7 +271,7 @@
 
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeImport()">Cancelar</button>
-                        <button type="submit" class="btn btn-primary">Importar</button>
+                        <button type="submit" class="btn btn-primary">Importar Excel</button>
                     </div>
                 </div>
             </form>
@@ -370,7 +378,7 @@
             const pickFile = () => fi().click();
 
             const setFileName = (file) => {
-                fn().textContent = file ? file.name : "Formato .json";
+                fn().textContent = file ? file.name : "Formato .xlsx";
             };
 
             const bind = () => {

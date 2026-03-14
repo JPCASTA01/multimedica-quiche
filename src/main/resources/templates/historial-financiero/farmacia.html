@@ -258,6 +258,12 @@
 
             <div class="actions">
               <button class="btn btn-primary" type="submit">Aplicar</button>
+
+              <a class="btn btn-navy"
+                 th:href="@{/historial-financiero/farmacia/excel(periodo=${periodo}, desde=${desde}, hasta=${hasta})}">
+                Excel
+              </a>
+
               <button class="btn btn-pdf" type="button" onclick="window.print()">PDF (vista)</button>
             </div>
           </div>

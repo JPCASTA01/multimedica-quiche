@@ -288,6 +288,11 @@
                                 Hoy
                             </a>
 
+                            <a class="btn btn-navy"
+                               th:href="@{/gastos-medicos/historial/excel(vista=${vista}, periodo=${periodo}, desde=${desde}, hasta=${hasta}, habitacionId=${habitacionId})}">
+                                Excel
+                            </a>
+
                             <a class="btn btn-pdf"
                                target="_blank" rel="noopener"
                                th:href="@{/gastos-medicos/historial/pdf(vista=${vista}, periodo=${periodo}, desde=${desde}, hasta=${hasta}, habitacionId=${habitacionId})}">

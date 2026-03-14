@@ -88,19 +88,146 @@ public class GmHabitacionService {
     }
 
     // ==========================================================
-    // 🚫 BLOQUEO: Integración Emergencia -> GM (NO debe pasar)
-    // ==========================================================
-    /**
-     * Antes esto creaba una "habitación" en Gastos Médicos desde Emergencia.
-     * Como definiste que NO debe pasar, lo bloqueamos para evitar duplicados.
-     *
-     * Si algo lo está llamando, verás este error y así detectamos el origen.
-     */
-    public Long crearDesdeEmergencia(EmHabitacion em) {
-        throw new IllegalStateException(
-                "Acción bloqueada: No se permite crear habitaciones de Gastos Médicos desde Emergencia."
-        );
+// Integración Emergencia -> Gastos Médicos (Encamamiento)
+// ==========================================================
+    public void recibirDesdeEmergencia(
+            Long gmHabitacionId,
+            EmHabitacion em,
+            List<TrasladoInsumoItem> insumosTrasladados
+    ) {
+        if (gmHabitacionId == null) {
+            throw new IllegalArgumentException("Habitación de gastos médicos requerida.");
+        }
+        if (em == null) {
+            throw new IllegalArgumentException("Habitación de emergencia requerida.");
+        }
+
+        GmHabitacion gm = getOrThrow(gmHabitacionId);
+
+        ensureCollections(gm);
+        ensureNumericDefaults(gm);
+
+        if (gm.getEstado() != null && gm.getEstado() != GmHabitacion.Estado.DISPONIBLE) {
+            throw new IllegalStateException("La habitación de gastos médicos seleccionada no está disponible.");
+        }
+
+        gm.setPacienteNombre(trimOrNull(em.getPacienteNombre()));
+        gm.setPacienteEdad(em.getPacienteEdad());
+        gm.setPacienteDpi(trimOrNull(em.getPacienteDpi()));
+        gm.setPacienteTelefono(trimOrNull(em.getPacienteTelefono()));
+        gm.setPacienteCorreo(trimOrNull(em.getPacienteCorreo()));
+        gm.setTituloProcedimiento(trimOrNull(em.getDiagnostico()));
+        gm.setPlanTratamiento(trimOrNull(em.getPlanTratamiento()));
+
+        if (gm.getGastosFarmacia() == null) {
+            gm.setGastosFarmacia(new ArrayList<>());
+        }
+        if (gm.getHonorariosMedicos() == null) {
+            gm.setHonorariosMedicos(new ArrayList<>());
+        }
+
+        // =========================
+        // FARMACIA
+        // =========================
+        if (em.getGastosFarmacia() != null) {
+            for (EmGastoFarmaciaItem src : em.getGastosFarmacia()) {
+                if (src == null) continue;
+
+                GmGastoFarmaciaItem dst = new GmGastoFarmaciaItem();
+                dst.setId(farmaciaItemSeq.getAndIncrement());
+                dst.setMedicamentoId(src.getMedicamentoId());
+                dst.setNombre(src.getNombre());
+                dst.setPresentacion(src.getPresentacion());
+                dst.setPrecioUnitario(src.getPrecioUnitario() == null ? BigDecimal.ZERO : src.getPrecioUnitario());
+                dst.setCantidad(src.getCantidad() == null ? 0 : src.getCantidad());
+                dst.setOrigen("ENFERMERIA");
+
+                gm.getGastosFarmacia().add(dst);
+            }
+        }
+
+        // =========================
+        // HONORARIOS
+        // =========================
+        if (em.getHonorariosMedicos() != null) {
+            for (EmHonorarioMedicoItem src : em.getHonorariosMedicos()) {
+                if (src == null) continue;
+
+                GmHonorarioMedicoItem dst = new GmHonorarioMedicoItem();
+                dst.setId(honorarioItemSeq.getAndIncrement());
+                dst.setDoctorNombre(trimOrNull(src.getDoctorNombre()));
+                dst.setCargo(trimOrNull(src.getCargo()));
+                dst.setMonto(src.getMonto() == null ? BigDecimal.ZERO : src.getMonto());
+
+                gm.getHonorariosMedicos().add(dst);
+            }
+        }
+
+        // =========================
+        // INSUMOS TRASLADADOS
+        // Nota:
+        // En GM los insumos viven en sesión, no en GmHabitacion.
+        // Por eso aquí no se guardan directamente en la entidad;
+        // el controller de Emergencia los debe inyectar a la sesión de GM.
+        // Este bloque queda intencionalmente sin persistir en la entidad.
+        // =========================
+
+        if (gm.getEstado() == null || gm.getEstado() == GmHabitacion.Estado.DISPONIBLE) {
+            gm.setEstado(GmHabitacion.Estado.OCUPADA);
+        }
+
+        safeRecalcular(gm, "recibirDesdeEmergencia");
+        persist(gm);
     }
+
+    public static class TrasladoInsumoItem {
+        private Long insumoId;
+        private String nombre;
+        private String presentacion;
+        private BigDecimal precio;
+        private Integer cantidad;
+
+        public Long getInsumoId() {
+            return insumoId;
+        }
+
+        public void setInsumoId(Long insumoId) {
+            this.insumoId = insumoId;
+        }
+
+        public String getNombre() {
+            return nombre;
+        }
+
+        public void setNombre(String nombre) {
+            this.nombre = nombre;
+        }
+
+        public String getPresentacion() {
+            return presentacion;
+        }
+
+        public void setPresentacion(String presentacion) {
+            this.presentacion = presentacion;
+        }
+
+        public BigDecimal getPrecio() {
+            return precio;
+        }
+
+        public void setPrecio(BigDecimal precio) {
+            this.precio = precio;
+        }
+
+        public Integer getCantidad() {
+            return cantidad;
+        }
+
+        public void setCantidad(Integer cantidad) {
+            this.cantidad = cantidad;
+        }
+    }
+
 
     // =========================
     // CRUD

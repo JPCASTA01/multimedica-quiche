@@ -15,6 +15,19 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.DataFormat;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -56,7 +69,172 @@ public class PacienteController {
     // ========= LISTA DE PACIENTES (CON BUSCADOR) =========
     @GetMapping("/pacientes")
     public String listarPacientes(@RequestParam(required = false) String buscar, Model model) {
+        List<Paciente> pacientes = obtenerPacientesFiltrados(buscar);
 
+        model.addAttribute("pacientes", pacientes);
+        model.addAttribute("buscar", buscar);
+        return "pacientes/lista";
+    }
+
+    @GetMapping("/pacientes/excel")
+    public ResponseEntity<byte[]> exportarPacientesExcel(@RequestParam(required = false) String buscar) {
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            List<Paciente> pacientes = obtenerPacientesFiltrados(buscar);
+            Sheet sheet = workbook.createSheet("Pacientes");
+
+            // ===== Estilos =====
+            DataFormat dataFormat = workbook.createDataFormat();
+
+            CellStyle titleStyle = workbook.createCellStyle();
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            org.apache.poi.ss.usermodel.Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 16);
+            titleStyle.setFont(titleFont);
+
+            CellStyle subtitleStyle = workbook.createCellStyle();
+            subtitleStyle.setAlignment(HorizontalAlignment.CENTER);
+            subtitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            org.apache.poi.ss.usermodel.Font subtitleFont = workbook.createFont();
+            subtitleFont.setFontHeightInPoints((short) 11);
+            subtitleStyle.setFont(subtitleFont);
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            org.apache.poi.ss.usermodel.Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+
+            CellStyle textStyle = workbook.createCellStyle();
+            textStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            textStyle.setBorderTop(BorderStyle.THIN);
+            textStyle.setBorderBottom(BorderStyle.THIN);
+            textStyle.setBorderLeft(BorderStyle.THIN);
+            textStyle.setBorderRight(BorderStyle.THIN);
+            textStyle.setWrapText(true);
+
+            CellStyle centeredStyle = workbook.createCellStyle();
+            centeredStyle.cloneStyleFrom(textStyle);
+            centeredStyle.setAlignment(HorizontalAlignment.CENTER);
+
+            CellStyle dateInfoStyle = workbook.createCellStyle();
+            dateInfoStyle.cloneStyleFrom(textStyle);
+            dateInfoStyle.setDataFormat(dataFormat.getFormat("dd/mm/yyyy hh:mm"));
+
+            // ===== Titulo =====
+            Row rowTitulo = sheet.createRow(0);
+            rowTitulo.setHeightInPoints(24);
+            Cell tituloCell = rowTitulo.createCell(0);
+            tituloCell.setCellValue("Listado de Pacientes");
+            tituloCell.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 5));
+
+            Row rowSubtitulo = sheet.createRow(1);
+            rowSubtitulo.setHeightInPoints(20);
+            Cell subtituloCell = rowSubtitulo.createCell(0);
+
+            String filtro = (buscar != null && !buscar.isBlank())
+                    ? "Filtro aplicado: " + buscar.trim() + " | Generado: " +
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                    : "Generado: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+            subtituloCell.setCellValue(filtro);
+            subtituloCell.setCellStyle(subtitleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 5));
+
+            // ===== Encabezados =====
+            int headerRowIndex = 3;
+            Row headerRow = sheet.createRow(headerRowIndex);
+            headerRow.setHeightInPoints(22);
+
+            String[] headers = {"ID", "Nombre completo", "Edad", "DPI", "Telefono", "Email"};
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // ===== Datos =====
+            int rowIdx = headerRowIndex + 1;
+            for (Paciente p : pacientes) {
+                Row row = sheet.createRow(rowIdx++);
+
+                Cell c0 = row.createCell(0);
+                c0.setCellValue(p.getId() != null ? p.getId() : 0);
+                c0.setCellStyle(centeredStyle);
+
+                Cell c1 = row.createCell(1);
+                c1.setCellValue((safe(p.getNombres()) + " " + safe(p.getApellidos())).trim());
+                c1.setCellStyle(textStyle);
+
+                Cell c2 = row.createCell(2);
+                Integer edad = calcularEdadPaciente(p);
+                if (edad != null) {
+                    c2.setCellValue(edad);
+                } else {
+                    c2.setCellValue("-");
+                }
+                c2.setCellStyle(centeredStyle);
+
+                Cell c3 = row.createCell(3);
+                c3.setCellValue(safe(p.getDpi()));
+                c3.setCellStyle(textStyle);
+
+                Cell c4 = row.createCell(4);
+                c4.setCellValue(safe(p.getTelefono()));
+                c4.setCellStyle(textStyle);
+
+                Cell c5 = row.createCell(5);
+                c5.setCellValue(safe(p.getEmail()));
+                c5.setCellStyle(textStyle);
+            }
+
+            // ===== Ajustes visuales =====
+            sheet.createFreezePane(0, 4);
+            sheet.setAutoFilter(new CellRangeAddress(headerRowIndex, Math.max(headerRowIndex, rowIdx - 1), 0, 5));
+
+            sheet.setColumnWidth(0, 12 * 256);
+            sheet.setColumnWidth(1, 32 * 256);
+            sheet.setColumnWidth(2, 10 * 256);
+            sheet.setColumnWidth(3, 22 * 256);
+            sheet.setColumnWidth(4, 18 * 256);
+            sheet.setColumnWidth(5, 30 * 256);
+
+            workbook.write(out);
+
+            String nombreArchivo = "pacientes_" +
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) +
+                    ".xlsx";
+
+            HttpHeaders headersHttp = new HttpHeaders();
+            headersHttp.setContentType(MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ));
+            headersHttp.set(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"" + nombreArchivo + "\"");
+
+            return ResponseEntity.ok()
+                    .headers(headersHttp)
+                    .body(out.toByteArray());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    private List<Paciente> obtenerPacientesFiltrados(String buscar) {
         Usuario usuarioActual = getUsuarioActual();
         Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
 
@@ -73,18 +251,26 @@ public class PacienteController {
             }
         } else {
             if (buscar != null && !buscar.isBlank()) {
-                pacientes = pacienteRepository.searchByClinica(clinicaId, buscar.trim()); // ya ordena por ID ASC
+                pacientes = pacienteRepository.searchByClinica(clinicaId, buscar.trim());
             } else {
                 pacientes = pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId);
             }
         }
 
-        // ✅ Asegurar orden por ID ASC siempre (por si algún query viene desordenado)
         pacientes.sort(Comparator.comparing(Paciente::getId, Comparator.nullsLast(Long::compareTo)));
+        return pacientes;
+    }
 
-        model.addAttribute("pacientes", pacientes);
-        model.addAttribute("buscar", buscar);
-        return "pacientes/lista";
+    private Integer calcularEdadPaciente(Paciente paciente) {
+        if (paciente == null) return null;
+        if (paciente.getEdad() != null) return paciente.getEdad();
+        if (paciente.getFechaNacimiento() != null) {
+            return java.time.Period.between(
+                    paciente.getFechaNacimiento(),
+                    LocalDate.now()
+            ).getYears();
+        }
+        return null;
     }
 
     // ========= SUGGEST (BUSCADOR EN VIVO - PACIENTE REGISTRADO) =========

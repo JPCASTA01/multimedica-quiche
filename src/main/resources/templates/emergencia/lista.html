@@ -20,12 +20,12 @@
         ========================= */
         .gm-room-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 18px;
             align-items: stretch;
         }
         @media (max-width: 1100px) {
-            .gm-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .gm-room-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 720px) {
             .gm-room-grid { grid-template-columns: 1fr; }
@@ -34,7 +34,7 @@
         .gm-room-card {
             background: #fff;
             border-radius: 18px;
-            padding: 18px 18px 16px;
+            padding: 20px 20px 18px;
             border: 1px solid rgba(37, 99, 235, 0.18);
             box-shadow:
                     0 0 0 1px rgba(37, 99, 235, 0.10),
@@ -44,7 +44,7 @@
             display: flex;
             flex-direction: column;
             height: 100%;
-            min-height: 260px;
+            min-height: 290px;
         }
 
         .gm-room-card:hover {
@@ -314,6 +314,11 @@
                                             Edad:
                                             <b th:text="${h.pacienteEdad}">0</b>
                                         </div>
+
+                                        <div th:if="${h.diagnostico != null and !#strings.isEmpty(h.diagnostico)}">
+                                            Diagnóstico:
+                                            <b class="gm-ellipsis" th:text="${h.diagnostico}">Diagnóstico</b>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -329,6 +334,12 @@
                             <div class="gm-room-actions">
                                 <a class="btn btn-primary" th:href="@{|/emergencia/${h.id}|}">Abrir</a>
                                 <a class="btn btn-secondary" th:href="@{|/emergencia/${h.id}/editar|}">Editar</a>
+
+                                <a class="btn btn-success"
+                                   th:if="${h.estado != null and h.estado.name() == 'OCUPADA'}"
+                                   th:href="@{|/emergencia/${h.id}#encamamiento|}">
+                                    Encamamiento
+                                </a>
 
                                 <form th:action="@{|/emergencia/${h.id}/eliminar|}" method="post" style="margin:0; flex:1 1 0;">
                                     <button type="button" class="btn btn-danger"

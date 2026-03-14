@@ -5,8 +5,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class GmGastoFarmaciaItem {
 
-    // Si tu version real ya trae ID de BD, conserva ese.
-    // Esto es solo para no quedar null y que eliminar funcione en modo simple.
     private static final AtomicLong SEQ = new AtomicLong(1);
 
     private Long id = SEQ.getAndIncrement();
@@ -16,6 +14,9 @@ public class GmGastoFarmaciaItem {
     private String presentacion;
     private BigDecimal precioUnitario;
     private Integer cantidad;
+
+    // NUEVO
+    private String origen;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -34,4 +35,11 @@ public class GmGastoFarmaciaItem {
 
     public Integer getCantidad() { return cantidad; }
     public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
+
+    public String getOrigen() { return origen; }
+    public void setOrigen(String origen) { this.origen = origen; }
+
+    public boolean isOrigenEnfermeria() {
+        return "ENFERMERIA".equalsIgnoreCase(origen);
+    }
 }

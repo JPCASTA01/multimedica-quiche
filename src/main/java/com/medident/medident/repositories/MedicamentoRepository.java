@@ -13,6 +13,8 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
 
     Optional<Medicamento> findByIdAndClinica_Id(Long id, Long clinicaId);
 
+    Optional<Medicamento> findByIdAndTipoFarmacia(Long id, TipoFarmacia tipoFarmacia);
+
     List<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId, TipoFarmacia tipoFarmacia);
 
     @Query("""
@@ -29,7 +31,6 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
                                          @Param("tipoFarmacia") TipoFarmacia tipoFarmacia,
                                          @Param("q") String q);
 
-    // ✅ NUEVO: upsert para importación (evita duplicados por clínica + tipo + nombre + presentación)
     @Query("""
             select m from Medicamento m
             where m.clinica.id = :clinicaId
@@ -42,12 +43,31 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
                                         @Param("nombre") String nombre,
                                         @Param("presentacion") String presentacion);
 
-    // Compatibilidad con llamadas anteriores (si en algun lado aun se usa)
+    @Query("""
+            select m from Medicamento m
+            where m.clinica.id = :clinicaId
+              and m.tipoFarmacia = :tipoFarmacia
+              and m.activo = true
+              and coalesce(m.stockActual, 0) <= coalesce(m.stockMinimo, 0)
+              and coalesce(m.stockMinimo, 0) > 0
+              and not exists (
+                    select 1
+                    from AlertaStockDescartada a
+                    where a.medicamento = m
+                      and a.stockActualSnapshot = coalesce(m.stockActual, 0)
+                      and a.stockMinimoSnapshot = coalesce(m.stockMinimo, 0)
+              )
+            order by
+              case when m.stockActual is null then 0 else m.stockActual end asc,
+              m.nombre asc
+            """)
+    List<Medicamento> findAlertasStockActivas(@Param("clinicaId") Long clinicaId,
+                                              @Param("tipoFarmacia") TipoFarmacia tipoFarmacia);
+
     default List<Medicamento> buscarEnInventario(Long clinicaId, String q) {
         return buscarEnInventario(clinicaId, TipoFarmacia.INTERNA, q);
     }
 
-    // Alias (por si algun service/controller usa "buscarPorTipoFarmacia")
     default List<Medicamento> buscarPorTipoFarmacia(Long clinicaId, TipoFarmacia tipoFarmacia, String q) {
         return buscarEnInventario(clinicaId, tipoFarmacia, q);
     }

@@ -1,15 +1,17 @@
 package com.medident.medident.controllers;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.Clinica;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.Proveedor;
 import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.ProveedorRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -18,9 +20,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,29 +32,29 @@ import java.util.Optional;
 @RequestMapping("/medicamentos")
 public class MedicamentoController {
 
+    private static final String SHEET_IMPORT = "medicamentos_import";
+
     private final MedicamentoRepository medicamentoRepository;
     private final ProveedorRepository proveedorRepository;
     private final UsuarioRepository usuarioRepository;
-    private final ObjectMapper objectMapper;
+    private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
 
     public MedicamentoController(MedicamentoRepository medicamentoRepository,
                                  ProveedorRepository proveedorRepository,
                                  UsuarioRepository usuarioRepository,
-                                 ObjectMapper objectMapper) {
+                                 AlertaStockDescartadaRepository alertaStockDescartadaRepository) {
         this.medicamentoRepository = medicamentoRepository;
         this.proveedorRepository = proveedorRepository;
         this.usuarioRepository = usuarioRepository;
-        this.objectMapper = objectMapper;
+        this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
     }
 
-    // ===== SELECTOR (Interna / Publico) =====
     @GetMapping
     public String selectorFarmacia(Model model) {
         model.addAttribute("pageTitle", "Farmacia");
         return "medicamentos/selector";
     }
 
-    // ===== LISTAS =====
     @GetMapping("/interna")
     public String listarInterna(@RequestParam(required = false) String buscar,
                                 Model model,
@@ -65,20 +69,21 @@ public class MedicamentoController {
         return renderListaPorTipo(model, userDetails, TipoFarmacia.PUBLICO, buscar);
     }
 
-    // ✅ IMPORTANTE:
-    // Ya NO existe @GetMapping("/insumos") aquí.
-    // Esa ruta la maneja InsumoController en /medicamentos/insumos
-
-    // ===== IMPORT JSON (AMBOS) =====
-    @PostMapping("/import-json")
-    public String importarJson(@RequestParam("tipoFarmacia") TipoFarmacia tipoFarmacia,
-                               @RequestParam("modo") ImportMode modo,
-                               @RequestParam("file") MultipartFile file,
-                               @AuthenticationPrincipal UserDetails userDetails,
-                               RedirectAttributes ra) {
+    @PostMapping("/import-excel")
+    public String importarExcel(@RequestParam("tipoFarmacia") TipoFarmacia tipoFarmacia,
+                                @RequestParam("modo") ImportMode modo,
+                                @RequestParam("file") MultipartFile file,
+                                @AuthenticationPrincipal UserDetails userDetails,
+                                RedirectAttributes ra) {
 
         if (file == null || file.isEmpty()) {
-            ra.addFlashAttribute("msgError", "Selecciona un archivo JSON válido.");
+            ra.addFlashAttribute("msgError", "Selecciona un archivo Excel válido.");
+            return redirectPorTipo(tipoFarmacia);
+        }
+
+        String originalName = (file.getOriginalFilename() != null) ? file.getOriginalFilename().toLowerCase() : "";
+        if (!originalName.endsWith(".xlsx")) {
+            ra.addFlashAttribute("msgError", "El archivo debe ser .xlsx");
             return redirectPorTipo(tipoFarmacia);
         }
 
@@ -90,16 +95,20 @@ public class MedicamentoController {
             return redirectPorTipo(tipoFarmacia);
         }
 
-        try (InputStream is = file.getInputStream()) {
+        try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
 
-            List<MedicamentoImportDto> items = objectMapper.readValue(is, new TypeReference<>() {});
+            List<MedicamentoImportDto> items = leerExcel(workbook);
+
             int creados = 0;
             int actualizados = 0;
             int ignorados = 0;
 
             for (MedicamentoImportDto dto : items) {
                 String nombreRaw = safe(dto.nombre);
-                if (nombreRaw.isBlank()) { ignorados++; continue; }
+                if (nombreRaw.isBlank()) {
+                    ignorados++;
+                    continue;
+                }
 
                 String nombre = normalize(nombreRaw);
                 String presentacion = normalizeNullable(dto.presentacion);
@@ -120,12 +129,12 @@ public class MedicamentoController {
                     m.setClinica(clinica);
                     m.setTipoFarmacia(tipoFarmacia);
                     m.setNombre(nombreRaw.trim());
-                    m.setPresentacion((dto.presentacion != null && !dto.presentacion.trim().isEmpty()) ? dto.presentacion.trim() : null);
+                    m.setPresentacion(!safe(dto.presentacion).isBlank() ? dto.presentacion.trim() : null);
                     creados++;
                 }
 
                 if (dto.stockActual != null) {
-                    Integer current = m.getStockActual() != null ? m.getStockActual() : 0;
+                    Integer current = (m.getStockActual() != null) ? m.getStockActual() : 0;
                     if (modo == ImportMode.ADD) {
                         m.setStockActual(current + dto.stockActual);
                     } else {
@@ -142,6 +151,7 @@ public class MedicamentoController {
                 if (dto.fechaVencimiento != null && !dto.fechaVencimiento.isBlank()) {
                     m.setFechaVencimiento(LocalDate.parse(dto.fechaVencimiento.trim()));
                 }
+
                 if (dto.activo != null) m.setActivo(dto.activo);
 
                 if (dto.proveedorId != null) {
@@ -150,24 +160,61 @@ public class MedicamentoController {
                 }
 
                 medicamentoRepository.save(m);
+
+                if (m.getStockActual() != null && m.getStockMinimo() != null && m.getStockActual() > m.getStockMinimo()) {
+                    alertaStockDescartadaRepository.deleteByMedicamento_Id(m.getId());
+                }
             }
 
             ra.addFlashAttribute("msgOk",
-                    "Importación completa (" + tipoFarmacia + "). Modo: " + modo +
+                    "Importación Excel completa (" + tipoFarmacia + "). Modo: " + modo +
                             " | Creados: " + creados +
                             " | Actualizados: " + actualizados +
                             " | Ignorados: " + ignorados);
 
         } catch (Exception e) {
-            ra.addFlashAttribute("msgError", "No se pudo importar el JSON: " + e.getMessage());
+            ra.addFlashAttribute("msgError", "No se pudo importar el Excel: " + e.getMessage());
         }
 
         return redirectPorTipo(tipoFarmacia);
     }
 
+    @PostMapping("/alertas/{medicamentoId}/descartar")
+    public String descartarAlerta(@PathVariable Long medicamentoId,
+                                  @AuthenticationPrincipal UserDetails userDetails,
+                                  HttpServletRequest request,
+                                  RedirectAttributes ra) {
+
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = usuario.getClinica().getId();
+
+        Medicamento medicamento = medicamentoRepository.findByIdAndClinica_Id(medicamentoId, clinicaId)
+                .orElseThrow(() -> new RuntimeException("Medicamento no encontrado o no pertenece a tu clínica."));
+
+        int stockActual = (medicamento.getStockActual() != null) ? medicamento.getStockActual() : 0;
+        int stockMinimo = (medicamento.getStockMinimo() != null) ? medicamento.getStockMinimo() : 0;
+
+        if (stockActual > stockMinimo || stockMinimo <= 0 || !medicamento.isActivo()) {
+            ra.addFlashAttribute("msgError", "Ese medicamento ya no tiene una alerta activa.");
+            return redirectBackOrTipo(request, medicamento.getTipoFarmacia());
+        }
+
+        AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByMedicamento_Id(medicamentoId)
+                .orElseGet(AlertaStockDescartada::new);
+
+        alerta.setMedicamento(medicamento);
+        alerta.setUsuario(usuario);
+        alerta.setStockActualSnapshot(stockActual);
+        alerta.setStockMinimoSnapshot(stockMinimo);
+
+        alertaStockDescartadaRepository.save(alerta);
+
+        ra.addFlashAttribute("msgOk", "Alerta descartada correctamente.");
+        return redirectBackOrTipo(request, medicamento.getTipoFarmacia());
+    }
+
     public enum ImportMode { REPLACE, ADD }
 
-    // ===== PDF INVENTARIO =====
     @GetMapping("/{tipo}/pdf")
     public String pdfInventario(@PathVariable("tipo") String tipo,
                                 Model model,
@@ -189,7 +236,6 @@ public class MedicamentoController {
         return "medicamentos/inventario-pdf";
     }
 
-    // ===== NUEVO / GUARDAR =====
     @GetMapping("/nuevo")
     public String nuevo(@RequestParam(required = false) TipoFarmacia tipoFarmacia,
                         Model model,
@@ -232,10 +278,11 @@ public class MedicamentoController {
         }
 
         medicamentoRepository.save(medicamento);
+        alertaStockDescartadaRepository.deleteByMedicamento_Id(medicamento.getId());
+
         return redirectPorTipo(tipoFarmacia);
     }
 
-    // ===== EDITAR / ACTUALIZAR =====
     @GetMapping("/{id}/editar")
     public String editar(@PathVariable Long id,
                          @RequestParam(required = false) TipoFarmacia tipoFarmacia,
@@ -279,7 +326,6 @@ public class MedicamentoController {
         actual.setLote(form.getLote());
         actual.setFechaVencimiento(form.getFechaVencimiento());
         actual.setActivo(form.isActivo());
-
         actual.setTipoFarmacia(tipoFarmacia);
 
         if (proveedorId != null) {
@@ -290,10 +336,16 @@ public class MedicamentoController {
         }
 
         medicamentoRepository.save(actual);
+
+        int stockActual = (actual.getStockActual() != null) ? actual.getStockActual() : 0;
+        int stockMinimo = (actual.getStockMinimo() != null) ? actual.getStockMinimo() : 0;
+        if (stockActual > stockMinimo) {
+            alertaStockDescartadaRepository.deleteByMedicamento_Id(actual.getId());
+        }
+
         return redirectPorTipo(tipoFarmacia);
     }
 
-    // ===== AUTOCOMPLETE =====
     @GetMapping("/suggest")
     @ResponseBody
     public List<SugerenciaMedicamento> sugerir(
@@ -326,7 +378,6 @@ public class MedicamentoController {
         }
     }
 
-    // ===== HELPERS =====
     private String renderListaPorTipo(Model model, UserDetails userDetails, TipoFarmacia tipoFarmacia, String buscar) {
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
 
@@ -345,6 +396,101 @@ public class MedicamentoController {
         return (tipoFarmacia == TipoFarmacia.INTERNA)
                 ? "medicamentos/interna"
                 : "medicamentos/publico";
+    }
+
+    private List<MedicamentoImportDto> leerExcel(Workbook workbook) {
+        Sheet sheet = workbook.getSheet(SHEET_IMPORT);
+        if (sheet == null) {
+            sheet = workbook.getNumberOfSheets() > 0 ? workbook.getSheetAt(0) : null;
+        }
+        if (sheet == null) {
+            throw new RuntimeException("No se encontró ninguna hoja en el archivo Excel.");
+        }
+
+        DataFormatter formatter = new DataFormatter();
+        List<MedicamentoImportDto> items = new ArrayList<>();
+
+        int firstRow = sheet.getFirstRowNum();
+        for (int rowIndex = firstRow + 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+            Row row = sheet.getRow(rowIndex);
+            if (row == null || filaVacia(row, formatter)) {
+                continue;
+            }
+
+            MedicamentoImportDto dto = new MedicamentoImportDto();
+            dto.nombre = getString(row, 0, formatter);
+            dto.presentacion = getString(row, 1, formatter);
+            dto.stockActual = getInteger(row, 2, formatter);
+            dto.stockMinimo = getInteger(row, 3, formatter);
+            dto.costo = getBigDecimal(row, 4, formatter);
+            dto.precioVenta = getBigDecimal(row, 5, formatter);
+            dto.porcentajeGanancia = getBigDecimal(row, 6, formatter);
+            dto.lote = getString(row, 7, formatter);
+            dto.fechaVencimiento = getDateString(row, 8, formatter);
+            dto.activo = getBoolean(row, 9, formatter);
+            dto.proveedorId = getLong(row, 10, formatter);
+
+            items.add(dto);
+        }
+
+        return items;
+    }
+
+    private boolean filaVacia(Row row, DataFormatter formatter) {
+        for (int i = 0; i <= 10; i++) {
+            if (!safe(getString(row, i, formatter)).isBlank()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String getString(Row row, int index, DataFormatter formatter) {
+        Cell cell = row.getCell(index, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+        if (cell == null) return null;
+        String value = formatter.formatCellValue(cell);
+        return safe(value).isBlank() ? null : value.trim();
+    }
+
+    private Integer getInteger(Row row, int index, DataFormatter formatter) {
+        String value = getString(row, index, formatter);
+        if (safe(value).isBlank()) return null;
+        return new BigDecimal(value.replace(",", "")).intValue();
+    }
+
+    private Long getLong(Row row, int index, DataFormatter formatter) {
+        String value = getString(row, index, formatter);
+        if (safe(value).isBlank()) return null;
+        return new BigDecimal(value.replace(",", "")).longValue();
+    }
+
+    private BigDecimal getBigDecimal(Row row, int index, DataFormatter formatter) {
+        String value = getString(row, index, formatter);
+        if (safe(value).isBlank()) return null;
+        return new BigDecimal(value.replace(",", ""));
+    }
+
+    private Boolean getBoolean(Row row, int index, DataFormatter formatter) {
+        String value = getString(row, index, formatter);
+        if (safe(value).isBlank()) return null;
+
+        String v = value.trim().toLowerCase();
+        if ("true".equals(v) || "1".equals(v) || "si".equals(v) || "sí".equals(v)) return true;
+        if ("false".equals(v) || "0".equals(v) || "no".equals(v)) return false;
+
+        throw new RuntimeException("Valor inválido para activo: " + value);
+    }
+
+    private String getDateString(Row row, int index, DataFormatter formatter) {
+        Cell cell = row.getCell(index, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+        if (cell == null) return null;
+
+        if (DateUtil.isCellDateFormatted(cell)) {
+            return cell.getLocalDateTimeCellValue().toLocalDate().toString();
+        }
+
+        String value = formatter.formatCellValue(cell);
+        return safe(value).isBlank() ? null : value.trim();
     }
 
     private Long obtenerClinicaIdDesdeUsuario(UserDetails userDetails) {
@@ -373,7 +519,17 @@ public class MedicamentoController {
                 : "redirect:/medicamentos/publico";
     }
 
-    private static String safe(String s) { return (s == null) ? "" : s.trim(); }
+    private String redirectBackOrTipo(HttpServletRequest request, TipoFarmacia tipoFarmacia) {
+        String referer = request.getHeader("Referer");
+        if (referer != null && !referer.isBlank()) {
+            return "redirect:" + referer;
+        }
+        return redirectPorTipo(tipoFarmacia);
+    }
+
+    private static String safe(String s) {
+        return (s == null) ? "" : s.trim();
+    }
 
     private static String normalize(String s) {
         String t = safe(s).toLowerCase();
@@ -397,7 +553,7 @@ public class MedicamentoController {
         public BigDecimal precioVenta;
         public BigDecimal porcentajeGanancia;
         public String lote;
-        public String fechaVencimiento; // yyyy-MM-dd
+        public String fechaVencimiento;
         public Boolean activo;
         public Long proveedorId;
     }

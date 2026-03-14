@@ -65,8 +65,6 @@ public class SecurityConfig {
             Usuario u = opt.get();
             ModuloSistema moduloInicial = u.getModuloInicial();
 
-            // ✅ FIX #11:
-            // Si el usuario NO tiene el módulo inicial (o no es ADMIN), caer a /inicio.
             String target = "/inicio";
             if (moduloInicial != null) {
                 if (u.esAdmin() || u.tieneModulo(moduloInicial)) {
@@ -120,7 +118,6 @@ public class SecurityConfig {
         http
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        // ✅ Recursos estáticos públicos
                         .requestMatchers(
                                 "/css/**",
                                 "/js/**",
@@ -131,50 +128,37 @@ public class SecurityConfig {
                                 "/uploads/**"
                         ).permitAll()
 
-                        // ✅ Públicas
                         .requestMatchers("/login", "/error", "/acceso-denegado").permitAll()
 
-                        // ✅ API (autocomplete farmacia interna) - NO PUBLICO
                         .requestMatchers(HttpMethod.GET, "/api/farmacia-interna/medicamentos")
                         .hasAnyAuthority("MOD_FARMACIA", "MOD_INVENTARIO_GENERAL")
 
-                        // ✅ Inicio (dashboard)
+                        .requestMatchers(HttpMethod.GET, "/api/enfermeria/**")
+                        .hasAnyAuthority("MOD_FARMACIA", "MOD_INVENTARIO_GENERAL")
+
                         .requestMatchers("/inicio").authenticated()
 
-                        // ✅ ADMIN ONLY (configuración de usuarios)
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
 
-                        // === Permisos por módulo ===
                         .requestMatchers("/pacientes/**").hasAuthority("MOD_PACIENTES")
                         .requestMatchers("/citas/**").hasAuthority("MOD_CITAS")
                         .requestMatchers("/cirugias/**").hasAuthority("MOD_CIRUGIAS")
-
-                        // Farmacia Atención
                         .requestMatchers("/farmacia/**").hasAuthority("MOD_FARMACIA")
-
-                        // Inventario General
                         .requestMatchers("/medicamentos/**").hasAuthority("MOD_INVENTARIO_GENERAL")
-
                         .requestMatchers("/historial-financiero/**").hasAuthority("MOD_HISTORIAL_FINANCIERO")
                         .requestMatchers("/emergencia/**").hasAuthority("MOD_EMERGENCIA_247")
                         .requestMatchers("/gastos-medicos/**").hasAuthority("MOD_GASTOS_MEDICOS")
                         .requestMatchers("/general/**").hasAuthority("MOD_GENERAL")
                         .requestMatchers("/certificaciones/**").hasAuthority("MOD_CERTIFICACIONES")
-
-                        // ✅ Agenda
                         .requestMatchers("/agenda-hospital/**").hasAuthority("MOD_AGENDA")
                         .requestMatchers("/agenda/**").hasAuthority("MOD_AGENDA")
-
-                        // Legacy
                         .requestMatchers("/proveedores/**").hasAuthority("MOD_PROVEEDORES")
                         .requestMatchers("/clinicas/**").hasAuthority("MOD_CLINICAS")
                         .requestMatchers("/recetas/**").hasAuthority("MOD_RECETAS")
 
                         .anyRequest().authenticated()
                 )
-                .exceptionHandling(ex -> ex
-                        .accessDeniedHandler(accessDeniedHandler())
-                )
+                .exceptionHandling(ex -> ex.accessDeniedHandler(accessDeniedHandler()))
                 .formLogin(form -> form
                         .loginPage("/login")
                         .loginProcessingUrl("/login")

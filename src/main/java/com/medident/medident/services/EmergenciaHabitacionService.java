@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.EmHabitacionStoreRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
+import com.medident.medident.model.InventarioEnfermeriaItem;
+import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ public class EmergenciaHabitacionService {
     private final ObjectMapper objectMapper;
 
     private final MedicamentoRepository medicamentoRepository;
+    private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
 
     private final Map<Long, EmHabitacion> db = new ConcurrentHashMap<>();
 
@@ -43,11 +46,13 @@ public class EmergenciaHabitacionService {
     public EmergenciaHabitacionService(
             EmHabitacionStoreRepository storeRepo,
             ObjectMapper objectMapper,
-            MedicamentoRepository medicamentoRepository
+            MedicamentoRepository medicamentoRepository,
+            InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository
     ) {
         this.storeRepo = storeRepo;
         this.objectMapper = objectMapper;
         this.medicamentoRepository = medicamentoRepository;
+        this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
     }
 
     @PostConstruct
@@ -171,7 +176,8 @@ public class EmergenciaHabitacionService {
 
     public void guardarPaciente(
             Long id,
-            String pacienteNombre,
+            String pacienteNombres,
+            String pacienteApellidos,
             Integer pacienteEdad,
             String pacienteDpi,
             String pacienteTelefono,
@@ -180,15 +186,16 @@ public class EmergenciaHabitacionService {
             String planTratamiento
     ) {
         EmHabitacion h = getOrThrow(id);
-        h.setPacienteNombre(pacienteNombre);
-        h.setPacienteEdad(pacienteEdad);
-        h.setPacienteDpi(pacienteDpi);
-        h.setPacienteTelefono(pacienteTelefono);
-        h.setPacienteCorreo(pacienteCorreo);
 
-        // en tu controller lo mandas como tituloProcedimiento -> aquí lo guardamos como diagnostico
-        h.setDiagnostico(diagnostico);
-        h.setPlanTratamiento(planTratamiento);
+        h.setPacienteNombres(trimOrNull(pacienteNombres));
+        h.setPacienteApellidos(trimOrNull(pacienteApellidos));
+
+        h.setPacienteEdad(pacienteEdad);
+        h.setPacienteDpi(trimOrNull(pacienteDpi));
+        h.setPacienteTelefono(trimOrNull(pacienteTelefono));
+        h.setPacienteCorreo(trimOrNull(pacienteCorreo));
+        h.setDiagnostico(trimOrNull(diagnostico));
+        h.setPlanTratamiento(trimOrNull(planTratamiento));
 
         if (h.getEstado() == EmHabitacion.Estado.DISPONIBLE) {
             h.setEstado(EmHabitacion.Estado.OCUPADA);
@@ -199,38 +206,45 @@ public class EmergenciaHabitacionService {
     }
 
     // =========================
-    // FARMACIA (EXTERNA) - PUBLICO (descuenta stock real)
-    // =========================
-    public Medicamento getMedicamentoExternoOrThrow(Long id) {
-        if (id == null) throw new IllegalArgumentException("Medicamento requerido.");
-        return medicamentoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));
-    }
-
-    private Medicamento consumirMedicamentoPublico(Long medicamentoId, int cantidad) {
-        Medicamento m = getMedicamentoExternoOrThrow(medicamentoId);
-
-        if (m.getTipoFarmacia() != TipoFarmacia.PUBLICO) {
-            throw new IllegalArgumentException("Este item no pertenece a Farmacia Externa (PUBLICO).");
+// FARMACIA (ENFERMERIA) - descuenta stock real desde InventarioEnfermeriaItem
+// =========================
+    private InventarioEnfermeriaItem getInventarioEnfermeriaOrThrow(Long medicamentoId) {
+        if (medicamentoId == null) {
+            throw new IllegalArgumentException("Medicamento requerido.");
         }
 
-        int stock = (m.getStockActual() == null) ? 0 : m.getStockActual();
-        if (stock < cantidad) {
-            throw new IllegalArgumentException("Stock insuficiente. Disponible: " + stock);
-        }
-
-        m.setStockActual(stock - cantidad);
-        return medicamentoRepository.save(m);
+        return inventarioEnfermeriaItemRepository.findAllConMedicamento()
+                .stream()
+                .filter(it -> it != null
+                        && it.getMedicamento() != null
+                        && Objects.equals(it.getMedicamento().getId(), medicamentoId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Este item no existe en inventario de Enfermería."));
     }
 
-    private void devolverMedicamentoPublico(Long medicamentoId, int cantidad) {
+    private Medicamento consumirMedicamentoEnfermeria(Long medicamentoId, int cantidad) {
+        InventarioEnfermeriaItem item = getInventarioEnfermeriaOrThrow(medicamentoId);
+        Medicamento m = item.getMedicamento();
+
+        int stockEnfermeria = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+        if (stockEnfermeria < cantidad) {
+            throw new IllegalArgumentException("Stock insuficiente en enfermería. Disponible: " + stockEnfermeria);
+        }
+
+        item.setStockEnfermeria(stockEnfermeria - cantidad);
+        inventarioEnfermeriaItemRepository.save(item);
+
+        return m;
+    }
+
+    private void devolverMedicamentoEnfermeria(Long medicamentoId, int cantidad) {
         if (medicamentoId == null || cantidad <= 0) return;
 
-        Medicamento m = getMedicamentoExternoOrThrow(medicamentoId);
-        int stock = (m.getStockActual() == null) ? 0 : m.getStockActual();
+        InventarioEnfermeriaItem item = getInventarioEnfermeriaOrThrow(medicamentoId);
+        int stockEnfermeria = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
 
-        m.setStockActual(stock + cantidad);
-        medicamentoRepository.save(m);
+        item.setStockEnfermeria(stockEnfermeria + cantidad);
+        inventarioEnfermeriaItemRepository.save(item);
     }
 
     public void agregarFarmacia(
@@ -244,8 +258,7 @@ public class EmergenciaHabitacionService {
         if (medicamentoId == null) throw new IllegalArgumentException("Selecciona un item antes de agregar.");
         if (qty <= 0) throw new IllegalArgumentException("Cantidad inválida.");
 
-        // ✅ Descuenta stock real desde Farmacia Externa
-        Medicamento m = consumirMedicamentoPublico(medicamentoId, qty);
+        Medicamento m = consumirMedicamentoEnfermeria(medicamentoId, qty);
 
         EmGastoFarmaciaItem it = new EmGastoFarmaciaItem();
         it.setId(nextItemId());
@@ -254,6 +267,7 @@ public class EmergenciaHabitacionService {
         it.setPresentacion(safe(m.getPresentacion()));
         it.setPrecioUnitario(nz(m.getPrecioVenta()));
         it.setCantidad(qty);
+        it.setOrigen("ENFERMERIA");
 
         h.getGastosFarmacia().add(it);
         if (h.getEstado() == EmHabitacion.Estado.DISPONIBLE) h.setEstado(EmHabitacion.Estado.OCUPADA);
@@ -276,7 +290,7 @@ public class EmergenciaHabitacionService {
 
         // ✅ Si lo eliminan antes de cerrar, devolvemos stock
         if (found.getMedicamentoId() != null && found.getCantidad() != null && found.getCantidad() > 0) {
-            devolverMedicamentoPublico(found.getMedicamentoId(), found.getCantidad());
+            devolverMedicamentoEnfermeria(found.getMedicamentoId(), found.getCantidad());
         }
 
         h.getGastosFarmacia().remove(found);
@@ -619,6 +633,12 @@ public class EmergenciaHabitacionService {
     // =========================
     // Helpers
     // =========================
+    private String trimOrNull(String value) {
+        if (value == null) return null;
+        String v = value.trim();
+        return v.isEmpty() ? null : v;
+    }
+
     private long nextItemId() {
         return itemSeq.getAndIncrement();
     }
@@ -679,6 +699,17 @@ public class EmergenciaHabitacionService {
             log.warn("No se pudo recalcular EmHabitacion ({}): {}", reason, ex.getMessage());
         }
     }
+
+    public EmHabitacion prepararEncamamiento(Long emergenciaId) {
+        EmHabitacion em = getOrThrow(emergenciaId);
+
+        if (em.getEstado() == null || em.getEstado() == EmHabitacion.Estado.DISPONIBLE) {
+            throw new IllegalStateException("La habitación de emergencia no tiene una cuenta activa para encamar.");
+        }
+
+        return em;
+    }
+
 
     private static String defaultNombre(String nombre, Long id) {
         String n = safe(nombre);

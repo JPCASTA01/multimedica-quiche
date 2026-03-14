@@ -200,6 +200,47 @@ public class GastosMedicosHabitacionesController {
         }
     }
 
+    @PostMapping("/{id}/paciente/autoguardar")
+    @ResponseBody
+    public Map<String, Object> autoguardarDiagnosticoPlan(
+            @PathVariable Long id,
+            @RequestParam(required = false) String tituloProcedimiento,
+            @RequestParam(required = false) String diagnostico,
+            @RequestParam(required = false) String planTratamiento
+    ) {
+        Map<String, Object> out = new LinkedHashMap<>();
+
+        try {
+            GmHabitacion actual = habitacionService.getOrThrow(id);
+
+            String diag = trimOrNull(tituloProcedimiento);
+            if (diag == null) {
+                diag = trimOrNull(diagnostico);
+            }
+
+            habitacionService.guardarPaciente(
+                    id,
+                    actual.getPacienteNombre(),
+                    actual.getPacienteEdad(),
+                    actual.getPacienteDpi(),
+                    actual.getPacienteTelefono(),
+                    actual.getPacienteCorreo(),
+                    diag,
+                    trimOrNull(planTratamiento)
+            );
+
+            out.put("ok", true);
+            out.put("message", "Cambios guardados.");
+            return out;
+
+        } catch (Exception ex) {
+            out.put("ok", false);
+            out.put("message", ex.getMessage() == null ? "No se pudieron guardar los cambios." : ex.getMessage());
+            return out;
+        }
+    }
+
+
     // =========================
     // AGENDAR PROCEDIMIENTO -> NUEVO PROCEDIMIENTO
     // =========================
@@ -730,13 +771,125 @@ public class GastosMedicosHabitacionesController {
 
     private static List<InsumoAgregado> getInsumosFromSession(HttpSession session, Long id) {
         Object obj = session.getAttribute(insumosSessionKey(id));
-        if (obj instanceof List<?> list) {
-            List<InsumoAgregado> out = new ArrayList<>();
-            for (Object x : list) if (x instanceof InsumoAgregado ia) out.add(ia);
+        List<InsumoAgregado> out = new ArrayList<>();
+
+        if (!(obj instanceof List<?> list)) {
             return out;
         }
-        return new ArrayList<>();
+
+        for (Object x : list) {
+            if (x == null) continue;
+
+            if (x instanceof InsumoAgregado ia) {
+                out.add(ia);
+                continue;
+            }
+
+            InsumoAgregado mapped = new InsumoAgregado();
+            mapped.setId(readStringField(x, "id"));
+            mapped.setInsumoId(readLongField(x, "insumoId"));
+            mapped.setMedicamentoId(readLongField(x, "medicamentoId"));
+            mapped.setNombre(readStringField(x, "nombre"));
+            mapped.setPresentacion(readStringField(x, "presentacion"));
+            mapped.setPrecio(readBigDecimalField(x, "precio"));
+            mapped.setCantidad(readIntegerField(x, "cantidad"));
+
+            if (mapped.getNombre() != null || mapped.getInsumoId() != null || mapped.getMedicamentoId() != null) {
+                out.add(mapped);
+            }
+        }
+
+        return out;
     }
+
+    private static String readStringField(Object obj, String field) {
+        try {
+            String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+            Object v = obj.getClass().getMethod(getter).invoke(obj);
+            return v == null ? null : String.valueOf(v);
+        } catch (Exception ignored) {
+        }
+
+        try {
+            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            f.setAccessible(true);
+            Object v = f.get(obj);
+            return v == null ? null : String.valueOf(v);
+        } catch (Exception ignored) {
+        }
+
+        return null;
+    }
+
+    private static Long readLongField(Object obj, String field) {
+        try {
+            String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+            Object v = obj.getClass().getMethod(getter).invoke(obj);
+            if (v == null) return null;
+            if (v instanceof Number n) return n.longValue();
+            return Long.parseLong(String.valueOf(v));
+        } catch (Exception ignored) {
+        }
+
+        try {
+            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            f.setAccessible(true);
+            Object v = f.get(obj);
+            if (v == null) return null;
+            if (v instanceof Number n) return n.longValue();
+            return Long.parseLong(String.valueOf(v));
+        } catch (Exception ignored) {
+        }
+
+        return null;
+    }
+
+    private static Integer readIntegerField(Object obj, String field) {
+        try {
+            String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+            Object v = obj.getClass().getMethod(getter).invoke(obj);
+            if (v == null) return null;
+            if (v instanceof Number n) return n.intValue();
+            return Integer.parseInt(String.valueOf(v));
+        } catch (Exception ignored) {
+        }
+
+        try {
+            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            f.setAccessible(true);
+            Object v = f.get(obj);
+            if (v == null) return null;
+            if (v instanceof Number n) return n.intValue();
+            return Integer.parseInt(String.valueOf(v));
+        } catch (Exception ignored) {
+        }
+
+        return null;
+    }
+
+    private static BigDecimal readBigDecimalField(Object obj, String field) {
+        try {
+            String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+            Object v = obj.getClass().getMethod(getter).invoke(obj);
+            if (v == null) return BigDecimal.ZERO;
+            if (v instanceof BigDecimal bd) return bd;
+            return new BigDecimal(String.valueOf(v));
+        } catch (Exception ignored) {
+        }
+
+        try {
+            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            f.setAccessible(true);
+            Object v = f.get(obj);
+            if (v == null) return BigDecimal.ZERO;
+            if (v instanceof BigDecimal bd) return bd;
+            return new BigDecimal(String.valueOf(v));
+        } catch (Exception ignored) {
+        }
+
+        return BigDecimal.ZERO;
+    }
+
 
     private static BigDecimal calcTotalInsumos(List<InsumoAgregado> insumos) {
         BigDecimal total = BigDecimal.ZERO;
@@ -856,28 +1009,77 @@ public class GastosMedicosHabitacionesController {
         private List<ResumenHonorarioItem> honorarios;
         private List<ResumenInsumoItem> insumos;
 
-        public String getHabitacionNombre() { return habitacionNombre; }
-        public String getEstadoAntes() { return estadoAntes; }
+        public String getHabitacionNombre() {
+            return habitacionNombre;
+        }
 
-        public String getPacienteNombre() { return pacienteNombre; }
-        public Integer getPacienteEdad() { return pacienteEdad; }
-        public String getPacienteDpi() { return pacienteDpi; }
-        public String getPacienteCorreo() { return pacienteCorreo; }
-        public String getPacienteTelefono() { return pacienteTelefono; }
+        public String getEstadoAntes() {
+            return estadoAntes;
+        }
 
-        public String getTituloProcedimiento() { return tituloProcedimiento; }
+        public String getPacienteNombre() {
+            return pacienteNombre;
+        }
 
-        public BigDecimal getTotalFarmacia() { return totalFarmacia; }
-        public BigDecimal getTotalHonorarios() { return totalHonorarios; }
-        public BigDecimal getTotalInsumos() { return totalInsumos; }
-        public BigDecimal getCostoPorDia() { return costoPorDia; }
-        public Integer getDiasHabitacion() { return diasHabitacion; }
-        public BigDecimal getTotalHabitacion() { return totalHabitacion; }
-        public BigDecimal getTotalIntervencion() { return totalIntervencion; }
+        public Integer getPacienteEdad() {
+            return pacienteEdad;
+        }
 
-        public List<ResumenFarmaciaItem> getFarmacia() { return farmacia; }
-        public List<ResumenHonorarioItem> getHonorarios() { return honorarios; }
-        public List<ResumenInsumoItem> getInsumos() { return insumos; }
+        public String getPacienteDpi() {
+            return pacienteDpi;
+        }
+
+        public String getPacienteCorreo() {
+            return pacienteCorreo;
+        }
+
+        public String getPacienteTelefono() {
+            return pacienteTelefono;
+        }
+
+        public String getTituloProcedimiento() {
+            return tituloProcedimiento;
+        }
+
+        public BigDecimal getTotalFarmacia() {
+            return totalFarmacia;
+        }
+
+        public BigDecimal getTotalHonorarios() {
+            return totalHonorarios;
+        }
+
+        public BigDecimal getTotalInsumos() {
+            return totalInsumos;
+        }
+
+        public BigDecimal getCostoPorDia() {
+            return costoPorDia;
+        }
+
+        public Integer getDiasHabitacion() {
+            return diasHabitacion;
+        }
+
+        public BigDecimal getTotalHabitacion() {
+            return totalHabitacion;
+        }
+
+        public BigDecimal getTotalIntervencion() {
+            return totalIntervencion;
+        }
+
+        public List<ResumenFarmaciaItem> getFarmacia() {
+            return farmacia;
+        }
+
+        public List<ResumenHonorarioItem> getHonorarios() {
+            return honorarios;
+        }
+
+        public List<ResumenInsumoItem> getInsumos() {
+            return insumos;
+        }
     }
 
     public static class ResumenFarmaciaItem {
@@ -887,11 +1089,25 @@ public class GastosMedicosHabitacionesController {
         private Integer cantidad;
         private BigDecimal subtotal;
 
-        public String getNombre() { return nombre; }
-        public String getPresentacion() { return presentacion; }
-        public BigDecimal getPrecioUnitario() { return precioUnitario; }
-        public Integer getCantidad() { return cantidad; }
-        public BigDecimal getSubtotal() { return subtotal; }
+        public String getNombre() {
+            return nombre;
+        }
+
+        public String getPresentacion() {
+            return presentacion;
+        }
+
+        public BigDecimal getPrecioUnitario() {
+            return precioUnitario;
+        }
+
+        public Integer getCantidad() {
+            return cantidad;
+        }
+
+        public BigDecimal getSubtotal() {
+            return subtotal;
+        }
     }
 
     public static class ResumenHonorarioItem {
@@ -899,9 +1115,17 @@ public class GastosMedicosHabitacionesController {
         private String cargo;
         private BigDecimal monto;
 
-        public String getDoctorNombre() { return doctorNombre; }
-        public String getCargo() { return cargo; }
-        public BigDecimal getMonto() { return monto; }
+        public String getDoctorNombre() {
+            return doctorNombre;
+        }
+
+        public String getCargo() {
+            return cargo;
+        }
+
+        public BigDecimal getMonto() {
+            return monto;
+        }
     }
 
     public static class ResumenInsumoItem {
@@ -910,10 +1134,21 @@ public class GastosMedicosHabitacionesController {
         private Integer cantidad;
         private BigDecimal subtotal;
 
-        public String getNombre() { return nombre; }
-        public BigDecimal getPrecioUnitario() { return precioUnitario; }
-        public Integer getCantidad() { return cantidad; }
-        public BigDecimal getSubtotal() { return subtotal; }
+        public String getNombre() {
+            return nombre;
+        }
+
+        public BigDecimal getPrecioUnitario() {
+            return precioUnitario;
+        }
+
+        public Integer getCantidad() {
+            return cantidad;
+        }
+
+        public BigDecimal getSubtotal() {
+            return subtotal;
+        }
     }
 
     // =========================
@@ -924,9 +1159,17 @@ public class GastosMedicosHabitacionesController {
         private BigDecimal monto;
         private Long fechaEpoch;
 
-        public String getId() { return id; }
-        public BigDecimal getMonto() { return monto; }
-        public Long getFechaEpoch() { return fechaEpoch; }
+        public String getId() {
+            return id;
+        }
+
+        public BigDecimal getMonto() {
+            return monto;
+        }
+
+        public Long getFechaEpoch() {
+            return fechaEpoch;
+        }
     }
 
     // =========================
@@ -941,12 +1184,60 @@ public class GastosMedicosHabitacionesController {
         private BigDecimal precio;
         private Integer cantidad;
 
-        public String getId() { return id; }
-        public Long getInsumoId() { return insumoId; }
-        public Long getMedicamentoId() { return medicamentoId; }
-        public String getNombre() { return nombre; }
-        public String getPresentacion() { return presentacion; }
-        public BigDecimal getPrecio() { return precio; }
-        public Integer getCantidad() { return cantidad; }
+        public String getId() {
+            return id;
+        }
+
+        public Long getInsumoId() {
+            return insumoId;
+        }
+
+        public Long getMedicamentoId() {
+            return medicamentoId;
+        }
+
+        public String getNombre() {
+            return nombre;
+        }
+
+        public String getPresentacion() {
+            return presentacion;
+        }
+
+        public BigDecimal getPrecio() {
+            return precio;
+        }
+
+        public Integer getCantidad() {
+            return cantidad;
+        }
+
+        public void setId(String id) {
+            this.id = id;
+        }
+
+        public void setInsumoId(Long insumoId) {
+            this.insumoId = insumoId;
+        }
+
+        public void setMedicamentoId(Long medicamentoId) {
+            this.medicamentoId = medicamentoId;
+        }
+
+        public void setNombre(String nombre) {
+            this.nombre = nombre;
+        }
+
+        public void setPresentacion(String presentacion) {
+            this.presentacion = presentacion;
+        }
+
+        public void setPrecio(BigDecimal precio) {
+            this.precio = precio;
+        }
+
+        public void setCantidad(Integer cantidad) {
+            this.cantidad = cantidad;
+        }
     }
 }

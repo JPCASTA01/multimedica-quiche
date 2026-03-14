@@ -7,6 +7,7 @@ import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
+import com.medident.medident.services.GmHabitacionService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -29,6 +30,7 @@ public class EmergenciaHabitacionesController {
     private final GmMovimientoCuentaService movimientoCuentaService;
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final GmHabitacionService gmHabitacionService;
 
     // ✅ Tus templates están en /templates/emergencia/*.html
     private static final String VIEWS_BASE = "emergencia";
@@ -43,7 +45,8 @@ public class EmergenciaHabitacionesController {
             InsumoRepository insumoRepository,
             GmMovimientoCuentaService movimientoCuentaService,
             PacienteRepository pacienteRepository,
-            UsuarioRepository usuarioRepository
+            UsuarioRepository usuarioRepository,
+            GmHabitacionService gmHabitacionService
     ) {
         this.habitacionService = habitacionService;
         this.medicamentoRepository = medicamentoRepository;
@@ -51,6 +54,7 @@ public class EmergenciaHabitacionesController {
         this.movimientoCuentaService = movimientoCuentaService;
         this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
+        this.gmHabitacionService = gmHabitacionService;
     }
 
     // =========================
@@ -135,10 +139,13 @@ public class EmergenciaHabitacionesController {
         try {
             EmHabitacion habitacion = habitacionService.getOrThrow(id);
 
-            // ✅ Farmacia Externa (PUBLICO)
+            // ✅ Inventario de Enfermería
             List<Medicamento> inventarioFarmaciaExterna =
-                    medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.PUBLICO, "");
+                    medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.ENFERMERIA, "");
             model.addAttribute("inventarioFarmaciaExterna", inventarioFarmaciaExterna);
+
+            // Habitaciones GM disponibles para encamamiento
+            model.addAttribute("habitacionesGmDisponibles", gmHabitacionService.listarDisponibles());
 
             // Insumos agregados (sesión)
             List<InsumoAgregado> insumos = getInsumosFromSession(session, id);
@@ -187,7 +194,7 @@ public class EmergenciaHabitacionesController {
     public List<FarmaciaExternaItem> apiFarmaciaExterna(@RequestParam(required = false) String q) {
         String query = (q == null) ? "" : q.trim();
 
-        List<Medicamento> list = medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.PUBLICO, query);
+        List<Medicamento> list = medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.ENFERMERIA, query);
         if (list == null) list = new ArrayList<>();
 
         list.sort(Comparator.comparing(
@@ -214,6 +221,75 @@ public class EmergenciaHabitacionesController {
 
         return out;
     }
+
+    @PostMapping("/{id}/encamamiento")
+    public String encamamiento(
+            @PathVariable Long id,
+            @RequestParam Long gmHabitacionId,
+            HttpSession session,
+            RedirectAttributes ra
+    ) {
+        try {
+            EmHabitacion em = habitacionService.getOrThrow(id);
+
+            List<InsumoAgregado> insumosEmergencia = getInsumosFromSession(session, id);
+            List<GmHabitacionService.TrasladoInsumoItem> insumosTrasladados = new ArrayList<>();
+
+            for (InsumoAgregado src : insumosEmergencia) {
+                if (src == null) continue;
+
+                GmHabitacionService.TrasladoInsumoItem dst = new GmHabitacionService.TrasladoInsumoItem();
+                dst.setInsumoId(src.insumoId);
+                dst.setNombre(trimOrNull(src.titulo));
+                dst.setPresentacion("Costo fijo");
+                dst.setPrecio(src.precio == null ? BigDecimal.ZERO : src.precio);
+                dst.setCantidad(src.cantidad <= 0 ? 0 : src.cantidad);
+
+                if (dst.getCantidad() > 0) {
+                    insumosTrasladados.add(dst);
+                }
+            }
+
+            gmHabitacionService.recibirDesdeEmergencia(gmHabitacionId, em, insumosTrasladados);
+
+            // =========================================
+            // Mover insumos a la sesión de GM
+            // =========================================
+            List<GastosMedicosHabitacionesController.InsumoAgregado> gmInsumos = new ArrayList<>();
+
+            for (GmHabitacionService.TrasladoInsumoItem src : insumosTrasladados) {
+                if (src == null) continue;
+
+                GastosMedicosHabitacionesController.InsumoAgregado dst =
+                        new GastosMedicosHabitacionesController.InsumoAgregado();
+
+                dst.setId(UUID.randomUUID().toString());
+                dst.setInsumoId(src.getInsumoId());
+                dst.setNombre(src.getNombre());
+                dst.setPresentacion(src.getPresentacion());
+                dst.setPrecio(src.getPrecio());
+                dst.setCantidad(src.getCantidad());
+
+                gmInsumos.add(dst);
+            }
+
+
+            session.setAttribute("gm_insumos_" + gmHabitacionId, gmInsumos);
+
+            // Limpiar emergencia
+            em.limpiarCuentaCompleta();
+            session.removeAttribute(insumosSessionKey(id));
+            session.removeAttribute(pagosSessionKey(id));
+            session.removeAttribute(resumenSessionKey(id));
+
+            ra.addFlashAttribute("success", "Paciente encamado en Gastos Médicos correctamente.");
+            return "redirect:/emergencia";
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/emergencia/" + id;
+        }
+    }
+
 
     // =========================
     // API (JSON) - Pacientes (buscador en vivo)
@@ -303,26 +379,32 @@ public class EmergenciaHabitacionesController {
         String dpiIngresado = trimOrNull(pacienteDpi);
 
         if (yaTienePaciente) {
-            // Si intentan “guardar” otra vez con un DPI distinto, lo bloqueamos
             if (dpiActual != null && dpiIngresado != null && !dpiActual.equalsIgnoreCase(dpiIngresado)) {
                 ra.addFlashAttribute("error",
                         "Esta habitación ya tiene un paciente guardado. Para cambiarlo, primero finaliza/limpia la habitación.");
                 return redirectDetalle(id, "paciente");
             }
 
-            // Permitimos actualizar diagnóstico/plan sin duplicar paciente en BD
+            String nombresSeguros = firstNonBlank(trimOrNull(pacienteNombre), actual.getPacienteNombres(), actual.getPacienteNombre());
+            String apellidosSeguros = firstNonBlank(trimOrNull(pacienteApellidos), actual.getPacienteApellidos());
+            Integer edadActualSegura = (edadParsed != null) ? edadParsed : actual.getPacienteEdad();
+            String dpiActualSeguro = firstNonBlank(trimOrNull(pacienteDpi), actual.getPacienteDpi());
+            String telActualSeguro = firstNonBlank(trimOrNull(pacienteTelefono), actual.getPacienteTelefono());
+            String correoActualSeguro = firstNonBlank(trimOrNull(pacienteCorreo), actual.getPacienteCorreo());
+
             habitacionService.guardarPaciente(
                     id,
-                    actual.getPacienteNombre(),
-                    actual.getPacienteEdad(),
-                    actual.getPacienteDpi(),
-                    actual.getPacienteTelefono(),
-                    actual.getPacienteCorreo(),
+                    trimOrNull(pacienteNombre),
+                    trimOrNull(pacienteApellidos),
+                    edadParsed,
+                    trimOrNull(pacienteDpi),
+                    trimOrNull(pacienteTelefono),
+                    trimOrNull(pacienteCorreo),
                     trimOrNull(diag),
                     plan
             );
 
-            ra.addFlashAttribute("success", "Paciente ya asignado. Se actualizó diagnóstico/plan.");
+            ra.addFlashAttribute("success", "Datos del paciente actualizados.");
             return redirectDetalle(id, "paciente");
         }
 
@@ -347,7 +429,8 @@ public class EmergenciaHabitacionesController {
 
                 habitacionService.guardarPaciente(
                         id,
-                        trimOrNull(nombreCompleto),
+                        trimOrNull(p.getNombres()),
+                        trimOrNull(p.getApellidos()),
                         edad,
                         trimOrNull(p.getDpi()),
                         trimOrNull(p.getTelefono()),
@@ -361,6 +444,9 @@ public class EmergenciaHabitacionesController {
             }
 
             // =============================
+
+
+
 // NUEVO: snapshot + crear en BD
 // =============================
 // FIX “blindado”: aunque el HTML mande mal los names,
@@ -407,7 +493,8 @@ public class EmergenciaHabitacionesController {
 // Guardar snapshot en habitación
             habitacionService.guardarPaciente(
                     id,
-                    trimOrNull(fullName),
+                    trimOrNull(pacienteNombre),
+                    trimOrNull(pacienteApellidos),
                     edadParsed,
                     trimOrNull(pacienteDpi),
                     trimOrNull(pacienteTelefono),
@@ -451,6 +538,45 @@ public class EmergenciaHabitacionesController {
         } catch (Exception ex) {
             ra.addFlashAttribute("error", (ex.getMessage() == null ? "Error guardando paciente." : ex.getMessage()));
             return redirectDetalle(id, "paciente");
+        }
+    }
+
+    @PostMapping("/{id}/paciente/autoguardar")
+    @ResponseBody
+    public Map<String, Object> autoguardarDiagnosticoPlan(
+            @PathVariable Long id,
+            @RequestParam(required = false) String diagnostico,
+            @RequestParam(required = false) String tituloProcedimiento,
+            @RequestParam(required = false) String planTratamiento
+    ) {
+        Map<String, Object> out = new LinkedHashMap<>();
+
+        try {
+            EmHabitacion actual = habitacionService.getOrThrow(id);
+
+            String diag = firstNonBlank(diagnostico, tituloProcedimiento);
+            String plan = trimOrNull(planTratamiento);
+
+            habitacionService.guardarPaciente(
+                    id,
+                    actual.getPacienteNombres(),
+                    actual.getPacienteApellidos(),
+                    actual.getPacienteEdad(),
+                    actual.getPacienteDpi(),
+                    actual.getPacienteTelefono(),
+                    actual.getPacienteCorreo(),
+                    trimOrNull(diag),
+                    plan
+            );
+
+            out.put("ok", true);
+            out.put("message", "Cambios guardados.");
+            return out;
+
+        } catch (Exception ex) {
+            out.put("ok", false);
+            out.put("message", ex.getMessage() == null ? "No se pudieron guardar los cambios." : ex.getMessage());
+            return out;
         }
     }
 
@@ -1113,6 +1239,16 @@ public class EmergenciaHabitacionesController {
         String ap = parts[parts.length - 1];
         String nom = String.join(" ", Arrays.copyOf(parts, parts.length - 1)).trim();
         return new NameParts(trimOrNull(nom), trimOrNull(ap));
+    }
+
+    private static String firstNonBlank(String... values) {
+        if (values == null) return null;
+        for (String v : values) {
+            if (v != null && !v.trim().isBlank()) {
+                return v.trim();
+            }
+        }
+        return null;
     }
 
     // =========================

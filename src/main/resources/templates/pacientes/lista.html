@@ -29,6 +29,10 @@
                 <div class="search-actions">
                     <button class="btn btn-primary" type="submit">Buscar</button>
                     <a class="btn btn-outline" th:href="@{/pacientes}">Limpiar</a>
+                    <a class="btn btn-navy"
+                       th:href="@{/pacientes/excel(buscar=${buscar})}">
+                        Exportar Excel
+                    </a>
                 </div>
             </form>
 

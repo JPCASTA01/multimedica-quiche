@@ -147,7 +147,7 @@ public class FarmaciaAtencionController {
     @Transactional
     public Map<String, Object> cobrar(@RequestBody CobroRequest req,
                                       @AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+        Usuario usuarioActual = usuario(userDetails);
 
         CajaFarmacia caja = findCajaHoy();
         if (caja == null) throw new RuntimeException("No hay caja creada hoy.");
@@ -174,8 +174,22 @@ public class FarmaciaAtencionController {
             if (!Boolean.TRUE.equals(cuentaSel.isActivo())) throw new RuntimeException("La cuenta bancaria está desactivada.");
         }
 
+        Clinica clinica = usuarioActual.getClinica();
+        if (clinica == null && caja.getClinica() != null) {
+            clinica = caja.getClinica();
+        }
+        if (clinica == null) {
+            clinica = usuarioRepository.findAll().stream()
+                    .filter(Objects::nonNull)
+                    .filter(Usuario::isActivo)
+                    .map(Usuario::getClinica)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para registrar la venta."));
+        }
+
         VentaFarmacia venta = new VentaFarmacia();
-        // En plan B (1 hospital) no amarramos por clínica
+        venta.setClinica(clinica);
         venta.setCaja(caja);
         venta.setFechaHora(LocalDateTime.now());
         venta.setMetodoPago(mp);
@@ -444,6 +458,32 @@ public class FarmaciaAtencionController {
 
         validarPinAdmin(req == null ? null : req.pin);
 
+        BigDecimal efectivoContado = nz(req == null ? null : req.efectivoContado);
+        BigDecimal tarjetaContado = nz(req == null ? null : req.tarjetaContado);
+        BigDecimal transferenciaContado = nz(req == null ? null : req.transferenciaContado);
+
+        if (efectivoContado.compareTo(BigDecimal.ZERO) < 0) {
+            throw new RuntimeException("El efectivo contado no puede ser negativo.");
+        }
+        if (tarjetaContado.compareTo(BigDecimal.ZERO) < 0) {
+            throw new RuntimeException("El monto de tarjeta no puede ser negativo.");
+        }
+        if (transferenciaContado.compareTo(BigDecimal.ZERO) < 0) {
+            throw new RuntimeException("El monto de transferencia no puede ser negativo.");
+        }
+
+        BigDecimal efectivoEsperado = nz(caja.getEfectivoInicial()).add(nz(caja.getTotalEfectivo()));
+        BigDecimal tarjetaEsperado = nz(caja.getTotalTarjeta());
+        BigDecimal transferenciaEsperado = nz(caja.getTotalTransferencia());
+
+        caja.setEfectivoContado(efectivoContado);
+        caja.setTarjetaContado(tarjetaContado);
+        caja.setTransferenciaContado(transferenciaContado);
+
+        caja.setDesfaseEfectivo(efectivoContado.subtract(efectivoEsperado));
+        caja.setDesfaseTarjeta(tarjetaContado.subtract(tarjetaEsperado));
+        caja.setDesfaseTransferencia(transferenciaContado.subtract(transferenciaEsperado));
+
         caja.setAbierta(false);
         caja.setCerradaAt(LocalDateTime.now());
         cajaFarmaciaRepository.save(caja);
@@ -484,7 +524,7 @@ public class FarmaciaAtencionController {
     @Transactional
     public Map<String, Object> crearCuenta(@RequestBody CuentaBancariaReq req,
                                            @AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+        Usuario usuarioActual = usuario(userDetails);
         validarPinAdmin(req == null ? null : req.pin);
 
         CuentaBancariaFarmacia c = new CuentaBancariaFarmacia();
@@ -494,6 +534,18 @@ public class FarmaciaAtencionController {
         c.setNumeroCuenta(safe(req.numeroCuenta));
         c.setActivo(true);
 
+        Clinica clinica = usuarioActual.getClinica();
+        if (clinica == null) {
+            clinica = usuarioRepository.findAll().stream()
+                    .filter(Objects::nonNull)
+                    .filter(Usuario::isActivo)
+                    .map(Usuario::getClinica)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para guardar la cuenta bancaria."));
+        }
+        c.setClinica(clinica);
+
         if (c.getBanco().isEmpty() || c.getTipo().isEmpty() || c.getNombre().isEmpty() || c.getNumeroCuenta().isEmpty()) {
             throw new RuntimeException("Completa todos los campos de la cuenta.");
         }
@@ -502,6 +554,7 @@ public class FarmaciaAtencionController {
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("ok", true);
+        resp.put("id", c.getId());
         return resp;
     }
 
@@ -511,7 +564,7 @@ public class FarmaciaAtencionController {
     public Map<String, Object> editarCuenta(@PathVariable Long id,
                                             @RequestBody CuentaBancariaReq req,
                                             @AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+        Usuario usuarioActual = usuario(userDetails);
         validarPinAdmin(req == null ? null : req.pin);
 
         CuentaBancariaFarmacia c = cuentaBancariaFarmaciaRepository.findById(id)
@@ -521,6 +574,20 @@ public class FarmaciaAtencionController {
         c.setTipo(safe(req.tipo));
         c.setNombre(safe(req.nombre));
         c.setNumeroCuenta(safe(req.numeroCuenta));
+
+        if (c.getClinica() == null) {
+            Clinica clinica = usuarioActual.getClinica();
+            if (clinica == null) {
+                clinica = usuarioRepository.findAll().stream()
+                        .filter(Objects::nonNull)
+                        .filter(Usuario::isActivo)
+                        .map(Usuario::getClinica)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para actualizar la cuenta bancaria."));
+            }
+            c.setClinica(clinica);
+        }
 
         if (c.getBanco().isEmpty() || c.getTipo().isEmpty() || c.getNombre().isEmpty() || c.getNumeroCuenta().isEmpty()) {
             throw new RuntimeException("Completa todos los campos de la cuenta.");
@@ -630,7 +697,12 @@ public class FarmaciaAtencionController {
     }
 
     public static class AbrirCajaRequest { public BigDecimal montoInicial; }
-    public static class CerrarCajaRequest { public String pin; }
+    public static class CerrarCajaRequest {
+        public String pin;
+        public BigDecimal efectivoContado;
+        public BigDecimal tarjetaContado;
+        public BigDecimal transferenciaContado;
+    }
 
     public static class CobroRequest {
         public String cliente;
@@ -671,16 +743,35 @@ public class FarmaciaAtencionController {
     // =========================
     private Map<String, Object> cajaToResponse(CajaFarmacia caja) {
         Map<String, Object> m = new LinkedHashMap<>();
+
+        BigDecimal efectivoEsperado = nz(caja.getEfectivoInicial()).add(nz(caja.getTotalEfectivo()));
+        BigDecimal tarjetaEsperado = nz(caja.getTotalTarjeta());
+        BigDecimal transferenciaEsperado = nz(caja.getTotalTransferencia());
+
         m.put("id", caja.getId());
         m.put("fecha", caja.getFecha() == null ? null : caja.getFecha().toString());
         m.put("abierta", caja.isAbierta());
+
         m.put("efectivoInicial", nz(caja.getEfectivoInicial()));
         m.put("totalEfectivo", nz(caja.getTotalEfectivo()));
         m.put("totalTarjeta", nz(caja.getTotalTarjeta()));
         m.put("totalTransferencia", nz(caja.getTotalTransferencia()));
-        m.put("efectivoEsperado", nz(caja.getEfectivoInicial()).add(nz(caja.getTotalEfectivo())));
+
+        m.put("efectivoEsperado", efectivoEsperado);
+        m.put("tarjetaEsperado", tarjetaEsperado);
+        m.put("transferenciaEsperado", transferenciaEsperado);
+
+        m.put("efectivoContado", nz(caja.getEfectivoContado()));
+        m.put("tarjetaContado", nz(caja.getTarjetaContado()));
+        m.put("transferenciaContado", nz(caja.getTransferenciaContado()));
+
+        m.put("desfaseEfectivo", nz(caja.getDesfaseEfectivo()));
+        m.put("desfaseTarjeta", nz(caja.getDesfaseTarjeta()));
+        m.put("desfaseTransferencia", nz(caja.getDesfaseTransferencia()));
+
         m.put("abiertaAt", caja.getAbiertaAt() == null ? null : caja.getAbiertaAt().toString());
         m.put("cerradaAt", caja.getCerradaAt() == null ? null : caja.getCerradaAt().toString());
+
         return m;
     }
 
@@ -691,50 +782,65 @@ public class FarmaciaAtencionController {
     }
 
     private void validarPinAdmin(String pin) {
-        String p = safe(pin);
-        if (p.isEmpty()) throw new RuntimeException("PIN incorrecto.");
+        String p = safe(pin).trim();
+        if (p.isEmpty()) {
+            throw new RuntimeException("La contraseña del administrador es obligatoria.");
+        }
 
-        // ✅ Plan B: 1 hospital -> buscamos ADMIN global (rol como String)
         List<Usuario> admins = usuarioRepository.findAll().stream()
                 .filter(Objects::nonNull)
                 .filter(Usuario::isActivo)
-                .filter(u -> "ADMIN".equalsIgnoreCase(safe(u.getRol())))
+                .filter(u -> {
+                    String rol = safe(u.getRol()).trim();
+                    String username = safe(u.getUsername()).trim();
+
+                    return "ADMIN".equalsIgnoreCase(rol)
+                            || "ROLE_ADMIN".equalsIgnoreCase(rol)
+                            || "admin".equalsIgnoreCase(username);
+                })
                 .toList();
 
         if (admins.isEmpty()) {
-            throw new RuntimeException("No hay un ADMIN activo configurado para validar el PIN.");
+            throw new RuntimeException("No hay un usuario administrador activo configurado.");
         }
 
         boolean hayAdminConPass = false;
 
         for (Usuario admin : admins) {
             String stored = admin.getPassword();
-            if (stored == null || stored.isBlank()) continue;
+            if (stored == null || stored.isBlank()) {
+                continue;
+            }
 
             hayAdminConPass = true;
 
-            // 1) Intento normal (BCryptPasswordEncoder usual)
             try {
-                if (passwordEncoder.matches(p, stored)) return;
-            } catch (Exception ignored) {}
+                if (passwordEncoder.matches(p, stored)) {
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
 
-            // 2) Si vino como "{bcrypt}...." y tu encoder NO es delegating, probamos sin prefijo
             String stripped = stripEncoderPrefix(stored);
             if (!stripped.equals(stored)) {
                 try {
-                    if (passwordEncoder.matches(p, stripped)) return;
-                } catch (Exception ignored) {}
+                    if (passwordEncoder.matches(p, stripped)) {
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
             }
 
-            // 3) Fallback: si alguien guardó el password plano (no ideal, pero salva el cierre)
-            if (p.equals(stored) || p.equals(stripped)) return;
+            if (p.equals(stored) || p.equals(stripped)) {
+                return;
+            }
         }
 
         if (!hayAdminConPass) {
-            throw new RuntimeException("No hay un ADMIN activo con contraseña válida para validar el PIN.");
+            throw new RuntimeException("El administrador activo no tiene una contraseña válida configurada.");
         }
 
-        throw new RuntimeException("PIN incorrecto.");
+        throw new RuntimeException("La contraseña del administrador no es correcta.");
     }
 
     private CajaFarmacia findCajaHoy() {
@@ -750,13 +856,35 @@ public class FarmaciaAtencionController {
         CajaFarmacia caja = findCajaHoy();
         if (caja != null) return caja;
 
+        List<Usuario> usuarios = usuarioRepository.findAll().stream()
+                .filter(Objects::nonNull)
+                .filter(Usuario::isActivo)
+                .toList();
+
+        Clinica clinica = usuarios.stream()
+                .map(Usuario::getClinica)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para crear la caja de farmacia."));
+
         CajaFarmacia c = new CajaFarmacia();
+        c.setClinica(clinica);
         c.setFecha(LocalDate.now());
         c.setAbierta(false);
+
         c.setEfectivoInicial(BigDecimal.ZERO);
         c.setTotalEfectivo(BigDecimal.ZERO);
         c.setTotalTarjeta(BigDecimal.ZERO);
         c.setTotalTransferencia(BigDecimal.ZERO);
+
+        c.setEfectivoContado(BigDecimal.ZERO);
+        c.setTarjetaContado(BigDecimal.ZERO);
+        c.setTransferenciaContado(BigDecimal.ZERO);
+
+        c.setDesfaseEfectivo(BigDecimal.ZERO);
+        c.setDesfaseTarjeta(BigDecimal.ZERO);
+        c.setDesfaseTransferencia(BigDecimal.ZERO);
+
         return cajaFarmaciaRepository.save(c);
     }
 
