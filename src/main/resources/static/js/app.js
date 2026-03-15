@@ -12,7 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(backdrop);
     }
 
-    const isMobile = () => window.matchMedia('(max-width: 980px)').matches;
+    const isDesktopOnly = () => document.body.classList.contains('app-desktop-only');
+    const isMobile = () => !isDesktopOnly() && window.matchMedia('(max-width: 980px)').matches;
 
     const syncDesktopState = () => {
         if (!layout || !sidebar) return;
