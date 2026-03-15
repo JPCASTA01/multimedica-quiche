@@ -5,58 +5,79 @@
 
 <div th:fragment="content">
 
-  <!-- Overlay modal SIEMPRE abierto -->
-  <div id="deniedModal" class="md-modal is-open" aria-hidden="false">
-    <div class="md-modal-backdrop"></div>
+  <div class="denied-shell">
+    <div id="deniedModal" class="md-modal is-open" aria-hidden="false">
+      <div class="md-modal-backdrop"></div>
 
-    <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="deniedTitle">
-      <div class="md-modal-head">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span class="md-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 5a3 3 0 0 1 3 3v2h-6v-2a3 3 0 0 1 3-3zm-4 13v-6h8v6H8z"></path>
-            </svg>
-          </span>
-          <div>
-            <div id="deniedTitle" class="md-modal-title">No tienes acceso a este módulo</div>
-            <div class="md-modal-subtitle">Favor de contactar con tu Administrador.</div>
+      <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="deniedTitle">
+        <div class="md-modal-head">
+          <div class="md-head-row">
+            <span class="md-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 5a3 3 0 0 1 3 3v2h-6v-2a3 3 0 0 1 3-3zm-4 13v-6h8v6H8z"></path>
+              </svg>
+            </span>
+
+            <div class="md-head-copy">
+              <div id="deniedTitle" class="md-modal-title">No tienes acceso a este módulo</div>
+              <div class="md-modal-subtitle">Favor de contactar con tu Administrador.</div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="md-modal-body">
-        <div style="font-weight:700; margin-bottom:6px;">No tienes acceso a este módulo.</div>
-        <div style="color:var(--muted); margin-bottom:10px;">
-          Si crees que esto es un error, solicita que te habiliten el módulo correspondiente.
+        <div class="md-modal-body">
+          <div class="md-body-title">No tienes acceso a este módulo.</div>
+
+          <div class="md-body-text">
+            Si crees que esto es un error, solicita que te habiliten el módulo correspondiente.
+          </div>
+
+          <div class="md-path" th:if="${session.DENIED_PATH != null}">
+            <span class="md-path-label">Ruta solicitada:</span>
+            <span class="md-path-value" th:text="${session.DENIED_PATH}">/ruta</span>
+          </div>
         </div>
 
-        <div class="md-path" th:if="${session.DENIED_PATH != null}">
-          <span style="font-weight:800;">Ruta solicitada:</span>
-          <span th:text="${session.DENIED_PATH}">/ruta</span>
+        <div class="md-modal-actions">
+          <button type="button" class="btn btn-primary" id="btnCloseDenied">Cerrar</button>
         </div>
-      </div>
-
-      <div class="md-modal-actions">
-        <!-- ✅ Solo “Cerrar” -->
-        <button type="button" class="btn btn-primary" id="btnCloseDenied">Cerrar</button>
       </div>
     </div>
   </div>
 
   <style>
-    .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
-    .md-modal.is-open{ display:block; }
+    .denied-shell{
+      width:100%;
+      max-width:100%;
+      min-height:calc(100dvh - 96px);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .md-modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      z-index:9999;
+    }
+
+    .md-modal.is-open{
+      display:block;
+    }
 
     .md-modal-backdrop{
-      position:absolute; inset:0;
+      position:absolute;
+      inset:0;
       background: rgba(15, 23, 42, 0.22);
       backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
 
     .md-modal-card{
       position:relative;
-      width:min(640px, calc(100% - 32px));
-      margin: 18vh auto 0 auto;
+      width:min(640px, calc(100vw - 32px));
+      max-width:min(640px, calc(100vw - 32px));
+      margin:18vh auto 0 auto;
       background:#fff;
       border-radius:16px;
       border:1px solid rgba(0,0,0,0.08);
@@ -69,19 +90,65 @@
       background: var(--navy, #0b1f3a);
       color:#fff;
     }
-    .md-modal-title{ font-size:1.18rem; font-weight:900; }
-    .md-modal-subtitle{ opacity:.9; margin-top:4px; }
+
+    .md-head-row{
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+      min-width:0;
+    }
+
+    .md-head-copy{
+      min-width:0;
+      flex:1 1 auto;
+    }
+
+    .md-modal-title{
+      font-size:1.18rem;
+      font-weight:900;
+      line-height:1.2;
+    }
+
+    .md-modal-subtitle{
+      opacity:.9;
+      margin-top:4px;
+      line-height:1.35;
+    }
 
     .md-ico{
-      width:36px; height:36px;
+      width:36px;
+      height:36px;
       border-radius:10px;
-      display:inline-flex; align-items:center; justify-content:center;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
       background: rgba(255,255,255,.12);
       border:1px solid rgba(255,255,255,.18);
+      flex:0 0 auto;
     }
-    .md-ico svg{ width:18px; height:18px; fill:#fff; }
 
-    .md-modal-body{ padding:16px 18px; color:#111827; }
+    .md-ico svg{
+      width:18px;
+      height:18px;
+      fill:#fff;
+    }
+
+    .md-modal-body{
+      padding:16px 18px;
+      color:#111827;
+    }
+
+    .md-body-title{
+      font-weight:700;
+      margin-bottom:6px;
+      line-height:1.3;
+    }
+
+    .md-body-text{
+      color:var(--muted);
+      margin-bottom:10px;
+      line-height:1.45;
+    }
 
     .md-path{
       margin-top:10px;
@@ -89,13 +156,52 @@
       border-radius:12px;
       border:1px dashed rgba(0,0,0,0.14);
       background:#f8fafc;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+    }
+
+    .md-path-label{
+      font-weight:800;
+      margin-right:4px;
+    }
+
+    .md-path-value{
+      overflow-wrap:anywhere;
+      word-break:break-word;
     }
 
     .md-modal-actions{
       display:flex;
       justify-content:flex-end;
       gap:10px;
-      padding: 12px 18px 16px;
+      padding:12px 18px 16px;
+      flex-wrap:wrap;
+    }
+
+    @media (max-width: 640px){
+      .denied-shell{
+        min-height:calc(100dvh - 86px);
+      }
+
+      .md-modal-card{
+        margin:14vh auto 0 auto;
+      }
+
+      .md-modal-head{
+        padding:14px 14px;
+      }
+
+      .md-modal-body{
+        padding:14px 14px;
+      }
+
+      .md-modal-actions{
+        padding:10px 14px 14px;
+      }
+
+      .md-modal-title{
+        font-size:1.04rem;
+      }
     }
   </style>
 
@@ -104,7 +210,6 @@
       const btn = document.getElementById('btnCloseDenied');
 
       function goBackSafe(){
-        // vuelve a donde estabas; si no hay historial, cae a /inicio
         if (window.history.length > 1) {
           window.history.back();
         } else {
@@ -113,6 +218,7 @@
       }
 
       btn && btn.addEventListener('click', goBackSafe);
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') goBackSafe();
       });

@@ -5,10 +5,11 @@
   <style>
     .topbar{
       display:grid;
-      grid-template-columns:1fr auto 1fr;
+      grid-template-columns:320px minmax(520px, 1fr) 240px;
       align-items:center;
       gap:14px;
       height:96px;
+      min-width:1200px;
       border-bottom:1px solid rgba(0,0,0,.10);
       background:#fff;
       padding:0 12px 0 8px;
@@ -61,6 +62,11 @@
       padding-left:0;
       padding-right:0;
       margin:0 auto;
+      overflow-x:auto;
+      overflow-y:hidden;
+      scrollbar-width:thin;
+      -webkit-overflow-scrolling:touch;
+      white-space:nowrap;
     }
 
     .topbar-pill{
@@ -77,6 +83,7 @@
       box-shadow:0 2px 8px rgba(0,0,0,.06);
       color:#111827;
       flex:0 0 auto;
+      white-space:nowrap;
     }
 
     .topbar-pill:hover{
@@ -114,10 +121,12 @@
       gap:10px;
       min-width:0;
       padding-right:2px;
+      flex-shrink:0;
     }
 
     .stock-alerts{
       position:relative;
+      flex:0 0 auto;
     }
 
     .stock-alerts > summary{
@@ -210,7 +219,7 @@
       right:0;
       top:calc(100% + 10px);
       width:420px;
-      max-width:min(420px, 92vw);
+      max-width:420px;
       background:#fff;
       border:1px solid rgba(0,0,0,.10);
       border-radius:18px;
@@ -276,6 +285,7 @@
       color:#1d4ed8;
       border:1px solid #bfdbfe;
       font-weight:700;
+      white-space:nowrap;
     }
 
     .stock-alert-item-stock{
@@ -398,6 +408,7 @@
     .topbar .user-menu{
       position:relative;
       display:inline-block;
+      flex:0 0 auto;
     }
 
     .topbar .user-menu > summary{
@@ -475,113 +486,6 @@
       height:18px;
       flex:0 0 auto;
       fill:currentColor;
-    }
-
-    @media (max-width: 1180px){
-      .topbar{
-        grid-template-columns:minmax(220px, 270px) minmax(0, 1fr) auto;
-      }
-
-      .brand-logo{
-        width:260px;
-        height:70px;
-        max-width:260px;
-      }
-
-      .tb-center{
-        gap:10px;
-        padding-left:0;
-      }
-
-      .topbar-pill{
-        min-width:148px;
-        padding:8px 14px;
-      }
-    }
-
-    @media (max-width: 980px){
-      .topbar{
-        grid-template-columns:minmax(0, 1fr) auto;
-        grid-template-areas:
-          "left right"
-          "center center";
-        align-items:center;
-        gap:10px;
-        min-height:86px;
-        height:auto;
-        padding:8px 10px 10px;
-      }
-
-      .tb-left{
-        grid-area:left;
-        justify-content:flex-start;
-        min-width:0;
-        padding-left:42px;
-      }
-
-      .tb-right{
-        grid-area:right;
-        min-width:0;
-        gap:8px;
-      }
-
-      .tb-center{
-        grid-area:center;
-        display:flex;
-        justify-content:center;
-        align-items:center;
-        gap:8px;
-        overflow-x:auto;
-        overflow-y:hidden;
-        padding:2px 2px 0;
-        margin:0;
-        scrollbar-width:none;
-        -webkit-overflow-scrolling:touch;
-      }
-
-      .tb-center::-webkit-scrollbar{
-        display:none;
-      }
-
-      .tb-left .burger-topbar{
-        left:0;
-        top:18px;
-        transform:none;
-      }
-
-      .brand-logo{
-        width:220px;
-        height:56px;
-        max-width:220px;
-      }
-
-      .topbar-pill{
-        min-width:max-content;
-        padding:8px 12px;
-      }
-
-      .topbar-pill-ico{
-        width:30px;
-        height:30px;
-      }
-
-      .topbar-pill-text{
-        font-size:14px;
-      }
-
-      .alert-icon-button{
-        width:40px;
-        height:40px;
-      }
-
-      .user-name{
-        max-width:90px;
-      }
-
-      .stock-alerts-dropdown{
-        width:min(420px, calc(100vw - 20px));
-        max-width:min(420px, calc(100vw - 20px));
-      }
     }
   </style>
 
@@ -709,15 +613,15 @@
 
     <details class="user-menu" id="userMenu">
       <summary class="user-button" aria-label="Menu usuario">
-        <span class="avatar"
-              th:text="${#authentication != null and #authentication.authenticated
-                        ? #strings.toUpperCase(#strings.substring(#authentication.name,0,1))
-                        : 'U'}">U</span>
+    <span class="avatar"
+          th:text="${usuarioNombreTopbar != null and !#strings.isEmpty(usuarioNombreTopbar)
+                    ? #strings.toUpperCase(#strings.substring(usuarioNombreTopbar,0,1))
+                    : 'U'}">U</span>
 
         <span class="user-name"
-              th:text="${#authentication != null and #authentication.authenticated
-                        ? #authentication.name
-                        : 'Usuario'}">Usuario</span>
+              th:text="${usuarioNombreTopbar != null and !#strings.isEmpty(usuarioNombreTopbar)
+                    ? usuarioNombreTopbar
+                    : 'Usuario'}">Usuario</span>
 
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path fill="#111827" d="M7 10l5 5 5-5H7z"/>
@@ -726,9 +630,9 @@
 
       <div class="dropdown">
         <div class="dropdown-header"
-             th:text="${#authentication != null and #authentication.authenticated
-                        ? #authentication.name
-                        : 'Usuario'}">Usuario</div>
+             th:text="${usuarioNombreTopbar != null and !#strings.isEmpty(usuarioNombreTopbar)
+                    ? usuarioNombreTopbar
+                    : 'Usuario'}">Usuario</div>
 
         <a class="dropdown-item" th:href="@{/perfil}">
           <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -37,13 +37,16 @@ public class UsuarioController {
     }
 
     @GetMapping
-    public String listarUsuarios(Model model) {
+    public String listarUsuarios(Model model, Authentication authentication) {
+        cargarUsuarioTopbar(model, authentication);
         model.addAttribute("usuarios", usuarioRepository.findAll());
         return "usuarios/lista";
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(Model model) {
+    public String nuevo(Model model, Authentication authentication) {
+        cargarUsuarioTopbar(model, authentication);
+
         Usuario u = new Usuario();
         u.setRol("RECEPCION"); // default manual
         u.setActivo(true);
@@ -58,7 +61,10 @@ public class UsuarioController {
                         @RequestParam(name = "clinicaId", required = false) Long clinicaId,
                         @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
                         RedirectAttributes ra,
-                        Model model) {
+                        Model model,
+                        Authentication authentication) {
+
+        cargarUsuarioTopbar(model, authentication);
 
         // Rol obligatorio (texto)
         if (!StringUtils.hasText(usuario.getRol())) {
@@ -85,7 +91,7 @@ public class UsuarioController {
             return "usuarios/form";
         }
 
-        // ✅ Regla módulos: si NO es ADMIN, debe seleccionar módulos
+        // Regla módulos: si NO es ADMIN, debe seleccionar módulos
         if (!"ADMIN".equalsIgnoreCase(usuario.getRol())) {
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
@@ -95,7 +101,6 @@ public class UsuarioController {
                 return "usuarios/form";
             }
 
-            // ✅ Si eligió módulo inicial, debe estar dentro de los módulos habilitados
             if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
                 model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
                 cargarCatalogos(model);
@@ -104,18 +109,15 @@ public class UsuarioController {
             }
         }
 
-        // ✅ Si moduloInicial viene null, está perfecto (sin seleccionar pantalla de inicio)
         usuario.setPassword(passwordEncoder.encode(usuario.getPasswordPlain()));
         usuario.setPasswordPlain(null);
 
-        // Clínica
         if (clinicaId != null) {
             clinicaRepository.findById(clinicaId).ifPresent(usuario::setClinica);
         } else {
             usuario.setClinica(null);
         }
 
-        // Foto (opcional)
         try {
             String fotoUrl = guardarFotoSiAplica(fotoPerfil);
             if (fotoUrl != null) {
@@ -134,7 +136,9 @@ public class UsuarioController {
     }
 
     @GetMapping("/{id}/editar")
-    public String editar(@PathVariable Long id, Model model) {
+    public String editar(@PathVariable Long id, Model model, Authentication authentication) {
+        cargarUsuarioTopbar(model, authentication);
+
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
@@ -152,12 +156,14 @@ public class UsuarioController {
                              @RequestParam(name = "clinicaId", required = false) Long clinicaId,
                              @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
                              RedirectAttributes ra,
-                             Model model) {
+                             Model model,
+                             Authentication authentication) {
+
+        cargarUsuarioTopbar(model, authentication);
 
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
-        // Rol obligatorio
         if (!StringUtils.hasText(form.getRol())) {
             model.addAttribute("error", "El rol es obligatorio (ej: ADMIN, FARMACIA, RECEPCION).");
             model.addAttribute("usuario", usuario);
@@ -167,23 +173,19 @@ public class UsuarioController {
         }
         String rol = form.getRol().trim().toUpperCase();
 
-        // Actualiza campos base
         usuario.setNombreCompleto(form.getNombreCompleto());
         usuario.setUsername(form.getUsername());
         usuario.setRol(rol);
         usuario.setActivo(form.isActivo());
 
-        // Perfil
         usuario.setFechaNacimiento(form.getFechaNacimiento());
         usuario.setTelefono(form.getTelefono());
         usuario.setDpi(form.getDpi());
         usuario.setCorreoInstitucional(form.getCorreoInstitucional());
 
-        // Permisos
         usuario.setModulosHabilitados(form.getModulosHabilitados());
         usuario.setModuloInicial(form.getModuloInicial());
 
-        // Horario
         if ((form.getAccesoDesde() == null) != (form.getAccesoHasta() == null)) {
             model.addAttribute("error", "Si configuras horario, debes indicar 'Desde' y 'Hasta'.");
             model.addAttribute("usuario", usuario);
@@ -194,7 +196,6 @@ public class UsuarioController {
         usuario.setAccesoDesde(form.getAccesoDesde());
         usuario.setAccesoHasta(form.getAccesoHasta());
 
-        // ✅ Regla módulos para NO admin
         if (!"ADMIN".equalsIgnoreCase(rol)) {
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
@@ -213,19 +214,16 @@ public class UsuarioController {
             }
         }
 
-        // Clínica
         if (clinicaId != null) {
             clinicaRepository.findById(clinicaId).ifPresent(usuario::setClinica);
         } else {
             usuario.setClinica(null);
         }
 
-        // Password (opcional)
         if (StringUtils.hasText(form.getPasswordPlain())) {
             usuario.setPassword(passwordEncoder.encode(form.getPasswordPlain()));
         }
 
-        // Foto (opcional)
         try {
             String fotoUrl = guardarFotoSiAplica(fotoPerfil);
             if (fotoUrl != null) {
@@ -264,18 +262,41 @@ public class UsuarioController {
     }
 
     private void cargarCatalogos(Model model) {
-        // ✅ ya no mandamos roles
         model.addAttribute("modulos", ModuloSistema.selectables());
         model.addAttribute("clinicas", clinicaRepository.findAll());
+    }
+
+    private void cargarUsuarioTopbar(Model model, Authentication authentication) {
+        String nombre = "Usuario";
+
+        if (authentication != null && authentication.isAuthenticated()
+                && StringUtils.hasText(authentication.getName())) {
+
+            String username = authentication.getName().trim();
+
+            Usuario usuario = usuarioRepository.findByUsername(username).orElse(null);
+            if (usuario != null && StringUtils.hasText(usuario.getNombreCompleto())) {
+                nombre = usuario.getNombreCompleto().trim();
+            } else {
+                nombre = username;
+            }
+        }
+
+        model.addAttribute("usuarioNombreTopbar", nombre);
     }
 
     private String guardarFotoSiAplica(MultipartFile fotoPerfil) throws IOException {
         if (fotoPerfil == null || fotoPerfil.isEmpty()) return null;
 
-        String original = StringUtils.cleanPath(fotoPerfil.getOriginalFilename() == null ? "" : fotoPerfil.getOriginalFilename());
+        String original = StringUtils.cleanPath(
+                fotoPerfil.getOriginalFilename() == null ? "" : fotoPerfil.getOriginalFilename()
+        );
+
         String ext = "";
         int dot = original.lastIndexOf('.');
-        if (dot >= 0 && dot < original.length() - 1) ext = original.substring(dot).toLowerCase();
+        if (dot >= 0 && dot < original.length() - 1) {
+            ext = original.substring(dot).toLowerCase();
+        }
 
         if (!(ext.equals(".png") || ext.equals(".jpg") || ext.equals(".jpeg") || ext.equals(".webp"))) {
             throw new IOException("Formato no permitido");

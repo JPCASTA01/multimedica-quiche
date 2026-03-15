@@ -1,15 +1,10 @@
 // Global UI behaviors (MEDIDENT)
 
 document.addEventListener('DOMContentLoaded', () => {
-    // ------------------------------------------------------------
-    // Sidebar toggle (mobile drawer + desktop click expand)
-    // ------------------------------------------------------------
     const sidebar = document.querySelector('.sidebar');
-
-    // Acepta ambos (por compatibilidad). El canonico es data-toggle-sidebar.
+    const layout = document.querySelector('.layout');
     const sidebarToggles = document.querySelectorAll('[data-toggle-sidebar], [data-sidebar-toggle]');
 
-    // Backdrop (crea si no existe)
     let backdrop = document.querySelector('.backdrop');
     if (!backdrop) {
         backdrop = document.createElement('div');
@@ -17,35 +12,55 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(backdrop);
     }
 
-    // ✅ Unificado con topbar/sidebar (980px)
     const isMobile = () => window.matchMedia('(max-width: 980px)').matches;
+
+    const syncDesktopState = () => {
+        if (!layout || !sidebar) return;
+
+        if (isMobile()) {
+            layout.classList.remove('sidebar-expanded');
+            return;
+        }
+
+        if (sidebar.classList.contains('expanded')) {
+            layout.classList.add('sidebar-expanded');
+        } else {
+            layout.classList.remove('sidebar-expanded');
+        }
+    };
 
     const openSidebar = () => {
         if (!sidebar) return;
+
         sidebar.classList.add('expanded');
 
         if (isMobile()) {
             backdrop.classList.add('show');
             document.body.classList.add('sidebar-open');
+        } else {
+            layout?.classList.add('sidebar-expanded');
         }
     };
 
     const closeSidebar = () => {
         if (!sidebar) return;
-        sidebar.classList.remove('expanded');
 
+        sidebar.classList.remove('expanded');
         backdrop.classList.remove('show');
         document.body.classList.remove('sidebar-open');
+        layout?.classList.remove('sidebar-expanded');
     };
 
     const toggleSidebar = () => {
         if (!sidebar) return;
-        const willOpen = !sidebar.classList.contains('expanded');
-        if (willOpen) openSidebar();
-        else closeSidebar();
+
+        if (sidebar.classList.contains('expanded')) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
     };
 
-    // Click en cualquier toggle (topbar o sidebar)
     if (sidebar && sidebarToggles.length) {
         sidebarToggles.forEach((btn) => {
             btn.addEventListener('click', (e) => {
@@ -56,32 +71,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Click en backdrop cierra
     backdrop.addEventListener('click', () => closeSidebar());
 
-    // ESC cierra
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeSidebar();
     });
 
-    // Si cambia a desktop, quitar backdrop/lock y dejar el sidebar sin "drawer"
     window.addEventListener('resize', () => {
+        if (!sidebar) return;
+
         if (!isMobile()) {
             backdrop.classList.remove('show');
             document.body.classList.remove('sidebar-open');
-            // Mantenemos expanded en desktop si el usuario lo dejó así.
+            syncDesktopState();
         } else {
-            // En mobile si el sidebar está abierto, asegurar backdrop/lock
-            if (sidebar && sidebar.classList.contains('expanded')) {
+            layout?.classList.remove('sidebar-expanded');
+
+            if (sidebar.classList.contains('expanded')) {
                 backdrop.classList.add('show');
                 document.body.classList.add('sidebar-open');
             }
         }
     });
 
-    // ------------------------------------------------------------
-    // Dropdowns (simple)
-    // ------------------------------------------------------------
+    syncDesktopState();
+
     const dropdowns = document.querySelectorAll('.dropdown');
     dropdowns.forEach((dd) => {
         const trigger = dd.querySelector('.dropdown-trigger');
@@ -90,10 +104,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         trigger.addEventListener('click', (e) => {
             e.stopPropagation();
-            // close others
+
             dropdowns.forEach((o) => {
                 if (o !== dd) o.classList.remove('open');
             });
+
             dd.classList.toggle('open');
         });
     });
@@ -102,9 +117,6 @@ document.addEventListener('DOMContentLoaded', () => {
         dropdowns.forEach((dd) => dd.classList.remove('open'));
     });
 
-    // ------------------------------------------------------------
-    // Confirm modal (blur) for any element with [data-confirm]
-    // ------------------------------------------------------------
     function ensureConfirmModal() {
         if (document.getElementById('md-confirm-overlay')) return;
 
@@ -244,9 +256,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ------------------------------------------------------------
-    // Scroll to hash with offset
-    // ------------------------------------------------------------
     function scrollToHashWithOffset() {
         const hash = window.location.hash;
         if (!hash) return;
@@ -255,10 +264,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!target) return;
 
         requestAnimationFrame(() => {
-            const y = target.getBoundingClientRect().top + window.pageYOffset;
-            const offset = 90;
-            window.scrollTo({ top: Math.max(0, y - offset), behavior: 'smooth' });
+            const page = document.querySelector('.page');
+            if (!page) return;
+
+            const targetTop = target.getBoundingClientRect().top;
+            const pageTop = page.getBoundingClientRect().top;
+            const currentScroll = page.scrollTop;
+            const offset = 20;
+
+            page.scrollTo({
+                top: currentScroll + (targetTop - pageTop) - offset,
+                behavior: 'smooth'
+            });
         });
     }
+
     scrollToHashWithOffset();
 });

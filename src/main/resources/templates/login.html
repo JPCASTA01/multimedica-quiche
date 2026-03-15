@@ -7,49 +7,63 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
 
     <style>
+        html, body{
+            width:100%;
+            min-height:100%;
+            overflow:hidden;
+        }
+
+        body{
+            margin:0;
+            background:#f6f7fb;
+        }
+
         .login-page{
-            min-height:100vh;
+            min-height:100dvh;
+            height:100dvh;
             display:flex;
             align-items:center;
             justify-content:center;
-            padding:24px;
-            position: relative;
-            overflow: hidden;
-            background: #f6f7fb;
+            padding:20px;
+            position:relative;
+            overflow:hidden;
+            background:#f6f7fb;
         }
 
         .login-page::before{
             content:"";
             position:absolute;
-            inset:-20%;
+            inset:-10%;
             background:
                     radial-gradient(900px 450px at 70% 30%, rgba(17, 35, 64, 0.10), transparent 60%),
                     radial-gradient(800px 500px at 25% 70%, rgba(17, 35, 64, 0.08), transparent 60%),
                     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='900' viewBox='0 0 1400 900'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23112340' fill-opacity='0.10'%3E%3Cpath d='M260 720h880v80H260z'/%3E%3Cpath d='M360 360h260v440H360z'/%3E%3Cpath d='M780 300h260v500H780z'/%3E%3Cpath d='M650 420h120v380H650z'/%3E%3Cpath d='M420 420h40v60h-40z'/%3E%3Cpath d='M500 420h40v60h-40z'/%3E%3Cpath d='M420 520h40v60h-40z'/%3E%3Cpath d='M500 520h40v60h-40z'/%3E%3Cpath d='M840 380h40v60h-40z'/%3E%3Cpath d='M920 380h40v60h-40z'/%3E%3Cpath d='M840 480h40v60h-40z'/%3E%3Cpath d='M920 480h40v60h-40z'/%3E%3Cpath d='M690 455h40v110h-40z'/%3E%3Cpath d='M655 490h110v40H655z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
             background-repeat:no-repeat;
             background-position:center;
-            background-size: cover;
-            filter: blur(10px);
-            transform: rotate(-2deg);
+            background-size:cover;
+            filter:blur(10px);
+            transform:rotate(-2deg);
             pointer-events:none;
         }
+
         .login-page::after{
             content:"";
             position:absolute;
             inset:0;
-            background: rgba(255,255,255,0.35);
+            background:rgba(255,255,255,0.35);
             pointer-events:none;
         }
 
         .login-card{
-            width: 420px;
+            width:min(420px, calc(100vw - 32px));
+            max-width:420px;
             background:#fff;
             border-radius:14px;
             box-shadow:0 2px 12px rgba(0,0,0,0.12);
             overflow:hidden;
             border:1px solid var(--border);
-            position: relative;
-            z-index: 2;
+            position:relative;
+            z-index:2;
         }
 
         .login-header{
@@ -60,11 +74,10 @@
 
         .login-logo{
             display:block;
-            margin: 0 auto;
-            width: 320px;
-            max-width: 100%;
-            height: auto;
-            object-fit: contain;
+            margin:0 auto;
+            width:min(320px, 100%);
+            height:auto;
+            object-fit:contain;
         }
 
         .login-subtitle{
@@ -75,8 +88,15 @@
         }
 
         .login-body{ padding:22px 26px 26px; }
+
         .login-field{ margin-top:14px; }
-        .login-field label{ font-size:0.95rem; font-weight:bold; color:#333; margin:0 0 6px; display:block; }
+        .login-field label{
+            font-size:0.95rem;
+            font-weight:bold;
+            color:#333;
+            margin:0 0 6px;
+            display:block;
+        }
 
         .login-input-wrap{ position:relative; }
 
@@ -142,17 +162,23 @@
         .alert-error{ background-color:#ffcdd2; color:#b71c1c; }
         .alert-success{ background-color:#c8e6c9; color:#256029; }
 
-        /* ===== Modal blur (horario) ===== */
-        .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
+        .md-modal{
+            position:fixed;
+            inset:0;
+            display:none;
+            z-index:9999;
+        }
         .md-modal.is-open{ display:block; }
         .md-modal-backdrop{
-            position:absolute; inset:0;
+            position:absolute;
+            inset:0;
             background: rgba(15, 23, 42, 0.22);
             backdrop-filter: blur(10px);
         }
         .md-modal-card{
             position:relative;
-            width:min(520px, calc(100% - 32px));
+            width:min(520px, calc(100vw - 32px));
+            max-width:520px;
             margin: 18vh auto 0 auto;
             background:#fff;
             border-radius:16px;
@@ -165,10 +191,40 @@
             background: var(--navy, #0b1f3a);
             color:#fff;
         }
-        .md-modal-title{ font-size:1.12rem; font-weight:900; }
+        .md-modal-title{
+            font-size:1.12rem;
+            font-weight:900;
+        }
         .md-modal-subtitle{ opacity:.9; margin-top:4px; }
         .md-modal-body{ padding:16px 18px; color:#111827; }
-        .md-modal-actions{ display:flex; justify-content:flex-end; gap:10px; padding: 12px 18px 16px; }
+        .md-modal-actions{
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            padding: 12px 18px 16px;
+            flex-wrap:wrap;
+        }
+
+        @media (max-width: 520px){
+            .login-page{
+                padding:14px;
+            }
+
+            .login-header{
+                padding:18px 18px 14px;
+            }
+
+            .login-body{
+                padding:18px 18px 20px;
+            }
+        }
+
+        @media (max-height: 700px){
+            .login-page{
+                align-items:flex-start;
+                padding-top:18px;
+            }
+        }
     </style>
 </head>
 
@@ -185,7 +241,6 @@
                  )}
      ">
 
-    <!-- ===== Modal blur SOLO para horario ===== -->
     <div id="loginHorarioModal"
          class="md-modal"
          th:classappend="${isHorario} ? ' is-open' : ''"
@@ -217,7 +272,6 @@
 
         <div class="login-body">
 
-            <!-- ✅ Error normal (solo cuando NO es horario) -->
             <div th:if="${param.error != null and !isHorario}"
                  class="alert alert-error"
                  th:text="${errMsg != null ? errMsg : 'Usuario o contraseña incorrectos.'}">
@@ -298,7 +352,6 @@
             });
         });
 
-        // ✅ Cerrar modal horario (limpia ?error)
         const btnCerrar = document.getElementById('btnCerrarHorario');
         if (btnCerrar) {
             btnCerrar.addEventListener('click', () => {

@@ -7,25 +7,37 @@
 <div th:fragment="content">
 
     <style>
-        /* --- Dashboard compacto (prioridad cirugías, sin scroll de página) --- */
-        .dash-wrap{ max-width:1200px; margin:0 auto; }
-        .dash-card{ padding:14px; }
+        .dash-wrap{
+            width:100%;
+            max-width:100%;
+            margin:0 auto;
+            min-height:calc(100dvh - 150px);
+            padding-bottom:12px;
+            display:flex;
+            overflow:hidden;
+        }
 
-        /* Quitamos header: ya no usamos dash-top */
+        .dash-card{
+            padding:14px;
+            width:100%;
+            min-height:100%;
+            display:flex;
+            flex-direction:column;
+            overflow:hidden;
+        }
+
         .dash-top{ display:none; }
 
-        /* Grid 2x2 */
         .board{
             display:grid;
             grid-template-columns: 1fr 1fr;
             gap:14px;
             align-items:stretch;
-        }
-        @media (max-width: 980px){
-            .board{ grid-template-columns: 1fr; }
+            width:100%;
+            min-width:0;
+            flex:1 1 auto;
         }
 
-        /* Cards */
         .cell{
             border: 1px solid var(--border);
             border-radius: 14px;
@@ -34,17 +46,12 @@
             box-shadow: 0 10px 22px rgba(0,0,0,.06);
             display:flex;
             flex-direction:column;
+            min-width:0;
         }
 
-        /* Ajuste: confirma que cabe sin scroll (aprovecha el espacio que liberamos) */
-        .cell.surg{ height: 385px; }
-        .cell.cons{ height: 175px; }
+        .cell.surg{ min-height:385px; }
+        .cell.cons{ min-height:175px; }
 
-        @media (max-width: 980px){
-            .cell.surg, .cell.cons { height:auto; }
-        }
-
-        /* Headers por tipo */
         .cell-head{
             color:#fff;
             text-align:center;
@@ -53,41 +60,38 @@
             text-transform:uppercase;
             padding:10px 12px;
             font-size:.92rem;
-            flex:0 0 auto;
+            line-height:1.2;
         }
-        .cell-head.surg-h{
-            background:#0f3b2f; /* verde bosque oscuro */
-        }
-        .cell-head.cons-h{
-            background:#0b1f3a; /* azul marino oscuro */
-        }
+        .cell-head.surg-h{ background:#0f3b2f; }
+        .cell-head.cons-h{ background:#0b1f3a; }
 
         .cell-body{
-            padding: 6px 0;
-            overflow:auto; /* scroll interno si hay muchas filas */
+            padding:6px 0;
             flex:1 1 auto;
+            overflow:hidden;
         }
 
         .empty-msg{
-            padding: 16px 12px;
+            padding:16px 12px;
             text-align:center;
             color:#1f2a44;
             font-weight:900;
             letter-spacing:.3px;
             text-transform:uppercase;
             font-size:.95rem;
+            line-height:1.25;
         }
 
-        /* --- Tarjeta evento --- */
         .evt{
             padding:10px 12px;
             display:grid;
-            grid-template-columns: 82px 1fr auto;
+            grid-template-columns: 82px minmax(0, 1fr) auto;
             gap:12px;
             align-items:center;
             border-top:1px solid var(--border);
             cursor:pointer;
             background:#fff;
+            min-width:0;
         }
         .evt:first-child{ border-top:0; }
         .evt:hover{ background:#fafafa; }
@@ -96,45 +100,53 @@
             text-align:center;
             color: var(--muted);
             line-height:1.05;
+            flex:0 0 auto;
         }
         .datebox .day{
-            font-size: 1.85rem;
-            font-weight: 900;
+            font-size:1.85rem;
+            font-weight:900;
             color:#1f2a44;
         }
         .datebox .mon{
-            font-size: .8rem;
+            font-size:.8rem;
             font-weight:900;
             text-transform:uppercase;
             color:#1f2a44;
             margin-top:2px;
         }
         .datebox .time{
-            font-size: .78rem;
+            font-size:.78rem;
             margin-top:8px;
             color: var(--muted);
             font-weight:800;
+            white-space:nowrap;
         }
 
         .main{ min-width:0; }
         .main .title{
-            font-weight: 900;
+            font-weight:900;
             color:#1f2a44;
-            font-size: .96rem;
+            font-size:.96rem;
             line-height:1.2;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            display:-webkit-box;
+            -webkit-line-clamp:2;
+            -webkit-box-orient:vertical;
         }
         .main .sub{
             margin-top:3px;
             color: var(--muted);
-            font-size: .85rem;
+            font-size:.85rem;
             font-weight:500;
             line-height:1.2;
-            white-space:nowrap;
             overflow:hidden;
             text-overflow:ellipsis;
+            display:-webkit-box;
+            -webkit-line-clamp:2;
+            -webkit-box-orient:vertical;
         }
 
-        /* Barras */
         .bar-blue{ border-left:5px solid #2f80ff; padding-left:10px; }
         .bar-yellow{ border-left:5px solid #f1d400; padding-left:10px; }
 
@@ -143,11 +155,13 @@
             gap:10px;
             align-items:center;
             justify-content:flex-end;
+            flex-shrink:0;
         }
+
         .iconbtn{
             width:38px;
             height:38px;
-            border-radius: 12px;
+            border-radius:12px;
             border:1px solid rgba(0,0,0,0.10);
             background:#fff;
             display:flex;
@@ -157,56 +171,68 @@
             text-decoration:none;
             color:#111827;
             box-shadow: 0 10px 16px rgba(0,0,0,.08);
+            flex:0 0 auto;
         }
         .iconbtn:hover{ background:#f7f7f7; }
         .iconbtn svg{ width:20px; height:20px; }
 
-        /* ✅ FAB: Botón agenda abajo derecha (sin ocupar header) */
         .agenda-fab{
-            position: fixed;
-            right: 22px;
-            bottom: 22px;
-            z-index: 30;
-            border-radius: 999px;
-            padding: 12px 18px;
-            font-weight: 900;
-            letter-spacing: .3px;
-            box-shadow: 0 18px 28px rgba(0,0,0,.18);
-            white-space: nowrap;
+            position:fixed;
+            right:18px;
+            bottom:18px;
+            z-index:30;
+            border-radius:999px;
+            padding:12px 18px;
+            font-weight:900;
+            letter-spacing:.3px;
+            box-shadow:0 18px 28px rgba(0,0,0,.18);
+            white-space:nowrap;
         }
 
-        /* Evita tapar contenido: un “colchón” leve */
-        .dash-wrap{ padding-bottom: 62px; }
-
-        /* --- MODAL BLUR (dialog) --- */
-        .md-dialog {
-            border: 0;
-            padding: 0;
-            border-radius: 16px;
-            max-width: 760px;
-            width: calc(100% - 24px);
-            box-shadow: 0 22px 60px rgba(0,0,0,.30);
+        .md-dialog{
+            border:0;
+            padding:0;
+            border-radius:16px;
+            width:min(860px, calc(100vw - 32px));
+            max-width:min(860px, calc(100vw - 32px));
+            box-shadow:0 22px 60px rgba(0,0,0,.30);
             overflow:hidden;
         }
-        .md-dialog::backdrop {
+
+        .md-dialog::backdrop{
             background: rgba(12, 20, 40, .40);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
         }
-        .md-head {
+
+        .md-head{
             display:flex;
             align-items:flex-start;
             justify-content:space-between;
             gap:12px;
-            padding: 14px 16px;
+            padding:14px 16px;
             background:#f4f6f8;
             border-bottom:1px solid var(--border);
         }
-        .md-title { margin:0; font-weight:900; color:#1f2a44; font-size:1.05rem; line-height:1.25; }
-        .md-sub { margin:6px 0 0; color: var(--muted); font-weight:800; font-size:.9rem; }
+
+        .md-title{
+            margin:0;
+            font-weight:900;
+            color:#1f2a44;
+            font-size:1.05rem;
+            line-height:1.25;
+        }
+
+        .md-sub{
+            margin:6px 0 0;
+            color: var(--muted);
+            font-weight:800;
+            font-size:.9rem;
+        }
 
         .md-close{
-            width:40px; height:40px;
+            width:40px;
+            height:40px;
             border-radius:12px;
             border:1px solid rgba(0,0,0,0.12);
             background:#fff;
@@ -214,24 +240,33 @@
             display:flex;
             align-items:center;
             justify-content:center;
+            flex:0 0 auto;
         }
         .md-close:hover{ background:#f7f7f7; }
         .md-close svg{ width:18px; height:18px; }
 
-        .md-body{ padding:16px; display:grid; gap:12px; }
+        .md-body{
+            padding:16px;
+            display:grid;
+            gap:12px;
+            overflow:hidden;
+        }
+
         .md-grid{
             display:grid;
             grid-template-columns: 1fr 1fr;
             gap:12px;
+            min-width:0;
         }
-        @media (max-width: 720px){ .md-grid{ grid-template-columns:1fr; } }
 
         .md-field{
             border:1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px;
+            border-radius:12px;
+            padding:12px;
             background:#fff;
+            min-width:0;
         }
+
         .md-label{
             font-size:.78rem;
             color: var(--muted);
@@ -239,28 +274,129 @@
             text-transform:uppercase;
             letter-spacing:.4px;
         }
-        .md-value{ margin-top:6px; font-weight:900; color:#1f2a44; }
-        .md-muted{ margin-top:6px; color: var(--muted); font-weight:800; white-space:pre-line; }
+
+        .md-value{
+            margin-top:6px;
+            font-weight:900;
+            color:#1f2a44;
+            line-height:1.3;
+            word-break:break-word;
+        }
+
+        .md-muted{
+            margin-top:6px;
+            color: var(--muted);
+            font-weight:800;
+            white-space:pre-line;
+            word-break:break-word;
+        }
 
         .md-actions{
             display:flex;
             justify-content:flex-end;
             flex-wrap:wrap;
             gap:10px;
-            padding: 14px 16px;
+            padding:14px 16px;
             border-top:1px solid var(--border);
             background:#fff;
+        }
+
+        @media (max-width: 1100px){
+            .board{
+                grid-template-columns:1fr;
+            }
+
+            .cell.surg,
+            .cell.cons{
+                min-height:220px;
+            }
+
+            .dash-wrap{
+                min-height:auto;
+            }
+        }
+
+        @media (max-width: 760px){
+            .dash-wrap{
+                min-height:auto;
+                padding-bottom:80px;
+            }
+
+            .dash-card{
+                padding:10px;
+            }
+
+            .evt{
+                grid-template-columns:70px minmax(0, 1fr);
+                gap:10px;
+            }
+
+            .actions{
+                grid-column:1 / -1;
+                justify-content:flex-start;
+                padding-left:80px;
+                margin-top:4px;
+            }
+
+            .cell-head{
+                font-size:.84rem;
+                padding:10px;
+            }
+
+            .empty-msg{
+                font-size:.86rem;
+            }
+
+            .datebox .day{
+                font-size:1.5rem;
+            }
+
+            .md-grid{
+                grid-template-columns:1fr;
+            }
+
+            .agenda-fab{
+                right:14px;
+                bottom:14px;
+                padding:11px 16px;
+            }
+        }
+
+        @media (max-width: 520px){
+            .evt{
+                grid-template-columns:1fr;
+            }
+
+            .datebox{
+                display:flex;
+                align-items:center;
+                justify-content:flex-start;
+                gap:10px;
+                text-align:left;
+            }
+
+            .datebox .day,
+            .datebox .mon,
+            .datebox .time{
+                margin:0;
+            }
+
+            .actions{
+                padding-left:0;
+            }
+
+            .agenda-fab{
+                right:12px;
+                bottom:12px;
+            }
         }
     </style>
 
     <div class="dash-wrap">
         <div class="card dash-card">
 
-            <!-- ✅ Se elimina titulo grande y fecha (header) -->
-
             <div class="board">
 
-                <!-- CIRUGÍAS HOY -->
                 <div class="cell surg">
                     <div class="cell-head surg-h">PROCEDIMIENTOS Y CIRUGÍAS DE HOY</div>
                     <div class="cell-body">
@@ -309,7 +445,6 @@
                     </div>
                 </div>
 
-                <!-- CIRUGÍAS MAÑANA -->
                 <div class="cell surg">
                     <div class="cell-head surg-h">PROCEDIMIENTOS Y CIRUGÍAS DE MAÑANA</div>
                     <div class="cell-body">
@@ -358,7 +493,6 @@
                     </div>
                 </div>
 
-                <!-- CONSULTAS HOY -->
                 <div class="cell cons">
                     <div class="cell-head cons-h">CONSULTAS DE HOY</div>
                     <div class="cell-body">
@@ -411,7 +545,6 @@
                     </div>
                 </div>
 
-                <!-- CONSULTAS MAÑANA -->
                 <div class="cell cons">
                     <div class="cell-head cons-h">CONSULTAS DE MAÑANA</div>
                     <div class="cell-body">
@@ -464,15 +597,13 @@
                     </div>
                 </div>
 
-            </div><!-- /board -->
+            </div>
 
         </div>
     </div>
 
-    <!-- FAB Agenda -->
     <a class="btn btn-primary agenda-fab" th:href="@{/citas}">VER AGENDA</a>
 
-    <!-- Modal Blur (dialog) -->
     <dialog id="dlgEvento" class="md-dialog">
         <div class="md-head">
             <div>

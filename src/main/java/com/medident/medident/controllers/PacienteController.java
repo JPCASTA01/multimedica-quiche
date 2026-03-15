@@ -4,6 +4,7 @@ import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.*;
+import com.medident.medident.services.PacienteArchivoStorageService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -29,11 +30,13 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
+import java.nio.file.Files;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -51,6 +54,7 @@ public class PacienteController {
     private final HistorialMedicoRepository historialMedicoRepository;
     private final HistoriaClinicaRepository historiaClinicaRepository;
     private final ImagenPacienteRepository imagenPacienteRepository;
+    private final PacienteArchivoStorageService pacienteArchivoStorageService;
 
     private final Path uploadRoot = Paths.get("uploads");
 
@@ -58,12 +62,14 @@ public class PacienteController {
                               UsuarioRepository usuarioRepository,
                               HistorialMedicoRepository historialMedicoRepository,
                               HistoriaClinicaRepository historiaClinicaRepository,
-                              ImagenPacienteRepository imagenPacienteRepository) {
+                              ImagenPacienteRepository imagenPacienteRepository,
+                              PacienteArchivoStorageService pacienteArchivoStorageService) {
         this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
         this.historialMedicoRepository = historialMedicoRepository;
         this.historiaClinicaRepository = historiaClinicaRepository;
         this.imagenPacienteRepository = imagenPacienteRepository;
+        this.pacienteArchivoStorageService = pacienteArchivoStorageService;
     }
 
     // ========= LISTA DE PACIENTES (CON BUSCADOR) =========
@@ -630,10 +636,11 @@ public class PacienteController {
             List<ImagenPaciente> imgs = imagenPacienteRepository.findByPacienteIdAndTipo(id, tipo);
             for (ImagenPaciente img : imgs) {
                 try {
-                    if (img.getNombreArchivo() != null && !img.getNombreArchivo().isBlank()) {
-                        Path archivo = uploadRoot.resolve(img.getNombreArchivo());
-                        Files.deleteIfExists(archivo);
-                    }
+                    pacienteArchivoStorageService.eliminarAdjunto(
+                            img,
+                            getUsuarioActual().getUsername(),
+                            uploadRoot
+                    );
                 } catch (IOException ignored) {
                     // No detenemos la eliminación si un archivo no existe o falla
                 }
@@ -785,25 +792,15 @@ public class PacienteController {
                                    @RequestParam(required = false) String tab) throws IOException {
 
         Paciente paciente = getPacienteDeClinicaOrThrow(id);
+        Usuario usuarioActual = getUsuarioActual();
 
         if (archivo != null && !archivo.isEmpty()) {
-            String carpeta = "laboratorios";
-            String filename = System.currentTimeMillis() + "_" + archivo.getOriginalFilename();
-
-            Path dir = uploadRoot.resolve(carpeta);
-            Files.createDirectories(dir);
-
-            Path destino = dir.resolve(filename);
-            Files.copy(archivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
-
-            ImagenPaciente imagen = new ImagenPaciente(
-                    titulo,
-                    carpeta + "/" + filename,
-                    TipoImagen.LABORATORIO,
+            pacienteArchivoStorageService.guardarLaboratorio(
                     paciente,
-                    LocalDateTime.now()
+                    titulo,
+                    archivo,
+                    usuarioActual.getUsername()
             );
-            imagenPacienteRepository.save(imagen);
         }
 
         if ("finalizar".equalsIgnoreCase(accion)) {
@@ -824,6 +821,7 @@ public class PacienteController {
                                    @RequestParam(required = false) String tab) throws IOException {
 
         Paciente paciente = getPacienteDeClinicaOrThrow(id);
+        Usuario usuarioActual = getUsuarioActual();
 
         HistoriaClinica historia = historiaClinicaRepository.findByPacienteId(id)
                 .orElse(new HistoriaClinica(paciente));
@@ -831,23 +829,12 @@ public class PacienteController {
         historiaClinicaRepository.save(historia);
 
         if (archivo != null && !archivo.isEmpty()) {
-            String carpeta = "varias";
-            String filename = System.currentTimeMillis() + "_" + archivo.getOriginalFilename();
-
-            Path dir = uploadRoot.resolve(carpeta);
-            Files.createDirectories(dir);
-
-            Path destino = dir.resolve(filename);
-            Files.copy(archivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
-
-            ImagenPaciente imagen = new ImagenPaciente(
-                    titulo,
-                    carpeta + "/" + filename,
-                    TipoImagen.VARIA,
+            pacienteArchivoStorageService.guardarImagenVaria(
                     paciente,
-                    LocalDateTime.now()
+                    titulo,
+                    archivo,
+                    usuarioActual.getUsername()
             );
-            imagenPacienteRepository.save(imagen);
         }
 
         if ("finalizar".equalsIgnoreCase(accion)) {
@@ -875,13 +862,8 @@ public class PacienteController {
             }
         }
 
-        Path archivo = uploadRoot.resolve(imagen.getNombreArchivo());
-        if (!Files.exists(archivo)) return ResponseEntity.notFound().build();
-
-        String contentType = Files.probeContentType(archivo);
-        if (contentType == null) contentType = "application/octet-stream";
-
-        byte[] bytes = Files.readAllBytes(archivo);
+        byte[] bytes = pacienteArchivoStorageService.descargarAdjunto(imagen, uploadRoot);
+        String contentType = pacienteArchivoStorageService.detectarContentType(imagen, uploadRoot);
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType))
@@ -894,13 +876,17 @@ public class PacienteController {
                                          @RequestParam(required = false) String tab) {
 
         Paciente paciente = getPacienteDeClinicaOrThrow(pacienteId);
+        Usuario usuarioActual = getUsuarioActual();
 
         imagenPacienteRepository.findById(imagenId).ifPresent(imagen -> {
             if (imagen.getPaciente() == null || !paciente.getId().equals(imagen.getPaciente().getId())) return;
 
             try {
-                Path archivo = uploadRoot.resolve(imagen.getNombreArchivo());
-                Files.deleteIfExists(archivo);
+                pacienteArchivoStorageService.eliminarAdjunto(
+                        imagen,
+                        usuarioActual.getUsername(),
+                        uploadRoot
+                );
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -1080,10 +1066,10 @@ public class PacienteController {
 
                 ImagenPaciente imgDb = imagenPacienteRepository.findById(a.getId()).orElse(null);
                 if (imgDb != null && imgDb.getNombreArchivo() != null) {
-                    Path imgPath = uploadRoot.resolve(imgDb.getNombreArchivo());
-                    if (Files.exists(imgPath) && a.isEsImagen()) {
+                    if (a.isEsImagen()) {
                         try {
-                            Image img = Image.getInstance(Files.readAllBytes(imgPath));
+                            byte[] imageBytes = pacienteArchivoStorageService.descargarAdjunto(imgDb, uploadRoot);
+                            Image img = Image.getInstance(imageBytes);
                             img.scaleToFit(500f, 400f);
                             img.setAlignment(Element.ALIGN_CENTER);
                             document.add(img);

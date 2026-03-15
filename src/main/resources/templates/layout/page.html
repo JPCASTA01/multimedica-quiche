@@ -5,34 +5,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <title th:text="${pageTitle} ?: 'MEDIDENT'">MEDIDENT</title>
 
-  <!-- CSS global -->
   <link rel="stylesheet" th:href="@{/css/app.css}">
+
+  <style>
+    html, body{
+      max-width:100%;
+      overflow-x:hidden;
+    }
+
+    body{
+      margin:0;
+    }
+
+    .layout{
+      min-height:100vh;
+      max-width:100%;
+      overflow-x:hidden;
+    }
+
+    .main{
+      min-width:0;
+      max-width:100%;
+      overflow-x:hidden;
+    }
+
+    .page{
+      min-width:0;
+      max-width:100%;
+      overflow-x:hidden;
+      min-height:0;
+    }
+
+    .page::-webkit-scrollbar,
+    .main::-webkit-scrollbar{
+      width:0;
+      height:0;
+    }
+
+    .page,
+    .main{
+      scrollbar-width:none;
+      -ms-overflow-style:none;
+    }
+  </style>
 </head>
 
 <body>
 
 <div class="layout">
 
-  <!-- Sidebar canonica -->
   <div th:replace="~{layout/sidebar :: sidebar(${activeKey})}"></div>
 
   <div class="backdrop"></div>
 
-  <!-- Main -->
   <main class="main">
-
-    <!-- Topbar canonica -->
     <div th:replace="~{layout/topbar :: topbar(${pageSub})}"></div>
 
-    <!-- Contenido -->
-    <div class="page" th:replace="${content}"></div>
-
+    <div class="page">
+      <div th:replace="${content}"></div>
+    </div>
   </main>
 </div>
 
-<!-- JS global -->
 <script th:src="@{/js/app.js}"></script>
 
 </body>

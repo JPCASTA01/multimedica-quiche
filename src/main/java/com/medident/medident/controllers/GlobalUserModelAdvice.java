@@ -7,6 +7,7 @@ import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -30,6 +31,21 @@ public class GlobalUserModelAdvice {
     public Usuario currentUser(Authentication authentication) {
         if (authentication == null || authentication.getName() == null) return null;
         return usuarioRepository.findByUsername(authentication.getName()).orElse(null);
+    }
+
+    @ModelAttribute("usuarioNombreTopbar")
+    public String usuarioNombreTopbar(Authentication authentication) {
+        Usuario usuario = currentUser(authentication);
+
+        if (usuario != null && StringUtils.hasText(usuario.getNombreCompleto())) {
+            return usuario.getNombreCompleto().trim();
+        }
+
+        if (authentication != null && StringUtils.hasText(authentication.getName())) {
+            return authentication.getName().trim();
+        }
+
+        return "Usuario";
     }
 
     @ModelAttribute("alertasStock")

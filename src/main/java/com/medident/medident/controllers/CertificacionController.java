@@ -6,6 +6,7 @@ import com.itextpdf.text.pdf.PdfPageEventHelper;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.medident.medident.model.ConsentimientoInformado;
 import com.medident.medident.repositories.ConsentimientoInformadoRepository;
+import com.medident.medident.services.ConsentimientoStorageService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -26,9 +27,12 @@ import java.util.Map;
 public class CertificacionController {
 
     private final ConsentimientoInformadoRepository consentimientoRepo;
+    private final ConsentimientoStorageService consentimientoStorageService;
 
-    public CertificacionController(ConsentimientoInformadoRepository consentimientoRepo) {
+    public CertificacionController(ConsentimientoInformadoRepository consentimientoRepo,
+                                   ConsentimientoStorageService consentimientoStorageService) {
         this.consentimientoRepo = consentimientoRepo;
+        this.consentimientoStorageService = consentimientoStorageService;
     }
 
     @GetMapping("/certificaciones")
@@ -94,18 +98,7 @@ public class CertificacionController {
                 return "redirect:/certificaciones/consentimientos?error=Archivo+requerido";
             }
 
-            String safeNombre = nombre.trim();
-            String filename = (archivo.getOriginalFilename() != null ? archivo.getOriginalFilename() : "documento");
-            String contentType = (archivo.getContentType() != null ? archivo.getContentType() : "application/octet-stream");
-
-            ConsentimientoInformado doc = new ConsentimientoInformado(
-                    safeNombre,
-                    filename,
-                    contentType,
-                    archivo.getBytes()
-            );
-            consentimientoRepo.save(doc);
-
+            consentimientoStorageService.crear(nombre, archivo);
             return "redirect:/certificaciones/consentimientos?ok=Documento+agregado";
         } catch (Exception e) {
             return "redirect:/certificaciones/consentimientos?error=No+se+pudo+guardar";
@@ -117,22 +110,7 @@ public class CertificacionController {
                                        @RequestParam("nombre") String nombre,
                                        @RequestParam(value = "archivo", required = false) MultipartFile archivo) {
         try {
-            ConsentimientoInformado doc = consentimientoRepo.findById(id).orElse(null);
-            if (doc == null) return "redirect:/certificaciones/consentimientos?error=Documento+no+encontrado";
-
-            if (nombre == null || nombre.trim().isEmpty()) {
-                return "redirect:/certificaciones/consentimientos?error=Nombre+requerido";
-            }
-
-            doc.setNombre(nombre.trim());
-
-            if (archivo != null && !archivo.isEmpty()) {
-                doc.setOriginalFilename(archivo.getOriginalFilename() != null ? archivo.getOriginalFilename() : "documento");
-                doc.setContentType(archivo.getContentType() != null ? archivo.getContentType() : "application/octet-stream");
-                doc.setData(archivo.getBytes());
-            }
-
-            consentimientoRepo.save(doc);
+            consentimientoStorageService.editar(id, nombre, archivo);
             return "redirect:/certificaciones/consentimientos?ok=Documento+actualizado";
         } catch (Exception e) {
             return "redirect:/certificaciones/consentimientos?error=No+se+pudo+actualizar";
@@ -141,32 +119,36 @@ public class CertificacionController {
 
     @GetMapping("/certificaciones/consentimientos/{id}/descargar")
     public ResponseEntity<byte[]> descargarConsentimiento(@PathVariable("id") Long id) {
-        ConsentimientoInformado doc = consentimientoRepo.findById(id).orElse(null);
-        if (doc == null) return ResponseEntity.notFound().build();
-
-        String filename = (doc.getOriginalFilename() != null && !doc.getOriginalFilename().isBlank())
-                ? doc.getOriginalFilename()
-                : "consentimiento.pdf";
-
-        MediaType mt;
         try {
-            mt = MediaType.parseMediaType(doc.getContentType());
-        } catch (Exception e) {
-            mt = MediaType.APPLICATION_OCTET_STREAM;
-        }
+            ConsentimientoInformado doc = consentimientoRepo.findById(id).orElse(null);
+            if (doc == null) return ResponseEntity.notFound().build();
 
-        return ResponseEntity.ok()
-                .contentType(mt)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .body(doc.getData());
+            String filename = (doc.getOriginalFilename() != null && !doc.getOriginalFilename().isBlank())
+                    ? doc.getOriginalFilename()
+                    : "consentimiento.pdf";
+
+            MediaType mt;
+            try {
+                mt = MediaType.parseMediaType(doc.getContentType());
+            } catch (Exception e) {
+                mt = MediaType.APPLICATION_OCTET_STREAM;
+            }
+
+            byte[] bytes = consentimientoStorageService.descargar(doc);
+
+            return ResponseEntity.ok()
+                    .contentType(mt)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                    .body(bytes);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @PostMapping("/certificaciones/consentimientos/{id}/eliminar")
     public String eliminarConsentimiento(@PathVariable("id") Long id) {
         try {
-            if (consentimientoRepo.existsById(id)) {
-                consentimientoRepo.deleteById(id);
-            }
+            consentimientoStorageService.eliminar(id);
             return "redirect:/certificaciones/consentimientos?ok=Documento+eliminado";
         } catch (Exception e) {
             return "redirect:/certificaciones/consentimientos?error=No+se+pudo+eliminar";

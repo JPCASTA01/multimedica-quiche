@@ -12,11 +12,11 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.*;
+import com.medident.medident.services.ArchivoStorageService;
 import com.medident.medident.services.GmHabitacionService;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -28,7 +28,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.file.*;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -47,22 +46,22 @@ public class CirugiasController {
     private final CirugiaNotaEntryRepository notaEntryRepository;
     private final UsuarioRepository usuarioRepository;
     private final GmHabitacionService gmHabitacionService;
-
-    @Value("${app.storage.cirugias:./storage/cirugias}")
-    private String cirugiasStorageBase;
+    private final ArchivoStorageService archivoStorageService;
 
     public CirugiasController(
             CalProcedimientoRepository procedimientoRepository,
             CirugiaDocumentoRepository documentoRepository,
             CirugiaNotaEntryRepository notaEntryRepository,
             UsuarioRepository usuarioRepository,
-            GmHabitacionService gmHabitacionService
+            GmHabitacionService gmHabitacionService,
+            ArchivoStorageService archivoStorageService
     ) {
         this.procedimientoRepository = procedimientoRepository;
         this.documentoRepository = documentoRepository;
         this.notaEntryRepository = notaEntryRepository;
         this.usuarioRepository = usuarioRepository;
         this.gmHabitacionService = gmHabitacionService;
+        this.archivoStorageService = archivoStorageService;
     }
 
     // ==========================
@@ -612,31 +611,12 @@ public class CirugiasController {
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
 
-        String originalName = (file.getOriginalFilename() != null) ? file.getOriginalFilename().trim() : "documento";
-        String ext = guessExt(originalName);
-        String storedName = UUID.randomUUID().toString().replace("-", "") + ext;
-
-        Path baseDir = Paths.get(cirugiasStorageBase).toAbsolutePath().normalize();
-        Path dir = baseDir.resolve(String.valueOf(clinicaId)).resolve(String.valueOf(p.getId()));
-        Files.createDirectories(dir);
-
-        Path dest = dir.resolve(storedName).normalize();
-        Files.copy(file.getInputStream(), dest, StandardCopyOption.REPLACE_EXISTING);
-
-        CirugiaDocumento doc = new CirugiaDocumento();
-        doc.setProcedimiento(p);
-        doc.setTipo(CirugiaDocumento.Tipo.from(tipo));
-        doc.setNombreOriginal(originalName);
-        doc.setStoredFilename(storedName);
-        doc.setMimeType(file.getContentType());
-        doc.setSizeBytes(file.getSize());
-        doc.setUploadedAt(LocalDateTime.now());
-        doc.setUploadedBy(usuario.getUsername());
-
-        String rel = String.valueOf(clinicaId) + "/" + p.getId() + "/" + storedName;
-        doc.setRutaRelativa(rel);
-
-        documentoRepository.save(doc);
+        archivoStorageService.guardarDocumentoCirugia(
+                p,
+                tipo,
+                file,
+                usuario.getUsername()
+        );
 
         return "redirect:/cirugias/" + id;
     }
@@ -649,11 +629,7 @@ public class CirugiasController {
         CirugiaDocumento doc = documentoRepository.findByIdAndProcedimiento_Clinica_Id(docId, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Documento no encontrado"));
 
-        Path baseDir = Paths.get(cirugiasStorageBase).toAbsolutePath().normalize();
-        Path filePath = baseDir.resolve(doc.getRutaRelativa()).normalize();
-        if (!Files.exists(filePath)) throw new RuntimeException("Archivo no encontrado en disco");
-
-        byte[] bytes = Files.readAllBytes(filePath);
+        byte[] bytes = archivoStorageService.descargarDocumentoCirugia(doc);
 
         String downloadName = (doc.getNombreOriginal() != null && !doc.getNombreOriginal().isBlank())
                 ? doc.getNombreOriginal()
@@ -680,10 +656,7 @@ public class CirugiasController {
 
         Long procedimientoId = doc.getProcedimiento().getId();
 
-        Path baseDir = Paths.get(cirugiasStorageBase).toAbsolutePath().normalize();
-        Path filePath = baseDir.resolve(doc.getRutaRelativa()).normalize();
-
-        if (Files.exists(filePath)) Files.delete(filePath);
+        archivoStorageService.eliminarDocumentoCirugia(doc, usuario.getUsername());
         documentoRepository.delete(doc);
 
         return "redirect:/cirugias/" + procedimientoId;
@@ -801,16 +774,6 @@ public class CirugiasController {
 
     private static String norm(String s) {
         return (s == null) ? "" : s.trim().toLowerCase();
-    }
-
-    private static String guessExt(String filename) {
-        String f = filename.toLowerCase(Locale.ROOT);
-        int dot = f.lastIndexOf('.');
-        if (dot >= 0 && dot < f.length() - 1) {
-            String ext = f.substring(dot);
-            if (ext.length() <= 8) return ext;
-        }
-        return "";
     }
 
     private static String safeFilename(String name) {

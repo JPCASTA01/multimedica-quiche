@@ -12,6 +12,7 @@ import com.medident.medident.services.GmHabitacionService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.util.StringUtils;
 
 import java.security.Principal;
 import java.time.LocalDate;
@@ -54,6 +55,8 @@ public class HomeController {
         Usuario usuario = usuarioActual(principal);
         Long clinicaId = usuario.getClinica().getId();
 
+        model.addAttribute("usuarioNombreTopbar", nombreMostrableUsuario(usuario, principal));
+
         LocalDate hoy = LocalDate.now();
         LocalDate manana = hoy.plusDays(1);
 
@@ -75,23 +78,15 @@ public class HomeController {
     }
 
     @GetMapping("/finanzas/historial")
-    public String historialFinanciero(Model model) {
+    public String historialFinanciero(Model model, Principal principal) {
+        model.addAttribute("usuarioNombreTopbar", nombreMostrableUsuario(usuarioActual(principal), principal));
         return "redirect:/historial-financiero";
     }
 
-    /**
-     * Alias histórico: antes existía una vista en /gestion-general.
-     * Hoy el módulo real vive en /general (GeneralController).
-     * Dejamos este endpoint SOLO como redirect para no romper links viejos.
-     */
     @GetMapping("/gestion-general")
     public String gestionGeneral() {
         return "redirect:/general";
     }
-
-    // =========================
-    // Loaders
-    // =========================
 
     private List<AgendaItem> loadConsultas(Long clinicaId, LocalDate date) {
         Range r = dayRange(date);
@@ -132,10 +127,6 @@ public class HomeController {
             this.endInclusive = endInclusive;
         }
     }
-
-    // =========================
-    // Mappers -> AgendaItem
-    // =========================
 
     private AgendaItem toAgendaConsulta(Cita c) {
         LocalDateTime fh = c.getFechaHora();
@@ -186,7 +177,6 @@ public class HomeController {
     private AgendaItem toAgendaProcedimiento(CalProcedimiento p) {
         LocalDateTime fh = p.getFechaHora();
 
-        // 1) Tipo del procedimiento (vivo desde habitación)
         String tipoProcedimiento = "Procedimiento";
         Long habitacionId = p.getHabitacionId();
 
@@ -198,17 +188,14 @@ public class HomeController {
             } catch (Exception ignored) {}
         }
 
-        // 2) Dr asignado
         String cirujano = nz(p.getCirujano()).trim();
         String titulo = tipoProcedimiento + (cirujano.isBlank() ? "" : (" · " + cirujano));
 
-        // 3) Paciente + quirófano
         String quirofano = nz(p.getQuirofano()).trim();
         String habitacion = (habitacionId != null) ? ("Hab. " + habitacionId) : "-";
 
         String pacienteLine = (habitacionId != null) ? ("Habitación " + habitacionId) : "-";
 
-        // 3.1) Preferir snapshot
         try {
             String snapNombre = nz(p.getPacienteNombreSnapshot()).trim();
             Integer snapEdad = p.getPacienteEdadSnapshot();
@@ -219,7 +206,6 @@ public class HomeController {
             }
         } catch (Exception ignored) {}
 
-        // 3.2) Si no hay snapshot, intentar habitación
         if ((pacienteLine.startsWith("Habitación") || pacienteLine.equals("-")) && habitacionId != null) {
             try {
                 GmHabitacion h = gmHabitacionService.getOrThrow(habitacionId);
@@ -286,13 +272,17 @@ public class HomeController {
         return usuarioRepository.findByUsername(principal.getName()).orElseThrow();
     }
 
+    private String nombreMostrableUsuario(Usuario usuario, Principal principal) {
+        if (usuario != null && StringUtils.hasText(usuario.getNombreCompleto())) {
+            return usuario.getNombreCompleto().trim();
+        }
+        return principal != null ? principal.getName() : "Usuario";
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }
 
-    // =========================
-    // ViewModel para agenda
-    // =========================
     public static class AgendaItem {
         private final String tipo;
         private final Long id;
