@@ -16,33 +16,33 @@ public class HistoriaClinica {
 
     // Pestaña 2 - Historia clínica
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String motivoConsulta;
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String enfermedadActual;
 
     // Antecedentes
-    @Lob
+    @Column(columnDefinition = "text")
     private String antecedentesMedicos;
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String antecedentesQuirurgicos;
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String antecedentesAlergicos;
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String antecedentesTraumaticos;
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String antecedentesGinecobstetricos;
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String antecedentesViciosHabitos;
 
     // Revisión por sistemas
-    @Lob
+    @Column(columnDefinition = "text")
     private String revisionSistemas;
 
     // Examen físico: campos pequeños en línea
@@ -53,15 +53,15 @@ public class HistoriaClinica {
     private String examenSo2;
 
     // Texto libre del examen físico
-    @Lob
+    @Column(columnDefinition = "text")
     private String examenFisicoDescripcion;
 
     // Impresión clínica
-    @Lob
+    @Column(columnDefinition = "text")
     private String impresionClinica;
 
     // Plan de acción (se edita en la pestaña 4)
-    @Lob
+    @Column(columnDefinition = "text")
     private String planAccion;
 
     public HistoriaClinica() {
@@ -70,8 +70,6 @@ public class HistoriaClinica {
     public HistoriaClinica(Paciente paciente) {
         this.paciente = paciente;
     }
-
-    // ===== GETTERS & SETTERS =====
 
     public Long getId() {
         return id;

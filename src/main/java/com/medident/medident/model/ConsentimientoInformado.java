@@ -21,8 +21,7 @@ public class ConsentimientoInformado {
     @Column(nullable = false)
     private String contentType;
 
-    @Lob
-    @Column(columnDefinition = "bytea")
+    @Column(name = "data", columnDefinition = "bytea")
     private byte[] data;
 
     @Column(length = 255)

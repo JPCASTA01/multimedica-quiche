@@ -131,30 +131,30 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/error", "/acceso-denegado").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/farmacia-interna/medicamentos")
-                        .hasAnyAuthority("MOD_FARMACIA", "MOD_INVENTARIO_GENERAL")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA", "MOD_INVENTARIO_GENERAL")
 
                         .requestMatchers(HttpMethod.GET, "/api/enfermeria/**")
-                        .hasAnyAuthority("MOD_FARMACIA", "MOD_INVENTARIO_GENERAL")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA", "MOD_INVENTARIO_GENERAL")
 
                         .requestMatchers("/inicio").authenticated()
 
-                        .requestMatchers("/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers("/usuarios/**").hasAuthority("ROLE_ADMIN")
 
-                        .requestMatchers("/pacientes/**").hasAuthority("MOD_PACIENTES")
-                        .requestMatchers("/citas/**").hasAuthority("MOD_CITAS")
-                        .requestMatchers("/cirugias/**").hasAuthority("MOD_CIRUGIAS")
-                        .requestMatchers("/farmacia/**").hasAuthority("MOD_FARMACIA")
-                        .requestMatchers("/medicamentos/**").hasAuthority("MOD_INVENTARIO_GENERAL")
-                        .requestMatchers("/historial-financiero/**").hasAuthority("MOD_HISTORIAL_FINANCIERO")
-                        .requestMatchers("/emergencia/**").hasAuthority("MOD_EMERGENCIA_247")
-                        .requestMatchers("/gastos-medicos/**").hasAuthority("MOD_GASTOS_MEDICOS")
-                        .requestMatchers("/general/**").hasAuthority("MOD_GENERAL")
-                        .requestMatchers("/certificaciones/**").hasAuthority("MOD_CERTIFICACIONES")
-                        .requestMatchers("/agenda-hospital/**").hasAuthority("MOD_AGENDA")
-                        .requestMatchers("/agenda/**").hasAuthority("MOD_AGENDA")
-                        .requestMatchers("/proveedores/**").hasAuthority("MOD_PROVEEDORES")
-                        .requestMatchers("/clinicas/**").hasAuthority("MOD_CLINICAS")
-                        .requestMatchers("/recetas/**").hasAuthority("MOD_RECETAS")
+                        .requestMatchers("/pacientes/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PACIENTES")
+                        .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
+                        .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
+                        .requestMatchers("/farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA")
+                        .requestMatchers("/medicamentos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_INVENTARIO_GENERAL")
+                        .requestMatchers("/historial-financiero/**").hasAnyAuthority("ROLE_ADMIN", "MOD_HISTORIAL_FINANCIERO")
+                        .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
+                        .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
+                        .requestMatchers("/general/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
+                        .requestMatchers("/certificaciones/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CERTIFICACIONES")
+                        .requestMatchers("/agenda-hospital/**").hasAnyAuthority("ROLE_ADMIN", "MOD_AGENDA")
+                        .requestMatchers("/agenda/**").hasAnyAuthority("ROLE_ADMIN", "MOD_AGENDA")
+                        .requestMatchers("/proveedores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PROVEEDORES")
+                        .requestMatchers("/clinicas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CLINICAS")
+                        .requestMatchers("/recetas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_RECETAS")
 
                         .anyRequest().authenticated()
                 )
@@ -176,6 +176,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers("/imagenes-paciente/**")
                         .ignoringRequestMatchers("/api/**")
+                        .ignoringRequestMatchers("/pacientes/*/laboratorios")
+                        .ignoringRequestMatchers("/pacientes/*/imagenes-varias")
                 );
 
         return http.build();

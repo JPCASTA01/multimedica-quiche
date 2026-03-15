@@ -38,6 +38,7 @@ public class ConsentimientoStorageService {
             throw new IllegalArgumentException("Archivo requerido.");
         }
 
+        byte[] bytesArchivo = leerBytes(archivo);
         String safeNombre = nombre.trim();
         String folder = "consentimientos";
         SupabaseStorageService.UploadResult upload = supabaseStorageService.uploadSistema(archivo, folder);
@@ -46,7 +47,7 @@ public class ConsentimientoStorageService {
         doc.setNombre(safeNombre);
         doc.setOriginalFilename(nombreOriginal(archivo));
         doc.setContentType(contentType(archivo));
-        doc.setData(null);
+        doc.setData(bytesArchivo);
         doc.setStorageBucket(upload.bucket());
         doc.setStorageObjectPath(upload.objectPath());
         doc.setStorageMigrado(true);
@@ -125,6 +126,8 @@ public class ConsentimientoStorageService {
     }
 
     private void reemplazarArchivo(ConsentimientoInformado doc, MultipartFile archivo) {
+        byte[] bytesArchivo = leerBytes(archivo);
+
         String oldBucket = doc.getStorageBucket();
         String oldObjectPath = doc.getStorageObjectPath();
 
@@ -132,7 +135,7 @@ public class ConsentimientoStorageService {
 
         doc.setOriginalFilename(nombreOriginal(archivo));
         doc.setContentType(contentType(archivo));
-        doc.setData(null);
+        doc.setData(bytesArchivo);
         doc.setStorageBucket(upload.bucket());
         doc.setStorageObjectPath(upload.objectPath());
         doc.setStorageMigrado(true);
@@ -167,6 +170,14 @@ public class ConsentimientoStorageService {
             meta.setUploadedAt(LocalDateTime.now());
             meta.setUploadedBy("sistema");
             archivoStorageRepository.save(meta);
+        }
+    }
+
+    private byte[] leerBytes(MultipartFile archivo) {
+        try {
+            return archivo.getBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo leer el archivo.", e);
         }
     }
 

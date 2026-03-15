@@ -9,11 +9,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.http.HttpMethod;
 
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -125,7 +127,8 @@ public class SupabaseStorageService {
         validarBucket(bucket);
         validarObjectPath(objectPath);
 
-        String body = "[\"" + escapeJson(objectPath) + "\"]";
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("prefixes", List.of(objectPath));
 
         supabaseRestClient.method(org.springframework.http.HttpMethod.DELETE)
                 .uri("/storage/v1/object/" + encodePath(bucket))
@@ -313,12 +316,6 @@ public class SupabaseStorageService {
         }
         String value = child.asText();
         return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private String escapeJson(String value) {
-        return value
-                .replace("\\", "\\\\")
-                .replace("\"", "\\\"");
     }
 
     public record UploadResult(
