@@ -10,20 +10,35 @@ import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.ProveedorRepository;
 import com.medident.medident.repositories.UsuarioRepository;
-import org.apache.poi.ss.usermodel.*;
+import jakarta.servlet.http.HttpServletRequest;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DateUtil;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +47,7 @@ import java.util.Optional;
 @RequestMapping("/medicamentos")
 public class MedicamentoController {
 
+    private static final Logger log = LoggerFactory.getLogger(MedicamentoController.class);
     private static final String SHEET_IMPORT = "medicamentos_import";
 
     private final MedicamentoRepository medicamentoRepository;
@@ -95,6 +111,14 @@ public class MedicamentoController {
             return redirectPorTipo(tipoFarmacia);
         }
 
+        log.info("Iniciando importación de Excel. Usuario={}, ClinicaId={}, TipoFarmacia={}, Modo={}, Archivo={}, Size={} bytes",
+                usuario.getUsername(),
+                clinica.getId(),
+                tipoFarmacia,
+                modo,
+                file.getOriginalFilename(),
+                file.getSize());
+
         try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
 
             List<MedicamentoImportDto> items = leerExcel(workbook);
@@ -149,7 +173,11 @@ public class MedicamentoController {
                 if (dto.lote != null) m.setLote(dto.lote);
 
                 if (dto.fechaVencimiento != null && !dto.fechaVencimiento.isBlank()) {
-                    m.setFechaVencimiento(LocalDate.parse(dto.fechaVencimiento.trim()));
+                    try {
+                        m.setFechaVencimiento(LocalDate.parse(dto.fechaVencimiento.trim()));
+                    } catch (DateTimeParseException e) {
+                        throw new RuntimeException("Fecha inválida para el medicamento '" + nombreRaw + "': " + dto.fechaVencimiento + ". Usa formato YYYY-MM-DD.");
+                    }
                 }
 
                 if (dto.activo != null) m.setActivo(dto.activo);
@@ -166,6 +194,15 @@ public class MedicamentoController {
                 }
             }
 
+            log.info("Importación completada. Usuario={}, ClinicaId={}, TipoFarmacia={}, Modo={}, Creados={}, Actualizados={}, Ignorados={}",
+                    usuario.getUsername(),
+                    clinica.getId(),
+                    tipoFarmacia,
+                    modo,
+                    creados,
+                    actualizados,
+                    ignorados);
+
             ra.addFlashAttribute("msgOk",
                     "Importación Excel completa (" + tipoFarmacia + "). Modo: " + modo +
                             " | Creados: " + creados +
@@ -173,6 +210,14 @@ public class MedicamentoController {
                             " | Ignorados: " + ignorados);
 
         } catch (Exception e) {
+            log.error("Error importando Excel. Usuario={}, ClinicaId={}, TipoFarmacia={}, Modo={}, Archivo={}",
+                    usuario.getUsername(),
+                    clinica.getId(),
+                    tipoFarmacia,
+                    modo,
+                    file.getOriginalFilename(),
+                    e);
+
             ra.addFlashAttribute("msgError", "No se pudo importar el Excel: " + e.getMessage());
         }
 
@@ -348,11 +393,9 @@ public class MedicamentoController {
 
     @GetMapping("/suggest")
     @ResponseBody
-    public List<SugerenciaMedicamento> sugerir(
-            @RequestParam TipoFarmacia tipoFarmacia,
-            @RequestParam("q") String q,
-            @AuthenticationPrincipal UserDetails userDetails
-    ) {
+    public List<SugerenciaMedicamento> sugerir(@RequestParam TipoFarmacia tipoFarmacia,
+                                               @RequestParam("q") String q,
+                                               @AuthenticationPrincipal UserDetails userDetails) {
         if (q == null) return List.of();
         String texto = q.trim().toLowerCase();
         if (texto.length() < 2) return List.of();
@@ -417,20 +460,24 @@ public class MedicamentoController {
                 continue;
             }
 
-            MedicamentoImportDto dto = new MedicamentoImportDto();
-            dto.nombre = getString(row, 0, formatter);
-            dto.presentacion = getString(row, 1, formatter);
-            dto.stockActual = getInteger(row, 2, formatter);
-            dto.stockMinimo = getInteger(row, 3, formatter);
-            dto.costo = getBigDecimal(row, 4, formatter);
-            dto.precioVenta = getBigDecimal(row, 5, formatter);
-            dto.porcentajeGanancia = getBigDecimal(row, 6, formatter);
-            dto.lote = getString(row, 7, formatter);
-            dto.fechaVencimiento = getDateString(row, 8, formatter);
-            dto.activo = getBoolean(row, 9, formatter);
-            dto.proveedorId = getLong(row, 10, formatter);
+            try {
+                MedicamentoImportDto dto = new MedicamentoImportDto();
+                dto.nombre = getString(row, 0, formatter);
+                dto.presentacion = getString(row, 1, formatter);
+                dto.stockActual = getInteger(row, 2, formatter);
+                dto.stockMinimo = getInteger(row, 3, formatter);
+                dto.costo = getBigDecimal(row, 4, formatter);
+                dto.precioVenta = getBigDecimal(row, 5, formatter);
+                dto.porcentajeGanancia = getBigDecimal(row, 6, formatter);
+                dto.lote = getString(row, 7, formatter);
+                dto.fechaVencimiento = getDateString(row, 8, formatter);
+                dto.activo = getBoolean(row, 9, formatter);
+                dto.proveedorId = getLong(row, 10, formatter);
 
-            items.add(dto);
+                items.add(dto);
+            } catch (Exception e) {
+                throw new RuntimeException("Error en la fila " + (rowIndex + 1) + ": " + e.getMessage(), e);
+            }
         }
 
         return items;
@@ -455,19 +502,31 @@ public class MedicamentoController {
     private Integer getInteger(Row row, int index, DataFormatter formatter) {
         String value = getString(row, index, formatter);
         if (safe(value).isBlank()) return null;
-        return new BigDecimal(value.replace(",", "")).intValue();
+        try {
+            return new BigDecimal(cleanNumeric(value)).intValue();
+        } catch (Exception e) {
+            throw new RuntimeException("Valor numérico inválido en columna " + (index + 1) + ": " + value);
+        }
     }
 
     private Long getLong(Row row, int index, DataFormatter formatter) {
         String value = getString(row, index, formatter);
         if (safe(value).isBlank()) return null;
-        return new BigDecimal(value.replace(",", "")).longValue();
+        try {
+            return new BigDecimal(cleanNumeric(value)).longValue();
+        } catch (Exception e) {
+            throw new RuntimeException("Valor entero inválido en columna " + (index + 1) + ": " + value);
+        }
     }
 
     private BigDecimal getBigDecimal(Row row, int index, DataFormatter formatter) {
         String value = getString(row, index, formatter);
         if (safe(value).isBlank()) return null;
-        return new BigDecimal(value.replace(",", ""));
+        try {
+            return new BigDecimal(cleanNumeric(value));
+        } catch (Exception e) {
+            throw new RuntimeException("Valor decimal inválido en columna " + (index + 1) + ": " + value);
+        }
     }
 
     private Boolean getBoolean(Row row, int index, DataFormatter formatter) {
@@ -475,8 +534,8 @@ public class MedicamentoController {
         if (safe(value).isBlank()) return null;
 
         String v = value.trim().toLowerCase();
-        if ("true".equals(v) || "1".equals(v) || "si".equals(v) || "sí".equals(v)) return true;
-        if ("false".equals(v) || "0".equals(v) || "no".equals(v)) return false;
+        if ("true".equals(v) || "1".equals(v) || "si".equals(v) || "sí".equals(v) || "activo".equals(v)) return true;
+        if ("false".equals(v) || "0".equals(v) || "no".equals(v) || "inactivo".equals(v)) return false;
 
         throw new RuntimeException("Valor inválido para activo: " + value);
     }
@@ -542,6 +601,10 @@ public class MedicamentoController {
         if (t.isBlank()) return "";
         t = t.toLowerCase().replaceAll("\\s+", " ");
         return t;
+    }
+
+    private static String cleanNumeric(String value) {
+        return value.replace(",", "").trim();
     }
 
     private static class MedicamentoImportDto {
