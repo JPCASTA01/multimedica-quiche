@@ -23,12 +23,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -219,6 +218,29 @@ public class MedicamentoController {
                     e);
 
             ra.addFlashAttribute("msgError", "No se pudo importar el Excel: " + e.getMessage());
+        }
+
+        return redirectPorTipo(tipoFarmacia);
+    }
+
+    @PostMapping("/{id}/eliminar")
+    public String eliminar(@PathVariable Long id,
+                           @RequestParam TipoFarmacia tipoFarmacia,
+                           @AuthenticationPrincipal UserDetails userDetails,
+                           RedirectAttributes ra) {
+
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+
+        Medicamento medicamento = medicamentoRepository.findByIdAndClinica_Id(id, clinicaId)
+                .orElseThrow(() -> new RuntimeException("Medicamento no encontrado o no pertenece a tu clínica."));
+
+        try {
+            alertaStockDescartadaRepository.deleteByMedicamento_Id(medicamento.getId());
+            medicamentoRepository.delete(medicamento);
+            ra.addFlashAttribute("msgOk", "Medicamento eliminado correctamente.");
+        } catch (Exception e) {
+            log.error("Error eliminando medicamento. MedicamentoId={}, ClinicaId={}", id, clinicaId, e);
+            ra.addFlashAttribute("msgError", "No se pudo eliminar el medicamento.");
         }
 
         return redirectPorTipo(tipoFarmacia);

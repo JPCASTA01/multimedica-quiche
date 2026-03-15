@@ -50,14 +50,13 @@
         .medinv-table { width:100%; border-collapse:collapse; }
         .medinv-table th, .medinv-table td { padding:12px 14px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
 
-        /* ✅ Encabezado azul + letras blancas */
         .medinv-table th { font-size:12px; color:#ffffff; letter-spacing:.04em; text-transform:uppercase; background: #1e3a8a; }
 
         .medinv-table tr:last-child td { border-bottom:none; }
 
         .medinv-name { white-space:normal; min-width:220px; }
         .medinv-empty { padding:18px; text-align:center; color:var(--muted); }
-        .medinv-actions-cell { display:flex; gap:8px; justify-content:flex-start; }
+        .medinv-actions-cell { display:flex; gap:8px; justify-content:flex-start; flex-wrap:wrap; }
 
         .medinv-badge { display:inline-flex; align-items:center; justify-content:center; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid var(--border); background:#fff; }
         .medinv-ok { color: rgb(34,197,94); border-color: rgba(34,197,94,25); background: rgba(34,197,94,10); }
@@ -66,7 +65,18 @@
         .medinv-lowrow { background: rgba(255,193,7,0.10); }
         .medinv-lowtag { margin-left:8px; font-size:12px; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,193,7,35); background:#fff; color:#7a5a00; }
 
-        /* Modal blur + dropzone */
+        .btn-danger-soft{
+            border:1px solid rgba(239,68,68,.22);
+            background:#fff;
+            color:#b91c1c;
+            padding:8px 10px;
+            border-radius:10px;
+            font-weight:800;
+        }
+        .btn-danger-soft:hover{
+            background: rgba(239,68,68,.08);
+        }
+
         .m-modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9999; }
         .m-modal.open{ display:flex; }
         .m-backdrop{ position:absolute; inset:0; background: rgba(15,23,42,.35); backdrop-filter: blur(7px); }
@@ -78,6 +88,9 @@
             border:1px solid rgba(15,23,42,.10);
             box-shadow: 0 30px 80px rgba(15,23,42,.25);
             padding:16px;
+        }
+        .m-dialog.m-sm{
+            width:min(520px, calc(100% - 26px));
         }
         .m-head{ display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
         .m-title{ margin:0; font-size:18px; font-weight:900; }
@@ -122,6 +135,19 @@
         }
         .flash.ok{ border-color: rgba(34,197,94,.25); background: rgba(34,197,94,.10); }
         .flash.err{ border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.10); }
+
+        .confirm-box{
+            margin-top:14px;
+            padding:14px;
+            border:1px solid rgba(239,68,68,.15);
+            border-radius:14px;
+            background: rgba(239,68,68,.05);
+        }
+        .confirm-name{
+            font-weight:900;
+            color:#0f172a;
+            word-break:break-word;
+        }
     </style>
 
     <div class="card medinv-wrap">
@@ -142,7 +168,7 @@
 
                 <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;"
                         onclick="Pub.openImport()">
-                    Importar JSON
+                    Importar Excel
                 </button>
 
                 <a class="btn btn-primary" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">+ Nuevo</a>
@@ -182,7 +208,7 @@
                     <th>Proveedor</th>
                     <th>Precio</th>
                     <th>Activo</th>
-                    <th style="width:160px;">Acciones</th>
+                    <th style="width:220px;">Acciones</th>
                 </tr>
                 </thead>
 
@@ -220,6 +246,13 @@
                                th:href="@{/medicamentos/{id}/editar(id=${m.id}, tipoFarmacia=${tipoFarmacia})}">
                                 Editar
                             </a>
+
+                            <button type="button"
+                                    class="btn-danger-soft"
+                                    th:attr="data-id=${m.id},data-nombre=${m.nombre},data-tipo=${tipoFarmacia}"
+                                    onclick="Pub.openDelete(this)">
+                                Eliminar
+                            </button>
                         </div>
                     </td>
                 </tr>
@@ -230,7 +263,6 @@
 
     </div>
 
-    <!-- Modal Import -->
     <div class="m-modal" id="importModalPublico" aria-hidden="true">
         <div class="m-backdrop" onclick="Pub.closeImport()"></div>
         <div class="m-dialog" role="dialog" aria-modal="true">
@@ -273,6 +305,34 @@
                         <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeImport()">Cancelar</button>
                         <button type="submit" class="btn btn-primary">Importar Excel</button>
                     </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="m-modal" id="deleteModalPublico" aria-hidden="true">
+        <div class="m-backdrop" onclick="Pub.closeDelete()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title">Eliminar medicamento</h3>
+                    <div class="m-sub">Esta acción eliminará el registro del inventario.</div>
+                </div>
+                <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeDelete()">Cerrar</button>
+            </div>
+
+            <div class="confirm-box">
+                <div style="font-size:13px; color:var(--muted);">Medicamento seleccionado:</div>
+                <div id="deleteNamePublico" class="confirm-name">Medicamento</div>
+            </div>
+
+            <form id="deleteFormPublico" method="post" th:action="@{/medicamentos/0/eliminar}" style="margin-top:14px;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <input type="hidden" name="tipoFarmacia" id="deleteTipoPublico" value="PUBLICO">
+
+                <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+                    <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeDelete()">Cancelar</button>
+                    <button type="submit" class="btn-danger-soft">Sí, eliminar</button>
                 </div>
             </form>
         </div>
@@ -368,18 +428,36 @@
         })();
 
         const Pub = (() => {
-            const modal = () => document.getElementById('importModalPublico');
+            const importModal = () => document.getElementById('importModalPublico');
             const dz = () => document.getElementById('dropzonePublico');
             const fi = () => document.getElementById('fileInputPublico');
             const fn = () => document.getElementById('fileNamePublico');
 
-            const openImport = () => modal().classList.add('open');
-            const closeImport = () => modal().classList.remove('open');
+            const deleteModal = () => document.getElementById('deleteModalPublico');
+            const deleteForm = () => document.getElementById('deleteFormPublico');
+            const deleteName = () => document.getElementById('deleteNamePublico');
+            const deleteTipo = () => document.getElementById('deleteTipoPublico');
+
+            const openImport = () => importModal().classList.add('open');
+            const closeImport = () => importModal().classList.remove('open');
             const pickFile = () => fi().click();
 
             const setFileName = (file) => {
                 fn().textContent = file ? file.name : "Formato .xlsx";
             };
+
+            const openDelete = (btn) => {
+                const id = btn.getAttribute('data-id');
+                const nombre = btn.getAttribute('data-nombre') || 'Medicamento';
+                const tipo = btn.getAttribute('data-tipo') || 'PUBLICO';
+
+                deleteName().textContent = nombre;
+                deleteTipo().value = tipo;
+                deleteForm().action = `/medicamentos/${id}/eliminar`;
+                deleteModal().classList.add('open');
+            };
+
+            const closeDelete = () => deleteModal().classList.remove('open');
 
             const bind = () => {
                 const input = fi();
@@ -405,7 +483,7 @@
 
             window.addEventListener('load', bind);
 
-            return { openImport, closeImport, pickFile };
+            return { openImport, closeImport, pickFile, openDelete, closeDelete };
         })();
     </script>
 
