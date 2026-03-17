@@ -198,7 +198,6 @@ public class SecurityConfig {
         return switch (modulo) {
             case PACIENTES -> "/pacientes";
             case CITAS -> "/citas";
-            case CONSULTAS -> "/citas/consultas"; // por compatibilidad actual
             case CIRUGIAS -> "/cirugias";
             case FARMACIA -> "/farmacia/atencion";
             case INVENTARIO_GENERAL -> "/medicamentos";
