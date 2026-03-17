@@ -31,9 +31,6 @@
 
                 <div class="u-grid">
 
-                    <!-- ========================= -->
-                    <!-- 1) INFORMACION DE USUARIO -->
-                    <!-- ========================= -->
                     <section class="u-card">
                         <div class="u-card-head">
                             <div class="u-card-title">Información de Usuario</div>
@@ -52,21 +49,23 @@
                                 <input class="u-input" type="text" th:field="*{username}" required>
                             </div>
 
-                            <!-- ✅ ROL MANUAL (pero con id para el JS) -->
                             <div class="u-row">
-                                <label class="u-label">Rol (manual)</label>
+                                <label class="u-label">Rol</label>
                                 <input id="rolSelect"
                                        class="u-input"
                                        type="text"
                                        th:field="*{rol}"
                                        list="rolesList"
-                                       placeholder="Ej: ADMIN, FARMACIA, RECEPCION"
+                                       placeholder="Ej: ADMIN, SECRETARIA, ENFERMERA"
                                        required>
                                 <datalist id="rolesList">
                                     <option value="ADMIN"></option>
+                                    <option value="SECRETARIA"></option>
+                                    <option value="JEFE_ENFERMERIA"></option>
+                                    <option value="ENFERMERA"></option>
+                                    <option value="DOCTOR"></option>
                                     <option value="FARMACIA"></option>
                                     <option value="RECEPCION"></option>
-                                    <option value="DOCTOR"></option>
                                 </datalist>
                                 <div class="u-help">Tip: Si escribes <b>ADMIN</b>, tendrá acceso total.</div>
                             </div>
@@ -103,9 +102,6 @@
                         </div>
                     </section>
 
-                    <!-- ========================= -->
-                    <!-- 2) INFORMACION PERSONAL -->
-                    <!-- ========================= -->
                     <section class="u-card">
                         <div class="u-card-head">
                             <div class="u-card-title">Información Personal</div>
@@ -155,9 +151,6 @@
                         </div>
                     </section>
 
-                    <!-- ========================= -->
-                    <!-- 3) INFORMACION DE ACCESO -->
-                    <!-- ========================= -->
                     <section class="u-card">
                         <div class="u-card-head">
                             <div class="u-card-title">Información de Acceso</div>
@@ -210,9 +203,6 @@
                         </div>
                     </section>
 
-                    <!-- ========================= -->
-                    <!-- 4) FINALIZAR USUARIO -->
-                    <!-- ========================= -->
                     <section class="u-card u-card-final">
                         <div class="u-card-head">
                             <div class="u-card-title">Finalizar Usuario</div>
@@ -333,7 +323,6 @@
                 }
                 .u-photo-upload{ display:flex; flex-direction:column; gap:8px; }
 
-                /* TILES */
                 .u-tiles{
                     display:grid;
                     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -372,20 +361,17 @@
                     box-shadow: 0 6px 18px rgba(0,0,0,0.06);
                 }
 
-                /* ✅ Seleccionado (verde bosque) */
                 .u-tile.is-checked .u-tile-inner{
                     background:#14532d;
                     color:#ffffff;
                     border-color:#14532d;
                 }
 
-                /* ADMIN deshabilita tiles */
                 .u-tiles.module-disabled{
                     opacity:.45;
                     pointer-events:none;
                 }
 
-                /* Final */
                 .u-card-final .u-card-head{
                     background: #0f172a;
                     color:#fff;
@@ -414,12 +400,10 @@
                         });
                     }
 
-                    // Click robusto + color robusto
                     tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
                         const cb = tile.querySelector('.u-tile-check');
                         if(!cb) return;
 
-                        // sync inicial
                         tile.classList.toggle('is-checked', cb.checked);
 
                         cb.addEventListener('change', () => {
@@ -428,10 +412,7 @@
 
                         tile.addEventListener('click', (e) => {
                             if (tiles.classList.contains('module-disabled')) return;
-
-                            // Evitar doble toggle por comportamiento nativo del label
                             e.preventDefault();
-
                             cb.checked = !cb.checked;
                             cb.dispatchEvent(new Event('change', { bubbles: true }));
                         });

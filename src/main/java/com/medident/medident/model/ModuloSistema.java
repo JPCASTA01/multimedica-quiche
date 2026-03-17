@@ -4,29 +4,25 @@ import java.util.List;
 
 public enum ModuloSistema {
 
-    // === MÓDULOS ACTUALES (Sidebar / Topbar / Botón Agenda) ===
     PACIENTES("Pacientes"),
 
-    // OJO: en tu sidebar se llama "Calendario" pero la ruta es /citas
-    // Mantengo el enum como CITAS para compatibilidad con BD y seguridad.
-    CITAS("Calendario"),
+    // Se mantiene CITAS por compatibilidad con BD, seguridad y rutas (/citas/**),
+    // pero visualmente ahora se mostrará como "Consultas".
+    CITAS("Consultas"),
 
     CIRUGIAS("Cirugías"),
-
-    // Mantengo FARMACIA para compatibilidad con BD.
-    // En tu sidebar "Farmacia" va a /farmacia/atencion
     FARMACIA("Farmacia"),
-
     INVENTARIO_GENERAL("Inventario General"),
     HISTORIAL_FINANCIERO("Historial financiero"),
     EMERGENCIA_247("Emergencia 24/7"),
     GASTOS_MEDICOS("Gastos médicos"),
     GENERAL("General"),
     CERTIFICACIONES("Certificaciones"),
-    AGENDA("Agenda"),
-    USUARIOS("Usuarios"),
 
-    // === LEGACY (si en algún momento regresan) ===
+    // Legacy: ya no se mostrará en permisos
+    AGENDA("Agenda"),
+
+    USUARIOS("Usuarios"),
     PROVEEDORES("Proveedores"),
     CLINICAS("Clínicas"),
     RECETAS("Recetas");
@@ -42,8 +38,10 @@ public enum ModuloSistema {
     }
 
     /**
-     * Lista de módulos que se deben mostrar en el UI de permisos
-     * (los que realmente existen hoy en sidebar/topbar + agenda).
+     * Lista de módulos visibles en el UI de permisos.
+     * OJO:
+     * - CITAS ahora se muestra como "Consultas"
+     * - AGENDA queda solo como legacy y ya no aparece
      */
     public static List<ModuloSistema> selectables() {
         return List.of(
@@ -57,7 +55,6 @@ public enum ModuloSistema {
                 GASTOS_MEDICOS,
                 CERTIFICACIONES,
                 GENERAL,
-                AGENDA,
                 USUARIOS
         );
     }

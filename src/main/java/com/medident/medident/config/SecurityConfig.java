@@ -141,7 +141,10 @@ public class SecurityConfig {
                         .requestMatchers("/usuarios/**").hasAuthority("ROLE_ADMIN")
 
                         .requestMatchers("/pacientes/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PACIENTES")
+
+                        // TODO lo relacionado con Agenda/Calendario/Consultas sigue viviendo en /citas/**
                         .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
+
                         .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
                         .requestMatchers("/farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA")
 
@@ -156,8 +159,10 @@ public class SecurityConfig {
                         .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
                         .requestMatchers("/general/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
                         .requestMatchers("/certificaciones/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CERTIFICACIONES")
-                        .requestMatchers("/agenda-hospital/**").hasAnyAuthority("ROLE_ADMIN", "MOD_AGENDA")
-                        .requestMatchers("/agenda/**").hasAnyAuthority("ROLE_ADMIN", "MOD_AGENDA")
+
+                        .requestMatchers("/agenda-hospital/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
+                        .requestMatchers("/agenda/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
+
                         .requestMatchers("/proveedores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PROVEEDORES")
                         .requestMatchers("/clinicas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CLINICAS")
                         .requestMatchers("/recetas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_RECETAS")
@@ -193,6 +198,7 @@ public class SecurityConfig {
         return switch (modulo) {
             case PACIENTES -> "/pacientes";
             case CITAS -> "/citas";
+            case CONSULTAS -> "/citas/consultas"; // por compatibilidad actual
             case CIRUGIAS -> "/cirugias";
             case FARMACIA -> "/farmacia/atencion";
             case INVENTARIO_GENERAL -> "/medicamentos";
@@ -201,7 +207,7 @@ public class SecurityConfig {
             case GASTOS_MEDICOS -> "/gastos-medicos/habitaciones";
             case GENERAL -> "/general";
             case CERTIFICACIONES -> "/certificaciones";
-            case AGENDA -> "/agenda-hospital";
+            case AGENDA -> "/citas"; // legacy
             case USUARIOS -> "/usuarios";
             case PROVEEDORES -> "/proveedores";
             case CLINICAS -> "/clinicas";
