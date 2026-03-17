@@ -324,7 +324,6 @@ public class GmHabitacionService {
         ensureCollections(h);
         ensureNumericDefaults(h);
 
-        // ✅ Para saber si es la “primera vez” (y solo ahí registramos en Pacientes)
         String prevDpi = trimOrNull(h.getPacienteDpi());
         String prevNombre = trimOrNull(h.getPacienteNombre());
 
@@ -335,48 +334,63 @@ public class GmHabitacionService {
         h.setTituloProcedimiento(trimOrNull(tituloProcedimiento));
         h.setPlanTratamiento(trimOrNull(planTratamiento));
 
-        if (pacienteEdad != null && pacienteEdad < 0) h.setPacienteEdad(null);
-        else h.setPacienteEdad(pacienteEdad);
+        if (pacienteEdad != null && pacienteEdad < 0) {
+            h.setPacienteEdad(null);
+        } else {
+            h.setPacienteEdad(pacienteEdad);
+        }
 
-        if (h.getEstado() == null) h.setEstado(GmHabitacion.Estado.DISPONIBLE);
+        if (h.getEstado() == null) {
+            h.setEstado(GmHabitacion.Estado.DISPONIBLE);
+        }
 
         if (h.getEstado() == GmHabitacion.Estado.DISPONIBLE) {
             boolean tieneInfo =
                     (h.getPacienteNombre() != null && !h.getPacienteNombre().isBlank()) ||
                             (h.getTituloProcedimiento() != null && !h.getTituloProcedimiento().isBlank());
-            if (tieneInfo) h.setEstado(GmHabitacion.Estado.OCUPADA);
+
+            if (tieneInfo) {
+                h.setEstado(GmHabitacion.Estado.OCUPADA);
+            }
         }
+
+        // Primero intentamos registrar en Pacientes si corresponde
+        tryRegistrarPacienteNuevoDesdeHabitacion(h, prevDpi, prevNombre);
 
         safeRecalcular(h, "guardarPaciente");
         persist(h);
-
-        // ✅ Registrar en módulo Pacientes (solo si antes estaba vacío)
-        tryRegistrarPacienteNuevoDesdeHabitacion(h, prevDpi, prevNombre);
     }
 
     private void tryRegistrarPacienteNuevoDesdeHabitacion(GmHabitacion h, String prevDpi, String prevNombre) {
         if (h == null) return;
 
         boolean yaTenia = (prevDpi != null && !prevDpi.isBlank()) || (prevNombre != null && !prevNombre.isBlank());
-        if (yaTenia) return; // no registrar dos veces por la misma habitación
+        if (yaTenia) return;
 
+        String fullName = trimOrNull(h.getPacienteNombre());
         String dpi = trimOrNull(h.getPacienteDpi());
-        if (dpi == null) return; // tú pediste: solo con DPI es suficiente
+
+        if (fullName == null) return;
 
         Usuario usuario = getUsuarioActual();
         Clinica clinica = (usuario != null ? usuario.getClinica() : null);
         Long clinicaId = (clinica != null ? clinica.getId() : null);
 
-        Optional<Paciente> existente = (clinicaId != null)
-                ? pacienteRepository.findByDpiAndClinica_Id(dpi, clinicaId)
-                : pacienteRepository.findByDpi(dpi);
+        if (dpi != null) {
+            Optional<Paciente> existente = (clinicaId != null)
+                    ? pacienteRepository.findByDpiAndClinica_Id(dpi, clinicaId)
+                    : pacienteRepository.findByDpi(dpi);
 
-        if (existente.isPresent()) return;
+            if (existente.isPresent()) {
+                throw new IllegalArgumentException(
+                        "Ya existe un paciente registrado con este DPI. Selecciónalo como “Registrado”."
+                );
+            }
+        }
 
         Paciente p = new Paciente();
         p.setDpi(dpi);
 
-        String fullName = trimOrNull(h.getPacienteNombre());
         NameParts parts = splitNombreApellido(fullName);
         p.setNombres(parts.nombres);
         p.setApellidos(parts.apellidos);
@@ -390,7 +404,7 @@ public class GmHabitacionService {
             pacienteRepository.save(p);
         } catch (DataIntegrityViolationException dup) {
             throw new IllegalArgumentException(
-                    "Ya existe un paciente registrado con este DPI. Selecciónalo como “Registrado”."
+                    "No se pudo registrar el paciente nuevo. Verifica si ya existe con el mismo DPI."
             );
         }
     }

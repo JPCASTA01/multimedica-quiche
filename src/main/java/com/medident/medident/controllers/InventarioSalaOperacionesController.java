@@ -4,12 +4,8 @@ import com.medident.medident.model.InventarioSalaOperaciones;
 import com.medident.medident.model.Proveedor;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.ProveedorRepository;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.DataFormatter;
-import org.apache.poi.ss.usermodel.DateUtil;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -35,6 +31,7 @@ import java.util.Optional;
 public class InventarioSalaOperacionesController {
 
     private static final String SHEET_IMPORT = "medicamentos_import";
+    private static final String FILE_SALA_OPERACIONES = "plantilla_sala_operaciones.xlsx";
 
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
     private final ProveedorRepository proveedorRepository;
@@ -189,9 +186,15 @@ public class InventarioSalaOperacionesController {
             return "redirect:/inventario/sala-operaciones";
         }
 
-        String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename().toLowerCase() : "";
-        if (!originalName.endsWith(".xlsx")) {
+        String originalName = safe(file.getOriginalFilename());
+        if (!originalName.toLowerCase().endsWith(".xlsx")) {
             ra.addFlashAttribute("error", "El archivo debe ser .xlsx");
+            return "redirect:/inventario/sala-operaciones";
+        }
+
+        if (!originalName.equalsIgnoreCase(FILE_SALA_OPERACIONES)) {
+            ra.addFlashAttribute("error",
+                    "Archivo incorrecto. Para Sala de Operaciones debes usar exactamente: " + FILE_SALA_OPERACIONES);
             return "redirect:/inventario/sala-operaciones";
         }
 
@@ -223,7 +226,6 @@ public class InventarioSalaOperacionesController {
                     item = new InventarioSalaOperaciones();
                     item.setNombre(nombreRaw.trim());
                     item.setPresentacion(!safe(dto.presentacion).isBlank() ? dto.presentacion.trim() : null);
-                    item.setActivo(true);
                     creados++;
                 }
 
@@ -246,7 +248,7 @@ public class InventarioSalaOperacionesController {
                     try {
                         item.setFechaVencimiento(LocalDate.parse(dto.fechaVencimiento.trim()));
                     } catch (DateTimeParseException e) {
-                        throw new RuntimeException("Fecha inválida para '" + nombreRaw + "': " + dto.fechaVencimiento + ". Usa formato YYYY-MM-DD.");
+                        throw new RuntimeException("Fecha inválida para el producto '" + nombreRaw + "': " + dto.fechaVencimiento + ". Usa formato YYYY-MM-DD.");
                     }
                 }
 
@@ -257,7 +259,6 @@ public class InventarioSalaOperacionesController {
                     item.setProveedor(proveedor);
                 }
 
-                normalizarItem(item);
                 inventarioSalaOperacionesRepository.save(item);
             }
 
@@ -276,50 +277,172 @@ public class InventarioSalaOperacionesController {
         return "redirect:/inventario/sala-operaciones";
     }
 
+    @GetMapping("/template-excel")
+    public ResponseEntity<byte[]> descargarPlantillaExcel() {
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet(SHEET_IMPORT);
+            CreationHelper creationHelper = workbook.getCreationHelper();
+
+            CellStyle titleStyle = buildTitleStyle(workbook);
+            CellStyle subtitleStyle = buildSubtitleStyle(workbook);
+            CellStyle headerStyle = buildHeaderStyle(workbook);
+            CellStyle textStyle = buildTextStyle(workbook);
+            CellStyle numberStyle = buildNumberStyle(workbook);
+            CellStyle dateStyle = buildDateStyle(workbook, creationHelper);
+
+            Row titleRow = sheet.createRow(0);
+            titleRow.setHeightInPoints(24);
+            titleRow.createCell(0).setCellValue("Plantilla de Importación - Sala de Operaciones");
+            titleRow.getCell(0).setCellStyle(titleStyle);
+
+            Row subtitleRow = sheet.createRow(1);
+            subtitleRow.setHeightInPoints(20);
+            subtitleRow.createCell(0).setCellValue("Usa exactamente este archivo y esta estructura para importar datos.");
+            subtitleRow.getCell(0).setCellStyle(subtitleStyle);
+
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
+
+            Row header = sheet.createRow(3);
+            String[] headers = {
+                    "Nombre",
+                    "Presentación",
+                    "Stock Actual",
+                    "Stock Mínimo",
+                    "Costo",
+                    "Precio Venta",
+                    "% Ganancia",
+                    "Lote",
+                    "Fecha Vencimiento",
+                    "Activo",
+                    "Proveedor ID",
+                    "Proveedor Nombre"
+            };
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = header.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            Row sample = sheet.createRow(4);
+            createCell(sample, 0, "Ejemplo producto", textStyle);
+            createCell(sample, 1, "Unidad", textStyle);
+            createCell(sample, 2, 15, numberStyle);
+            createCell(sample, 3, 5, numberStyle);
+            createCell(sample, 4, 25.00, numberStyle);
+            createCell(sample, 5, 35.00, numberStyle);
+            createCell(sample, 6, 40.00, numberStyle);
+            createCell(sample, 7, "SO-2026-001", textStyle);
+
+            Cell dateCell = sample.createCell(8);
+            dateCell.setCellValue(java.sql.Date.valueOf(LocalDate.now().plusMonths(12)));
+            dateCell.setCellStyle(dateStyle);
+
+            createCell(sample, 9, "SI", textStyle);
+            createCell(sample, 10, "", textStyle);
+            createCell(sample, 11, "", textStyle);
+
+            for (int i = 0; i <= 11; i++) {
+                sheet.autoSizeColumn(i);
+                sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 900, 18000));
+            }
+
+            workbook.write(baos);
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + FILE_SALA_OPERACIONES)
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(baos.toByteArray());
+
+        } catch (Exception e) {
+            throw new RuntimeException("No se pudo generar la plantilla Excel: " + e.getMessage(), e);
+        }
+    }
+
     @GetMapping("/export-excel")
     public ResponseEntity<byte[]> exportarExcel() {
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Sheet sheet = workbook.createSheet("inventario_sala_operaciones");
+            Sheet sheet = workbook.createSheet(SHEET_IMPORT);
+            CreationHelper creationHelper = workbook.getCreationHelper();
 
-            Row header = sheet.createRow(0);
-            header.createCell(0).setCellValue("nombre");
-            header.createCell(1).setCellValue("presentacion");
-            header.createCell(2).setCellValue("stockActual");
-            header.createCell(3).setCellValue("stockMinimo");
-            header.createCell(4).setCellValue("costo");
-            header.createCell(5).setCellValue("precioVenta");
-            header.createCell(6).setCellValue("porcentajeGanancia");
-            header.createCell(7).setCellValue("lote");
-            header.createCell(8).setCellValue("fechaVencimiento");
-            header.createCell(9).setCellValue("activo");
-            header.createCell(10).setCellValue("proveedorId");
-            header.createCell(11).setCellValue("proveedorNombre");
+            CellStyle titleStyle = buildTitleStyle(workbook);
+            CellStyle subtitleStyle = buildSubtitleStyle(workbook);
+            CellStyle headerStyle = buildHeaderStyle(workbook);
+            CellStyle textStyle = buildTextStyle(workbook);
+            CellStyle numberStyle = buildNumberStyle(workbook);
+            CellStyle moneyStyle = buildMoneyStyle(workbook);
+            CellStyle dateStyle = buildDateStyle(workbook, creationHelper);
+
+            Row titleRow = sheet.createRow(0);
+            titleRow.setHeightInPoints(24);
+            titleRow.createCell(0).setCellValue("Exportación de Inventario - Sala de Operaciones");
+            titleRow.getCell(0).setCellStyle(titleStyle);
+
+            Row subtitleRow = sheet.createRow(1);
+            subtitleRow.setHeightInPoints(20);
+            subtitleRow.createCell(0).setCellValue("Fecha de exportación: " + LocalDate.now());
+            subtitleRow.getCell(0).setCellStyle(subtitleStyle);
+
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
+
+            Row header = sheet.createRow(3);
+            String[] headers = {
+                    "Nombre",
+                    "Presentación",
+                    "Stock Actual",
+                    "Stock Mínimo",
+                    "Costo",
+                    "Precio Venta",
+                    "% Ganancia",
+                    "Lote",
+                    "Fecha Vencimiento",
+                    "Activo",
+                    "Proveedor ID",
+                    "Proveedor Nombre"
+            };
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = header.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
 
             List<InventarioSalaOperaciones> items = inventarioSalaOperacionesRepository.findAll()
                     .stream()
                     .sorted((a, b) -> safe(a.getNombre()).compareToIgnoreCase(safe(b.getNombre())))
                     .toList();
 
-            int rowIndex = 1;
+            int rowIndex = 4;
             for (InventarioSalaOperaciones item : items) {
                 Row row = sheet.createRow(rowIndex++);
 
-                row.createCell(0).setCellValue(safe(item.getNombre()));
-                row.createCell(1).setCellValue(safe(item.getPresentacion()));
-                row.createCell(2).setCellValue(item.getStockActual() != null ? item.getStockActual() : 0);
-                row.createCell(3).setCellValue(item.getStockMinimo() != null ? item.getStockMinimo() : 0);
-                row.createCell(4).setCellValue(item.getCosto() != null ? item.getCosto().doubleValue() : 0d);
-                row.createCell(5).setCellValue(item.getPrecioVenta() != null ? item.getPrecioVenta().doubleValue() : 0d);
-                row.createCell(6).setCellValue(item.getPorcentajeGanancia() != null ? item.getPorcentajeGanancia().doubleValue() : 0d);
-                row.createCell(7).setCellValue(safe(item.getLote()));
-                row.createCell(8).setCellValue(item.getFechaVencimiento() != null ? item.getFechaVencimiento().toString() : "");
-                row.createCell(9).setCellValue(item.isActivo());
-                row.createCell(10).setCellValue(item.getProveedor() != null && item.getProveedor().getId() != null ? item.getProveedor().getId() : 0L);
-                row.createCell(11).setCellValue(item.getProveedor() != null ? safe(item.getProveedor().getNombre()) : "");
+                createCell(row, 0, safe(item.getNombre()), textStyle);
+                createCell(row, 1, safe(item.getPresentacion()), textStyle);
+                createCell(row, 2, item.getStockActual() != null ? item.getStockActual() : 0, numberStyle);
+                createCell(row, 3, item.getStockMinimo() != null ? item.getStockMinimo() : 0, numberStyle);
+                createCell(row, 4, item.getCosto() != null ? item.getCosto().doubleValue() : 0d, moneyStyle);
+                createCell(row, 5, item.getPrecioVenta() != null ? item.getPrecioVenta().doubleValue() : 0d, moneyStyle);
+                createCell(row, 6, item.getPorcentajeGanancia() != null ? item.getPorcentajeGanancia().doubleValue() : 0d, numberStyle);
+                createCell(row, 7, safe(item.getLote()), textStyle);
+
+                Cell dateCell = row.createCell(8);
+                if (item.getFechaVencimiento() != null) {
+                    dateCell.setCellValue(java.sql.Date.valueOf(item.getFechaVencimiento()));
+                } else {
+                    dateCell.setCellValue("");
+                }
+                dateCell.setCellStyle(dateStyle);
+
+                createCell(row, 9, item.isActivo() ? "SI" : "NO", textStyle);
+                createCell(row, 10, item.getProveedor() != null && item.getProveedor().getId() != null ? item.getProveedor().getId() : 0L, numberStyle);
+                createCell(row, 11, item.getProveedor() != null ? safe(item.getProveedor().getNombre()) : "", textStyle);
             }
 
             for (int i = 0; i <= 11; i++) {
                 sheet.autoSizeColumn(i);
+                sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 900, 18000));
             }
 
             workbook.write(baos);
@@ -489,6 +612,109 @@ public class InventarioSalaOperacionesController {
         item.setStockMinimo(item.getStockMinimo() == null ? 0 : item.getStockMinimo());
     }
 
+    private CellStyle buildTitleStyle(Workbook workbook) {
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setFontHeightInPoints((short) 14);
+        font.setColor(IndexedColors.WHITE.getIndex());
+
+        CellStyle style = workbook.createCellStyle();
+        style.setFont(font);
+        style.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        return style;
+    }
+
+    private CellStyle buildSubtitleStyle(Workbook workbook) {
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setFontHeightInPoints((short) 10);
+        font.setColor(IndexedColors.GREY_80_PERCENT.getIndex());
+
+        CellStyle style = workbook.createCellStyle();
+        style.setFont(font);
+        style.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        return style;
+    }
+
+    private CellStyle buildHeaderStyle(Workbook workbook) {
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setColor(IndexedColors.WHITE.getIndex());
+
+        CellStyle style = workbook.createCellStyle();
+        style.setFont(font);
+        style.setFillForegroundColor(IndexedColors.TEAL.getIndex());
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        return style;
+    }
+
+    private CellStyle buildTextStyle(Workbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        return style;
+    }
+
+    private CellStyle buildNumberStyle(Workbook workbook) {
+        CellStyle style = buildTextStyle(workbook);
+        style.setAlignment(HorizontalAlignment.RIGHT);
+        style.setDataFormat(workbook.createDataFormat().getFormat("0.00"));
+        return style;
+    }
+
+    private CellStyle buildMoneyStyle(Workbook workbook) {
+        CellStyle style = buildTextStyle(workbook);
+        style.setAlignment(HorizontalAlignment.RIGHT);
+        style.setDataFormat(workbook.createDataFormat().getFormat("\"Q\" #,##0.00"));
+        return style;
+    }
+
+    private CellStyle buildDateStyle(Workbook workbook, CreationHelper creationHelper) {
+        CellStyle style = buildTextStyle(workbook);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setDataFormat(creationHelper.createDataFormat().getFormat("yyyy-mm-dd"));
+        return style;
+    }
+
+    private void createCell(Row row, int index, String value, CellStyle style) {
+        Cell cell = row.createCell(index);
+        cell.setCellValue(value);
+        cell.setCellStyle(style);
+    }
+
+    private void createCell(Row row, int index, int value, CellStyle style) {
+        Cell cell = row.createCell(index);
+        cell.setCellValue(value);
+        cell.setCellStyle(style);
+    }
+
+    private void createCell(Row row, int index, long value, CellStyle style) {
+        Cell cell = row.createCell(index);
+        cell.setCellValue(value);
+        cell.setCellStyle(style);
+    }
+
+    private void createCell(Row row, int index, double value, CellStyle style) {
+        Cell cell = row.createCell(index);
+        cell.setCellValue(value);
+        cell.setCellStyle(style);
+    }
+
     private BigDecimal nvl(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
     }
@@ -521,6 +747,8 @@ public class InventarioSalaOperacionesController {
     private static String cleanNumeric(String value) {
         return value.replace(",", "").trim();
     }
+
+
 
     private static class InventarioSalaOperacionesImportDto {
         public String nombre;

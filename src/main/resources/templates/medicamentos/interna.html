@@ -235,11 +235,10 @@
 
             <div class="inv-actions">
                 <a class="btn btn-outline" th:href="@{/medicamentos}">Volver</a>
-
+                <a class="btn btn-outline" th:href="@{/medicamentos/template-excel(tipoFarmacia=${tipoFarmacia})}">Descargar plantilla</a>
+                <a class="btn btn-outline" th:href="@{/medicamentos/export-excel(tipoFarmacia=${tipoFarmacia})}">Exportar Excel</a>
                 <a class="btn btn-pdf" th:href="@{/medicamentos/interna/pdf}" target="_blank">Generar PDF</a>
-
                 <button type="button" class="btn btn-outline" onclick="Inv.openImport()">Importar Excel</button>
-
                 <a class="btn btn-primary" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">+ Nuevo</a>
             </div>
         </div>
@@ -328,8 +327,8 @@
                 <div>
                     <h3 class="m-title">Importar inventario (Excel)</h3>
                     <div class="m-sub">
-                        Sube un archivo <b>.xlsx</b> con la hoja <b>medicamentos_import</b>.
-                        Puedes <b>sustituir</b> o <b>sumar</b> al stock.
+                        Sube únicamente el archivo <b>plantilla_farmacia_interna.xlsx</b>.
+                        La hoja requerida es <b>medicamentos_import</b> y puedes <b>sustituir</b> o <b>sumar</b> al stock.
                     </div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Inv.closeImport()">Cerrar</button>
@@ -344,13 +343,13 @@
                 <div id="dropzone" class="drop" onclick="Inv.pickFile()">
                     <div>
                         <b>Arrastra o selecciona archivo</b>
-                        <small id="fileName">Formato .xlsx</small>
+                        <small id="fileName">Debe llamarse: plantilla_farmacia_interna.xlsx</small>
                     </div>
                 </div>
 
                 <div style="margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:14px; background:#fafafa; font-size:13px; color:#475569;">
                     <b>Columnas requeridas:</b><br>
-                    nombre | presentacion | stockActual | stockMinimo | costo | precioVenta | porcentajeGanancia | lote | fechaVencimiento | activo | proveedorId
+                    Nombre | Presentación | Stock Actual | Stock Mínimo | Costo | Precio Venta | % Ganancia | Lote | Fecha Vencimiento | Activo | Proveedor ID | Proveedor Nombre
                 </div>
 
                 <div class="m-row">
@@ -414,7 +413,7 @@
             const pickFile = () => fi().click();
 
             const setFileName = (file) => {
-                if (!file) { fn().textContent = "Formato .xlsx"; return; }
+                if (!file) { fn().textContent = "Debe llamarse: plantilla_farmacia_interna.xlsx"; return; }
                 fn().textContent = file.name;
             };
 

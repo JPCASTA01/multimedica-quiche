@@ -341,6 +341,7 @@
 
             <div class="inv-actions">
                 <a class="btn btn-outline" th:href="@{/medicamentos}">Volver</a>
+                <a class="btn btn-outline" th:href="@{/inventario/sala-operaciones/template-excel}">Descargar plantilla</a>
                 <a class="btn btn-outline" th:href="@{/inventario/sala-operaciones/export-excel}">Exportar Excel</a>
                 <button type="button" class="btn btn-outline" onclick="InvSO.openImport()">Importar Excel</button>
                 <a class="btn btn-primary" th:href="@{/inventario/sala-operaciones/nuevo}">Nuevo registro</a>
@@ -432,8 +433,8 @@
                 <div>
                     <h3 class="m-title">Importar inventario (Excel)</h3>
                     <div class="m-sub">
-                        Sube un archivo <b>.xlsx</b> con la hoja <b>medicamentos_import</b>.
-                        Puedes <b>sustituir</b> o <b>sumar</b> al stock.
+                        Sube únicamente el archivo <b>plantilla_sala_operaciones.xlsx</b>.
+                        La hoja requerida es <b>medicamentos_import</b> y puedes <b>sustituir</b> o <b>sumar</b> al stock.
                     </div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="InvSO.closeImport()">Cerrar</button>
@@ -449,13 +450,13 @@
                 <div id="dropzoneSO" class="drop" onclick="InvSO.pickFile()">
                     <div>
                         <b>Arrastra o selecciona archivo</b>
-                        <small id="fileNameSO">Formato .xlsx</small>
+                        <small id="fileNameSO">Debe llamarse: plantilla_sala_operaciones.xlsx</small>
                     </div>
                 </div>
 
                 <div style="margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:14px; background:#fafafa; font-size:13px; color:#475569;">
                     <b>Columnas requeridas:</b><br>
-                    nombre | presentacion | stockActual | stockMinimo | costo | precioVenta | porcentajeGanancia | lote | fechaVencimiento | activo | proveedorId
+                    Nombre | Presentación | Stock Actual | Stock Mínimo | Costo | Precio Venta | % Ganancia | Lote | Fecha Vencimiento | Activo | Proveedor ID | Proveedor Nombre
                 </div>
 
                 <div class="m-row">
@@ -518,7 +519,7 @@
 
             const setFileName = (file) => {
                 if (!file) {
-                    fn().textContent = "Formato .xlsx";
+                    fn().textContent = "Debe llamarse: plantilla_sala_operaciones.xlsx";
                     return;
                 }
                 fn().textContent = file.name;
