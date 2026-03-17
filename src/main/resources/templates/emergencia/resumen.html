@@ -4,143 +4,116 @@
 <body>
 
 <div th:fragment="content">
-
     <style>
-        /* ====== RESUMEN (modal dentro del layout) ====== */
         .em-modal{
-            position:fixed;
-            inset:0;
-            /* ✅ La página del layout puede tener overflow hidden; aquí forzamos el scroll dentro del modal */
+            position: fixed;
+            inset: 0;
             display:flex;
-            flex-direction:column;
-            padding:18px 14px;
-            overflow:hidden;
-            z-index:50;
+            align-items:flex-start;
+            justify-content:center;
+            z-index: 999;
+            overflow: auto;
+            padding: 18px 0;
         }
         .em-backdrop{
-            position:fixed;
+            position:absolute;
             inset:0;
-            background:rgba(17,24,39,.35);
+            background: rgba(15,23,42,.35);
+            backdrop-filter: blur(6px);
         }
         .em-dialog{
             position:relative;
-            width:min(980px, 100%);
+            width: min(980px, calc(100% - 26px));
             background:#fff;
-            border-radius: 18px;
-            box-shadow: 0 24px 60px rgba(0,0,0,.22);
-            /* ✅ scroll interno */
-            overflow:auto;
-            flex:1;
-            min-height:0;
+            border-radius: 16px;
+            box-shadow: 0 30px 80px rgba(15,23,42,.25);
+            border: 1px solid rgba(15,23,42,.10);
+            padding: 18px;
             max-height: calc(100vh - 36px);
-            align-self:center;
+            overflow: auto;
         }
         .em-head{
-            padding:16px 18px;
-            border-bottom:1px solid #E5E7EB;
             display:flex;
-            align-items:center;
             justify-content:space-between;
-            gap:12px;
+            gap:14px;
+            align-items:flex-start;
+            margin-bottom:12px;
         }
         .em-title{
             margin:0;
-            font-size:1.15rem;
+            font-size:22px;
             font-weight:900;
             color:#0f172a;
         }
-        .em-badge{
-            font-size:.85rem;
-            padding:6px 10px;
-            border-radius:999px;
-            background:#EEF2FF;
-            color:#3730A3;
-            font-weight:800;
-            white-space:nowrap;
-        }
-        .em-section{
-            padding:14px 18px;
+        .em-muted{
+            color:#64748b;
+            font-size:13px;
         }
         .em-grid{
             display:grid;
             grid-template-columns: 1fr 1fr;
-            gap:10px 14px;
+            gap: 12px;
         }
-        .em-kv{
-            border:1px solid #E5E7EB;
-            border-radius: 12px;
-            padding:10px 12px;
-            background:#fff;
+        @media(max-width:980px){
+            .em-grid{ grid-template-columns:1fr; }
         }
-        .em-k{ font-size:.78rem; color:#64748b; font-weight:800; margin-bottom:3px; }
-        .em-v{ font-size:.95rem; color:#0f172a; font-weight:800; }
-
-        .em-table{
-            width:100%;
-            border-collapse:collapse;
-            margin-top:10px;
+        .em-card{
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:14px;
+            padding:12px;
+            background: rgba(15,23,42,.02);
         }
-        .em-table th, .em-table td{
-            border-bottom:1px solid #E5E7EB;
-            padding:10px 8px;
-            text-align:left;
-            font-size:.92rem;
-        }
-        .em-table th{
-            font-size:.8rem;
-            text-transform:uppercase;
-            letter-spacing:.04em;
+        .em-k{
+            font-size:12px;
             color:#64748b;
             font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+        .em-v{
+            margin-top:6px;
+            font-size:14px;
+            color:#0f172a;
+            font-weight:800;
+        }
+        .em-table{
+            width:100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .em-table th,.em-table td{
+            padding:10px 8px;
+            border-bottom:1px solid rgba(15,23,42,.08);
+            font-size: 13px;
+            vertical-align:top;
+        }
+        .em-table th{
+            text-transform: uppercase;
+            letter-spacing:.06em;
+            font-size:12px;
+            color:#475569;
         }
         .em-right{ text-align:right; }
-        .em-total{
-            margin-top:12px;
-            display:flex;
-            justify-content:flex-end;
-            gap:10px;
-            align-items:center;
-        }
-        .em-total .label{
-            font-weight:900;
-            color:#0f172a;
-        }
-        .em-total .val{
-            font-weight:950;
-            font-size:1.1rem;
-            color:#0f172a;
-            padding:8px 12px;
-            border-radius:12px;
-            border:1px solid #E5E7EB;
-            background:#F8FAFC;
-        }
         .em-actions{
             display:flex;
-            gap:10px;
             justify-content:flex-end;
-            padding: 14px 18px 18px;
-            border-top:1px solid #E5E7EB;
-            background:#fff;
-            position:sticky;
-            bottom:0;
+            gap:10px;
+            flex-wrap:wrap;
+            margin-top:14px;
         }
-        .btn{
-            border:none;
-            border-radius:12px;
-            padding:10px 14px;
-            font-weight:900;
-            cursor:pointer;
-            text-decoration:none;
+        .em-badge{
             display:inline-flex;
             align-items:center;
             justify-content:center;
-            gap:8px;
-        }
-        .btn-gray{ background:#F1F5F9; color:#0f172a; }
-        .btn-green{ background:#0f766e; color:#fff; }
-        .btn-blue{ background:#1d4ed8; color:#fff; }
-        @media (max-width: 720px){
-            .em-grid{ grid-template-columns: 1fr; }
+            padding:6px 10px;
+            border-radius:999px;
+            background:#EEF2FF;
+            color:#3730A3;
+            font-size:12px;
+            font-weight:900;
+            letter-spacing:.04em;
+            text-transform:uppercase;
+            white-space:nowrap;
         }
     </style>
 
@@ -149,153 +122,171 @@
 
         <div class="em-dialog">
             <div class="em-head">
-                <h2 class="em-title">Resumen de Cuenta</h2>
+                <div>
+                    <h2 class="em-title">Resumen de cuenta</h2>
+                    <div class="em-muted">
+                        Habitación: <b th:text="${resumen.habitacionNombre}">Habitación</b>
+                        &nbsp;|&nbsp; Estado antes: <b th:text="${resumen.estadoAntes}">OCUPADA</b>
+                    </div>
+                </div>
+
                 <span class="em-badge" th:text="${resumen.tipoCierre}">RESUMEN</span>
             </div>
 
-            <div class="em-section">
-                <div class="em-grid">
-                    <div class="em-kv">
-                        <div class="em-k">Habitación</div>
-                        <div class="em-v" th:text="${resumen.habitacionNombre}">Habitación</div>
-                    </div>
-                    <div class="em-kv">
-                        <div class="em-k">Estado anterior</div>
-                        <div class="em-v" th:text="${resumen.estadoAntes}">Estado</div>
-                    </div>
-
-                    <div class="em-kv">
-                        <div class="em-k">Paciente</div>
-                        <div class="em-v" th:text="${resumen.pacienteNombre}">Paciente</div>
-                    </div>
-                    <div class="em-kv">
-                        <div class="em-k">Edad</div>
-                        <div class="em-v" th:text="${resumen.pacienteEdad}">0</div>
-                    </div>
-
-                    <div class="em-kv">
-                        <div class="em-k">DPI</div>
-                        <div class="em-v" th:text="${resumen.pacienteDpi}">-</div>
-                    </div>
-                    <div class="em-kv">
-                        <div class="em-k">Teléfono</div>
-                        <div class="em-v" th:text="${resumen.pacienteTelefono}">-</div>
-                    </div>
-
-                    <div class="em-kv" style="grid-column:1/-1;">
-                        <div class="em-k">Diagnóstico</div>
-                        <div class="em-v" th:text="${resumen.diagnostico}">-</div>
-                    </div>
-
-                    <div class="em-kv" style="grid-column:1/-1;">
-                        <div class="em-k">Plan de tratamiento</div>
-                        <div class="em-v" th:text="${resumen.planTratamiento}">-</div>
+            <!-- Datos principales -->
+            <div class="em-grid">
+                <div class="em-card">
+                    <div class="em-k">Paciente</div>
+                    <div class="em-v">
+                        <div><b th:text="${resumen.pacienteNombre}">Paciente</b></div>
+                        <div class="em-muted">
+                            Edad: <span th:text="${resumen.pacienteEdad}">0</span> |
+                            DPI: <span th:text="${resumen.pacienteDpi}">-</span>
+                        </div>
+                        <div class="em-muted">
+                            Tel: <span th:text="${resumen.pacienteTelefono}">-</span>
+                        </div>
                     </div>
                 </div>
 
-                <!-- FARMACIA -->
-                <div style="margin-top:14px;">
-                    <div class="em-k" style="margin-bottom:6px;">Farmacia</div>
-                    <table class="em-table" th:if="${resumen.medicamentos != null and !#lists.isEmpty(resumen.medicamentos)}">
-                        <thead>
-                        <tr>
-                            <th>Medicamento</th>
-                            <th>Presentación</th>
-                            <th class="em-right">P. Unit</th>
-                            <th class="em-right">Cant</th>
-                            <th class="em-right">Subtotal</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="m : ${resumen.medicamentos}">
-                            <td th:text="${m.nombre}">-</td>
-                            <td th:text="${m.presentacion}">-</td>
-                            <td class="em-right" th:text="${m.precioUnitario}">0</td>
-                            <td class="em-right" th:text="${m.cantidad}">0</td>
-                            <td class="em-right" th:text="${m.subtotal}">0</td>
-                        </tr>
-                        </tbody>
-                    </table>
+                <div class="em-card">
+                    <div class="em-k">Diagnóstico</div>
+                    <div class="em-v" th:text="${resumen.diagnostico != null and !#strings.isEmpty(resumen.diagnostico) ? resumen.diagnostico : '-'}">-</div>
+                </div>
+            </div>
 
-                    <div class="em-total">
-                        <div class="label">Total Farmacia</div>
-                        <div class="val" th:text="${resumen.totalMedicamentosFmt}">0.00</div>
+            <!-- Plan de tratamiento -->
+            <div class="em-grid" style="margin-top:12px;">
+                <div class="em-card" style="grid-column:1/-1;">
+                    <div class="em-k">Plan de tratamiento</div>
+                    <div class="em-v" th:text="${resumen.planTratamiento != null and !#strings.isEmpty(resumen.planTratamiento) ? resumen.planTratamiento : '-'}">-</div>
+                </div>
+            </div>
+
+            <!-- Totales -->
+            <div class="em-grid" style="margin-top:12px;">
+                <div class="em-card">
+                    <div class="em-k">Total Farmacia</div>
+                    <div class="em-v">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span>
                     </div>
                 </div>
 
-                <!-- INSUMOS -->
-                <div style="margin-top:14px;">
-                    <div class="em-k" style="margin-bottom:6px;">Insumos</div>
-                    <table class="em-table" th:if="${resumen.insumos != null and !#lists.isEmpty(resumen.insumos)}">
-                        <thead>
-                        <tr>
-                            <th>Insumo</th>
-                            <th>Descripción</th>
-                            <th class="em-right">Costo Unit</th>
-                            <th class="em-right">Cant</th>
-                            <th class="em-right">Subtotal</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="i : ${resumen.insumos}">
-                            <td th:text="${i.nombre}">-</td>
-                            <td th:text="${i.descripcion}">-</td>
-                            <td class="em-right" th:text="${i.costoUnitario}">0</td>
-                            <td class="em-right" th:text="${i.cantidad}">0</td>
-                            <td class="em-right" th:text="${i.subtotal}">0</td>
-                        </tr>
-                        </tbody>
-                    </table>
-
-                    <div class="em-total">
-                        <div class="label">Total Insumos</div>
-                        <div class="val" th:text="${resumen.totalInsumosFmt}">0.00</div>
+                <div class="em-card">
+                    <div class="em-k">Total Hospitalización e Insumos</div>
+                    <div class="em-v">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalInsumos,1,'COMMA',2,'POINT')}">0.00</span>
                     </div>
                 </div>
 
-                <!-- HONORARIOS -->
-                <div style="margin-top:14px;">
-                    <div class="em-k" style="margin-bottom:6px;">Honorarios</div>
-                    <table class="em-table" th:if="${resumen.honorarios != null and !#lists.isEmpty(resumen.honorarios)}">
-                        <thead>
-                        <tr>
-                            <th>Médico</th>
-                            <th>Cargo</th>
-                            <th class="em-right">Monto</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="h : ${resumen.honorarios}">
-                            <td th:text="${h.doctorNombre}">-</td>
-                            <td th:text="${h.cargo}">-</td>
-                            <td class="em-right" th:text="${h.monto}">0</td>
-                        </tr>
-                        </tbody>
-                    </table>
-
-                    <div class="em-total">
-                        <div class="label">Total Honorarios</div>
-                        <div class="val" th:text="${resumen.totalHonorariosFmt}">0.00</div>
+                <div class="em-card">
+                    <div class="em-k">Total Honorarios</div>
+                    <div class="em-v">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span>
                     </div>
                 </div>
 
-                <!-- TOTAL FINAL -->
-                <div style="margin-top:14px;">
-                    <div class="em-total">
-                        <div class="label">TOTAL CUENTA</div>
-                        <div class="val" th:text="${resumen.totalCuentaFmt}">0.00</div>
+                <div class="em-card">
+                    <div class="em-k">TOTAL CUENTA</div>
+                    <div class="em-v" style="font-size:18px;">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span>
                     </div>
+                </div>
 
-                    <div class="em-total" style="justify-content:space-between;">
-                        <div class="label">Saldo pendiente</div>
-                        <div class="val" th:text="${resumen.saldoPendienteFmt}">0.00</div>
+                <div class="em-card" style="grid-column:1/-1;">
+                    <div class="em-k">Saldo pendiente</div>
+                    <div class="em-v" style="font-size:18px;">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.saldoPendiente,1,'COMMA',2,'POINT')}">0.00</span>
                     </div>
                 </div>
             </div>
 
+            <!-- Tabla farmacia -->
+            <div style="margin-top: 12px;">
+                <div class="em-k">Detalle Farmacia</div>
+                <table class="em-table">
+                    <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th class="em-right">PU (Q.)</th>
+                        <th class="em-right">Cant</th>
+                        <th class="em-right">Subtotal (Q.)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${resumen.farmacia == null or #lists.isEmpty(resumen.farmacia)}">
+                        <td colspan="4" class="em-muted">Sin items de farmacia.</td>
+                    </tr>
+                    <tr th:each="it : ${resumen.farmacia}">
+                        <td>
+                            <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+                            <div class="em-muted" th:text="${it.presentacion}">Presentación</div>
+                        </td>
+                        <td class="em-right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
+                        <td class="em-right" th:text="${it.cantidad}">0</td>
+                        <td class="em-right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla insumos -->
+            <div style="margin-top: 12px;">
+                <div class="em-k">Detalle Hospitalización e Insumos</div>
+                <table class="em-table">
+                    <thead>
+                    <tr>
+                        <th>Insumo</th>
+                        <th class="em-right">PU (Q.)</th>
+                        <th class="em-right">Cant</th>
+                        <th class="em-right">Subtotal (Q.)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${resumen.insumos == null or #lists.isEmpty(resumen.insumos)}">
+                        <td colspan="4" class="em-muted">Sin insumos.</td>
+                    </tr>
+                    <tr th:each="it : ${resumen.insumos}">
+                        <td>
+                            <div style="font-weight:900;" th:text="${it.nombre}">Insumo</div>
+                            <div class="em-muted" th:text="${it.presentacion != null ? it.presentacion : (it.descripcion != null ? it.descripcion : '')}">Detalle</div>
+                        </td>
+                        <td class="em-right"
+                            th:text="${#numbers.formatDecimal(it.precio != null ? it.precio : it.costoUnitario,1,'COMMA',2,'POINT')}">0.00</td>
+                        <td class="em-right" th:text="${it.cantidad}">0</td>
+                        <td class="em-right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla honorarios -->
+            <div style="margin-top: 12px;">
+                <div class="em-k">Detalle Honorarios</div>
+                <table class="em-table">
+                    <thead>
+                    <tr>
+                        <th>Doctor</th>
+                        <th>Rol</th>
+                        <th class="em-right">Monto (Q.)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${resumen.honorarios == null or #lists.isEmpty(resumen.honorarios)}">
+                        <td colspan="3" class="em-muted">Sin honorarios.</td>
+                    </tr>
+                    <tr th:each="h : ${resumen.honorarios}">
+                        <td th:text="${h.doctorNombre}">Doctor</td>
+                        <td th:text="${h.cargo}">Rol</td>
+                        <td class="em-right" th:text="${#numbers.formatDecimal(h.monto,1,'COMMA',2,'POINT')}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
             <div class="em-actions">
-                <a class="btn btn-gray" th:href="@{/emergencia}">Volver</a>
-                <a class="btn btn-blue" th:href="@{/emergencia/{id}/resumen/pdf(id=${id})}" target="_blank">PDF Resumen</a>
+                <a class="btn btn-secondary" th:href="@{/emergencia}">Cerrar</a>
+                <a class="btn btn-pdf" th:href="@{/emergencia/{id}/resumen/pdf(id=${id})}" target="_blank" rel="noopener">Generar PDF</a>
             </div>
         </div>
     </div>
