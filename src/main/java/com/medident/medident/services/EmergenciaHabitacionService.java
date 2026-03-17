@@ -726,21 +726,10 @@ public class EmergenciaHabitacionService {
     // Limpieza habitación
     // =========================
     private void limpiarHabitacion(EmHabitacion h) {
-        h.setEstado(EmHabitacion.Estado.DISPONIBLE);
+        if (h == null) return;
 
-        h.setPacienteNombre(null);
-        h.setPacienteEdad(null);
-        h.setPacienteDpi(null);
-        h.setPacienteCorreo(null);
-        h.setPacienteTelefono(null);
-
-        h.setDiagnostico(null);
-        h.setPlanTratamiento(null);
-
+        h.limpiarCuentaCompleta();
         ensureCollections(h);
-        h.getGastosFarmacia().clear();
-        h.getHonorariosMedicos().clear();
-
         safeRecalcular(h, "limpiarHabitacion");
     }
 
