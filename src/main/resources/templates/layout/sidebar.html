@@ -28,7 +28,18 @@
             <path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/>
         </svg>
       </span>
-            <span class="sidebar-text">Dashboard</span>
+            <span class="sidebar-text">Inicio</span>
+        </a>
+
+        <a class="nav-item"
+           th:href="@{/citas}"
+           th:classappend="${activeKey}=='citas' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 2h2v2h6V2h2v2h3v18H4V4h3V2zm13 6H6v12h14V8z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Calendario</span>
         </a>
 
         <a class="nav-item"
@@ -43,14 +54,25 @@
         </a>
 
         <a class="nav-item"
-           th:href="@{/citas}"
-           th:classappend="${activeKey}=='citas' ? ' active' : ''">
+           th:href="@{/emergencia}"
+           th:classappend="${activeKey}=='emergencia' or ${activeKey}=='emergencia247' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24">
-            <path d="M7 2h2v2h6V2h2v2h3v18H4V4h3V2zm13 6H6v12h14V8z"/>
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7z"/>
         </svg>
       </span>
-            <span class="sidebar-text">Calendario</span>
+            <span class="sidebar-text">Emergencia 24/7</span>
+        </a>
+
+        <a class="nav-item"
+           th:href="@{/gastos-medicos/habitaciones}"
+           th:classappend="${activeKey}=='gastosmedicos' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 2h10a2 2 0 0 1 2 2v18l-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1V4a2 2 0 0 1 2-2zm2 6h6v2H9V8zm0 4h6v2H9v-2z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Habitaciones</span>
         </a>
 
         <a class="nav-item"
@@ -83,29 +105,7 @@
             <path d="M4 3h16v18H4V3zm2 2v14h12V5H6zm2 10h2v2H8v-2zm0-4h2v2H8v-2zm0-4h2v2H8V7zm4 8h4v2h-4v-2zm0-4h6v2h-6v-2zm0-4h6v2h-6V7z"/>
         </svg>
       </span>
-            <span class="sidebar-text">Historial financiero</span>
-        </a>
-
-        <a class="nav-item"
-           th:href="@{/emergencia}"
-           th:classappend="${activeKey}=='emergencia' or ${activeKey}=='emergencia247' ? ' active' : ''">
-      <span class="nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7z"/>
-        </svg>
-      </span>
-            <span class="sidebar-text">Emergencia 24/7</span>
-        </a>
-
-        <a class="nav-item"
-           th:href="@{/general}"
-           th:classappend="${activeKey}=='general' ? ' active' : ''">
-      <span class="nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-            <path d="M3 21V3h14v6h4v12H3zm2-2h2v-2H5v2zm0-4h2v-2H5v2zm0-4h2V9H5v2zm0-4h2V5H5v2zm4 12h2v-2H9v2zm0-4h2v-2H9v2zm0-4h2V9H9v2zm0-4h2V5H9v2zm4 12h2v-2h-2v2zm0-4h2v-2h-2v2z"/>
-        </svg>
-      </span>
-            <span class="sidebar-text">General</span>
+            <span class="sidebar-text">Historial Financiero</span>
         </a>
 
         <a class="nav-item"
@@ -120,14 +120,14 @@
         </a>
 
         <a class="nav-item"
-           th:href="@{/gastos-medicos/habitaciones}"
-           th:classappend="${activeKey}=='gastosmedicos' ? ' active' : ''">
+           th:href="@{/general}"
+           th:classappend="${activeKey}=='general' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24">
-            <path d="M7 2h10a2 2 0 0 1 2 2v18l-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1V4a2 2 0 0 1 2-2zm2 6h6v2H9V8zm0 4h6v2H9v-2z"/>
+            <path d="M3 21V3h14v6h4v12H3zm2-2h2v-2H5v2zm0-4h2v-2H5v2zm0-4h2V9H5v2zm0-4h2V5H5v2zm4 12h2v-2H9v2zm0-4h2v-2H9v2zm0-4h2V9H9v2zm0-4h2V5H9v2zm4 12h2v-2h-2v2zm0-4h2v-2h-2v2z"/>
         </svg>
       </span>
-            <span class="sidebar-text">Gastos medicos</span>
+            <span class="sidebar-text">General</span>
         </a>
 
     </nav>
