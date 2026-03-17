@@ -563,8 +563,8 @@
           <div>
             <div class="stock-alerts-title">Alertas de stock</div>
             <div class="stock-alerts-sub"
-                 th:text="${alertasStockCount == 0 ? 'No hay medicamentos bajo mínimo.' : 'Medicamentos debajo del stock mínimo.'}">
-              No hay medicamentos bajo mínimo.
+                 th:text="${alertasStockCount == 0 ? 'No hay alertas de stock.' : 'Items debajo del stock mínimo en los inventarios activos.'}">
+              No hay alertas de stock.
             </div>
           </div>
         </div>
@@ -572,10 +572,10 @@
         <div class="stock-alerts-list" th:if="${alertasStockCount > 0}">
           <div class="stock-alert-item" th:each="a : ${alertasStock}">
             <div class="stock-alert-item-main">
-              <div class="stock-alert-item-name" th:text="${a.nombre}">Medicamento</div>
+              <div class="stock-alert-item-name" th:text="${a.nombre}">Item</div>
 
               <div class="stock-alert-item-meta">
-                <span class="stock-alert-tag" th:text="${a.tipoLabel}">Interna</span>
+                <span class="stock-alert-tag" th:text="${a.tipoLabel}">Inventario</span>
                 <span th:if="${a.presentacion != null and !#strings.isEmpty(a.presentacion)}"
                       th:text="${a.presentacion}">Presentación</span>
               </div>
@@ -594,7 +594,8 @@
                 Ir al stock
               </a>
 
-              <form th:action="${a.descartarUrl}"
+              <form th:if="${a.descartable}"
+                    th:action="${a.descartarUrl}"
                     method="post"
                     class="js-alert-dismiss-form"
                     data-alert-name="esta alerta">

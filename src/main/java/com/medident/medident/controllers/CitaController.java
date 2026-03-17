@@ -395,6 +395,7 @@ public class CitaController {
 
         model.addAttribute("habitaciones", gmHabitacionService.listar());
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
+        model.addAttribute("diagnosticoProcedimiento", "");
 
         return "citas/nuevo-procedimiento";
     }
@@ -406,6 +407,7 @@ public class CitaController {
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
+            @RequestParam String diagnostico,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
@@ -417,6 +419,12 @@ public class CitaController {
     ) {
         Usuario usuario = usuarioActual(principal);
         Clinica clinica = usuario.getClinica();
+
+        String diagnosticoFinal = safeTrim(diagnostico);
+        if (diagnosticoFinal == null) {
+            ra.addFlashAttribute("error", "Debes ingresar el diagnóstico / procedimiento de la cirugía.");
+            return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
 
         LocalDateTime fh = LocalDateTime.of(
                 LocalDate.parse(fecha),
@@ -430,7 +438,6 @@ public class CitaController {
             return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
-        // ✅ habitación debe existir
         GmHabitacion hab = gmHabitacionService.getOrThrow(habitacionId);
 
         CalProcedimiento p = new CalProcedimiento();
@@ -440,15 +447,17 @@ public class CitaController {
         p.setFechaHora(fh);
         p.setDuracionMinutos(minutos);
 
-        // Staff (normalizado)
         p.setCirujano(safeTrim(cirujano));
         p.setPrimerAyudante(safeTrim(primerAyudante));
         p.setSegundoAyudante(safeTrim(segundoAyudante));
         p.setAnestesiologo(safeTrim(anestesiologo));
         p.setEnfermeria(safeTrim(enfermeria));
 
-        // ✅ PRO: snapshots históricos (paciente + título/diagnóstico)
-        applySnapshotFromHabitacion(p, hab);
+        // Histórico fijo: el diagnóstico de la cirugía sale del formulario, no de la habitación
+        p.setTituloCirugiaSnapshot(diagnosticoFinal);
+
+        // Snapshot histórico solo para paciente
+        applyPacienteSnapshotFromHabitacion(p, hab);
 
         procedimientoRepository.save(p);
 
@@ -478,6 +487,7 @@ public class CitaController {
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
 
         model.addAttribute("habitacionSeleccionadaId", p.getHabitacionId());
+        model.addAttribute("diagnosticoProcedimiento", nz(p.getTituloCirugiaSnapshot()));
 
         return "citas/nuevo-procedimiento";
     }
@@ -490,6 +500,7 @@ public class CitaController {
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
+            @RequestParam String diagnostico,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
@@ -504,6 +515,12 @@ public class CitaController {
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId).orElseThrow();
 
+        String diagnosticoFinal = safeTrim(diagnostico);
+        if (diagnosticoFinal == null) {
+            ra.addFlashAttribute("error", "Debes ingresar el diagnóstico / procedimiento de la cirugía.");
+            return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
         GmHabitacion hab = gmHabitacionService.getOrThrow(habitacionId);
 
         LocalDate d = LocalDate.parse(fecha, ISO_DATE);
@@ -514,7 +531,7 @@ public class CitaController {
 
         if (tieneChoqueProcedimiento(usuario.getClinica().getId(), fh, minutos, quirofano, habitacionId, id)) {
             ra.addFlashAttribute("error", "Choque de horario: ya existe un procedimiento en ese rango para el mismo quirófano o la misma habitación.");
-            return redirectTo(returnTo, "/citas/calendario?view=dia");
+            return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
         p.setHabitacionId(habitacionId);
@@ -522,16 +539,17 @@ public class CitaController {
         p.setFechaHora(fh);
         p.setDuracionMinutos(minutos);
 
-        // Staff (normalizado)
         p.setCirujano(safeTrim(cirujano));
         p.setPrimerAyudante(safeTrim(primerAyudante));
         p.setSegundoAyudante(safeTrim(segundoAyudante));
         p.setAnestesiologo(safeTrim(anestesiologo));
         p.setEnfermeria(safeTrim(enfermeria));
 
-        // ✅ PRO: refrescar snapshot solo si hay paciente/titulo en habitación
-        // (si está vacía, NO sobreescribimos para no perder histórico)
-        applySnapshotFromHabitacion(p, hab);
+        // Histórico fijo: el diagnóstico de la cirugía siempre sale del formulario
+        p.setTituloCirugiaSnapshot(diagnosticoFinal);
+
+        // Snapshot histórico solo del paciente
+        applyPacienteSnapshotFromHabitacion(p, hab);
 
         procedimientoRepository.save(p);
 
@@ -617,7 +635,6 @@ public class CitaController {
     private CalendarItem toItemProcedimiento(CalProcedimiento p) {
         LocalDateTime fh = p.getFechaHora();
 
-        // ✅ PRO: preferir snapshot histórico
         String paciente = "(Sin paciente asignado)";
         if (p.getPacienteNombreSnapshot() != null && !p.getPacienteNombreSnapshot().isBlank()) {
             String nombre = p.getPacienteNombreSnapshot().trim();
@@ -640,7 +657,7 @@ public class CitaController {
                 habitacion = h.getNombre().trim();
             }
 
-            // Fallback solo si snapshot no existe
+            // Solo fallback de paciente, nunca del diagnóstico/título
             if ((p.getPacienteNombreSnapshot() == null || p.getPacienteNombreSnapshot().isBlank())
                     && h.getPacienteNombre() != null && !h.getPacienteNombre().isBlank()) {
                 String nombre = h.getPacienteNombre().trim();
@@ -655,11 +672,6 @@ public class CitaController {
                 paciente = (edad != null && edad > 0)
                         ? (nombre + " · " + edad + "a")
                         : nombre;
-            }
-
-            if ((p.getTituloCirugiaSnapshot() == null || p.getTituloCirugiaSnapshot().isBlank())
-                    && h.getTituloProcedimiento() != null && !h.getTituloProcedimiento().isBlank()) {
-                diagnostico = h.getTituloProcedimiento().trim();
             }
         } catch (Exception ignored) {}
 
@@ -696,31 +708,22 @@ public class CitaController {
     // PRO: Snapshots históricos desde habitación
     // - Si la habitación NO tiene paciente (vacía), NO pisamos snapshot existente.
     // =========================================================
-    private void applySnapshotFromHabitacion(CalProcedimiento p, GmHabitacion hab) {
+    private void applyPacienteSnapshotFromHabitacion(CalProcedimiento p, GmHabitacion hab) {
         if (p == null || hab == null) return;
 
-        // Nombre + edad (solo si hay pacienteNombre en habitación)
         String habNombre = safeTrim(hab.getPacienteNombre());
         if (habNombre != null) {
             p.setPacienteNombreSnapshot(habNombre);
 
-            // Edad (puede no existir como método)
             Integer edad = tryGetInteger(hab, "getPacienteEdad");
             if (edad != null && edad > 0) {
                 p.setPacienteEdadSnapshot(edad);
             }
 
-            // DPI (puede no existir como método)
             String dpi = tryGetString(hab, "getPacienteDpi");
             if (dpi != null) {
                 p.setPacienteDpiSnapshot(dpi);
             }
-        }
-
-        // Título/diagnóstico (solo si hay)
-        String titulo = safeTrim(hab.getTituloProcedimiento());
-        if (titulo != null) {
-            p.setTituloCirugiaSnapshot(titulo);
         }
     }
 

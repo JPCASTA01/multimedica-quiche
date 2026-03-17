@@ -357,7 +357,7 @@
             <!-- TABS -->
             <div class="gm-tabs">
                 <a class="btn btn-secondary" href="#paciente">Paciente</a>
-                <a class="btn btn-secondary" href="#farmacia">Inventario enfermería</a>
+                <a class="btn btn-secondary" href="#farmacia">Farmacia Global</a>
                 <a class="btn btn-secondary" href="#insumos">Hospitalización e insumos</a>
                 <a class="btn btn-secondary" href="#honorarios">Honorarios</a>
                 <a class="btn btn-secondary" href="#totales">Totales</a>
@@ -497,12 +497,14 @@
                 </form>
             </section>
 
-            <!-- 2) FARMACIA EXTERNA -->
+            <!-- 2) FARMACIA GLOBAL -->
             <section id="farmacia" class="gm-section-card">
                 <div class="gm-section-header">
                     <div>
-                        <h2>Gastos Inventario Enfermería</h2>
-                        <div class="gm-muted">Busca y agrega medicamentos consumidos desde el inventario de enfermería. Esto descuenta stock real.</div>
+                        <h2>Gastos Farmacia Global</h2>
+                        <div class="gm-muted">
+                            Selecciona el inventario origen, revisa los primeros 5 items y agrega el consumo real.
+                        </div>
                     </div>
                 </div>
 
@@ -510,15 +512,30 @@
                       th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/agregar|}"
                       method="post" data-keep-hash="#farmacia">
 
+                    <input type="hidden" name="inventarioOrigen" id="gmInventarioOrigen" value="ENFERMERIA">
                     <input type="hidden" name="medicamentoId" id="gmMedicamentoId" value="">
 
                     <div class="gm-farma-wrap">
 
                         <div class="gm-farma-list">
                             <div class="gm-farma-head">
-                                <label>Buscar item (inventario enfermería)</label>
-                                <input class="input" type="text" id="gmBuscarInput" placeholder="Escribe para buscar..." autocomplete="off">
+                                <div class="gm-grid-2" style="gap:10px;">
+                                    <div>
+                                        <label>Inventario origen</label>
+                                        <select class="input" id="gmInventarioSelect">
+                                            <option value="ENFERMERIA" selected>Enfermería</option>
+                                            <option value="INTERNA">Farmacia Interna</option>
+                                            <option value="EXTERNA">Farmacia Externa</option>
+                                            <option value="SALA_OPERACIONES">Sala de Operaciones</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label>Buscar item</label>
+                                        <input class="input" type="text" id="gmBuscarInput" placeholder="Escribe para buscar..." autocomplete="off">
+                                    </div>
+                                </div>
                             </div>
+
                             <div class="gm-farma-scroll" id="gmFarmaScroll">
                                 <div class="gm-muted" style="padding:12px;">Cargando items...</div>
                             </div>
@@ -553,12 +570,36 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="it : ${habitacion.gastosFarmacia}">
+                    <tr th:each="it : ${habitacion.gastosFarmacia}"
+                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}">
                         <td>
-                            <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+
+                                <span th:if="${it.origen == 'INTERNA'}"
+                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(16,185,129,.12); color:#065f46; border:1px solid rgba(16,185,129,.22);">
+                        Farmacia interna
+                    </span>
+
+                                <span th:if="${it.origen == 'ENFERMERIA' or it.origen == null}"
+                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(59,130,246,.12); color:#1e40af; border:1px solid rgba(59,130,246,.22);">
+                        Enfermería
+                    </span>
+
+                                <span th:if="${it.origen == 'EXTERNA'}"
+                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(245,158,11,.12); color:#92400e; border:1px solid rgba(245,158,11,.22);">
+                        Farmacia externa
+                    </span>
+
+                                <span th:if="${it.origen == 'SALA_OPERACIONES'}"
+                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(139,92,246,.12); color:#5b21b6; border:1px solid rgba(139,92,246,.22);">
+                        Sala de operaciones
+                    </span>
+                            </div>
+
                             <div class="gm-muted" style="font-size:12px;" th:text="${it.presentacion}">Presentacion</div>
                         </td>
-                        <td class="gm-right" th:text="${it.cantidad}">1</td>
+                        <td class="gm-right" th:text="${qty}">1</td>
                         <td class="gm-right">
                             <form th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/${it.id}/eliminar|}"
                                   method="post" style="margin:0" data-keep-hash="#farmacia">
@@ -728,9 +769,9 @@
 
                 <div class="gm-tiles">
                     <div class="gm-tile">
-                        <div class="k">Farmacia externa</div>
+                        <div class="k">Farmacia global</div>
                         <div class="v">Q. <span th:text="${#numbers.formatDecimal(habitacion.totalGastosFarmacia, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
-                        <div class="h">Total de items consumidos.</div>
+                        <div class="h">Total de items consumidos de todos los inventarios.</div>
                     </div>
 
                     <div class="gm-tile">
@@ -1129,91 +1170,131 @@
             }
 
             // ==============================
-            // FARMACIA EXTERNA
-            // ==============================
+// FARMACIA GLOBAL
+// ==============================
             const farmaInput = document.getElementById('gmBuscarInput');
             const farmaScroll = document.getElementById('gmFarmaScroll');
-            const hidMedId = document.getElementById('gmMedicamentoId');
+            const farmaSelect = document.getElementById('gmInventarioSelect');
+            const hidId = document.getElementById('gmMedicamentoId');
+            const hidOrigen = document.getElementById('gmInventarioOrigen');
             const txtDisp = document.getElementById('gmDisponible');
-            const txtPrecio = document.getElementById('gmPrecio');
             const qtyInput = document.getElementById('gmCantidad');
 
             let farmaTimer = null;
             let farmaSelectedId = null;
+            let farmaItemsCache = [];
+
+            const INVENTARIO_CONFIG = {
+                INTERNA: {
+                    label: 'Farmacia interna',
+                    fetcher: async (q) => {
+                        const resp = await fetch('/api/farmacia-interna/medicamentos?q=' + encodeURIComponent(q || ''), {
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (!resp.ok) return [];
+                        const data = await resp.json();
+                        return (Array.isArray(data) ? data : []).map(it => ({
+                            id: it.id,
+                            nombre: it.nombre || '',
+                            presentacion: it.presentacion || '',
+                            stockActual: Number(it.stockActual || 0),
+                            precioVenta: Number(it.precioVenta || 0),
+                            origen: 'INTERNA'
+                        }));
+                    }
+                },
+                ENFERMERIA: {
+                    label: 'Enfermería',
+                    fetcher: async (q) => {
+                        const resp = await fetch('/api/enfermeria/inventario', {
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (!resp.ok) return [];
+                        const data = await resp.json();
+                        const qq = String(q || '').trim().toLowerCase();
+
+                        return (Array.isArray(data) ? data : [])
+                            .map(it => ({
+                                id: it.medicamentoId,
+                                nombre: it.nombre || '',
+                                presentacion: it.presentacion || '',
+                                stockActual: Number(it.stockActual || 0),
+                                precioVenta: Number(it.precioVenta || 0),
+                                origen: 'ENFERMERIA'
+                            }))
+                            .filter(it => {
+                                if (it.stockActual <= 0) return false;
+                                if (!qq) return true;
+                                return it.nombre.toLowerCase().includes(qq) || it.presentacion.toLowerCase().includes(qq);
+                            });
+                    }
+                },
+                EXTERNA: {
+                    label: 'Farmacia externa',
+                    fetcher: async (q) => {
+                        const resp = await fetch('/api/emergencia/farmacia-externa/buscar?q=' + encodeURIComponent(q || ''), {
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (!resp.ok) return [];
+                        const data = await resp.json();
+                        return (Array.isArray(data) ? data : []).map(it => ({
+                            id: it.id,
+                            nombre: it.nombre || '',
+                            presentacion: it.presentacion || '',
+                            stockActual: Number(it.stockActual || 0),
+                            precioVenta: Number(it.precioVenta || 0),
+                            origen: 'EXTERNA'
+                        }));
+                    }
+                },
+                SALA_OPERACIONES: {
+                    label: 'Sala de operaciones',
+                    fetcher: async (q) => {
+                        const resp = await fetch('/api/inventario-sala-operaciones?q=' + encodeURIComponent(q || ''), {
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (!resp.ok) return [];
+                        const data = await resp.json();
+                        return (Array.isArray(data) ? data : []).map(it => ({
+                            id: it.id,
+                            nombre: it.nombre || '',
+                            presentacion: it.presentacion || '',
+                            stockActual: Number(it.stockActual || 0),
+                            precioVenta: Number(it.precioVenta || it.costo || 0),
+                            origen: 'SALA_OPERACIONES'
+                        }));
+                    }
+                }
+            };
 
             function farmaEmpty(msg) {
                 if (!farmaScroll) return;
                 farmaScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">' + msg + '</div>';
             }
 
-
-            async function fetchFarmacia(q) {
-                const qq = (q || '').trim().toLowerCase();
-
-                const resp = await fetch('/api/enfermeria/inventario', {
-                    headers: { 'Accept': 'application/json' }
-                });
-
-                if (!resp.ok) return [];
-                const ct = (resp.headers.get('content-type') || '').toLowerCase();
-                if (!ct.includes('application/json')) return [];
-
-                const data = await resp.json();
-                const raw = Array.isArray(data) ? data : [];
-
-                const dedup = new Map();
-
-                raw.forEach(it => {
-                    if (!it) return;
-
-                    const key = String(it.medicamentoId ?? '');
-                    if (!key) return;
-
-                    const nombre = String(it.nombre || '').toLowerCase();
-                    const presentacion = String(it.presentacion || '').toLowerCase();
-                    const stock = Number(it.stockActual || 0);
-
-                    if (stock <= 0) return;
-
-                    if (qq && !nombre.includes(qq) && !presentacion.includes(qq)) {
-                        return;
-                    }
-
-                    if (!dedup.has(key)) {
-                        dedup.set(key, {
-                            id: it.medicamentoId,
-                            idItem: it.idItem,
-                            nombre: it.nombre || '',
-                            presentacion: it.presentacion || '',
-                            stockActual: stock,
-                            precioVenta: it.precioVenta || 0
-                        });
-                    }
-                });
-
-                return Array.from(dedup.values()).slice(0, 10);
+            function currentOrigen() {
+                return (farmaSelect?.value || 'ENFERMERIA').toUpperCase();
             }
-            function clearFarmaciaSelection() {
+
+            function clearFarmaciaSelection(resetQty = false) {
                 farmaSelectedId = null;
-                if (hidMedId) hidMedId.value = '';
+                if (hidId) hidId.value = '';
+                if (hidOrigen) hidOrigen.value = currentOrigen();
                 if (txtDisp) txtDisp.value = '0';
-                if (txtPrecio) txtPrecio.value = 'Q. 0.00';
+                if (resetQty && qtyInput) qtyInput.value = '1';
             }
 
             function selectFarmaciaItem(it, renderList) {
-                const stock = (it.stockActual == null ? 0 : it.stockActual);
-                const precio = (it.precioVenta == null ? 0 : it.precioVenta);
-
                 farmaSelectedId = (it.id != null ? String(it.id) : null);
 
-                if (hidMedId) hidMedId.value = farmaSelectedId || '';
-                if (txtDisp) txtDisp.value = String(stock);
-                if (txtPrecio) txtPrecio.value = 'Q. ' + Number(precio || 0).toFixed(2);
+                if (hidId) hidId.value = farmaSelectedId || '';
+                if (hidOrigen) hidOrigen.value = it.origen || currentOrigen();
+                if (txtDisp) txtDisp.value = String(it.stockActual == null ? 0 : it.stockActual);
 
                 if (typeof renderList === 'function') renderList();
             }
 
-            function renderFarmacia(items) {
+            function renderFarmacia(items, isTop = false) {
                 if (!farmaScroll) return;
                 farmaScroll.innerHTML = '';
 
@@ -1222,104 +1303,136 @@
                     return;
                 }
 
-                (items || []).slice(0, 10).forEach(it => {
+                const visible = isTop ? items.slice(0, 5) : items.slice(0, 10);
+
+                visible.forEach(it => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'gm-farma-row' + ((farmaSelectedId && String(farmaSelectedId) === String(it.id)) ? ' is-selected' : '');
 
-                    const nombre = (it.nombre || 'Item');
-                    const pres = (it.presentacion || '');
-                    const stock = (it.stockActual == null ? 0 : it.stockActual);
-                    const precio = (it.precioVenta == null ? 0 : it.precioVenta);
+                    const nombre = it.nombre || 'Item';
+                    const pres = it.presentacion || '';
+                    const stock = it.stockActual == null ? 0 : it.stockActual;
+                    const precio = it.precioVenta == null ? 0 : it.precioVenta;
+                    const origenLabel = INVENTARIO_CONFIG[it.origen]?.label || it.origen || '';
 
                     btn.innerHTML = `
-                        <div>
-                          <div class="gm-farma-name">${nombre}</div>
-                          <div class="gm-farma-sub">${pres}</div>
-                        </div>
-                        <div class="gm-farma-meta">Enfermería: ${stock} | Q. ${Number(precio || 0).toFixed(2)}</div>
-                    `;
+            <div>
+                <div class="gm-farma-name">${nombre}</div>
+                <div class="gm-farma-sub">${pres}</div>
+            </div>
+            <div class="gm-farma-meta">${origenLabel} · Stock: ${stock} · Q. ${Number(precio || 0).toFixed(2)}</div>
+        `;
 
                     btn.addEventListener('click', () => {
-                        selectFarmaciaItem(it, () => renderFarmacia(items));
+                        selectFarmaciaItem(it, () => renderFarmacia(items, isTop));
                     });
 
                     farmaScroll.appendChild(btn);
                 });
             }
 
-            function preloadFarmaciaTop() {
-                if (!farmaScroll) return;
+            async function loadFarmaciaTop() {
+                const origen = currentOrigen();
+                const config = INVENTARIO_CONFIG[origen];
+                if (!config) return;
+
+                clearFarmaciaSelection();
                 farmaEmpty('Cargando items...');
-                fetchFarmacia('')
-                    .then(items => {
-                        if (!items || items.length === 0) {
-                            farmaEmpty('Escribe para buscar items.');
-                            return;
-                        }
-                        renderFarmacia(items);
-                    })
-                    .catch(() => farmaEmpty('Escribe para buscar items.'));
+
+                const items = await config.fetcher('');
+                farmaItemsCache = (items || []).filter(it => Number(it.stockActual || 0) > 0);
+                renderFarmacia(farmaItemsCache, true);
+            }
+
+            async function searchFarmacia(q) {
+                const origen = currentOrigen();
+                const config = INVENTARIO_CONFIG[origen];
+                if (!config) return;
+
+                farmaEmpty('Buscando...');
+                const items = await config.fetcher(q || '');
+                farmaItemsCache = (items || []).filter(it => Number(it.stockActual || 0) > 0);
+                renderFarmacia(farmaItemsCache, false);
             }
 
             function setupFarmaciaSearch() {
-                if (!farmaInput || !farmaScroll) return;
+                if (!farmaInput || !farmaScroll || !farmaSelect) return;
 
-                preloadFarmaciaTop();
+                const storageKey = 'gm_farmacia_origen_em';
+
+                try {
+                    const savedOrigen = sessionStorage.getItem(storageKey);
+                    if (savedOrigen && INVENTARIO_CONFIG[savedOrigen]) {
+                        farmaSelect.value = savedOrigen;
+                    }
+                } catch (e) {}
+
+                clearFarmaciaSelection(true);
+
+                if (hidOrigen) hidOrigen.value = currentOrigen();
+
+                loadFarmaciaTop().catch(() => farmaEmpty('No se pudieron cargar los items.'));
+
+                farmaSelect.addEventListener('change', () => {
+                    try {
+                        sessionStorage.setItem(storageKey, currentOrigen());
+                    } catch (e) {}
+
+                    if (farmaInput) farmaInput.value = '';
+                    clearFarmaciaSelection(true);
+                    loadFarmaciaTop().catch(() => farmaEmpty('No se pudieron cargar los items.'));
+                });
 
                 farmaInput.addEventListener('focus', () => {
                     const q = (farmaInput.value || '').trim();
-                    if (q.length === 0) preloadFarmaciaTop();
+                    if (q.length === 0) {
+                        loadFarmaciaTop().catch(() => farmaEmpty('No se pudieron cargar los items.'));
+                    }
                 });
 
                 farmaInput.addEventListener('input', () => {
                     const q = (farmaInput.value || '').trim();
-
-                    clearFarmaciaSelection();
+                    clearFarmaciaSelection(false);
 
                     if (farmaTimer) clearTimeout(farmaTimer);
                     farmaTimer = setTimeout(() => {
-                        if (q.length === 0) {
-                            preloadFarmaciaTop();
-                            return;
-                        }
-                        if (q.length < 2) {
-                            farmaEmpty('Escribe al menos 2 letras para buscar.');
+                        if (!q) {
+                            loadFarmaciaTop().catch(() => farmaEmpty('No se pudieron cargar los items.'));
                             return;
                         }
 
-                        farmaEmpty('Buscando...');
-                        fetchFarmacia(q)
-                            .then(items => renderFarmacia(items))
-                            .catch(() => farmaEmpty('Error consultando farmacia.'));
+                        searchFarmacia(q).catch(() => farmaEmpty('Error consultando farmacia.'));
                     }, 220);
                 });
 
-                const farmaciaFormEl = document.getElementById('gmFarmaciaForm');
-                if (farmaciaFormEl) {
-                    farmaciaFormEl.addEventListener('submit', (ev) => {
-                        const medId = String((hidMedId && hidMedId.value) ? hidMedId.value : '').trim();
-                        const disp = Number((txtDisp && txtDisp.value) ? txtDisp.value : 0) || 0;
-                        const qty = Number((qtyInput && qtyInput.value) ? qtyInput.value : 0) || 0;
+                const form = document.getElementById('gmFarmaciaForm');
+                if (form) {
+                    form.addEventListener('submit', (e) => {
+                        const disp = parseInt((txtDisp?.value || '0'), 10) || 0;
+                        const qty = parseInt((qtyInput?.value || '0'), 10) || 0;
 
-                        if (!medId) {
-                            ev.preventDefault();
-                            alert('Selecciona un item de la lista antes de agregar.');
-                            farmaInput && farmaInput.focus();
+                        if (!hidId || !hidId.value) {
+                            e.preventDefault();
+                            alert('Selecciona un item antes de agregar.');
                             return;
                         }
+
                         if (qty <= 0) {
-                            ev.preventDefault();
+                            e.preventDefault();
                             alert('La cantidad debe ser mayor a 0.');
-                            qtyInput && qtyInput.focus();
                             return;
                         }
+
                         if (qty > disp) {
-                            ev.preventDefault();
-                            alert('La cantidad no puede ser mayor al disponible (' + disp + ').');
-                            qtyInput && qtyInput.focus();
+                            e.preventDefault();
+                            alert('La cantidad excede el stock disponible.');
                             return;
                         }
+
+                        try {
+                            sessionStorage.setItem(storageKey, currentOrigen());
+                        } catch (e) {}
                     });
                 }
             }

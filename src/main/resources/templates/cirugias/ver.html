@@ -43,7 +43,7 @@
             <!-- Resumen -->
             <div class="card" style="padding:16px; margin: 14px 0;">
                 <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                    <div>
+                    <div style="flex:1; min-width:320px;">
                         <div style="font-weight:900; font-size:18px;"
                              th:text="${cirugia.tituloCirugiaSnapshot} ?: 'Procedimiento'">Procedimiento</div>
 
@@ -60,20 +60,6 @@
                             <span style="margin-left:10px; font-weight:700;">Fecha:</span>
                             <span th:text="${cirugia.fechaHora != null ? #temporals.format(cirugia.fechaHora, 'dd/MM/yyyy HH:mm') : '-'}"></span>
                         </div>
-
-                        <!-- ✅ Diagnóstico Post-Operatorio (sin botones, autosave mientras escribe) -->
-                        <div style="margin-top:10px;">
-                            <div style="font-weight:900; margin-bottom:6px; color:#0f172a;">
-                                Diagnóstico Post-Operatorio:
-                            </div>
-
-                            <input class="input"
-                                   id="dxPostOp"
-                                   type="text"
-                                   placeholder="Escribe diagnóstico post-operatorio…"
-                                   th:value="${dxPostOp} ?: ''"
-                                   style="max-width:640px;" />
-                        </div>
                     </div>
 
                     <div style="display:flex; gap:8px; align-items:flex-start;">
@@ -84,30 +70,88 @@
                 </div>
             </div>
 
+            <!-- Diagnósticos -->
+            <div class="card card-xl" style="padding:16px; margin-top:14px;">
+                <div style="display:grid; grid-template-columns:repeat(2, minmax(280px, 1fr)); gap:16px;">
+                    <div>
+                        <label for="dxPreOp" style="display:block; font-weight:900; margin-bottom:8px;">
+                            Diagnóstico Pre-Operatorio
+                        </label>
+                        <textarea class="input"
+                                  id="dxPreOp"
+                                  rows="4"
+                                  placeholder="Escribe diagnóstico pre-operatorio…"
+                                  style="width:100%; min-height:110px; resize:vertical;"
+                                  th:text="${dxPreOp} ?: ''"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="dxPostOp" style="display:block; font-weight:900; margin-bottom:8px;">
+                            Diagnóstico Post-Operatorio
+                        </label>
+                        <textarea class="input"
+                                  id="dxPostOp"
+                                  rows="4"
+                                  placeholder="Escribe diagnóstico post-operatorio…"
+                                  style="width:100%; min-height:110px; resize:vertical;"
+                                  th:text="${dxPostOp} ?: ''"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Campos pequeños -->
+            <div class="card card-xl" style="padding:16px; margin-top:14px;">
+                <div style="display:grid; grid-template-columns:repeat(2, minmax(280px, 1fr)); gap:16px;">
+                    <div>
+                        <label for="posicionPaciente" style="display:block; font-weight:900; margin-bottom:8px;">
+                            Posición del Paciente
+                        </label>
+                        <input class="input"
+                               id="posicionPaciente"
+                               type="text"
+                               placeholder="Ej. decúbito supino"
+                               th:value="${posicionPaciente} ?: ''"
+                               style="width:100%;" />
+                    </div>
+
+                    <div>
+                        <label for="incisionCirugia" style="display:block; font-weight:900; margin-bottom:8px;">
+                            Incisión de la Cirugía
+                        </label>
+                        <input class="input"
+                               id="incisionCirugia"
+                               type="text"
+                               placeholder="Ej. incisión media infraumbilical"
+                               th:value="${incisionCirugia} ?: ''"
+                               style="width:100%;" />
+                    </div>
+                </div>
+            </div>
+
             <!-- Notas operatorias -->
-            <div id="notas-operatorias" class="card card-xl" style="padding:16px;">
+            <div id="notas-operatorias" class="card card-xl" style="padding:16px; margin-top:14px;">
                 <div style="display:grid; gap:16px;">
 
-                    <!-- EVOLUCIÓN -->
+                    <!-- PROCEDIMIENTO -->
                     <div>
-                        <label style="font-weight:900;">Evolución</label>
+                        <label style="font-weight:900;">Procedimiento Realizado</label>
 
                         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin: 8px 0;">
-                            <select class="input" id="selEvo" style="max-width:320px;">
-                                <option value="">Entradas guardadas (Evolución)…</option>
-                                <option th:each="e : ${entriesEvo}" th:value="${e.id}" th:text="${e.titulo}"></option>
+                            <select class="input" id="selPro" style="max-width:320px;">
+                                <option value="">Entradas guardadas (Procedimiento)…</option>
+                                <option th:each="e : ${entriesPro}" th:value="${e.id}" th:text="${e.titulo}"></option>
                             </select>
 
-                            <input class="input" id="ttlEvo" type="text" placeholder="Título para guardar (Evolución)" style="max-width:320px;"/>
+                            <input class="input" id="ttlPro" type="text" placeholder="Título para guardar (Procedimiento)" style="max-width:320px;"/>
 
-                            <button class="btn btn-green" type="button" id="btnSaveEvo">Guardar entrada</button>
-                            <button class="btn btn-danger" type="button" id="btnDelEvo" disabled>Eliminar entrada</button>
+                            <button class="btn btn-green" type="button" id="btnSavePro">Guardar entrada</button>
+                            <button class="btn btn-danger" type="button" id="btnDelPro" disabled>Eliminar entrada</button>
 
-                            <input type="hidden" id="entryEvoId" value="">
+                            <input type="hidden" id="entryProId" value="">
                         </div>
 
-                        <textarea class="input nota" id="notaEvolucion" rows="6"
-                                  th:text="${cirugia.notaEvolucion}"></textarea>
+                        <textarea class="input nota" id="notaProcedimiento" rows="6"
+                                  th:text="${cirugia.notaProcedimiento}"></textarea>
                     </div>
 
                     <!-- HALLAZGOS -->
@@ -132,28 +176,6 @@
                                   th:text="${cirugia.notaHallazgos}"></textarea>
                     </div>
 
-                    <!-- PROCEDIMIENTO -->
-                    <div>
-                        <label style="font-weight:900;">Procedimiento realizado</label>
-
-                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin: 8px 0;">
-                            <select class="input" id="selPro" style="max-width:320px;">
-                                <option value="">Entradas guardadas (Procedimiento)…</option>
-                                <option th:each="e : ${entriesPro}" th:value="${e.id}" th:text="${e.titulo}"></option>
-                            </select>
-
-                            <input class="input" id="ttlPro" type="text" placeholder="Título para guardar (Procedimiento)" style="max-width:320px;"/>
-
-                            <button class="btn btn-green" type="button" id="btnSavePro">Guardar entrada</button>
-                            <button class="btn btn-danger" type="button" id="btnDelPro" disabled>Eliminar entrada</button>
-
-                            <input type="hidden" id="entryProId" value="">
-                        </div>
-
-                        <textarea class="input nota" id="notaProcedimiento" rows="6"
-                                  th:text="${cirugia.notaProcedimiento}"></textarea>
-                    </div>
-
                     <!-- COMPLICACIONES -->
                     <div>
                         <label style="font-weight:900;">Complicaciones</label>
@@ -174,6 +196,28 @@
 
                         <textarea class="input nota" id="notaComplicaciones" rows="6"
                                   th:text="${cirugia.notaComplicaciones}"></textarea>
+                    </div>
+
+                    <!-- EVOLUCIÓN -->
+                    <div>
+                        <label style="font-weight:900;">Evolución</label>
+
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin: 8px 0;">
+                            <select class="input" id="selEvo" style="max-width:320px;">
+                                <option value="">Entradas guardadas (Evolución)…</option>
+                                <option th:each="e : ${entriesEvo}" th:value="${e.id}" th:text="${e.titulo}"></option>
+                            </select>
+
+                            <input class="input" id="ttlEvo" type="text" placeholder="Título para guardar (Evolución)" style="max-width:320px;"/>
+
+                            <button class="btn btn-green" type="button" id="btnSaveEvo">Guardar entrada</button>
+                            <button class="btn btn-danger" type="button" id="btnDelEvo" disabled>Eliminar entrada</button>
+
+                            <input type="hidden" id="entryEvoId" value="">
+                        </div>
+
+                        <textarea class="input nota" id="notaEvolucion" rows="6"
+                                  th:text="${cirugia.notaEvolucion}"></textarea>
                     </div>
 
                 </div>
@@ -321,34 +365,41 @@
                     const cirugiaId = [[${cirugia.id}]];
                     const status = document.getElementById("saveStatus");
 
-                    // ✅ ahora también escucha el input de diagnóstico
-                    const fields = document.querySelectorAll(".nota, #dxPostOp");
-
                     const csrfHeader = document.getElementById("csrfHeader")?.value || "X-CSRF-TOKEN";
                     const csrfToken  = document.getElementById("csrfToken")?.value || "";
 
                     let timer = null;
                     let lastPayload = null;
 
+                    const fields = document.querySelectorAll(
+                        ".nota, #dxPreOp, #dxPostOp, #posicionPaciente, #incisionCirugia"
+                    );
+
                     function payloadNow(){
                         return {
-                            // ✅ nuevo campo
+                            dxPreOp: document.getElementById("dxPreOp")?.value || "",
                             dxPostOp: document.getElementById("dxPostOp")?.value || "",
+                            posicionPaciente: document.getElementById("posicionPaciente")?.value || "",
+                            incisionCirugia: document.getElementById("incisionCirugia")?.value || "",
 
-                            notaEvolucion: document.getElementById("notaEvolucion").value || "",
-                            notaHallazgos: document.getElementById("notaHallazgos").value || "",
-                            notaProcedimiento: document.getElementById("notaProcedimiento").value || "",
-                            notaComplicaciones: document.getElementById("notaComplicaciones").value || "",
-                            entryEvoId: document.getElementById("entryEvoId").value || null,
-                            entryHalId: document.getElementById("entryHalId").value || null,
-                            entryProId: document.getElementById("entryProId").value || null,
-                            entryComId: document.getElementById("entryComId").value || null
+                            notaProcedimiento: document.getElementById("notaProcedimiento")?.value || "",
+                            notaHallazgos: document.getElementById("notaHallazgos")?.value || "",
+                            notaComplicaciones: document.getElementById("notaComplicaciones")?.value || "",
+                            notaEvolucion: document.getElementById("notaEvolucion")?.value || "",
+
+                            entryProId: document.getElementById("entryProId")?.value || null,
+                            entryHalId: document.getElementById("entryHalId")?.value || null,
+                            entryComId: document.getElementById("entryComId")?.value || null,
+                            entryEvoId: document.getElementById("entryEvoId")?.value || null
                         };
                     }
 
-                    function same(a,b){ return JSON.stringify(a) === JSON.stringify(b); }
+                    function same(a, b){
+                        return JSON.stringify(a) === JSON.stringify(b);
+                    }
 
                     function setStatus(text, ok){
+                        if (!status) return;
                         status.textContent = text || "";
                         if (!text) return;
                         status.style.color = ok === true ? "#065f46" : (ok === false ? "#b91c1c" : "#0f172a");
@@ -371,18 +422,21 @@
                             });
 
                             if (!res.ok) throw new Error("HTTP " + res.status);
+
+                            await res.json().catch(() => ({}));
                             lastPayload = payload;
 
                             setStatus("Guardado ✓", true);
                             setTimeout(() => setStatus("", null), 1200);
                         } catch (e){
+                            console.error(e);
                             setStatus("Error al guardar", false);
                         }
                     }
 
                     fields.forEach(f => {
                         f.addEventListener("input", () => {
-                            setStatus("Editando…", null);
+                            setStatus("Editando...", null);
                             clearTimeout(timer);
                             timer = setTimeout(autosave, 900);
                         });
@@ -412,20 +466,19 @@
                         if (opt) opt.remove();
                     }
 
-                    // ===== modal delete entry =====
-                    const dlgEntry = document.getElementById('dlgEntryDelete');
-                    const dlgEntryName = document.getElementById('dlgEntryName');
-                    const dlgEntryConfirm = document.getElementById('dlgEntryConfirm');
+                    const dlgEntry = document.getElementById("dlgEntryDelete");
+                    const dlgEntryName = document.getElementById("dlgEntryName");
+                    const dlgEntryConfirm = document.getElementById("dlgEntryConfirm");
 
                     let pendingEntryDelete = null;
 
                     function openEntryDeleteDialog(data){
                         pendingEntryDelete = data;
-                        dlgEntryName.textContent = '"' + (data.entryTitle || 'seleccionada') + '"';
+                        dlgEntryName.textContent = '"' + (data.entryTitle || "seleccionada") + '"';
                         dlgEntry.showModal();
                     }
 
-                    dlgEntryConfirm.addEventListener('click', async (ev) => {
+                    dlgEntryConfirm?.addEventListener("click", async (ev) => {
                         if (!pendingEntryDelete) return;
                         ev.preventDefault();
 
@@ -439,12 +492,15 @@
                                 method: "POST",
                                 headers
                             });
+
                             if (!res.ok) throw new Error("HTTP " + res.status);
+
+                            await res.json().catch(() => ({}));
 
                             dlgEntry.close();
                             pendingEntryDelete = null;
 
-                            if (typeof onDeleted === 'function') onDeleted();
+                            if (typeof onDeleted === "function") onDeleted();
 
                         } catch (e){
                             console.error(e);
@@ -452,7 +508,7 @@
                         }
                     });
 
-                    dlgEntry.addEventListener('close', () => {
+                    dlgEntry?.addEventListener("close", () => {
                         pendingEntryDelete = null;
                     });
 
@@ -515,10 +571,8 @@
                                     sel.appendChild(opt);
                                 }
 
-                                // no dejar seleccionada para no “vaciar” la entrada por autosave
                                 clearSelection(sel, hid, delBtn);
 
-                                // ✅ limpiar para escribir una nueva entrada
                                 ttl.value = "";
                                 ta.value = "";
                                 setTimeout(() => ta.dispatchEvent(new Event("input", { bubbles:true })), 0);
@@ -550,47 +604,38 @@
                         refreshDelEnabled();
                     }
 
-                    setupEntry("EVOLUCION",      "selEvo", "ttlEvo", "btnSaveEvo", "btnDelEvo", "entryEvoId", "notaEvolucion");
-                    setupEntry("HALLAZGOS",      "selHal", "ttlHal", "btnSaveHal", "btnDelHal", "entryHalId", "notaHallazgos");
                     setupEntry("PROCEDIMIENTO",  "selPro", "ttlPro", "btnSavePro", "btnDelPro", "entryProId", "notaProcedimiento");
+                    setupEntry("HALLAZGOS",      "selHal", "ttlHal", "btnSaveHal", "btnDelHal", "entryHalId", "notaHallazgos");
                     setupEntry("COMPLICACIONES", "selCom", "ttlCom", "btnSaveCom", "btnDelCom", "entryComId", "notaComplicaciones");
+                    setupEntry("EVOLUCION",      "selEvo", "ttlEvo", "btnSaveEvo", "btnDelEvo", "entryEvoId", "notaEvolucion");
 
-                    // ===== modal delete doc (ya existente) =====
-                    const dlg = document.getElementById('dlgDocDelete');
-                    const dlgName = document.getElementById('dlgDocName');
-                    const dlgConfirm = document.getElementById('dlgDocConfirm');
+                    const dlg = document.getElementById("dlgDocDelete");
+                    const dlgName = document.getElementById("dlgDocName");
+                    const dlgConfirm = document.getElementById("dlgDocConfirm");
 
                     let currentDocFormId = null;
 
-                    document.addEventListener('click', function(ev){
-                        const btn = ev.target.closest('button[data-doc-del-form]');
+                    document.addEventListener("click", function(ev){
+                        const btn = ev.target.closest("button[data-doc-del-form]");
                         if (!btn) return;
 
                         ev.preventDefault();
-                        currentDocFormId = btn.getAttribute('data-doc-del-form');
+                        currentDocFormId = btn.getAttribute("data-doc-del-form");
 
-                        const name = btn.getAttribute('data-doc-name') || 'seleccionado';
-                        dlgName.textContent = '"' + name + '"';
-
-                        dlg.showModal();
+                        const name = btn.getAttribute("data-doc-name") || "este documento";
+                        if (dlgName) dlgName.textContent = '"' + name + '"';
+                        dlg?.showModal();
                     });
 
-                    dlgConfirm.addEventListener('click', function(ev){
+                    dlgConfirm?.addEventListener("click", function(){
                         if (!currentDocFormId) return;
-                        ev.preventDefault();
-
-                        dlg.close();
-
                         const form = document.getElementById(currentDocFormId);
                         if (form) form.submit();
-
-                        currentDocFormId = null;
                     });
 
-                    dlg.addEventListener('close', function(){
+                    dlg?.addEventListener("close", function(){
                         currentDocFormId = null;
                     });
-
                 })();
             </script>
 

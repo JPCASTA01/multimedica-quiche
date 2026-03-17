@@ -177,16 +177,21 @@ public class HomeController {
     private AgendaItem toAgendaProcedimiento(CalProcedimiento p) {
         LocalDateTime fh = p.getFechaHora();
 
-        String tipoProcedimiento = "Procedimiento";
-        Long habitacionId = p.getHabitacionId();
+        String tipoProcedimiento = nz(p.getTituloCirugiaSnapshot()).trim();
 
-        if (habitacionId != null) {
-            try {
-                GmHabitacion h = gmHabitacionService.getOrThrow(habitacionId);
-                String t = nz(h.getTituloProcedimiento()).trim();
-                if (!t.isBlank()) tipoProcedimiento = t;
-            } catch (Exception ignored) {}
+        if (tipoProcedimiento.isBlank()) {
+            tipoProcedimiento = nz(p.getDxPreOp()).trim();
         }
+
+        if (tipoProcedimiento.isBlank()) {
+            tipoProcedimiento = nz(p.getDxPostOp()).trim();
+        }
+
+        if (tipoProcedimiento.isBlank()) {
+            tipoProcedimiento = "Procedimiento";
+        }
+
+        Long habitacionId = p.getHabitacionId();
 
         String cirujano = nz(p.getCirujano()).trim();
         String titulo = tipoProcedimiento + (cirujano.isBlank() ? "" : (" · " + cirujano));
@@ -206,25 +211,13 @@ public class HomeController {
             }
         } catch (Exception ignored) {}
 
-        if ((pacienteLine.startsWith("Habitación") || pacienteLine.equals("-")) && habitacionId != null) {
-            try {
-                GmHabitacion h = gmHabitacionService.getOrThrow(habitacionId);
-                String nombre = nz(h.getPacienteNombre()).trim();
-                Integer edad = h.getPacienteEdad();
-                if (!nombre.isBlank()) {
-                    pacienteLine = (edad != null && edad > 0)
-                            ? (nombre + " · " + edad + "años")
-                            : nombre;
-                }
-            } catch (Exception ignored) {}
-        }
-
         if (!quirofano.isBlank()) {
             pacienteLine = pacienteLine + " - Quirófano: " + quirofano;
         }
 
         StringBuilder detalle = new StringBuilder();
-        detalle.append("Cirujano: ").append(cirujano.isBlank() ? "-" : cirujano);
+        detalle.append("Procedimiento: ").append(tipoProcedimiento);
+        detalle.append("\nCirujano: ").append(cirujano.isBlank() ? "-" : cirujano);
 
         String a1 = nz(p.getPrimerAyudante()).trim();
         String a2 = nz(p.getSegundoAyudante()).trim();

@@ -21,13 +21,9 @@ public class GmFarmaciaInternaService {
     // =========================================================
     // BUSQUEDA (API autocomplete)
     // =========================================================
-
     @Transactional(readOnly = true)
     public List<Medicamento> buscar(Long clinicaId, String q, int limit) {
-        if (q == null) return Collections.emptyList();
-
-        String query = q.trim();
-        if (query.length() < 2) return Collections.emptyList();
+        String query = (q == null) ? "" : q.trim();
 
         List<Medicamento> list = medicamentoRepository.buscarEnInventario(
                 clinicaId,
@@ -43,7 +39,6 @@ public class GmFarmaciaInternaService {
     // =========================================================
     // OBTENER / CONSUMIR / DEVOLVER (metodos "canonicos")
     // =========================================================
-
     @Transactional(readOnly = true)
     public Medicamento obtener(Long medicamentoId) {
         Medicamento m = medicamentoRepository.findById(medicamentoId)
@@ -83,10 +78,8 @@ public class GmFarmaciaInternaService {
     }
 
     // =========================================================
-    // COMPATIBILIDAD (ALIAS) - para evitar "metodo no encontrado"
+    // COMPATIBILIDAD (ALIAS)
     // =========================================================
-    // Si en algun lado del proyecto aun llaman nombres viejos, ya quedan cubiertos aqui.
-
     @Transactional(readOnly = true)
     public Medicamento obtenerMedicamento(Long medicamentoId) {
         return obtener(medicamentoId);
@@ -118,18 +111,14 @@ public class GmFarmaciaInternaService {
     }
 
     @Transactional
-    public Medicamento regresarStock(Long medicamentoId, int cantidad) {
+    public Medicamento reingresarStock(Long medicamentoId, int cantidad) {
         return devolver(medicamentoId, cantidad);
     }
 
-    // =========================================================
-
-    private static void validarFarmaciaInterna(Medicamento m) {
+    private void validarFarmaciaInterna(Medicamento m) {
+        if (m == null) throw new IllegalArgumentException("Medicamento no encontrado.");
         if (m.getTipoFarmacia() != TipoFarmacia.INTERNA) {
-            throw new IllegalArgumentException("Este item no pertenece a Farmacia Interna.");
-        }
-        if (!m.isActivo()) {
-            throw new IllegalArgumentException("Este item esta inactivo.");
+            throw new IllegalArgumentException("El item no pertenece a Farmacia Interna.");
         }
     }
 }

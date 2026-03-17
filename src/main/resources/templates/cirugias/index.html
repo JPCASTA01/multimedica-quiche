@@ -30,7 +30,6 @@
 
         <div th:fragment="body">
 
-            <!-- Filtros rápidos -->
             <form class="search-live" th:action="@{/cirugias}" method="get" style="margin-top:14px;">
                 <input class="input"
                        id="qPaciente"
@@ -108,7 +107,7 @@
                             </button>
                         </th>
 
-                        <th style="width: 160px;">Acciones</th>
+                        <th style="width: 240px;">Acciones</th>
                     </tr>
                     </thead>
 
@@ -156,10 +155,15 @@
                         <td th:text="${r.enfermeria}">-</td>
 
                         <td>
-                            <div style="display:flex; gap:10px; align-items:center;">
+                            <div class="cir-actions">
                                 <a class="btn btn-green"
                                    th:href="@{/cirugias/{id}(id=${r.id})}">
                                     Ver
+                                </a>
+
+                                <a class="btn btn-edit"
+                                   th:href="@{/citas/procedimiento/{id}/editar(id=${r.id}, returnTo='/cirugias')}">
+                                    Editar
                                 </a>
 
                                 <form th:id="${'delForm-' + r.id}"
@@ -186,7 +190,6 @@
                     No se encontraron resultados con esos filtros.
                 </div>
 
-                <!-- Dropdown de filtro (reutilizable) -->
                 <div id="colFilter" class="col-filter" style="display:none;">
                     <div class="col-filter-head">
                         <div class="col-filter-title" id="cfTitle">Filtro</div>
@@ -205,7 +208,6 @@
 
             </div>
 
-            <!-- Modal confirm (blur) -->
             <dialog id="dlgDelete" class="md-dialog">
                 <form method="dialog" class="md-dialog-card">
                     <h3 class="md-dialog-title">Confirmar eliminación</h3>
@@ -223,7 +225,6 @@
             </dialog>
 
             <style>
-                /* Botón verde “pro” (mismo de ver.html) */
                 .btn.btn-green{
                     background:#16a34a;
                     border:1px solid #0f7a36;
@@ -235,7 +236,17 @@
                     box-shadow: 0 0 0 4px rgba(22,163,74,.15);
                 }
 
-                /* Card más ancha SOLO para este módulo */
+                .btn.btn-edit{
+                    background:#f59e0b;
+                    border:1px solid #d97706;
+                    color:#fff;
+                    font-weight:700;
+                }
+                .btn.btn-edit:hover{
+                    filter: brightness(0.98);
+                    box-shadow: 0 0 0 4px rgba(245,158,11,.15);
+                }
+
                 .page-container{
                     max-width: 1360px;
                 }
@@ -251,7 +262,13 @@
                     min-width: 260px;
                 }
 
-                /* Header clickeable tipo excel */
+                .cir-actions{
+                    display:flex;
+                    gap:10px;
+                    align-items:center;
+                    flex-wrap:wrap;
+                }
+
                 .th-filter { padding: 0; }
                 .th-filter-btn{
                     width:100%;
@@ -274,7 +291,6 @@
                 }
                 .th-filter-ico svg{ width: 18px; height: 18px; }
 
-                /* Dropdown (más ancho y con alineación fija) */
                 .col-filter{
                     position: fixed;
                     z-index: 9999;
@@ -366,7 +382,6 @@
 
             <script>
                 (function () {
-                    // -------- Modal eliminar ----------
                     const dlg = document.getElementById('dlgDelete');
                     const dlgPaciente = document.getElementById('dlgPaciente');
                     const btnConfirm = document.getElementById('dlgConfirm');
@@ -393,7 +408,6 @@
 
                     dlg.addEventListener('close', function () { currentFormId = null; });
 
-                    // -------- Datos base ----------
                     const inputPaciente = document.getElementById('qPaciente');
                     const inputDx = document.getElementById('qDx');
                     const btnBuscar = document.getElementById('btnBuscar');
@@ -474,7 +488,6 @@
                         applyFilter();
                     });
 
-                    // -------- Export Excel ----------
                     const btnExport = document.getElementById('btnExportExcel');
                     btnExport && btnExport.addEventListener('click', function(ev){
                         ev.preventDefault();
@@ -484,7 +497,6 @@
                         window.location.href = url;
                     });
 
-                    // -------- Dropdown tipo Excel ----------
                     const cf = document.getElementById('colFilter');
                     const cfTitle = document.getElementById('cfTitle');
                     const cfClose = document.getElementById('cfClose');

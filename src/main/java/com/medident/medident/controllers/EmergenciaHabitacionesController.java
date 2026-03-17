@@ -194,7 +194,7 @@ public class EmergenciaHabitacionesController {
     public List<FarmaciaExternaItem> apiFarmaciaExterna(@RequestParam(required = false) String q) {
         String query = (q == null) ? "" : q.trim();
 
-        List<Medicamento> list = medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.ENFERMERIA, query);
+        List<Medicamento> list = medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.PUBLICO, query);
         if (list == null) list = new ArrayList<>();
 
         list.sort(Comparator.comparing(
@@ -586,6 +586,7 @@ public class EmergenciaHabitacionesController {
     @PostMapping("/{id}/gastos-farmacia/agregar")
     public String agregarGastoFarmacia(
             @PathVariable Long id,
+            @RequestParam(required = false) String inventarioOrigen,
             @RequestParam(required = false) Long medicamentoId,
             @RequestParam(required = false) Long itemId,
             @RequestParam(required = false) Long medicamento,
@@ -604,7 +605,7 @@ public class EmergenciaHabitacionesController {
         }
 
         try {
-            habitacionService.agregarFarmacia(id, medId, realQty);
+            habitacionService.agregarFarmacia(id, inventarioOrigen, medId, realQty);
             ra.addFlashAttribute("success", "Item agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());

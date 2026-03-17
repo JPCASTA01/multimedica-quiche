@@ -42,10 +42,22 @@ public class CalProcedimiento {
     private String pacienteDpiSnapshot;
 
     // =========================================================
-    // DIAGNÓSTICO POST-OPERATORIO
+    // DIAGNÓSTICOS
     // =========================================================
     @Column(columnDefinition = "TEXT")
+    private String dxPreOp;
+
+    @Column(columnDefinition = "TEXT")
     private String dxPostOp;
+
+    // =========================================================
+    // CAMPOS PEQUEÑOS DE NOTA OPERATORIA
+    // =========================================================
+    @Column(columnDefinition = "TEXT")
+    private String posicionPaciente;
+
+    @Column(columnDefinition = "TEXT")
+    private String incisionCirugia;
 
     // =========================================================
     // NOTAS OPERATORIAS (TEXT en PostgreSQL, NO @Lob)
@@ -182,13 +194,36 @@ public class CalProcedimiento {
         this.pacienteDpiSnapshot = pacienteDpiSnapshot;
     }
 
-    // ✅ NUEVO: Diagnóstico Post-Operatorio
+    public String getDxPreOp() {
+        return dxPreOp;
+    }
+
+    public void setDxPreOp(String dxPreOp) {
+        this.dxPreOp = dxPreOp;
+    }
+
     public String getDxPostOp() {
         return dxPostOp;
     }
 
     public void setDxPostOp(String dxPostOp) {
         this.dxPostOp = dxPostOp;
+    }
+
+    public String getPosicionPaciente() {
+        return posicionPaciente;
+    }
+
+    public void setPosicionPaciente(String posicionPaciente) {
+        this.posicionPaciente = posicionPaciente;
+    }
+
+    public String getIncisionCirugia() {
+        return incisionCirugia;
+    }
+
+    public void setIncisionCirugia(String incisionCirugia) {
+        this.incisionCirugia = incisionCirugia;
     }
 
     public String getNotaEvolucion() {

@@ -7,162 +7,233 @@
 <div th:fragment="content">
 
     <style>
-        .dash-wrap{
+        .db-wrap{
             width:100%;
             max-width:100%;
             margin:0 auto;
-            min-height:calc(100dvh - 150px);
-            padding-bottom:12px;
-            display:flex;
             overflow:hidden;
         }
 
-        .dash-card{
-            padding:14px;
+        .db-shell{
             width:100%;
-            min-height:100%;
+            padding:10px;
+            overflow:hidden;
             display:flex;
             flex-direction:column;
-            overflow:hidden;
         }
 
-        .dash-top{ display:none; }
-
-        .board{
+        .db-grid{
             display:grid;
-            grid-template-columns: 1fr 1fr;
-            gap:14px;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            grid-template-rows:310px 220px;
+            gap:12px;
             align-items:stretch;
-            width:100%;
-            min-width:0;
-            flex:1 1 auto;
         }
 
-        .cell{
-            border: 1px solid var(--border);
-            border-radius: 14px;
+        .db-panel{
+            min-width:0;
             background:#fff;
+            border:1px solid #e5e7eb;
+            border-radius:22px;
+            box-shadow:0 8px 18px rgba(15,23,42,.05);
             overflow:hidden;
-            box-shadow: 0 10px 22px rgba(0,0,0,.06);
             display:flex;
             flex-direction:column;
-            min-width:0;
+            min-height:0;
         }
 
-        .cell.surg{ min-height:385px; }
-        .cell.cons{ min-height:175px; }
-
-        .cell-head{
+        .db-panel-head{
+            flex:0 0 auto;
             color:#fff;
             text-align:center;
             font-weight:900;
-            letter-spacing:.6px;
+            letter-spacing:.8px;
             text-transform:uppercase;
             padding:10px 12px;
-            font-size:.92rem;
-            line-height:1.2;
+            font-size:.96rem;
+            line-height:1.08;
         }
-        .cell-head.surg-h{ background:#0f3b2f; }
-        .cell-head.cons-h{ background:#0b1f3a; }
 
-        .cell-body{
-            padding:6px 0;
+        .db-panel-head--surg{ background:#184634; }
+        .db-panel-head--cons{ background:#10224a; }
+
+        .db-panel-body{
             flex:1 1 auto;
-            overflow:hidden;
+            min-height:0;
+            padding:12px;
+            display:flex;
+            flex-direction:column;
+            align-items:stretch;
+            justify-content:flex-start;
+            gap:10px;
+            overflow-y:auto;
+            overflow-x:hidden;
+            scrollbar-width:none;
+            -ms-overflow-style:none;
         }
 
-        .empty-msg{
-            padding:16px 12px;
+        .db-panel-body::-webkit-scrollbar{
+            width:0;
+            height:0;
+            display:none;
+        }
+
+        .db-empty{
+            flex:1 1 auto;
+            min-height:0;
+            display:flex;
+            align-items:center;
+            justify-content:center;
             text-align:center;
             color:#1f2a44;
             font-weight:900;
-            letter-spacing:.3px;
+            letter-spacing:.4px;
             text-transform:uppercase;
-            font-size:.95rem;
+            font-size:1rem;
             line-height:1.25;
+            padding:18px 14px;
         }
 
-        .evt{
-            padding:10px 12px;
-            display:grid;
-            grid-template-columns: 82px minmax(0, 1fr) auto;
-            gap:12px;
-            align-items:center;
-            border-top:1px solid var(--border);
-            cursor:pointer;
-            background:#fff;
+        .db-item{
+            width:100%;
             min-width:0;
-        }
-        .evt:first-child{ border-top:0; }
-        .evt:hover{ background:#fafafa; }
-
-        .datebox{
-            text-align:center;
-            color: var(--muted);
-            line-height:1.05;
+            background:#fff;
+            border:1px solid #eceff3;
+            border-radius:16px;
+            box-shadow:0 5px 12px rgba(15,23,42,.04);
+            display:grid;
+            grid-template-columns:110px minmax(0, 1fr) 44px;
+            gap:14px;
+            align-items:center;
+            padding:12px 14px;
+            cursor:pointer;
+            transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+            overflow:hidden;
             flex:0 0 auto;
         }
-        .datebox .day{
-            font-size:1.85rem;
+
+        .db-item:hover{
+            background:#fcfcfc;
+            transform:translateY(-1px);
+            box-shadow:0 10px 18px rgba(15,23,42,.07);
+        }
+
+        .db-item--surg{
+            min-height:92px;
+        }
+
+        .db-item--cons{
+            min-height:82px;
+        }
+
+        .db-date{
+            min-width:0;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            line-height:1.02;
+            color:#4b5563;
+        }
+
+        .db-date-day{
+            font-size:3rem;
             font-weight:900;
             color:#1f2a44;
+            line-height:.95;
         }
-        .datebox .mon{
-            font-size:.8rem;
+
+        .db-date-mon{
+            margin-top:6px;
+            font-size:1rem;
             font-weight:900;
             text-transform:uppercase;
+            letter-spacing:.6px;
             color:#1f2a44;
-            margin-top:2px;
+            line-height:1;
         }
-        .datebox .time{
-            font-size:.78rem;
+
+        .db-date-time{
             margin-top:8px;
-            color: var(--muted);
+            font-size:1rem;
             font-weight:800;
+            color:#4b5563;
             white-space:nowrap;
+            line-height:1;
         }
 
-        .main{ min-width:0; }
-        .main .title{
-            font-weight:900;
-            color:#1f2a44;
-            font-size:.96rem;
-            line-height:1.2;
-            overflow:hidden;
-            text-overflow:ellipsis;
-            display:-webkit-box;
-            -webkit-line-clamp:2;
-            -webkit-box-orient:vertical;
-        }
-        .main .sub{
-            margin-top:3px;
-            color: var(--muted);
-            font-size:.85rem;
-            font-weight:500;
-            line-height:1.2;
-            overflow:hidden;
-            text-overflow:ellipsis;
-            display:-webkit-box;
-            -webkit-line-clamp:2;
-            -webkit-box-orient:vertical;
-        }
-
-        .bar-blue{ border-left:5px solid #2f80ff; padding-left:10px; }
-        .bar-yellow{ border-left:5px solid #f1d400; padding-left:10px; }
-
-        .actions{
+        .db-content{
+            min-width:0;
+            position:relative;
             display:flex;
-            gap:10px;
+            flex-direction:column;
+            justify-content:center;
+            padding-left:16px;
+        }
+
+        .db-content--yellow::before,
+        .db-content--blue::before{
+            content:"";
+            position:absolute;
+            left:0;
+            top:50%;
+            transform:translateY(-50%);
+            width:5px;
+            border-radius:999px;
+        }
+
+        .db-content--yellow::before{
+            height:58px;
+            background:#d8de45;
+        }
+
+        .db-content--blue::before{
+            height:46px;
+            background:#2f80ff;
+        }
+
+        .db-title{
+            margin:0;
+            font-weight:900;
+            color:#27324b;
+            font-size:.98rem;
+            line-height:1.24;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            display:-webkit-box;
+            -webkit-line-clamp:2;
+            -webkit-box-orient:vertical;
+        }
+
+        .db-sub{
+            margin-top:7px;
+            color:#5b6472;
+            font-size:.92rem;
+            font-weight:500;
+            line-height:1.24;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            display:-webkit-box;
+            -webkit-line-clamp:2;
+            -webkit-box-orient:vertical;
+            white-space:normal;
+            word-break:break-word;
+        }
+
+        .db-actions{
+            display:flex;
             align-items:center;
             justify-content:flex-end;
+            gap:8px;
             flex-shrink:0;
         }
 
-        .iconbtn{
+        .db-iconbtn{
             width:38px;
             height:38px;
             border-radius:12px;
-            border:1px solid rgba(0,0,0,0.10);
+            border:1px solid rgba(0,0,0,.10);
             background:#fff;
             display:flex;
             align-items:center;
@@ -170,11 +241,18 @@
             cursor:pointer;
             text-decoration:none;
             color:#111827;
-            box-shadow: 0 10px 16px rgba(0,0,0,.08);
+            box-shadow:0 8px 14px rgba(0,0,0,.06);
             flex:0 0 auto;
         }
-        .iconbtn:hover{ background:#f7f7f7; }
-        .iconbtn svg{ width:20px; height:20px; }
+
+        .db-iconbtn:hover{
+            background:#f7f7f7;
+        }
+
+        .db-iconbtn svg{
+            width:19px;
+            height:19px;
+        }
 
         .agenda-fab{
             position:fixed;
@@ -200,9 +278,9 @@
         }
 
         .md-dialog::backdrop{
-            background: rgba(12, 20, 40, .40);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background:rgba(12, 20, 40, .40);
+            backdrop-filter:blur(8px);
+            -webkit-backdrop-filter:blur(8px);
         }
 
         .md-head{
@@ -225,7 +303,7 @@
 
         .md-sub{
             margin:6px 0 0;
-            color: var(--muted);
+            color:var(--muted);
             font-weight:800;
             font-size:.9rem;
         }
@@ -242,8 +320,15 @@
             justify-content:center;
             flex:0 0 auto;
         }
-        .md-close:hover{ background:#f7f7f7; }
-        .md-close svg{ width:18px; height:18px; }
+
+        .md-close:hover{
+            background:#f7f7f7;
+        }
+
+        .md-close svg{
+            width:18px;
+            height:18px;
+        }
 
         .md-body{
             padding:16px;
@@ -254,7 +339,7 @@
 
         .md-grid{
             display:grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns:1fr 1fr;
             gap:12px;
             min-width:0;
         }
@@ -269,7 +354,7 @@
 
         .md-label{
             font-size:.78rem;
-            color: var(--muted);
+            color:var(--muted);
             font-weight:900;
             text-transform:uppercase;
             letter-spacing:.4px;
@@ -285,7 +370,7 @@
 
         .md-muted{
             margin-top:6px;
-            color: var(--muted);
+            color:var(--muted);
             font-weight:800;
             white-space:pre-line;
             word-break:break-word;
@@ -301,54 +386,70 @@
             background:#fff;
         }
 
-        @media (max-width: 1100px){
-            .board{
+        @media (max-width: 1180px){
+            .db-grid{
                 grid-template-columns:1fr;
+                grid-template-rows:auto;
             }
 
-            .cell.surg,
-            .cell.cons{
-                min-height:220px;
+            .db-panel{
+                min-height:unset;
             }
 
-            .dash-wrap{
-                min-height:auto;
+            .db-panel-body{
+                max-height:unset;
             }
         }
 
         @media (max-width: 760px){
-            .dash-wrap{
-                min-height:auto;
-                padding-bottom:80px;
+            .db-wrap{
+                padding-bottom:86px;
             }
 
-            .dash-card{
-                padding:10px;
-            }
-
-            .evt{
-                grid-template-columns:70px minmax(0, 1fr);
+            .db-item{
+                grid-template-columns:92px minmax(0,1fr);
                 gap:10px;
+                padding:12px;
             }
 
-            .actions{
-                grid-column:1 / -1;
-                justify-content:flex-start;
-                padding-left:80px;
+            .db-item--surg{
+                min-height:108px;
+            }
+
+            .db-item--cons{
+                min-height:88px;
+            }
+
+            .db-actions{
+                grid-column:2 / 3;
                 margin-top:4px;
             }
 
-            .cell-head{
-                font-size:.84rem;
-                padding:10px;
+            .db-panel-head{
+                font-size:.88rem;
+                padding:10px 12px;
             }
 
-            .empty-msg{
+            .db-date-day{
+                font-size:2.1rem;
+            }
+
+            .db-date-mon{
+                font-size:.82rem;
+                margin-top:4px;
+            }
+
+            .db-date-time{
+                font-size:.82rem;
+                margin-top:6px;
+            }
+
+            .db-title{
+                font-size:.92rem;
+            }
+
+            .db-sub{
                 font-size:.86rem;
-            }
-
-            .datebox .day{
-                font-size:1.5rem;
             }
 
             .md-grid{
@@ -363,26 +464,26 @@
         }
 
         @media (max-width: 520px){
-            .evt{
+            .db-item{
                 grid-template-columns:1fr;
             }
 
-            .datebox{
-                display:flex;
-                align-items:center;
+            .db-date{
+                flex-direction:row;
+                align-items:flex-end;
                 justify-content:flex-start;
                 gap:10px;
-                text-align:left;
             }
 
-            .datebox .day,
-            .datebox .mon,
-            .datebox .time{
+            .db-date-day,
+            .db-date-mon,
+            .db-date-time{
                 margin:0;
             }
 
-            .actions{
-                padding-left:0;
+            .db-actions{
+                grid-column:1 / -1;
+                justify-content:flex-end;
             }
 
             .agenda-fab{
@@ -392,21 +493,21 @@
         }
     </style>
 
-    <div class="dash-wrap">
-        <div class="card dash-card">
+    <div class="db-wrap">
+        <div class="card db-shell">
 
-            <div class="board">
+            <div class="db-grid">
 
-                <div class="cell surg">
-                    <div class="cell-head surg-h">PROCEDIMIENTOS Y CIRUGÍAS DE HOY</div>
-                    <div class="cell-body">
+                <div class="db-panel">
+                    <div class="db-panel-head db-panel-head--surg">PROCEDIMIENTOS Y CIRUGÍAS DE HOY</div>
+                    <div class="db-panel-body">
 
-                        <div th:if="${cirugiasHoy == null or #lists.isEmpty(cirugiasHoy)}" class="empty-msg">
+                        <div th:if="${cirugiasHoy == null or #lists.isEmpty(cirugiasHoy)}" class="db-empty">
                             NO HAY CIRUGÍAS PROGRAMADAS
                         </div>
 
                         <div th:each="it : ${cirugiasHoy}"
-                             class="evt js-open-modal"
+                             class="db-item db-item--surg js-open-modal"
                              th:attr="data-tipo=${it.tipo},
                                       data-titulo=${it.titulo},
                                       data-paciente=${it.paciente},
@@ -417,21 +518,21 @@
                                       data-detalle=${it.detalle},
                                       data-link=${it.linkEditar}">
 
-                            <div class="datebox">
-                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">14</div>
-                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
+                            <div class="db-date">
+                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">14</div>
+                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
                             </div>
 
-                            <div class="main bar-yellow">
-                                <div class="title" th:text="${it.titulo}">Procedimiento</div>
-                                <div class="sub" th:text="${it.paciente}">Paciente</div>
+                            <div class="db-content db-content--yellow">
+                                <div class="db-title" th:text="${it.titulo}">Endoscopía diagnóstica con el Dr. Principal en Quirófano</div>
+                                <div class="db-sub" th:text="${it.paciente}">Paciente · edad · quirófano</div>
                             </div>
 
-                            <div class="actions" aria-hidden="true">
-                                <a class="iconbtn js-direct-go"
+                            <div class="db-actions" aria-hidden="true">
+                                <a class="db-iconbtn js-direct-go"
                                    th:href="${it.linkEditar}"
-                                   title="Ir a notas operatorias"
+                                   title="Ir al registro"
                                    onclick="event.stopPropagation();">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                          stroke-linecap="round" stroke-linejoin="round">
@@ -445,16 +546,16 @@
                     </div>
                 </div>
 
-                <div class="cell surg">
-                    <div class="cell-head surg-h">PROCEDIMIENTOS Y CIRUGÍAS DE MAÑANA</div>
-                    <div class="cell-body">
+                <div class="db-panel">
+                    <div class="db-panel-head db-panel-head--surg">PROCEDIMIENTOS Y CIRUGÍAS DE MAÑANA</div>
+                    <div class="db-panel-body">
 
-                        <div th:if="${cirugiasManana == null or #lists.isEmpty(cirugiasManana)}" class="empty-msg">
+                        <div th:if="${cirugiasManana == null or #lists.isEmpty(cirugiasManana)}" class="db-empty">
                             NO HAY CIRUGÍAS PROGRAMADAS
                         </div>
 
                         <div th:each="it : ${cirugiasManana}"
-                             class="evt js-open-modal"
+                             class="db-item db-item--surg js-open-modal"
                              th:attr="data-tipo=${it.tipo},
                                       data-titulo=${it.titulo},
                                       data-paciente=${it.paciente},
@@ -465,21 +566,21 @@
                                       data-detalle=${it.detalle},
                                       data-link=${it.linkEditar}">
 
-                            <div class="datebox">
-                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">15</div>
-                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">1:30PM</div>
+                            <div class="db-date">
+                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">15</div>
+                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">1:30PM</div>
                             </div>
 
-                            <div class="main bar-yellow">
-                                <div class="title" th:text="${it.titulo}">Cirugía</div>
-                                <div class="sub" th:text="${it.paciente}">Paciente</div>
+                            <div class="db-content db-content--yellow">
+                                <div class="db-title" th:text="${it.titulo}">Cirugía con Dr. Principal en Quirófano</div>
+                                <div class="db-sub" th:text="${it.paciente}">Paciente · edad · quirófano</div>
                             </div>
 
-                            <div class="actions" aria-hidden="true">
-                                <a class="iconbtn js-direct-go"
+                            <div class="db-actions" aria-hidden="true">
+                                <a class="db-iconbtn js-direct-go"
                                    th:href="${it.linkEditar}"
-                                   title="Ir a notas operatorias"
+                                   title="Ir al registro"
                                    onclick="event.stopPropagation();">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                          stroke-linecap="round" stroke-linejoin="round">
@@ -493,16 +594,16 @@
                     </div>
                 </div>
 
-                <div class="cell cons">
-                    <div class="cell-head cons-h">CONSULTAS DE HOY</div>
-                    <div class="cell-body">
+                <div class="db-panel">
+                    <div class="db-panel-head db-panel-head--cons">CONSULTAS DE HOY</div>
+                    <div class="db-panel-body">
 
-                        <div th:if="${consultasHoy == null or #lists.isEmpty(consultasHoy)}" class="empty-msg">
+                        <div th:if="${consultasHoy == null or #lists.isEmpty(consultasHoy)}" class="db-empty">
                             NO HAY CITAS PROGRAMADAS
                         </div>
 
                         <div th:each="it : ${consultasHoy}"
-                             class="evt js-open-modal"
+                             class="db-item db-item--cons js-open-modal"
                              th:attr="data-tipo=${it.tipo},
                                       data-titulo=${it.titulo},
                                       data-paciente=${it.paciente},
@@ -513,26 +614,26 @@
                                       data-detalle=${it.detalle},
                                       data-link=${it.linkEditar}">
 
-                            <div class="datebox">
-                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">22</div>
-                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">12:00PM</div>
+                            <div class="db-date">
+                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">22</div>
+                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">12:00PM</div>
                             </div>
 
-                            <div class="main bar-blue">
-                                <div class="title" th:text="${it.paciente}">Paciente</div>
-                                <div class="sub" th:text="${it.titulo}">Motivo</div>
+                            <div class="db-content db-content--blue">
+                                <div class="db-title" th:text="${it.paciente}">Paciente</div>
+                                <div class="db-sub" th:text="${it.titulo}">Motivo</div>
                             </div>
 
-                            <div class="actions" aria-hidden="true">
-                                <button type="button" class="iconbtn js-open-only" title="Ver resumen">
+                            <div class="db-actions" aria-hidden="true">
+                                <button type="button" class="db-iconbtn js-open-only" title="Ver resumen">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                          stroke-linecap="round" stroke-linejoin="round">
                                         <circle cx="11" cy="11" r="7"></circle>
                                         <path d="M21 21l-4.3-4.3"></path>
                                     </svg>
                                 </button>
-                                <a class="iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
+                                <a class="db-iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                          stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M12 20h9"></path>
@@ -545,16 +646,16 @@
                     </div>
                 </div>
 
-                <div class="cell cons">
-                    <div class="cell-head cons-h">CONSULTAS DE MAÑANA</div>
-                    <div class="cell-body">
+                <div class="db-panel">
+                    <div class="db-panel-head db-panel-head--cons">CONSULTAS DE MAÑANA</div>
+                    <div class="db-panel-body">
 
-                        <div th:if="${consultasManana == null or #lists.isEmpty(consultasManana)}" class="empty-msg">
+                        <div th:if="${consultasManana == null or #lists.isEmpty(consultasManana)}" class="db-empty">
                             NO HAY CITAS PROGRAMADAS
                         </div>
 
                         <div th:each="it : ${consultasManana}"
-                             class="evt js-open-modal"
+                             class="db-item db-item--cons js-open-modal"
                              th:attr="data-tipo=${it.tipo},
                                       data-titulo=${it.titulo},
                                       data-paciente=${it.paciente},
@@ -565,26 +666,26 @@
                                       data-detalle=${it.detalle},
                                       data-link=${it.linkEditar}">
 
-                            <div class="datebox">
-                                <div class="day" th:text="${#temporals.format(it.fechaHora,'dd')}">23</div>
-                                <div class="mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
+                            <div class="db-date">
+                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">23</div>
+                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
                             </div>
 
-                            <div class="main bar-blue">
-                                <div class="title" th:text="${it.paciente}">Paciente</div>
-                                <div class="sub" th:text="${it.titulo}">Motivo</div>
+                            <div class="db-content db-content--blue">
+                                <div class="db-title" th:text="${it.paciente}">Paciente</div>
+                                <div class="db-sub" th:text="${it.titulo}">Motivo</div>
                             </div>
 
-                            <div class="actions" aria-hidden="true">
-                                <button type="button" class="iconbtn js-open-only" title="Ver resumen">
+                            <div class="db-actions" aria-hidden="true">
+                                <button type="button" class="db-iconbtn js-open-only" title="Ver resumen">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                          stroke-linecap="round" stroke-linejoin="round">
                                         <circle cx="11" cy="11" r="7"></circle>
                                         <path d="M21 21l-4.3-4.3"></path>
                                     </svg>
                                 </button>
-                                <a class="iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
+                                <a class="db-iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                          stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M12 20h9"></path>
@@ -626,7 +727,7 @@
                     <div class="md-value" id="dlgPaciente">—</div>
                 </div>
                 <div class="md-field">
-                    <div class="md-label">Tipo</div>
+                    <div class="md-label">Procedimiento / Motivo</div>
                     <div class="md-value" id="dlgTipo">—</div>
                 </div>
                 <div class="md-field">
@@ -685,14 +786,14 @@
                 const hora = safe(el.getAttribute('data-hora')) || '-';
                 const hab = safe(el.getAttribute('data-habitacion'));
                 const qf = safe(el.getAttribute('data-quirofano'));
-                const detalle = safe(el.getAttribute('data-detalle')) || titulo;
+                const detalle = safe(el.getAttribute('data-detalle'));
                 const link = safe(el.getAttribute('data-link')) || '#';
 
                 dlgTitle.textContent = (tipo === 'PROCEDIMIENTO') ? 'PROCEDIMIENTO / CIRUGÍA' : 'CONSULTA';
                 dlgSub.textContent = titulo;
 
                 dlgPaciente.textContent = paciente;
-                dlgTipo.textContent = (tipo === 'PROCEDIMIENTO') ? 'PROCEDIMIENTO' : 'CONSULTA';
+                dlgTipo.textContent = titulo;
 
                 dlgFecha.textContent = fecha;
                 dlgHora.textContent = hora;
@@ -700,7 +801,14 @@
                 dlgLugar.textContent = hab ? hab : '—';
                 dlgQf.textContent = qf ? ('Quirófano: ' + qf) : '';
 
-                dlgDetalle.textContent = detalle;
+                const resumenPartes = [];
+                if (detalle) resumenPartes.push(detalle);
+                if (paciente) resumenPartes.push('Paciente: ' + paciente);
+                if (hab) resumenPartes.push('Ubicación: ' + hab);
+                if (qf) resumenPartes.push('Quirófano: ' + qf);
+                if (fecha || hora) resumenPartes.push('Programación: ' + fecha + (hora ? ' ' + hora : ''));
+
+                dlgDetalle.textContent = resumenPartes.join('\n');
                 dlgGo.href = link;
 
                 if (typeof dlg.showModal === 'function') dlg.showModal();
@@ -718,6 +826,9 @@
                     if (card) openFrom(card);
                     return;
                 }
+
+                const directGo = ev.target.closest('.js-direct-go');
+                if (directGo) return;
 
                 const card = ev.target.closest('.js-open-modal');
                 if (card) openFrom(card);

@@ -1,8 +1,12 @@
 package com.medident.medident.controllers;
 
+import com.medident.medident.model.InventarioEnfermeriaItem;
+import com.medident.medident.model.InventarioSalaOperaciones;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
+import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import org.springframework.security.core.Authentication;
@@ -20,11 +24,17 @@ public class GlobalUserModelAdvice {
 
     private final UsuarioRepository usuarioRepository;
     private final MedicamentoRepository medicamentoRepository;
+    private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
+    private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
 
     public GlobalUserModelAdvice(UsuarioRepository usuarioRepository,
-                                 MedicamentoRepository medicamentoRepository) {
+                                 MedicamentoRepository medicamentoRepository,
+                                 InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
+                                 InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository) {
         this.usuarioRepository = usuarioRepository;
         this.medicamentoRepository = medicamentoRepository;
+        this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
+        this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
     }
 
     @ModelAttribute("currentUser")
@@ -51,20 +61,43 @@ public class GlobalUserModelAdvice {
     @ModelAttribute("alertasStock")
     public List<AlertaStockItemVm> alertasStock(Authentication authentication) {
         Usuario usuario = currentUser(authentication);
-        if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
+        if (usuario == null) {
             return List.of();
         }
 
-        Long clinicaId = usuario.getClinica().getId();
-
         List<AlertaStockItemVm> items = new ArrayList<>();
 
-        for (Medicamento m : medicamentoRepository.findAlertasStockActivas(clinicaId, TipoFarmacia.INTERNA)) {
-            items.add(AlertaStockItemVm.from(m));
+        // Farmacia Interna + Público
+        if (usuario.getClinica() != null && usuario.getClinica().getId() != null) {
+            Long clinicaId = usuario.getClinica().getId();
+
+            for (Medicamento m : medicamentoRepository.findAlertasStockActivas(clinicaId, TipoFarmacia.INTERNA)) {
+                items.add(AlertaStockItemVm.fromMedicamento(m, "Farmacia Interna"));
+            }
+
+            for (Medicamento m : medicamentoRepository.findAlertasStockActivas(clinicaId, TipoFarmacia.PUBLICO)) {
+                items.add(AlertaStockItemVm.fromMedicamento(m, "Farmacia al Público"));
+            }
         }
 
-        for (Medicamento m : medicamentoRepository.findAlertasStockActivas(clinicaId, TipoFarmacia.PUBLICO)) {
-            items.add(AlertaStockItemVm.from(m));
+        // Enfermería
+        for (InventarioEnfermeriaItem ie : inventarioEnfermeriaItemRepository.findAllConMedicamento()) {
+            Medicamento m = ie.getMedicamento();
+            if (m == null) {
+                continue;
+            }
+
+            int stockEnfermeria = ie.getStockEnfermeria() != null ? ie.getStockEnfermeria() : 0;
+            int stockMinimo = m.getStockMinimo() != null ? m.getStockMinimo() : 0;
+
+            if (stockMinimo > 0 && stockEnfermeria <= stockMinimo) {
+                items.add(AlertaStockItemVm.fromEnfermeria(ie));
+            }
+        }
+
+        // Sala de Operaciones
+        for (InventarioSalaOperaciones so : inventarioSalaOperacionesRepository.findAlertasStockActivas()) {
+            items.add(AlertaStockItemVm.fromSalaOperaciones(so));
         }
 
         items.sort(Comparator
@@ -80,32 +113,62 @@ public class GlobalUserModelAdvice {
     }
 
     public static class AlertaStockItemVm {
-        private Long medicamentoId;
+        private Long itemId;
         private String nombre;
         private String presentacion;
-        private String tipoFarmacia;
+        private String tipoOrigen;
         private String tipoLabel;
         private Integer stockActual;
         private Integer stockMinimo;
         private String editarUrl;
         private String descartarUrl;
 
-        public static AlertaStockItemVm from(Medicamento m) {
+        public static AlertaStockItemVm fromMedicamento(Medicamento m, String tipoLabel) {
             AlertaStockItemVm vm = new AlertaStockItemVm();
-            vm.medicamentoId = m.getId();
+            vm.itemId = m.getId();
             vm.nombre = m.getNombre();
             vm.presentacion = m.getPresentacion();
-            vm.tipoFarmacia = m.getTipoFarmacia().name();
-            vm.tipoLabel = (m.getTipoFarmacia() == TipoFarmacia.INTERNA) ? "Interna" : "Público";
-            vm.stockActual = (m.getStockActual() != null) ? m.getStockActual() : 0;
-            vm.stockMinimo = (m.getStockMinimo() != null) ? m.getStockMinimo() : 0;
+            vm.tipoOrigen = m.getTipoFarmacia() != null ? m.getTipoFarmacia().name() : "MEDICAMENTO";
+            vm.tipoLabel = tipoLabel;
+            vm.stockActual = m.getStockActual() != null ? m.getStockActual() : 0;
+            vm.stockMinimo = m.getStockMinimo() != null ? m.getStockMinimo() : 0;
             vm.editarUrl = "/medicamentos/" + m.getId() + "/editar?tipoFarmacia=" + m.getTipoFarmacia().name();
             vm.descartarUrl = "/medicamentos/alertas/" + m.getId() + "/descartar";
             return vm;
         }
 
-        public Long getMedicamentoId() {
-            return medicamentoId;
+        public static AlertaStockItemVm fromEnfermeria(InventarioEnfermeriaItem ie) {
+            AlertaStockItemVm vm = new AlertaStockItemVm();
+            Medicamento m = ie.getMedicamento();
+
+            vm.itemId = ie.getId();
+            vm.nombre = m != null ? m.getNombre() : "Item de enfermería";
+            vm.presentacion = m != null ? m.getPresentacion() : null;
+            vm.tipoOrigen = "ENFERMERIA";
+            vm.tipoLabel = "Enfermería";
+            vm.stockActual = ie.getStockEnfermeria() != null ? ie.getStockEnfermeria() : 0;
+            vm.stockMinimo = (m != null && m.getStockMinimo() != null) ? m.getStockMinimo() : 0;
+            vm.editarUrl = "/medicamentos/enfermeria";
+            vm.descartarUrl = null;
+            return vm;
+        }
+
+        public static AlertaStockItemVm fromSalaOperaciones(InventarioSalaOperaciones so) {
+            AlertaStockItemVm vm = new AlertaStockItemVm();
+            vm.itemId = so.getId();
+            vm.nombre = so.getNombre();
+            vm.presentacion = so.getPresentacion();
+            vm.tipoOrigen = "SALA_OPERACIONES";
+            vm.tipoLabel = "Sala de Operaciones";
+            vm.stockActual = so.getStockActual() != null ? so.getStockActual() : 0;
+            vm.stockMinimo = so.getStockMinimo() != null ? so.getStockMinimo() : 0;
+            vm.editarUrl = "/inventario/sala-operaciones/editar/" + so.getId();
+            vm.descartarUrl = null;
+            return vm;
+        }
+
+        public Long getItemId() {
+            return itemId;
         }
 
         public String getNombre() {
@@ -116,8 +179,8 @@ public class GlobalUserModelAdvice {
             return presentacion;
         }
 
-        public String getTipoFarmacia() {
-            return tipoFarmacia;
+        public String getTipoOrigen() {
+            return tipoOrigen;
         }
 
         public String getTipoLabel() {
@@ -138,6 +201,10 @@ public class GlobalUserModelAdvice {
 
         public String getDescartarUrl() {
             return descartarUrl;
+        }
+
+        public boolean isDescartable() {
+            return descartarUrl != null && !descartarUrl.isBlank();
         }
     }
 }

@@ -25,6 +25,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -257,31 +258,32 @@ public class CirugiasController {
                 .findByProcedimiento_IdAndProcedimiento_Clinica_IdOrderByUploadedAtDesc(id, clinicaId);
 
         // Listas de entradas guardadas (para los selects)
-        model.addAttribute("entriesEvo",
-                notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.EVOLUCION));
-        model.addAttribute("entriesHal",
-                notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.HALLAZGOS));
         model.addAttribute("entriesPro",
                 notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.PROCEDIMIENTO));
+        model.addAttribute("entriesHal",
+                notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.HALLAZGOS));
         model.addAttribute("entriesCom",
                 notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.COMPLICACIONES));
+        model.addAttribute("entriesEvo",
+                notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.EVOLUCION));
 
-        // ✅ IMPORTANTE: al abrir "Ver", las notas actuales deben iniciar vacías
-        model.addAttribute("notaEvolucion", "");
-        model.addAttribute("notaHallazgos", "");
-        model.addAttribute("notaProcedimiento", "");
-        model.addAttribute("notaComplicaciones", "");
+        // Valores actuales persistidos
+        model.addAttribute("dxPreOp", asStr(p.getDxPreOp()));
+        model.addAttribute("dxPostOp", asStr(p.getDxPostOp()));
+        model.addAttribute("posicionPaciente", asStr(p.getPosicionPaciente()));
+        model.addAttribute("incisionCirugia", asStr(p.getIncisionCirugia()));
+
+        // ✅ IMPORTANTE: al abrir "Ver", las notas actuales deben iniciar con lo persistido
+        model.addAttribute("notaProcedimiento", asStr(p.getNotaProcedimiento()));
+        model.addAttribute("notaHallazgos", asStr(p.getNotaHallazgos()));
+        model.addAttribute("notaComplicaciones", asStr(p.getNotaComplicaciones()));
+        model.addAttribute("notaEvolucion", asStr(p.getNotaEvolucion()));
 
         // ✅ También arrancamos “sin selección” explícita
-        model.addAttribute("selectedEvoId", null);
-        model.addAttribute("selectedHalId", null);
         model.addAttribute("selectedProId", null);
+        model.addAttribute("selectedHalId", null);
         model.addAttribute("selectedComId", null);
-
-        // ✅ DX POST-OP: cargar si existe en la entidad (sin romper compilación si aún no existe)
-        String dxPostOp = asStr(invokeGetter(p, "getDxPostOp"));
-        if (dxPostOp.isBlank()) dxPostOp = asStr(invokeGetter(p, "getDiagnosticoPostOperatorio"));
-        model.addAttribute("dxPostOp", dxPostOp);
+        model.addAttribute("selectedEvoId", null);
 
         model.addAttribute("activeKey", "citas");
         model.addAttribute("cirugia", p);
@@ -349,16 +351,23 @@ public class CirugiasController {
     // ==========================
     // ELIMINAR ENTRADA
     // ==========================
+    @Transactional
     @PostMapping("/cirugias/notas/entry/{entryId}/delete")
-    public ResponseEntity<?> deleteEntry(@PathVariable Long entryId, Principal principal) {
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> deleteEntry(@PathVariable Long entryId, Principal principal) {
         Usuario usuario = usuarioActual(principal);
         Long clinicaId = usuario.getClinica().getId();
 
         CirugiaNotaEntry e = notaEntryRepository.findByIdAndProcedimiento_Clinica_Id(entryId, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Entrada no encontrada"));
 
-        notaEntryRepository.delete(e);
-        return ResponseEntity.ok().build();
+        notaEntryRepository.deleteById(e.getId());
+        notaEntryRepository.flush();
+
+        return ResponseEntity.ok(Map.of(
+                "status", "ok",
+                "deletedId", entryId
+        ));
     }
 
     // ==========================
@@ -375,33 +384,32 @@ public class CirugiasController {
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
 
-        // ✅ DX POST-OP
+        String dxPreOp = asStr(payload.get("dxPreOp")).trim();
         String dxPostOp = asStr(payload.get("dxPostOp")).trim();
-        if (!dxPostOp.isBlank()) {
-            // intenta setDxPostOp(String) si existe; si no, intenta setDiagnosticoPostOperatorio(String)
-            boolean ok = invokeSetter(p, "setDxPostOp", dxPostOp);
-            if (!ok) invokeSetter(p, "setDiagnosticoPostOperatorio", dxPostOp);
-        } else {
-            // si lo borran, también lo borramos si existe setter
-            boolean ok = invokeSetter(p, "setDxPostOp", "");
-            if (!ok) invokeSetter(p, "setDiagnosticoPostOperatorio", "");
-        }
+        String posicionPaciente = asStr(payload.get("posicionPaciente")).trim();
+        String incisionCirugia = asStr(payload.get("incisionCirugia")).trim();
 
-        String evo = asStr(payload.get("notaEvolucion"));
-        String hal = asStr(payload.get("notaHallazgos"));
         String pro = asStr(payload.get("notaProcedimiento"));
+        String hal = asStr(payload.get("notaHallazgos"));
         String com = asStr(payload.get("notaComplicaciones"));
+        String evo = asStr(payload.get("notaEvolucion"));
 
-        p.setNotaEvolucion(evo);
-        p.setNotaHallazgos(hal);
+        p.setDxPreOp(dxPreOp);
+        p.setDxPostOp(dxPostOp);
+        p.setPosicionPaciente(posicionPaciente);
+        p.setIncisionCirugia(incisionCirugia);
+
         p.setNotaProcedimiento(pro);
+        p.setNotaHallazgos(hal);
         p.setNotaComplicaciones(com);
+        p.setNotaEvolucion(evo);
+
         procedimientoRepository.save(p);
 
-        updateEntryIfPresent(payload.get("entryEvoId"), clinicaId, evo);
-        updateEntryIfPresent(payload.get("entryHalId"), clinicaId, hal);
         updateEntryIfPresent(payload.get("entryProId"), clinicaId, pro);
+        updateEntryIfPresent(payload.get("entryHalId"), clinicaId, hal);
         updateEntryIfPresent(payload.get("entryComId"), clinicaId, com);
+        updateEntryIfPresent(payload.get("entryEvoId"), clinicaId, evo);
 
         return Map.of("status", "ok", "savedAt", LocalDateTime.now().toString());
     }
@@ -507,25 +515,37 @@ public class CirugiasController {
             meta.addCell(metaCell("Fecha/Hora:", fH));
             meta.addCell(metaCell(fecha, fN));
 
-            // ✅ DX POST-OP en PDF (si existe)
-            String dxPostOp = asStr(invokeGetter(p, "getDxPostOp")).trim();
-            if (dxPostOp.isBlank()) dxPostOp = asStr(invokeGetter(p, "getDiagnosticoPostOperatorio")).trim();
-            if (!dxPostOp.isBlank()) {
+            if (!asStr(p.getDxPreOp()).trim().isBlank()) {
+                meta.addCell(metaCell("Dx Pre-Op:", fH));
+                meta.addCell(metaCell(asStr(p.getDxPreOp()).trim(), fN));
+            }
+
+            if (!asStr(p.getDxPostOp()).trim().isBlank()) {
                 meta.addCell(metaCell("Dx Post-Op:", fH));
-                meta.addCell(metaCell(dxPostOp, fN));
+                meta.addCell(metaCell(asStr(p.getDxPostOp()).trim(), fN));
+            }
+
+            if (!asStr(p.getPosicionPaciente()).trim().isBlank()) {
+                meta.addCell(metaCell("Posición del paciente:", fH));
+                meta.addCell(metaCell(asStr(p.getPosicionPaciente()).trim(), fN));
+            }
+
+            if (!asStr(p.getIncisionCirugia()).trim().isBlank()) {
+                meta.addCell(metaCell("Incisión de la cirugía:", fH));
+                meta.addCell(metaCell(asStr(p.getIncisionCirugia()).trim(), fN));
             }
 
             doc.add(meta);
 
-            addDraftIfAny(doc, "Borrador actual (Evolución)", p.getNotaEvolucion(), fH, fN);
+            addDraftIfAny(doc, "Borrador actual (Procedimiento realizado)", p.getNotaProcedimiento(), fH, fN);
             addDraftIfAny(doc, "Borrador actual (Hallazgos)", p.getNotaHallazgos(), fH, fN);
-            addDraftIfAny(doc, "Borrador actual (Procedimiento)", p.getNotaProcedimiento(), fH, fN);
             addDraftIfAny(doc, "Borrador actual (Complicaciones)", p.getNotaComplicaciones(), fH, fN);
+            addDraftIfAny(doc, "Borrador actual (Evolución)", p.getNotaEvolucion(), fH, fN);
 
-            addSection(doc, "Evolución (Entradas)", evo, fH, fB, fN);
-            addSection(doc, "Hallazgos (Entradas)", hal, fH, fB, fN);
             addSection(doc, "Procedimiento realizado (Entradas)", pro, fH, fB, fN);
+            addSection(doc, "Hallazgos (Entradas)", hal, fH, fB, fN);
             addSection(doc, "Complicaciones (Entradas)", com, fH, fB, fN);
+            addSection(doc, "Evolución (Entradas)", evo, fH, fB, fN);
 
             doc.close();
             return out.toByteArray();
@@ -705,22 +725,25 @@ public class CirugiasController {
 
         r.paciente = "(Sin paciente asignado)";
 
+        String tituloSnapshot = null;
         if (p.getTituloCirugiaSnapshot() != null && !p.getTituloCirugiaSnapshot().isBlank()) {
-            r.tituloCirugia = p.getTituloCirugiaSnapshot().trim();
-        } else {
-            r.tituloCirugia = "Procedimiento";
+            tituloSnapshot = p.getTituloCirugiaSnapshot().trim();
         }
+
+        r.tituloCirugia = (tituloSnapshot != null) ? tituloSnapshot : "Procedimiento";
 
         if (p.getPacienteNombreSnapshot() != null && !p.getPacienteNombreSnapshot().isBlank()) {
             String nombre = p.getPacienteNombreSnapshot().trim();
             Integer edad = p.getPacienteEdadSnapshot();
             r.paciente = (edad != null && edad > 0) ? (nombre + " · " + edad + "a") : nombre;
-            return r;
         }
 
         try {
             GmHabitacion h = gmHabitacionService.getOrThrow(p.getHabitacionId());
-            if (h.getPacienteNombre() != null && !h.getPacienteNombre().isBlank()) {
+
+            if ((r.paciente == null || r.paciente.isBlank() || "(Sin paciente asignado)".equals(r.paciente))
+                    && h.getPacienteNombre() != null && !h.getPacienteNombre().isBlank()) {
+
                 String nombre = h.getPacienteNombre().trim();
 
                 Integer edad = null;
@@ -731,10 +754,6 @@ public class CirugiasController {
                 } catch (Exception ignored) {}
 
                 r.paciente = (edad != null && edad > 0) ? (nombre + " · " + edad + "a") : nombre;
-            }
-
-            if (h.getTituloProcedimiento() != null && !h.getTituloProcedimiento().isBlank()) {
-                r.tituloCirugia = h.getTituloProcedimiento().trim();
             }
         } catch (Exception ignored) {}
 

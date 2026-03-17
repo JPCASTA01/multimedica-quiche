@@ -144,7 +144,13 @@ public class SecurityConfig {
                         .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
                         .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
                         .requestMatchers("/farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA")
-                        .requestMatchers("/medicamentos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_INVENTARIO_GENERAL")
+
+                        .requestMatchers(
+                                "/medicamentos/**",
+                                "/inventario/sala-operaciones/**",
+                                "/api/inventario-sala-operaciones/**"
+                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_INVENTARIO_GENERAL")
+
                         .requestMatchers("/historial-financiero/**").hasAnyAuthority("ROLE_ADMIN", "MOD_HISTORIAL_FINANCIERO")
                         .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")

@@ -14,6 +14,13 @@
         @media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
         label{ font-weight:900; display:block; margin-bottom:6px; }
         .input{ width:100%; height:40px; border-radius:12px; border:1px solid var(--border); padding:0 12px; }
+        textarea.input{
+            min-height:96px;
+            height:auto;
+            padding:12px;
+            resize:vertical;
+        }
+        .field-span-2{ grid-column:1 / -1; }
         .actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
         .btn{ height:38px; border-radius:12px; padding:0 14px; font-weight:900; border:1px solid var(--border); background:#fff; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
         .btn-blue{ background:#2563eb; border-color:#2563eb; color:#fff; }
@@ -61,7 +68,6 @@
                 </div>
             </div>
 
-            <!-- ✅ Mensajes Flash (antes no se miraban, por eso parecía que “solo recargaba”) -->
             <div th:if="${error}" class="alert alert-error" th:text="${error}">
                 Error
             </div>
@@ -101,6 +107,15 @@
                         <label># Quirófano</label>
                         <input class="input" name="quirofano" required placeholder="Ej: 2"
                                th:value="${p != null ? p.quirofano : ''}"/>
+                    </div>
+
+                    <div class="field-span-2">
+                        <label>Diagnóstico / Procedimiento</label>
+                        <textarea class="input"
+                                  name="diagnostico"
+                                  required
+                                  placeholder="Ej: Apendicitis aguda / Apendicectomía laparoscópica"
+                                  th:text="${diagnosticoProcedimiento != null && !#strings.isEmpty(diagnosticoProcedimiento) ? diagnosticoProcedimiento : (p != null ? p.tituloCirugiaSnapshot : '')}"></textarea>
                     </div>
 
                     <div>

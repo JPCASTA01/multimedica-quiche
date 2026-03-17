@@ -10,6 +10,8 @@ import com.medident.medident.repositories.InsumoRepository;
 import com.medident.medident.services.GmFarmaciaInternaService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
+import com.medident.medident.model.Paciente;
+import com.medident.medident.repositories.PacienteRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,6 +29,7 @@ public class GastosMedicosHabitacionesController {
     private final GmFarmaciaInternaService farmaciaInternaService;
     private final InsumoRepository insumoRepository;
     private final GmMovimientoCuentaService movimientoCuentaService;
+    private final PacienteRepository pacienteRepository;
 
     private static final String VIEWS_BASE = "gastos-medicos/habitaciones";
     private static final String PAGOS_SESSION_KEY_PREFIX = "gm_pagos_";
@@ -39,12 +42,14 @@ public class GastosMedicosHabitacionesController {
             GmHabitacionService habitacionService,
             GmFarmaciaInternaService farmaciaInternaService,
             InsumoRepository insumoRepository,
-            GmMovimientoCuentaService movimientoCuentaService
+            GmMovimientoCuentaService movimientoCuentaService,
+            PacienteRepository pacienteRepository
     ) {
         this.habitacionService = habitacionService;
         this.farmaciaInternaService = farmaciaInternaService;
         this.insumoRepository = insumoRepository;
         this.movimientoCuentaService = movimientoCuentaService;
+        this.pacienteRepository = pacienteRepository;
     }
 
     // =========================
@@ -132,6 +137,8 @@ public class GastosMedicosHabitacionesController {
     @PostMapping("/{id}/paciente")
     public String guardarPaciente(
             @PathVariable Long id,
+            @RequestParam(required = false, name = "gmTipoPaciente") String gmTipoPaciente,
+            @RequestParam(required = false) Long pacienteId,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
             @RequestParam(required = false) String pacienteDpi,
@@ -144,26 +151,48 @@ public class GastosMedicosHabitacionesController {
         Integer edadParsed = parseIntegerOrNull(pacienteEdad);
 
         try {
-            // Traemos estado actual para aplicar bloqueo
             GmHabitacion actual = habitacionService.getOrThrow(id);
 
             String dpiActual = trimOrNull(actual.getPacienteDpi());
             String nombreActual = trimOrNull(actual.getPacienteNombre());
             boolean yaTienePaciente = (dpiActual != null) || (nombreActual != null);
 
-            String dpiIngresado = trimOrNull(pacienteDpi);
+            String modo = trimOrNull(gmTipoPaciente);
+            if (modo != null) {
+                modo = modo.toUpperCase(Locale.ROOT);
+            }
+
+            String nombreFinal = trimOrNull(pacienteNombre);
+            Integer edadFinal = edadParsed;
+            String dpiFinal = trimOrNull(pacienteDpi);
+            String telefonoFinal = trimOrNull(pacienteTelefono);
+            String correoFinal = trimOrNull(pacienteCorreo);
+
+            if ("REGISTRADO".equals(modo)) {
+                if (pacienteId == null) {
+                    ra.addFlashAttribute("error", "Selecciona un paciente registrado.");
+                    return redirectDetalle(id, "paciente");
+                }
+
+                Paciente p = pacienteRepository.findById(pacienteId)
+                        .orElseThrow(() -> new IllegalArgumentException("Paciente no encontrado."));
+
+                String nombres = trimOrNull(p.getNombres());
+                String apellidos = trimOrNull(p.getApellidos());
+                nombreFinal = joinNombre(nombres, apellidos);
+                edadFinal = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
+                dpiFinal = trimOrNull(p.getDpi());
+                telefonoFinal = trimOrNull(p.getTelefono());
+                correoFinal = trimOrNull(p.getEmail());
+            }
 
             if (yaTienePaciente) {
-
-                // Si existe DPI guardado y el usuario intenta asignar otro DPI distinto -> bloquear
-                if (dpiActual != null && dpiIngresado != null && !dpiActual.equalsIgnoreCase(dpiIngresado)) {
+                if (dpiActual != null && dpiFinal != null && !dpiActual.equalsIgnoreCase(dpiFinal)) {
                     ra.addFlashAttribute("error",
                             "Esta habitación ya tiene un paciente guardado. Para cambiarlo, primero finaliza/limpia la habitación.");
                     return redirectDetalle(id, "paciente");
                 }
 
-                // Si ya hay paciente, NO volvemos a “reasignar” datos personales:
-                // solo dejamos actualizar diagnóstico/plan para no duplicar / no sobrescribir.
                 habitacionService.guardarPaciente(
                         id,
                         actual.getPacienteNombre(),
@@ -179,14 +208,13 @@ public class GastosMedicosHabitacionesController {
                 return redirectDetalle(id, "paciente");
             }
 
-            // Primera vez: guardamos paciente completo
             habitacionService.guardarPaciente(
                     id,
-                    trimOrNull(pacienteNombre),
-                    edadParsed,
-                    trimOrNull(pacienteDpi),
-                    trimOrNull(pacienteTelefono),
-                    trimOrNull(pacienteCorreo),
+                    nombreFinal,
+                    edadFinal,
+                    dpiFinal,
+                    telefonoFinal,
+                    correoFinal,
                     trimOrNull(tituloProcedimiento),
                     trimOrNull(planTratamiento)
             );
@@ -351,6 +379,7 @@ public class GastosMedicosHabitacionesController {
     @PostMapping("/{id}/gastos-farmacia/agregar")
     public String agregarGastoFarmacia(
             @PathVariable Long id,
+            @RequestParam(value = "inventarioOrigen", required = false) String inventarioOrigen,
             @RequestParam(value = "medicamentoId", required = false) Long medicamentoId,
             @RequestParam(value = "itemId", required = false) Long itemId,
             @RequestParam(value = "medicamento", required = false) Long medicamento,
@@ -369,7 +398,7 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
-            habitacionService.agregarGastoFarmacia(id, medId, realQty);
+            habitacionService.agregarGastoFarmacia(id, inventarioOrigen, medId, realQty);
             ra.addFlashAttribute("success", "Item agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -704,6 +733,17 @@ public class GastosMedicosHabitacionesController {
     // =========================
     // HELPERS
     // =========================
+    private String joinNombre(String nombres, String apellidos) {
+        String n = trimOrNull(nombres);
+        String a = trimOrNull(apellidos);
+
+        if (n == null && a == null) return null;
+        if (n == null) return a;
+        if (a == null) return n;
+
+        return n + " " + a;
+    }
+
     private static String redirectDetalle(Long id, String anchor) {
         return "redirect:/gastos-medicos/habitaciones/" + id + (anchor == null ? "" : ("#" + anchor));
     }

@@ -1,0 +1,46 @@
+package com.medident.medident.repositories;
+
+import com.medident.medident.model.InventarioSalaOperaciones;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface InventarioSalaOperacionesRepository extends JpaRepository<InventarioSalaOperaciones, Long> {
+
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where (
+                    lower(i.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.presentacion, '')) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.lote, '')) like lower(concat('%', :q, '%'))
+            )
+            order by i.nombre asc
+            """)
+    List<InventarioSalaOperaciones> buscarEnInventario(@Param("q") String q);
+
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where lower(i.nombre) = lower(:nombre)
+              and lower(coalesce(i.presentacion, '')) = lower(coalesce(:presentacion, ''))
+            """)
+    Optional<InventarioSalaOperaciones> findForImport(@Param("nombre") String nombre,
+                                                      @Param("presentacion") String presentacion);
+
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where i.activo = true
+              and coalesce(i.stockActual, 0) <= coalesce(i.stockMinimo, 0)
+              and coalesce(i.stockMinimo, 0) > 0
+            order by
+              case when i.stockActual is null then 0 else i.stockActual end asc,
+              i.nombre asc
+            """)
+    List<InventarioSalaOperaciones> findAlertasStockActivas();
+
+    List<InventarioSalaOperaciones> findByActivoTrueOrderByNombreAsc();
+
+    List<InventarioSalaOperaciones> findTop10ByActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(String nombre);
+}
