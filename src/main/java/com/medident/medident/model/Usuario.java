@@ -2,6 +2,7 @@ package com.medident.medident.model;
 
 import jakarta.persistence.*;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.LinkedHashSet;
@@ -29,7 +30,6 @@ public class Usuario {
     @Column(nullable = false)
     private String password; // hash (BCrypt)
 
-    // ✅ Rol manual (texto). Guardar SIEMPRE sin "ROLE_" (ej: "ADMIN", "DOCTOR", etc.)
     @Column(nullable = false, length = 30)
     private String rol;
 
@@ -37,9 +37,6 @@ public class Usuario {
     @JoinColumn(name = "clinica_id")
     private Clinica clinica;
 
-    // ==========================
-    // PERFIL (solo lectura para el usuario)
-    // ==========================
     @Column(name = "fecha_nacimiento")
     private LocalDate fechaNacimiento;
 
@@ -55,9 +52,6 @@ public class Usuario {
     @Column(name = "foto_perfil_url", length = 255)
     private String fotoPerfilUrl;
 
-    // ==========================
-    // PERMISOS POR MODULO
-    // ==========================
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
             name = "usuario_modulos",
@@ -67,52 +61,66 @@ public class Usuario {
     @Column(name = "modulo", nullable = false, length = 40)
     private Set<ModuloSistema> modulosHabilitados = new LinkedHashSet<>();
 
-    // Modulo inicial al iniciar sesión (landing)
     @Enumerated(EnumType.STRING)
     @Column(name = "modulo_inicial", length = 40)
     private ModuloSistema moduloInicial;
 
-    // ==========================
-    // RESTRICCION DE HORARIO
-    // ==========================
     @Column(name = "acceso_desde")
     private LocalTime accesoDesde;
 
     @Column(name = "acceso_hasta")
     private LocalTime accesoHasta;
 
-    // ==========================
-    // CONTROL
-    // ==========================
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "usuario_dias_permitidos",
+            joinColumns = @JoinColumn(name = "usuario_id")
+    )
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dia_semana", nullable = false, length = 20)
+    private Set<DayOfWeek> diasPermitidos = new LinkedHashSet<>();
+
     @Column(nullable = false)
     private boolean activo = true;
 
-    // Campo SOLO para formulario (nunca se persiste)
     @Transient
     private String passwordPlain;
 
-    public Usuario() {}
+    public Usuario() {
+    }
 
-    public Long getId() { return id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getNombreCompleto() { return nombreCompleto; }
-    public void setNombreCompleto(String nombreCompleto) { this.nombreCompleto = nombreCompleto; }
+    public String getNombreCompleto() {
+        return nombreCompleto;
+    }
 
-    public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
+    public void setNombreCompleto(String nombreCompleto) {
+        this.nombreCompleto = nombreCompleto;
+    }
 
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    public String getUsername() {
+        return username;
+    }
 
-    public String getRol() { return rol; }
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
-    /**
-     * ✅ Normaliza el rol para evitar bugs de permisos:
-     * - trim
-     * - uppercase
-     * - si viene "ROLE_ADMIN" lo convierte a "ADMIN"
-     * - si viene vacío/null, lo deja como "USER" (fallback seguro)
-     */
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getRol() {
+        return rol;
+    }
+
     public void setRol(String rol) {
         String r = (rol == null) ? "" : rol.trim();
         if (r.toUpperCase().startsWith("ROLE_")) {
@@ -125,49 +133,116 @@ public class Usuario {
         this.rol = r;
     }
 
-    public Clinica getClinica() { return clinica; }
-    public void setClinica(Clinica clinica) { this.clinica = clinica; }
+    public Clinica getClinica() {
+        return clinica;
+    }
 
-    public LocalDate getFechaNacimiento() { return fechaNacimiento; }
-    public void setFechaNacimiento(LocalDate fechaNacimiento) { this.fechaNacimiento = fechaNacimiento; }
+    public void setClinica(Clinica clinica) {
+        this.clinica = clinica;
+    }
 
-    public String getTelefono() { return telefono; }
-    public void setTelefono(String telefono) { this.telefono = telefono; }
+    public LocalDate getFechaNacimiento() {
+        return fechaNacimiento;
+    }
 
-    public String getDpi() { return dpi; }
-    public void setDpi(String dpi) { this.dpi = dpi; }
+    public void setFechaNacimiento(LocalDate fechaNacimiento) {
+        this.fechaNacimiento = fechaNacimiento;
+    }
 
-    public String getCorreoInstitucional() { return correoInstitucional; }
-    public void setCorreoInstitucional(String correoInstitucional) { this.correoInstitucional = correoInstitucional; }
+    public String getTelefono() {
+        return telefono;
+    }
 
-    public String getFotoPerfilUrl() { return fotoPerfilUrl; }
-    public void setFotoPerfilUrl(String fotoPerfilUrl) { this.fotoPerfilUrl = fotoPerfilUrl; }
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
+    }
 
-    public Set<ModuloSistema> getModulosHabilitados() { return modulosHabilitados; }
+    public String getDpi() {
+        return dpi;
+    }
+
+    public void setDpi(String dpi) {
+        this.dpi = dpi;
+    }
+
+    public String getCorreoInstitucional() {
+        return correoInstitucional;
+    }
+
+    public void setCorreoInstitucional(String correoInstitucional) {
+        this.correoInstitucional = correoInstitucional;
+    }
+
+    public String getFotoPerfilUrl() {
+        return fotoPerfilUrl;
+    }
+
+    public void setFotoPerfilUrl(String fotoPerfilUrl) {
+        this.fotoPerfilUrl = fotoPerfilUrl;
+    }
+
+    public Set<ModuloSistema> getModulosHabilitados() {
+        return modulosHabilitados;
+    }
+
     public void setModulosHabilitados(Set<ModuloSistema> modulosHabilitados) {
         this.modulosHabilitados = (modulosHabilitados == null) ? new LinkedHashSet<>() : modulosHabilitados;
     }
 
-    public ModuloSistema getModuloInicial() { return moduloInicial; }
-    public void setModuloInicial(ModuloSistema moduloInicial) { this.moduloInicial = moduloInicial; }
+    public ModuloSistema getModuloInicial() {
+        return moduloInicial;
+    }
 
-    public LocalTime getAccesoDesde() { return accesoDesde; }
-    public void setAccesoDesde(LocalTime accesoDesde) { this.accesoDesde = accesoDesde; }
+    public void setModuloInicial(ModuloSistema moduloInicial) {
+        this.moduloInicial = moduloInicial;
+    }
 
-    public LocalTime getAccesoHasta() { return accesoHasta; }
-    public void setAccesoHasta(LocalTime accesoHasta) { this.accesoHasta = accesoHasta; }
+    public LocalTime getAccesoDesde() {
+        return accesoDesde;
+    }
 
-    public boolean isActivo() { return activo; }
-    public void setActivo(boolean activo) { this.activo = activo; }
+    public void setAccesoDesde(LocalTime accesoDesde) {
+        this.accesoDesde = accesoDesde;
+    }
 
-    public String getPasswordPlain() { return passwordPlain; }
-    public void setPasswordPlain(String passwordPlain) { this.passwordPlain = passwordPlain; }
+    public LocalTime getAccesoHasta() {
+        return accesoHasta;
+    }
 
-    // ==========================
-    // HELPERS
-    // ==========================
+    public void setAccesoHasta(LocalTime accesoHasta) {
+        this.accesoHasta = accesoHasta;
+    }
+
+    public Set<DayOfWeek> getDiasPermitidos() {
+        return diasPermitidos;
+    }
+
+    public void setDiasPermitidos(Set<DayOfWeek> diasPermitidos) {
+        this.diasPermitidos = (diasPermitidos == null) ? new LinkedHashSet<>() : diasPermitidos;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
+    }
+
+    public String getPasswordPlain() {
+        return passwordPlain;
+    }
+
+    public void setPasswordPlain(String passwordPlain) {
+        this.passwordPlain = passwordPlain;
+    }
+
     public boolean tieneModulo(ModuloSistema modulo) {
         return modulo != null && modulosHabilitados != null && modulosHabilitados.contains(modulo);
+    }
+
+    public boolean tieneDiasPermitidos() {
+        return diasPermitidos != null && !diasPermitidos.isEmpty();
     }
 
     public boolean tieneRestriccionHorario() {

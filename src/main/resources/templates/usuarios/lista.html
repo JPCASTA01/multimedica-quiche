@@ -7,7 +7,7 @@
 
     <div th:replace="~{layout/ui :: cardPage(
             'Usuarios registrados',
-            'Gestión de cuentas, roles y módulos habilitados.',
+            'Gestión de cuentas, roles, módulos y restricciones de acceso.',
             ~{::cardActions},
             ~{::cardBody}
     )}"></div>
@@ -23,11 +23,13 @@
 
             <div th:if="${ok != null}" class="alert alert-ok" th:text="${ok}"></div>
 
-            <!-- ✅ Tabla solo si realmente hay usuarios -->
             <div th:if="${usuarios != null and #lists.size(usuarios) > 0}"
                  th:replace="~{layout/ui :: tableWrap(~{::tablaUsuarios})}"></div>
 
-            <!-- Modal Confirmación (blur) -->
+            <div th:if="${usuarios == null or #lists.isEmpty(usuarios)}" class="empty-state">
+                No hay usuarios registrados todavía.
+            </div>
+
             <div id="deleteModal" class="md-modal" aria-hidden="true">
                 <div class="md-modal-backdrop" data-close="true"></div>
                 <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
@@ -62,6 +64,7 @@
                 <th>Rol</th>
                 <th>Activo</th>
                 <th>Clínica</th>
+                <th>Acceso</th>
                 <th style="width:220px;">Acciones</th>
             </tr>
             </thead>
@@ -73,6 +76,28 @@
                 <td th:text="${u.rol}">ROL</td>
                 <td th:text="${u.activo ? 'Sí' : 'No'}">Sí</td>
                 <td th:text="${u.clinica != null ? u.clinica.nombre : '---'}">Clínica</td>
+
+                <td>
+                    <div class="acc-wrap">
+                        <span th:if="${u.accesoDesde != null and u.accesoHasta != null}" class="acc-chip">
+                            <span th:text="${#temporals.format(u.accesoDesde, 'HH:mm')}">08:00</span>
+                            -
+                            <span th:text="${#temporals.format(u.accesoHasta, 'HH:mm')}">17:00</span>
+                        </span>
+
+                        <span th:if="${u.diasPermitidos != null and !#sets.isEmpty(u.diasPermitidos)}"
+                              class="acc-chip acc-chip-blue">
+                            Días configurados
+                        </span>
+
+                        <span th:if="${(u.diasPermitidos == null or #sets.isEmpty(u.diasPermitidos))
+                                      and (u.accesoDesde == null or u.accesoHasta == null)}"
+                              class="acc-chip acc-chip-muted">
+                            Sin restricción
+                        </span>
+                    </div>
+                </td>
+
                 <td class="row-actions">
                     <a class="btn btn-primary" th:href="@{|/usuarios/${u.id}/editar|}">Editar usuario</a>
 
@@ -89,6 +114,14 @@
     </div>
 
     <style>
+        .empty-state{
+            padding:14px 16px;
+            border:1px dashed var(--border);
+            border-radius:14px;
+            color:var(--muted);
+            background:#fff;
+        }
+
         .row-actions{
             display:flex;
             gap:10px;
@@ -101,6 +134,35 @@
             align-items:center;
             justify-content:center;
             white-space:nowrap;
+        }
+
+        .acc-wrap{
+            display:flex;
+            flex-wrap:wrap;
+            gap:6px;
+        }
+        .acc-chip{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 10px;
+            border-radius:999px;
+            background:#f8fafc;
+            border:1px solid #cbd5e1;
+            color:#0f172a;
+            font-size:.85rem;
+            font-weight:800;
+            white-space:nowrap;
+        }
+        .acc-chip-blue{
+            background:#dbeafe;
+            border-color:#93c5fd;
+            color:#1d4ed8;
+        }
+        .acc-chip-muted{
+            background:#f1f5f9;
+            border-color:#e2e8f0;
+            color:#64748b;
         }
 
         .btn-danger{
