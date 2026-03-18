@@ -6,6 +6,7 @@ import com.medident.medident.model.Paciente;
 import com.medident.medident.model.TipoImagen;
 import com.medident.medident.repositories.ArchivoStorageRepository;
 import com.medident.medident.repositories.ImagenPacienteRepository;
+import com.medident.medident.repositories.PacienteRepository;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -17,22 +18,29 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class PacienteArchivoStorageService {
 
+    private static final long MAX_FOTO_PERFIL_BYTES = 2L * 1024L * 1024L;
+    private static final Set<String> EXTENSIONES_FOTO_VALIDAS = Set.of(".jpg", ".jpeg", ".png", ".webp");
+
     private final SupabaseStorageService supabaseStorageService;
     private final ArchivoStorageRepository archivoStorageRepository;
     private final ImagenPacienteRepository imagenPacienteRepository;
+    private final PacienteRepository pacienteRepository;
 
     public PacienteArchivoStorageService(
             SupabaseStorageService supabaseStorageService,
             ArchivoStorageRepository archivoStorageRepository,
-            ImagenPacienteRepository imagenPacienteRepository
+            ImagenPacienteRepository imagenPacienteRepository,
+            PacienteRepository pacienteRepository
     ) {
         this.supabaseStorageService = supabaseStorageService;
         this.archivoStorageRepository = archivoStorageRepository;
         this.imagenPacienteRepository = imagenPacienteRepository;
+        this.pacienteRepository = pacienteRepository;
     }
 
     public ImagenPaciente guardarLaboratorio(
@@ -65,6 +73,82 @@ public class PacienteArchivoStorageService {
                 TipoImagen.VARIA,
                 "varias"
         );
+    }
+
+    public Paciente guardarFotoPerfil(Paciente paciente, MultipartFile archivo, String uploadedBy) {
+        if (paciente == null || paciente.getId() == null) {
+            throw new IllegalArgumentException("Paciente inválido.");
+        }
+        if (archivo == null || archivo.isEmpty()) {
+            throw new IllegalArgumentException("Debes seleccionar una imagen.");
+        }
+
+        validarFotoPerfil(archivo);
+
+        String oldPath = paciente.getFotoPerfilPath();
+        String folder = "pacientes/" + paciente.getId() + "/perfil";
+
+        SupabaseStorageService.UploadResult upload = supabaseStorageService.uploadPaciente(archivo, folder);
+
+        paciente.setFotoPerfilPath(upload.objectPath());
+        paciente.setFotoPerfilNombreOriginal(nombreOriginal(archivo));
+        paciente.setFotoPerfilActualizadaEn(LocalDateTime.now());
+        Paciente savedPaciente = pacienteRepository.save(paciente);
+
+        ArchivoStorage meta = new ArchivoStorage();
+        meta.setBucket(upload.bucket());
+        meta.setObjectPath(upload.objectPath());
+        meta.setNombreOriginal(nombreOriginal(archivo));
+        meta.setStoredFilename(extraerNombreArchivo(upload.objectPath()));
+        meta.setMimeType(upload.contentType());
+        meta.setSizeBytes(upload.sizeBytes());
+        meta.setModulo(ArchivoStorage.Modulo.PACIENTES);
+        meta.setEntidadTipo("PacienteFotoPerfil");
+        meta.setEntidadId(savedPaciente.getId());
+        meta.setEstado(ArchivoStorage.Estado.ACTIVO);
+        meta.setUploadedAt(LocalDateTime.now());
+        meta.setUploadedBy(uploadedBy);
+
+        archivoStorageRepository.save(meta);
+
+        if (StringUtils.hasText(oldPath) && !oldPath.equals(upload.objectPath())) {
+            marcarArchivoComoEliminado(oldPath, uploadedBy, true);
+        }
+
+        return savedPaciente;
+    }
+
+    public void eliminarFotoPerfil(Paciente paciente, String deletedBy) {
+        if (paciente == null || paciente.getId() == null) {
+            throw new IllegalArgumentException("Paciente inválido.");
+        }
+
+        if (StringUtils.hasText(paciente.getFotoPerfilPath())) {
+            marcarArchivoComoEliminado(paciente.getFotoPerfilPath(), deletedBy, true);
+        }
+
+        paciente.setFotoPerfilPath(null);
+        paciente.setFotoPerfilNombreOriginal(null);
+        paciente.setFotoPerfilActualizadaEn(null);
+        pacienteRepository.save(paciente);
+    }
+
+    public byte[] descargarFotoPerfil(Paciente paciente) throws IOException {
+        validarFotoPerfilPaciente(paciente);
+        return supabaseStorageService.download(supabaseStorageService.bucketPacientes(), paciente.getFotoPerfilPath());
+    }
+
+    public String detectarContentTypeFotoPerfil(Paciente paciente) {
+        if (paciente == null || !StringUtils.hasText(paciente.getFotoPerfilPath())) {
+            return MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        }
+
+        Optional<ArchivoStorage> metaOpt = archivoStorageRepository.findByObjectPath(paciente.getFotoPerfilPath());
+        if (metaOpt.isPresent() && StringUtils.hasText(metaOpt.get().getMimeType())) {
+            return metaOpt.get().getMimeType().trim();
+        }
+
+        return guessContentTypeByName(paciente.getFotoPerfilPath());
     }
 
     public byte[] descargarAdjunto(ImagenPaciente imagen, Path uploadRoot) throws IOException {
@@ -172,6 +256,56 @@ public class PacienteArchivoStorageService {
         return saved;
     }
 
+    private void validarFotoPerfil(MultipartFile archivo) {
+        String original = nombreOriginal(archivo).toLowerCase(Locale.ROOT);
+        String extension = extraerExtension(original);
+        String contentType = archivo.getContentType() == null ? "" : archivo.getContentType().trim().toLowerCase(Locale.ROOT);
+
+        if (!EXTENSIONES_FOTO_VALIDAS.contains(extension)) {
+            throw new IllegalArgumentException("La foto debe ser JPG, JPEG, PNG o WEBP.");
+        }
+
+        if (!contentType.startsWith("image/")) {
+            throw new IllegalArgumentException("El archivo seleccionado no es una imagen válida.");
+        }
+
+        if (archivo.getSize() > MAX_FOTO_PERFIL_BYTES) {
+            throw new IllegalArgumentException("La foto de perfil no puede superar 2 MB.");
+        }
+    }
+
+    private void validarFotoPerfilPaciente(Paciente paciente) {
+        if (paciente == null) {
+            throw new IllegalArgumentException("Paciente inválido.");
+        }
+        if (!StringUtils.hasText(paciente.getFotoPerfilPath())) {
+            throw new IllegalArgumentException("El paciente no tiene foto de perfil.");
+        }
+    }
+
+    private void marcarArchivoComoEliminado(String objectPath, String deletedBy, boolean borrarRemoto) {
+        if (!StringUtils.hasText(objectPath)) return;
+
+        Optional<ArchivoStorage> metaOpt = archivoStorageRepository.findByObjectPath(objectPath);
+        if (metaOpt.isPresent()) {
+            ArchivoStorage meta = metaOpt.get();
+            if (meta.getEstado() == ArchivoStorage.Estado.ACTIVO) {
+                if (borrarRemoto) {
+                    supabaseStorageService.delete(meta.getBucket(), meta.getObjectPath());
+                }
+                meta.setEstado(ArchivoStorage.Estado.ELIMINADO);
+                meta.setDeletedAt(LocalDateTime.now());
+                meta.setDeletedBy(deletedBy);
+                archivoStorageRepository.save(meta);
+            }
+            return;
+        }
+
+        if (borrarRemoto) {
+            supabaseStorageService.delete(supabaseStorageService.bucketPacientes(), objectPath);
+        }
+    }
+
     private void validarImagen(ImagenPaciente imagen) {
         if (imagen == null) {
             throw new IllegalArgumentException("Imagen inválida.");
@@ -197,6 +331,13 @@ public class PacienteArchivoStorageService {
         return (idx >= 0 && idx < objectPath.length() - 1)
                 ? objectPath.substring(idx + 1)
                 : objectPath;
+    }
+
+    private String extraerExtension(String nombre) {
+        if (!StringUtils.hasText(nombre)) return "";
+        int idx = nombre.lastIndexOf('.');
+        if (idx < 0 || idx >= nombre.length() - 1) return "";
+        return nombre.substring(idx).toLowerCase(Locale.ROOT);
     }
 
     private String guessContentTypeByName(String name) {

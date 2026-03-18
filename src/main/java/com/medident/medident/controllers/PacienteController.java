@@ -367,7 +367,9 @@ public class PacienteController {
             @RequestParam(required = false) String dpi,
             @RequestParam(required = false) String nit,
             @RequestParam(required = false) String telefono,
-            @RequestParam(required = false) String email
+            @RequestParam(required = false) String email,
+            @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
+            RedirectAttributes ra
     ) {
 
         Usuario usuarioActual = getUsuarioActual();
@@ -394,21 +396,29 @@ public class PacienteController {
         paciente.setClinica(clinica);
 
         try {
-            // Normalizamos DPI para evitar "123 " vs "123"
             if (dpi != null) dpi = dpi.trim();
             paciente.setDpi(dpi);
 
             paciente = pacienteRepository.save(paciente);
+
+            if (fotoPerfil != null && !fotoPerfil.isEmpty()) {
+                pacienteArchivoStorageService.guardarFotoPerfil(
+                        paciente,
+                        fotoPerfil,
+                        usuarioActual.getUsername()
+                );
+            }
+
+            ra.addFlashAttribute("okMsg", "Paciente creado correctamente.");
             return "redirect:/pacientes/" + paciente.getId() + "/atencion";
 
         } catch (DataIntegrityViolationException ex) {
-            // Cuando el DPI ya existe por el constraint unique
-            // (PostgreSQL permite varios NULL, así que solo afecta cuando hay valor)
             return "redirect:/pacientes/nuevo?error=dpi";
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("errMsg", ex.getMessage());
+            return "redirect:/pacientes/nuevo";
         }
     }
-
-
 
     // ========= INFO COMPLETA =========
     @GetMapping("/pacientes/{id}/info")
@@ -453,9 +463,13 @@ public class PacienteController {
                                          @RequestParam(required = false) String dpi,
                                          @RequestParam(required = false) String nit,
                                          @RequestParam(required = false) String telefono,
-                                         @RequestParam(required = false) String email) {
+                                         @RequestParam(required = false) String email,
+                                         @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
+                                         @RequestParam(name = "eliminarFotoPerfil", required = false, defaultValue = "false") boolean eliminarFotoPerfil,
+                                         RedirectAttributes ra) {
 
         Paciente paciente = getPacienteDeClinicaOrThrow(id);
+        Usuario usuarioActual = getUsuarioActual();
 
         paciente.setNombres(nombres);
         paciente.setApellidos(apellidos);
@@ -477,9 +491,50 @@ public class PacienteController {
         paciente.setTelefono(telefono);
         paciente.setEmail(email);
 
-        pacienteRepository.save(paciente);
+        try {
+            pacienteRepository.save(paciente);
 
-        return "redirect:/pacientes/" + id + "/info";
+            if (eliminarFotoPerfil && paciente.isTieneFotoPerfil()) {
+                pacienteArchivoStorageService.eliminarFotoPerfil(
+                        paciente,
+                        usuarioActual.getUsername()
+                );
+            }
+
+            if (fotoPerfil != null && !fotoPerfil.isEmpty()) {
+                pacienteArchivoStorageService.guardarFotoPerfil(
+                        paciente,
+                        fotoPerfil,
+                        usuarioActual.getUsername()
+                );
+            }
+
+            ra.addFlashAttribute("okMsg", "Información del paciente actualizada correctamente.");
+            return "redirect:/pacientes/" + id + "/info";
+
+        } catch (DataIntegrityViolationException ex) {
+            ra.addFlashAttribute("errMsg", "Ya existe un paciente registrado con ese DPI.");
+            return "redirect:/pacientes/" + id + "/info?edit=true";
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("errMsg", ex.getMessage());
+            return "redirect:/pacientes/" + id + "/info?edit=true";
+        }
+    }
+
+    @GetMapping("/pacientes/{id}/foto-perfil")
+    public ResponseEntity<byte[]> verFotoPerfilPaciente(@PathVariable Long id) throws IOException {
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        if (!paciente.isTieneFotoPerfil()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        byte[] bytes = pacienteArchivoStorageService.descargarFotoPerfil(paciente);
+        String contentType = pacienteArchivoStorageService.detectarContentTypeFotoPerfil(paciente);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(bytes);
     }
 
     // ========= HISTORIAL (LISTA) =========
@@ -630,6 +685,17 @@ public class PacienteController {
     public String eliminarPaciente(@PathVariable Long id, RedirectAttributes ra) {
 
         Paciente paciente = getPacienteDeClinicaOrThrow(id);
+
+        try {
+            if (paciente.isTieneFotoPerfil()) {
+                pacienteArchivoStorageService.eliminarFotoPerfil(
+                        paciente,
+                        getUsuarioActual().getUsername()
+                );
+            }
+        } catch (Exception ignored) {
+            // No detenemos la eliminación completa del paciente si falla la foto
+        }
 
         // 1) Eliminar imágenes (BD + archivo)
         for (TipoImagen tipo : TipoImagen.values()) {

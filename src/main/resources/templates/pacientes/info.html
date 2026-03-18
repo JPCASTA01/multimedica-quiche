@@ -7,6 +7,64 @@
     <div class="page-container">
         <div class="card card-xl">
 
+            <style>
+                .paciente-top{
+                    display:grid;
+                    grid-template-columns: 170px 1fr;
+                    gap:18px;
+                    align-items:start;
+                    margin-bottom:16px;
+                }
+                .perfil-card{
+                    background:#f8fafc;
+                    border:1px solid #e2e8f0;
+                    border-radius:18px;
+                    padding:14px;
+                }
+                .perfil-avatar{
+                    width:140px;
+                    height:140px;
+                    margin:0 auto;
+                    border-radius:20px;
+                    overflow:hidden;
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                    background:linear-gradient(135deg, #0f766e, #14532d);
+                    color:#fff;
+                    font-size:42px;
+                    font-weight:900;
+                    box-shadow:0 8px 24px rgba(15, 23, 42, .14);
+                }
+                .perfil-avatar img{
+                    width:100%;
+                    height:100%;
+                    object-fit:cover;
+                    display:block;
+                }
+                .perfil-mini{
+                    margin-top:10px;
+                    text-align:center;
+                    color:#64748b;
+                    font-size:.9rem;
+                }
+                .perfil-tools{
+                    display:flex;
+                    gap:10px;
+                    flex-wrap:wrap;
+                    align-items:center;
+                    margin-top:10px;
+                }
+                .perfil-help{
+                    color:#64748b;
+                    font-size:.92rem;
+                    margin-top:6px;
+                }
+                .top-info-card{
+                    min-width:0;
+                }
+            </style>
+
             <div class="card-header">
                 <div class="header-left">
                     <div>
@@ -28,6 +86,18 @@
                 </div>
             </div>
 
+            <div th:if="${okMsg != null}"
+                 style="margin:0 0 14px; padding:12px 14px; border-radius:12px; border:1px solid #bbf7d0; background:#f0fdf4; color:#166534; font-weight:800;"
+                 th:text="${okMsg}">
+                Operación realizada correctamente.
+            </div>
+
+            <div th:if="${errMsg != null}"
+                 style="margin:0 0 14px; padding:12px 14px; border-radius:12px; border:1px solid #fecaca; background:#fef2f2; color:#7f1d1d; font-weight:800;"
+                 th:text="${errMsg}">
+                Ocurrió un error.
+            </div>
+
             <nav class="tabs-links">
                 <a class="tab-link"
                    th:classappend="${activeTab == 'info'} ? ' is-active' : ''"
@@ -42,168 +112,209 @@
                    th:href="@{|/pacientes/${paciente.id}/atencion|}">Atencion medica</a>
             </nav>
 
-            <div class="section-box">
-                <div class="section-head">
-                    <div class="section-badge">Detalle</div>
-                    <div class="section-title">Datos del paciente</div>
-                </div>
+            <div class="paciente-top">
+                <div class="perfil-card">
+                    <div class="perfil-avatar">
+                        <img th:if="${paciente.tieneFotoPerfil}"
+                             th:src="@{|/pacientes/${paciente.id}/foto-perfil|}"
+                             alt="Foto de perfil del paciente">
+                        <span th:if="${!paciente.tieneFotoPerfil}"
+                              th:text="${paciente.iniciales}">P</span>
+                    </div>
 
-                <!-- ===== Vista SOLO LECTURA ===== -->
-                <div th:if="${!editMode}">
-                    <div class="form-grid">
-                        <div>
-                            <label>Nombres</label>
-                            <input type="text" th:value="${paciente.nombres}" disabled>
-                        </div>
+                    <div class="perfil-mini" th:if="${paciente.tieneFotoPerfil}">
+                        Foto actual del paciente
+                    </div>
 
-                        <div>
-                            <label>Apellidos</label>
-                            <input type="text" th:value="${paciente.apellidos}" disabled>
-                        </div>
-
-                        <div>
-                            <label>DPI</label>
-                            <input type="text" th:value="${paciente.dpi}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Telefono</label>
-                            <input type="text" th:value="${paciente.telefono}" disabled>
-                        </div>
-
-                        <div class="span2">
-                            <label>Email</label>
-                            <input type="text" th:value="${paciente.email}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Fecha nacimiento</label>
-                            <input type="text" th:value="${paciente.fechaNacimiento}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Edad</label>
-                            <input type="text" th:value="${paciente.edad}" disabled>
-                        </div>
-
-                        <div class="span2">
-                            <label>Direccion</label>
-                            <input type="text" th:value="${paciente.direccion}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Lugar nacimiento</label>
-                            <input type="text" th:value="${paciente.lugarNacimiento}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Estado civil</label>
-                            <input type="text" th:value="${paciente.estadoCivil}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Ocupacion</label>
-                            <input type="text" th:value="${paciente.ocupacion}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Religion</label>
-                            <input type="text" th:value="${paciente.religion}" disabled>
-                        </div>
-
-                        <div>
-                            <label>NIT</label>
-                            <input type="text" th:value="${paciente.nit}" disabled>
-                        </div>
-
-                        <div>
-                            <label>Clinica</label>
-                            <input type="text" th:value="${paciente.clinica != null ? paciente.clinica.nombre : '-'}" disabled>
-                        </div>
+                    <div class="perfil-mini" th:if="${!paciente.tieneFotoPerfil}">
+                        Aún no tiene foto de perfil
                     </div>
                 </div>
 
-                <!-- ===== MODO EDICION (se queda en Informacion) ===== -->
-                <form th:if="${editMode}" th:action="@{|/pacientes/${paciente.id}/info|}" method="post">
-                    <div class="form-grid">
-                        <div>
-                            <label>Nombres</label>
-                            <input type="text" name="nombres" th:value="${paciente.nombres}" required>
-                        </div>
+                <div class="section-box top-info-card" style="margin:0;">
+                    <div class="section-head">
+                        <div class="section-badge">Detalle</div>
+                        <div class="section-title">Datos del paciente</div>
+                    </div>
 
-                        <div>
-                            <label>Apellidos</label>
-                            <input type="text" name="apellidos" th:value="${paciente.apellidos}" required>
-                        </div>
+                    <div th:if="${!editMode}">
+                        <div class="form-grid">
+                            <div>
+                                <label>Nombres</label>
+                                <input type="text" th:value="${paciente.nombres}" disabled>
+                            </div>
 
-                        <div>
-                            <label>DPI</label>
-                            <input type="text" name="dpi" th:value="${paciente.dpi}">
-                        </div>
+                            <div>
+                                <label>Apellidos</label>
+                                <input type="text" th:value="${paciente.apellidos}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Telefono</label>
-                            <input type="text" name="telefono" th:value="${paciente.telefono}">
-                        </div>
+                            <div>
+                                <label>DPI</label>
+                                <input type="text" th:value="${paciente.dpi}" disabled>
+                            </div>
 
-                        <div class="span2">
-                            <label>Email</label>
-                            <input type="text" name="email" th:value="${paciente.email}">
-                        </div>
+                            <div>
+                                <label>Telefono</label>
+                                <input type="text" th:value="${paciente.telefono}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Fecha nacimiento</label>
-                            <input type="date"
-                                   name="fechaNacimiento"
-                                   th:value="${paciente.fechaNacimiento}">
-                        </div>
+                            <div class="span2">
+                                <label>Email</label>
+                                <input type="text" th:value="${paciente.email}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Edad</label>
-                            <input type="number" name="edad" th:value="${paciente.edad}">
-                        </div>
+                            <div>
+                                <label>Fecha nacimiento</label>
+                                <input type="text" th:value="${paciente.fechaNacimiento}" disabled>
+                            </div>
 
-                        <div class="span2">
-                            <label>Direccion</label>
-                            <input type="text" name="direccion" th:value="${paciente.direccion}">
-                        </div>
+                            <div>
+                                <label>Edad</label>
+                                <input type="text" th:value="${paciente.edad}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Lugar nacimiento</label>
-                            <input type="text" name="lugarNacimiento" th:value="${paciente.lugarNacimiento}">
-                        </div>
+                            <div class="span2">
+                                <label>Direccion</label>
+                                <input type="text" th:value="${paciente.direccion}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Estado civil</label>
-                            <input type="text" name="estadoCivil" th:value="${paciente.estadoCivil}">
-                        </div>
+                            <div>
+                                <label>Lugar nacimiento</label>
+                                <input type="text" th:value="${paciente.lugarNacimiento}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Ocupacion</label>
-                            <input type="text" name="ocupacion" th:value="${paciente.ocupacion}">
-                        </div>
+                            <div>
+                                <label>Estado civil</label>
+                                <input type="text" th:value="${paciente.estadoCivil}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Religion</label>
-                            <input type="text" name="religion" th:value="${paciente.religion}">
-                        </div>
+                            <div>
+                                <label>Ocupacion</label>
+                                <input type="text" th:value="${paciente.ocupacion}" disabled>
+                            </div>
 
-                        <div>
-                            <label>NIT</label>
-                            <input type="text" name="nit" th:value="${paciente.nit}">
-                        </div>
+                            <div>
+                                <label>Religion</label>
+                                <input type="text" th:value="${paciente.religion}" disabled>
+                            </div>
 
-                        <div>
-                            <label>Clinica</label>
-                            <input type="text" th:value="${paciente.clinica != null ? paciente.clinica.nombre : '-'}" disabled>
+                            <div>
+                                <label>NIT</label>
+                                <input type="text" th:value="${paciente.nit}" disabled>
+                            </div>
+
+                            <div>
+                                <label>Clinica</label>
+                                <input type="text" th:value="${paciente.clinica != null ? paciente.clinica.nombre : '-'}" disabled>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="actions" style="margin-top:14px;">
-                        <a class="btn btn-outline" th:href="@{|/pacientes/${paciente.id}/info|}">Cancelar</a>
-                        <button class="btn btn-primary" type="submit">Guardar cambios</button>
-                    </div>
-                </form>
+                    <form th:if="${editMode}"
+                          th:action="@{|/pacientes/${paciente.id}/info|}"
+                          method="post"
+                          enctype="multipart/form-data"
+                          id="frmEditarPaciente">
+
+                        <div class="perfil-tools">
+                            <div style="min-width:260px; flex:1 1 320px;">
+                                <label for="fotoPerfil"><b>Cambiar foto de perfil</b></label>
+                                <input type="file"
+                                       id="fotoPerfil"
+                                       name="fotoPerfil"
+                                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                                <div class="perfil-help">
+                                    Formatos permitidos: JPG, JPEG, PNG o WEBP. Tamaño máximo: 2 MB.
+                                </div>
+                            </div>
+
+                            <label th:if="${paciente.tieneFotoPerfil}" style="display:flex; align-items:center; gap:8px; margin-top:20px;">
+                                <input type="checkbox" name="eliminarFotoPerfil" value="true">
+                                Eliminar foto actual
+                            </label>
+                        </div>
+
+                        <div class="form-grid" style="margin-top:14px;">
+                            <div>
+                                <label>Nombres</label>
+                                <input type="text" name="nombres" id="nombresEdit" th:value="${paciente.nombres}" required>
+                            </div>
+
+                            <div>
+                                <label>Apellidos</label>
+                                <input type="text" name="apellidos" id="apellidosEdit" th:value="${paciente.apellidos}" required>
+                            </div>
+
+                            <div>
+                                <label>DPI</label>
+                                <input type="text" name="dpi" th:value="${paciente.dpi}">
+                            </div>
+
+                            <div>
+                                <label>Telefono</label>
+                                <input type="text" name="telefono" th:value="${paciente.telefono}">
+                            </div>
+
+                            <div class="span2">
+                                <label>Email</label>
+                                <input type="text" name="email" th:value="${paciente.email}">
+                            </div>
+
+                            <div>
+                                <label>Fecha nacimiento</label>
+                                <input type="date"
+                                       name="fechaNacimiento"
+                                       th:value="${paciente.fechaNacimiento}">
+                            </div>
+
+                            <div>
+                                <label>Edad</label>
+                                <input type="number" name="edad" th:value="${paciente.edad}">
+                            </div>
+
+                            <div class="span2">
+                                <label>Direccion</label>
+                                <input type="text" name="direccion" th:value="${paciente.direccion}">
+                            </div>
+
+                            <div>
+                                <label>Lugar nacimiento</label>
+                                <input type="text" name="lugarNacimiento" th:value="${paciente.lugarNacimiento}">
+                            </div>
+
+                            <div>
+                                <label>Estado civil</label>
+                                <input type="text" name="estadoCivil" th:value="${paciente.estadoCivil}">
+                            </div>
+
+                            <div>
+                                <label>Ocupacion</label>
+                                <input type="text" name="ocupacion" th:value="${paciente.ocupacion}">
+                            </div>
+
+                            <div>
+                                <label>Religion</label>
+                                <input type="text" name="religion" th:value="${paciente.religion}">
+                            </div>
+
+                            <div>
+                                <label>NIT</label>
+                                <input type="text" name="nit" th:value="${paciente.nit}">
+                            </div>
+
+                            <div>
+                                <label>Clinica</label>
+                                <input type="text" th:value="${paciente.clinica != null ? paciente.clinica.nombre : '-'}" disabled>
+                            </div>
+                        </div>
+
+                        <div class="actions" style="margin-top:14px;">
+                            <a class="btn btn-outline" th:href="@{|/pacientes/${paciente.id}/info|}">Cancelar</a>
+                            <button class="btn btn-primary" type="submit" id="btnGuardarCambiosPaciente">Guardar cambios</button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
             <div class="section-box" style="margin-top:14px;">
@@ -225,6 +336,49 @@
                     </p>
                 </div>
             </div>
+
+            <script>
+                (function () {
+                    const form = document.getElementById('frmEditarPaciente');
+                    const btn = document.getElementById('btnGuardarCambiosPaciente');
+                    const inputFoto = document.getElementById('fotoPerfil');
+
+                    if (form && btn) {
+                        form.addEventListener('submit', function () {
+                            btn.disabled = true;
+                            btn.dataset.originalText = btn.textContent;
+                            btn.textContent = 'Guardando...';
+                        });
+                    }
+
+                    if (!inputFoto) return;
+
+                    inputFoto.addEventListener('change', function () {
+                        const file = this.files && this.files[0] ? this.files[0] : null;
+                        if (!file) return;
+
+                        const avatar = document.querySelector('.perfil-avatar');
+                        if (!avatar) return;
+
+                        let img = avatar.querySelector('img');
+                        let span = avatar.querySelector('span');
+
+                        if (!img) {
+                            img = document.createElement('img');
+                            img.alt = 'Vista previa foto de perfil';
+                            avatar.appendChild(img);
+                        }
+
+                        const reader = new FileReader();
+                        reader.onload = function (e) {
+                            img.src = e.target.result;
+                            img.style.display = 'block';
+                            if (span) span.style.display = 'none';
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                })();
+            </script>
 
         </div>
     </div>

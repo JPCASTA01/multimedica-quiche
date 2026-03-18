@@ -3,6 +3,7 @@ package com.medident.medident.model;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Period;
 
 @Entity
@@ -45,6 +46,15 @@ public class Paciente {
 
     private String nit;
 
+    @Column(name = "foto_perfil_path", length = 500)
+    private String fotoPerfilPath;
+
+    @Column(name = "foto_perfil_nombre_original", length = 255)
+    private String fotoPerfilNombreOriginal;
+
+    @Column(name = "foto_perfil_actualizada_en")
+    private LocalDateTime fotoPerfilActualizadaEn;
+
     @ManyToOne
     @JoinColumn(name = "clinica_id")
     private Clinica clinica;
@@ -73,9 +83,18 @@ public class Paciente {
     private void normalizarCampos() {
         if (dpi != null) {
             dpi = dpi.trim();
-            // quita espacios internos por si el usuario pega "1234 56789 0101"
             dpi = dpi.replaceAll("\\s+", "");
             if (dpi.isBlank()) dpi = null;
+        }
+
+        if (fotoPerfilPath != null) {
+            fotoPerfilPath = fotoPerfilPath.trim();
+            if (fotoPerfilPath.isBlank()) fotoPerfilPath = null;
+        }
+
+        if (fotoPerfilNombreOriginal != null) {
+            fotoPerfilNombreOriginal = fotoPerfilNombreOriginal.trim();
+            if (fotoPerfilNombreOriginal.isBlank()) fotoPerfilNombreOriginal = null;
         }
     }
 
@@ -120,10 +139,18 @@ public class Paciente {
     public String getNit() { return nit; }
     public void setNit(String nit) { this.nit = nit; }
 
+    public String getFotoPerfilPath() { return fotoPerfilPath; }
+    public void setFotoPerfilPath(String fotoPerfilPath) { this.fotoPerfilPath = fotoPerfilPath; }
+
+    public String getFotoPerfilNombreOriginal() { return fotoPerfilNombreOriginal; }
+    public void setFotoPerfilNombreOriginal(String fotoPerfilNombreOriginal) { this.fotoPerfilNombreOriginal = fotoPerfilNombreOriginal; }
+
+    public LocalDateTime getFotoPerfilActualizadaEn() { return fotoPerfilActualizadaEn; }
+    public void setFotoPerfilActualizadaEn(LocalDateTime fotoPerfilActualizadaEn) { this.fotoPerfilActualizadaEn = fotoPerfilActualizadaEn; }
+
     public Clinica getClinica() { return clinica; }
     public void setClinica(Clinica clinica) { this.clinica = clinica; }
 
-    // ==== UI helper (NO persistente) ====
     @Transient
     public Integer getEdadCalculada() {
         if (edad != null) return edad;
@@ -133,5 +160,18 @@ public class Paciente {
         if (fechaNacimiento.isAfter(hoy)) return null;
 
         return Period.between(fechaNacimiento, hoy).getYears();
+    }
+
+    @Transient
+    public boolean isTieneFotoPerfil() {
+        return fotoPerfilPath != null && !fotoPerfilPath.isBlank();
+    }
+
+    @Transient
+    public String getIniciales() {
+        String n1 = (nombres != null && !nombres.isBlank()) ? nombres.trim().substring(0, 1) : "";
+        String n2 = (apellidos != null && !apellidos.isBlank()) ? apellidos.trim().substring(0, 1) : "";
+        String val = (n1 + n2).trim().toUpperCase();
+        return val.isBlank() ? "P" : val;
     }
 }
