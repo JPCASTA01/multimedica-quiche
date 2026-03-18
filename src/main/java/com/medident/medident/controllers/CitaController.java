@@ -176,7 +176,7 @@ public class CitaController {
     }
 
     // =========================================================
-    // Nueva Consulta (manual) -> crea Paciente + Cita
+    // Nueva Consulta (manual) -> paciente nuevo o registrado + Cita
     // =========================================================
     @GetMapping("/nueva-consulta")
     public String nuevaConsulta(
@@ -190,9 +190,7 @@ public class CitaController {
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
 
         List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
-
         model.addAttribute("pacientes", pacientes);
-
         model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
 
         return "citas/nueva-consulta";
@@ -200,7 +198,13 @@ public class CitaController {
 
     @PostMapping("/nueva-consulta")
     public String guardarNuevaConsulta(
-            @RequestParam Long pacienteId,
+            @RequestParam(required = false) String tipoPaciente,
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombre,
+            @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteTelefono,
+            @RequestParam(required = false) String pacienteDpi,
+            @RequestParam(required = false) String pacienteCorreo,
             @RequestParam String tipoConsulta,
             @RequestParam String motivo,
             @RequestParam String fecha,
@@ -213,9 +217,20 @@ public class CitaController {
         Usuario usuario = usuarioActual(principal);
         Clinica clinica = usuario.getClinica();
 
-        Paciente paciente = pacienteRepository.findByIdAndClinica_Id(pacienteId, clinica.getId()).orElse(null);
-        if (paciente == null) {
-            ra.addFlashAttribute("error", "Paciente inválido. Selecciona un paciente de la lista.");
+        Paciente paciente;
+        try {
+            paciente = resolverPacienteConsulta(
+                    clinica,
+                    tipoPaciente,
+                    pacienteId,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo
+            );
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
             return "redirect:/citas/nueva-consulta?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
@@ -282,36 +297,42 @@ public class CitaController {
         } else if (motivoSel.startsWith("RECONSULTA - ")) {
             tipoSel = "RECONSULTA";
             motivoSel = motivoSel.substring("RECONSULTA - ".length()).trim();
-        } else {
-            tipoSel = "PRIMERA_CONSULTA";
         }
 
-        Long pacienteId = (cita.getPaciente() != null) ? cita.getPaciente().getId() : null;
-        String pacienteLabel = "-";
-        if (cita.getPaciente() != null) {
-            Integer edad = null;
-            try {
-                edad = (cita.getPaciente().getEdadCalculada() != null)
-                        ? cita.getPaciente().getEdadCalculada()
-                        : cita.getPaciente().getEdad();
-            } catch (Exception ignored) {}
+        Paciente paciente = cita.getPaciente();
+        Long pacienteId = (paciente != null) ? paciente.getId() : null;
+        String pacienteLabel = "";
+        String pacienteNombre = "";
+        Integer pacienteEdad = null;
+        String pacienteTelefono = "";
+        String pacienteDpi = "";
+        String pacienteCorreo = "";
 
-            String nombre = (nz(cita.getPaciente().getNombres()) + " " + nz(cita.getPaciente().getApellidos())).trim();
-            pacienteLabel = (edad != null && edad > 0) ? (nombre + " · " + edad + "a") : nombre;
+        if (paciente != null) {
+            pacienteLabel = (nz(paciente.getNombres()) + " " + nz(paciente.getApellidos())).trim();
+            pacienteNombre = pacienteLabel;
+            pacienteEdad = (paciente.getEdadCalculada() != null) ? paciente.getEdadCalculada() : paciente.getEdad();
+            pacienteTelefono = nz(paciente.getTelefono()).trim();
+            pacienteDpi = nz(paciente.getDpi()).trim();
+            pacienteCorreo = nz(paciente.getEmail()).trim();
         }
 
-        model.addAttribute("citaId", cita.getId());
+        model.addAttribute("citaId", id);
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
-
         model.addAttribute("fecha", fecha);
         model.addAttribute("hora", hora);
-        model.addAttribute("duracionHoras", duracionHoras);
-
+        model.addAttribute("duracionHoras", (int) duracionHoras);
         model.addAttribute("tipoConsultaSel", tipoSel);
         model.addAttribute("motivoSel", motivoSel);
 
+        model.addAttribute("tipoPacienteSel", "REGISTRADO");
         model.addAttribute("pacienteSelectedId", pacienteId);
         model.addAttribute("pacienteSelectedLabel", pacienteLabel);
+        model.addAttribute("pacienteNombreSel", pacienteNombre);
+        model.addAttribute("pacienteEdadSel", pacienteEdad);
+        model.addAttribute("pacienteTelefonoSel", pacienteTelefono);
+        model.addAttribute("pacienteDpiSel", pacienteDpi);
+        model.addAttribute("pacienteCorreoSel", pacienteCorreo);
 
         return "citas/editar";
     }
@@ -319,7 +340,13 @@ public class CitaController {
     @PostMapping("/{id}/editar")
     public String actualizarConsulta(
             @PathVariable Long id,
-            @RequestParam Long pacienteId,
+            @RequestParam(required = false) String tipoPaciente,
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombre,
+            @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteTelefono,
+            @RequestParam(required = false) String pacienteDpi,
+            @RequestParam(required = false) String pacienteCorreo,
             @RequestParam String tipoConsulta,
             @RequestParam String motivo,
             @RequestParam String fecha,
@@ -337,9 +364,20 @@ public class CitaController {
             throw new RuntimeException("Cita no pertenece a la clínica.");
         }
 
-        Paciente paciente = pacienteRepository.findByIdAndClinica_Id(pacienteId, clinica.getId()).orElse(null);
-        if (paciente == null) {
-            ra.addFlashAttribute("error", "Paciente inválido. Selecciona un paciente de la lista.");
+        Paciente paciente;
+        try {
+            paciente = resolverPacienteConsulta(
+                    clinica,
+                    tipoPaciente,
+                    pacienteId,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo
+            );
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
             return "redirect:/citas/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
@@ -940,12 +978,150 @@ public class CitaController {
             row.put("nombre", (nz(p.getNombres()) + " " + nz(p.getApellidos())).trim());
             row.put("edad", (p.getEdadCalculada() != null ? p.getEdadCalculada() : p.getEdad()));
             row.put("dpi", safeTrim(p.getDpi()));
+            row.put("telefono", safeTrim(p.getTelefono()));
+            row.put("correo", safeTrim(p.getEmail()));
             out.add(row);
         }
         try {
             return new ObjectMapper().writeValueAsString(out);
         } catch (JsonProcessingException e) {
             return "[]";
+        }
+    }
+
+    private Paciente resolverPacienteConsulta(
+            Clinica clinica,
+            String tipoPaciente,
+            Long pacienteId,
+            String pacienteNombre,
+            String pacienteEdad,
+            String pacienteTelefono,
+            String pacienteDpi,
+            String pacienteCorreo
+    ) {
+        String modo = safeTrim(tipoPaciente);
+        if (modo == null) {
+            modo = "REGISTRADO";
+        } else {
+            modo = modo.toUpperCase(Locale.ROOT);
+        }
+
+        if ("REGISTRADO".equals(modo)) {
+            Paciente existente = (pacienteId == null)
+                    ? null
+                    : pacienteRepository.findByIdAndClinica_Id(pacienteId, clinica.getId()).orElse(null);
+
+            if (existente == null) {
+                throw new IllegalArgumentException("Selecciona un paciente registrado.");
+            }
+
+            return existente;
+        }
+
+        String nombreCompleto = safeTrim(pacienteNombre);
+        if (nombreCompleto == null) {
+            throw new IllegalArgumentException("Debes ingresar el nombre del paciente.");
+        }
+
+        String dpi = normalizarDpiPaciente(pacienteDpi);
+        if (dpi != null) {
+            Paciente existentePorDpi = buscarPacientePorDpiEnClinica(clinica.getId(), dpi);
+            if (existentePorDpi != null) {
+                String nombreExistente = joinNombre(
+                        safeTrim(existentePorDpi.getNombres()),
+                        safeTrim(existentePorDpi.getApellidos())
+                );
+
+                if (nombreExistente == null || nombreExistente.isBlank()) {
+                    nombreExistente = "Paciente ya registrado";
+                }
+
+                throw new IllegalArgumentException(
+                        "Ya existe un paciente registrado con ese DPI: " + nombreExistente
+                );
+            }
+        }
+
+        String[] partes = partirNombreCompleto(nombreCompleto);
+        Integer edad = parseIntegerOrNull(pacienteEdad);
+
+        Paciente nuevo = new Paciente();
+        nuevo.setClinica(clinica);
+        nuevo.setNombres(partes[0]);
+        nuevo.setApellidos(partes[1]);
+        nuevo.setEdad(edad);
+        nuevo.setTelefono(safeTrim(pacienteTelefono));
+        nuevo.setDpi(dpi);
+        nuevo.setEmail(safeTrim(pacienteCorreo));
+
+        return pacienteRepository.save(nuevo);
+    }
+
+    private Paciente buscarPacientePorDpiEnClinica(Long clinicaId, String dpiNormalizado) {
+        if (dpiNormalizado == null) return null;
+
+        List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
+        for (Paciente p : pacientes) {
+            String actual = normalizarDpiPaciente(p.getDpi());
+            if (actual != null && actual.equals(dpiNormalizado)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private String joinNombre(String nombres, String apellidos) {
+        String n = safeTrim(nombres);
+        String a = safeTrim(apellidos);
+
+        if (n == null && a == null) return "";
+        if (n == null) return a;
+        if (a == null) return n;
+
+        return (n + " " + a).trim();
+    }
+
+    private String normalizarDpiPaciente(String dpi) {
+        String s = safeTrim(dpi);
+        if (s == null) return null;
+
+        s = s.replaceAll("\\s+", "");
+        if (s.isBlank()) return null;
+
+        return s;
+    }
+
+    private String[] partirNombreCompleto(String nombreCompleto) {
+        String limpio = safeTrim(nombreCompleto);
+        if (limpio == null) {
+            return new String[]{"", ""};
+        }
+
+        String[] partes = limpio.split("\\s+");
+        if (partes.length == 1) {
+            return new String[]{partes[0], ""};
+        }
+
+        int corte = Math.max(1, partes.length / 2);
+
+        String nombres = String.join(" ", Arrays.copyOfRange(partes, 0, corte)).trim();
+        String apellidos = String.join(" ", Arrays.copyOfRange(partes, corte, partes.length)).trim();
+
+        if (apellidos.isBlank()) {
+            apellidos = "-";
+        }
+
+        return new String[]{nombres, apellidos};
+    }
+
+    private Integer parseIntegerOrNull(String raw) {
+        String s = safeTrim(raw);
+        if (s == null) return null;
+
+        try {
+            return Integer.parseInt(s);
+        } catch (Exception e) {
+            return null;
         }
     }
 

@@ -6,6 +6,7 @@ import com.medident.medident.model.UsuarioTurno24Horas;
 import com.medident.medident.repositories.ClinicaRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.repositories.UsuarioTurno24HorasRepository;
+import com.medident.medident.services.RegistroActividadService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -26,27 +27,31 @@ import java.util.stream.Collectors;
 @RequestMapping("/usuarios")
 public class UsuarioController {
 
+    private static final long MAX_USUARIOS = 15L;
+    private static final Path UPLOAD_DIR = Paths.get("uploads", "perfiles");
+
     private final UsuarioRepository usuarioRepository;
     private final ClinicaRepository clinicaRepository;
     private final UsuarioTurno24HorasRepository usuarioTurno24HorasRepository;
     private final PasswordEncoder passwordEncoder;
-
-    private static final Path UPLOAD_DIR = Paths.get("uploads", "perfiles");
+    private final RegistroActividadService registroActividadService;
 
     public UsuarioController(UsuarioRepository usuarioRepository,
                              ClinicaRepository clinicaRepository,
                              UsuarioTurno24HorasRepository usuarioTurno24HorasRepository,
-                             PasswordEncoder passwordEncoder) {
+                             PasswordEncoder passwordEncoder,
+                             RegistroActividadService registroActividadService) {
         this.usuarioRepository = usuarioRepository;
         this.clinicaRepository = clinicaRepository;
         this.usuarioTurno24HorasRepository = usuarioTurno24HorasRepository;
         this.passwordEncoder = passwordEncoder;
+        this.registroActividadService = registroActividadService;
     }
 
     @GetMapping
     public String listarUsuarios(Model model, Authentication authentication) {
         cargarUsuarioTopbar(model, authentication);
-        model.addAttribute("usuarios", usuarioRepository.findAll());
+        model.addAttribute("usuarios", usuarioRepository.findAllOrderedForView());
         return "usuarios/lista";
     }
 
@@ -59,7 +64,6 @@ public class UsuarioController {
         u.setActivo(true);
 
         model.addAttribute("usuario", u);
-        model.addAttribute("turnos24hFechas", new ArrayList<LocalDate>());
         cargarCatalogos(model);
         model.addAttribute("modo", "nuevo");
         return "usuarios/form";
@@ -69,17 +73,22 @@ public class UsuarioController {
     public String crear(@ModelAttribute("usuario") Usuario usuario,
                         @RequestParam(name = "clinicaId", required = false) Long clinicaId,
                         @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
-                        @RequestParam(name = "turnos24hFechas", required = false) List<String> turnos24hFechas,
                         RedirectAttributes ra,
                         Model model,
                         Authentication authentication) {
 
         cargarUsuarioTopbar(model, authentication);
 
+        if (usuarioRepository.count() >= MAX_USUARIOS) {
+            model.addAttribute("error", "Se alcanzó el límite máximo de 15 usuarios. Para crear uno nuevo, elimina o desactiva otro usuario antes de continuar.");
+            cargarCatalogos(model);
+            model.addAttribute("modo", "nuevo");
+            return "usuarios/form";
+        }
+
         if (!StringUtils.hasText(usuario.getRol())) {
             model.addAttribute("error", "El rol es obligatorio (ej: ADMIN, FARMACIA, RECEPCION).");
             cargarCatalogos(model);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
             model.addAttribute("modo", "nuevo");
             return "usuarios/form";
         }
@@ -88,16 +97,6 @@ public class UsuarioController {
         if (!StringUtils.hasText(usuario.getPasswordPlain())) {
             model.addAttribute("error", "La contraseña es obligatoria para crear el usuario.");
             cargarCatalogos(model);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
-            model.addAttribute("modo", "nuevo");
-            return "usuarios/form";
-        }
-
-        String errorAcceso = validarRestriccionesAcceso(usuario);
-        if (errorAcceso != null) {
-            model.addAttribute("error", errorAcceso);
-            cargarCatalogos(model);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
             model.addAttribute("modo", "nuevo");
             return "usuarios/form";
         }
@@ -107,7 +106,6 @@ public class UsuarioController {
             if (mods == null || mods.isEmpty()) {
                 model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
                 cargarCatalogos(model);
-                model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
                 model.addAttribute("modo", "nuevo");
                 return "usuarios/form";
             }
@@ -115,7 +113,6 @@ public class UsuarioController {
             if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
                 model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
                 cargarCatalogos(model);
-                model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
                 model.addAttribute("modo", "nuevo");
                 return "usuarios/form";
             }
@@ -138,15 +135,25 @@ public class UsuarioController {
         } catch (IOException e) {
             model.addAttribute("error", "No se pudo guardar la foto de perfil.");
             cargarCatalogos(model);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
             model.addAttribute("modo", "nuevo");
             return "usuarios/form";
         }
 
         usuarioRepository.save(usuario);
-        sincronizarTurnos24h(usuario, turnos24hFechas);
 
-        ra.addFlashAttribute("ok", "Usuario creado correctamente.");
+        Usuario actor = obtenerUsuarioActual(authentication);
+        registroActividadService.registrar(
+                actor,
+                RegistroActividadService.MODULO_USUARIOS,
+                RegistroActividadService.ACCION_CREAR,
+                "USUARIO",
+                usuario.getId(),
+                "Se creó el usuario: " + valorSeguro(usuario.getNombreCompleto()) + " (" + valorSeguro(usuario.getUsername()) + ")",
+                RegistroActividadService.RESULTADO_OK,
+                null
+        );
+
+        ra.addFlashAttribute("ok", "Usuario creado correctamente. Ahora puedes configurar sus horarios.");
         return "redirect:/usuarios";
     }
 
@@ -160,7 +167,6 @@ public class UsuarioController {
         usuario.setPasswordPlain(null);
 
         model.addAttribute("usuario", usuario);
-        model.addAttribute("turnos24hFechas", obtenerFechasTurno24h(usuario.getId()));
         cargarCatalogos(model);
         model.addAttribute("modo", "editar");
         return "usuarios/form";
@@ -171,7 +177,6 @@ public class UsuarioController {
                              @ModelAttribute("usuario") Usuario form,
                              @RequestParam(name = "clinicaId", required = false) Long clinicaId,
                              @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
-                             @RequestParam(name = "turnos24hFechas", required = false) List<String> turnos24hFechas,
                              RedirectAttributes ra,
                              Model model,
                              Authentication authentication) {
@@ -184,7 +189,6 @@ public class UsuarioController {
         if (!StringUtils.hasText(form.getRol())) {
             model.addAttribute("error", "El rol es obligatorio (ej: ADMIN, FARMACIA, RECEPCION).");
             model.addAttribute("usuario", form);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
             cargarCatalogos(model);
             model.addAttribute("modo", "editar");
             return "usuarios/form";
@@ -205,26 +209,11 @@ public class UsuarioController {
         usuario.setModulosHabilitados(form.getModulosHabilitados());
         usuario.setModuloInicial(form.getModuloInicial());
 
-        usuario.setDiasPermitidos(form.getDiasPermitidos());
-        usuario.setAccesoDesde(form.getAccesoDesde());
-        usuario.setAccesoHasta(form.getAccesoHasta());
-
-        String errorAcceso = validarRestriccionesAcceso(usuario);
-        if (errorAcceso != null) {
-            model.addAttribute("error", errorAcceso);
-            model.addAttribute("usuario", usuario);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
-            cargarCatalogos(model);
-            model.addAttribute("modo", "editar");
-            return "usuarios/form";
-        }
-
         if (!"ADMIN".equalsIgnoreCase(rol)) {
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
                 model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
                 model.addAttribute("usuario", usuario);
-                model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
                 cargarCatalogos(model);
                 model.addAttribute("modo", "editar");
                 return "usuarios/form";
@@ -233,7 +222,6 @@ public class UsuarioController {
             if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
                 model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
                 model.addAttribute("usuario", usuario);
-                model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
                 cargarCatalogos(model);
                 model.addAttribute("modo", "editar");
                 return "usuarios/form";
@@ -258,16 +246,79 @@ public class UsuarioController {
         } catch (IOException e) {
             model.addAttribute("error", "No se pudo guardar la foto de perfil.");
             model.addAttribute("usuario", usuario);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
             cargarCatalogos(model);
             model.addAttribute("modo", "editar");
             return "usuarios/form";
         }
 
         usuarioRepository.save(usuario);
-        sincronizarTurnos24h(usuario, turnos24hFechas);
+
+        Usuario actor = obtenerUsuarioActual(authentication);
+        registroActividadService.registrar(
+                actor,
+                RegistroActividadService.MODULO_USUARIOS,
+                RegistroActividadService.ACCION_EDITAR,
+                "USUARIO",
+                usuario.getId(),
+                "Se actualizó el usuario: " + valorSeguro(usuario.getNombreCompleto()) + " (" + valorSeguro(usuario.getUsername()) + ")",
+                RegistroActividadService.RESULTADO_OK,
+                null
+        );
 
         ra.addFlashAttribute("ok", "Usuario actualizado correctamente.");
+        return "redirect:/usuarios";
+    }
+
+    @GetMapping("/{id}/horarios")
+    public String editarHorarios(@PathVariable Long id,
+                                 Model model,
+                                 Authentication authentication) {
+        cargarUsuarioTopbar(model, authentication);
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("turnos24hFechas", obtenerFechasTurno24h(usuario.getId()));
+        model.addAttribute("diasSemana", diasSemanaOrdenados());
+        model.addAttribute("diasSemanaLabels", diasSemanaLabels());
+
+        return "usuarios/horarios";
+    }
+
+    @PostMapping("/{id}/horarios")
+    public String actualizarHorarios(@PathVariable Long id,
+                                     @RequestParam(name = "diasPermitidos", required = false) List<DayOfWeek> diasPermitidos,
+                                     @RequestParam(name = "accesoDesde", required = false) String accesoDesde,
+                                     @RequestParam(name = "accesoHasta", required = false) String accesoHasta,
+                                     @RequestParam(name = "turnos24hFechas", required = false) List<String> turnos24hFechas,
+                                     RedirectAttributes ra,
+                                     Model model,
+                                     Authentication authentication) {
+
+        cargarUsuarioTopbar(model, authentication);
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        usuario.setDiasPermitidos(new LinkedHashSet<>(diasPermitidos != null ? diasPermitidos : Collections.emptyList()));
+        usuario.setAccesoDesde(parsearHora(accesoDesde));
+        usuario.setAccesoHasta(parsearHora(accesoHasta));
+
+        String errorAcceso = validarRestriccionesAcceso(usuario);
+        if (errorAcceso != null) {
+            model.addAttribute("error", errorAcceso);
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
+            model.addAttribute("diasSemana", diasSemanaOrdenados());
+            model.addAttribute("diasSemanaLabels", diasSemanaLabels());
+            return "usuarios/horarios";
+        }
+
+        usuarioRepository.save(usuario);
+        sincronizarTurnos24h(usuario, turnos24hFechas);
+
+        ra.addFlashAttribute("ok", "Horarios actualizados correctamente.");
         return "redirect:/usuarios";
     }
 
@@ -285,8 +336,23 @@ public class UsuarioController {
             return "redirect:/usuarios";
         }
 
+        String nombre = valorSeguro(usuario.getNombreCompleto());
+        String username = valorSeguro(usuario.getUsername());
+
         usuarioTurno24HorasRepository.deleteByUsuarioId(id);
         usuarioRepository.deleteById(id);
+
+        Usuario actor = obtenerUsuarioActual(authentication);
+        registroActividadService.registrar(
+                actor,
+                RegistroActividadService.MODULO_USUARIOS,
+                RegistroActividadService.ACCION_ELIMINAR,
+                "USUARIO",
+                id,
+                "Se eliminó el usuario: " + nombre + " (" + username + ")",
+                RegistroActividadService.RESULTADO_OK,
+                null
+        );
 
         ra.addFlashAttribute("ok", "Usuario eliminado correctamente.");
         return "redirect:/usuarios";
@@ -342,6 +408,17 @@ public class UsuarioController {
         return null;
     }
 
+    private java.time.LocalTime parsearHora(String valor) {
+        if (!StringUtils.hasText(valor)) {
+            return null;
+        }
+        try {
+            return java.time.LocalTime.parse(valor.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private List<LocalDate> obtenerFechasTurno24h(Long usuarioId) {
         return usuarioTurno24HorasRepository.findByUsuarioIdOrderByFechaAsc(usuarioId)
                 .stream()
@@ -349,83 +426,80 @@ public class UsuarioController {
                 .collect(Collectors.toList());
     }
 
-    private List<LocalDate> parsearFechasTurno(List<String> fechas) {
-        if (fechas == null || fechas.isEmpty()) {
+    private List<LocalDate> parsearFechasTurno(List<String> turnos24hFechas) {
+        if (turnos24hFechas == null || turnos24hFechas.isEmpty()) {
             return new ArrayList<>();
         }
 
-        Set<LocalDate> unicas = new TreeSet<>();
-
-        for (String valor : fechas) {
-            if (!StringUtils.hasText(valor)) continue;
+        Set<LocalDate> unicas = new LinkedHashSet<>();
+        for (String v : turnos24hFechas) {
+            if (!StringUtils.hasText(v)) {
+                continue;
+            }
             try {
-                unicas.add(LocalDate.parse(valor.trim()));
+                unicas.add(LocalDate.parse(v.trim()));
             } catch (Exception ignored) {
             }
         }
 
-        return new ArrayList<>(unicas);
+        List<LocalDate> fechas = new ArrayList<>(unicas);
+        fechas.sort(Comparator.naturalOrder());
+        return fechas;
     }
 
-    private void sincronizarTurnos24h(Usuario usuario, List<String> fechas) {
-        List<LocalDate> fechasValidas = parsearFechasTurno(fechas);
-
+    private void sincronizarTurnos24h(Usuario usuario, List<String> turnos24hFechas) {
         usuarioTurno24HorasRepository.deleteByUsuarioId(usuario.getId());
 
-        if (fechasValidas.isEmpty()) {
-            return;
+        List<LocalDate> fechas = parsearFechasTurno(turnos24hFechas);
+        for (LocalDate fecha : fechas) {
+            UsuarioTurno24Horas turno = new UsuarioTurno24Horas();
+            turno.setUsuario(usuario);
+            turno.setFecha(fecha);
+            usuarioTurno24HorasRepository.save(turno);
         }
-
-        List<UsuarioTurno24Horas> nuevos = fechasValidas.stream()
-                .map(fecha -> new UsuarioTurno24Horas(usuario, fecha))
-                .collect(Collectors.toList());
-
-        usuarioTurno24HorasRepository.saveAll(nuevos);
-    }
-
-    private void cargarUsuarioTopbar(Model model, Authentication authentication) {
-        String nombre = "Usuario";
-
-        if (authentication != null && authentication.isAuthenticated()
-                && StringUtils.hasText(authentication.getName())) {
-
-            String username = authentication.getName().trim();
-
-            Usuario usuario = usuarioRepository.findByUsername(username).orElse(null);
-            if (usuario != null && StringUtils.hasText(usuario.getNombreCompleto())) {
-                nombre = usuario.getNombreCompleto().trim();
-            } else {
-                nombre = username;
-            }
-        }
-
-        model.addAttribute("usuarioNombreTopbar", nombre);
     }
 
     private String guardarFotoSiAplica(MultipartFile fotoPerfil) throws IOException {
-        if (fotoPerfil == null || fotoPerfil.isEmpty()) return null;
-
-        String original = StringUtils.cleanPath(
-                fotoPerfil.getOriginalFilename() == null ? "" : fotoPerfil.getOriginalFilename()
-        );
-
-        String ext = "";
-        int dot = original.lastIndexOf('.');
-        if (dot >= 0 && dot < original.length() - 1) {
-            ext = original.substring(dot).toLowerCase();
-        }
-
-        if (!(ext.equals(".png") || ext.equals(".jpg") || ext.equals(".jpeg") || ext.equals(".webp"))) {
-            throw new IOException("Formato no permitido");
+        if (fotoPerfil == null || fotoPerfil.isEmpty()) {
+            return null;
         }
 
         Files.createDirectories(UPLOAD_DIR);
 
-        String filename = UUID.randomUUID() + ext;
-        Path target = UPLOAD_DIR.resolve(filename).normalize();
+        String originalName = fotoPerfil.getOriginalFilename();
+        String extension = obtenerExtension(originalName);
+        String fileName = UUID.randomUUID() + (extension.isBlank() ? "" : "." + extension);
 
-        Files.copy(fotoPerfil.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+        Path destino = UPLOAD_DIR.resolve(fileName);
+        Files.copy(fotoPerfil.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
 
-        return "/uploads/perfiles/" + filename;
+        return "/uploads/perfiles/" + fileName;
+    }
+
+    private String obtenerExtension(String fileName) {
+        if (!StringUtils.hasText(fileName) || !fileName.contains(".")) {
+            return "";
+        }
+        return fileName.substring(fileName.lastIndexOf('.') + 1).trim().toLowerCase();
+    }
+
+    private void cargarUsuarioTopbar(Model model, Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return;
+        }
+
+        usuarioRepository.findByUsername(authentication.getName())
+                .ifPresent(usuario -> model.addAttribute("usuarioTopbar", usuario));
+    }
+
+    private Usuario obtenerUsuarioActual(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return null;
+        }
+        return usuarioRepository.findByUsername(authentication.getName()).orElse(null);
+    }
+
+    private String valorSeguro(String valor) {
+        return StringUtils.hasText(valor) ? valor.trim() : "—";
     }
 }

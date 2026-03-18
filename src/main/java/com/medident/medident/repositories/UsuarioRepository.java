@@ -2,6 +2,7 @@ package com.medident.medident.repositories;
 
 import com.medident.medident.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,4 +14,19 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> findByClinica_IdAndRolOrderByNombreCompletoAsc(Long clinicaId, String rol);
 
     Optional<Usuario> findByIdAndClinica_Id(Long id, Long clinicaId);
+
+    @Query("""
+        SELECT u
+        FROM Usuario u
+        ORDER BY
+            CASE
+                WHEN UPPER(u.rol) = 'ADMIN' THEN 1
+                WHEN UPPER(u.rol) = 'SECRETARIA' THEN 2
+                WHEN UPPER(u.rol) = 'JEFE_ENFERMERIA' THEN 3
+                WHEN UPPER(u.rol) = 'ENFERMERA' THEN 4
+                ELSE 5
+            END,
+            UPPER(u.nombreCompleto) ASC
+    """)
+    List<Usuario> findAllOrderedForView();
 }

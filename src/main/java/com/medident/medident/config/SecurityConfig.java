@@ -3,11 +3,13 @@ package com.medident.medident.config;
 import com.medident.medident.model.ModuloSistema;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.RegistroActividadService;
 import com.medident.medident.services.UserDetailsServiceImpl;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,15 +17,22 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.session.SessionInformation;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 
 @Configuration
@@ -32,10 +41,14 @@ public class SecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
     private final UsuarioRepository usuarioRepository;
+    private final RegistroActividadService registroActividadService;
 
-    public SecurityConfig(UserDetailsServiceImpl userDetailsService, UsuarioRepository usuarioRepository) {
+    public SecurityConfig(UserDetailsServiceImpl userDetailsService,
+                          UsuarioRepository usuarioRepository,
+                          RegistroActividadService registroActividadService) {
         this.userDetailsService = userDetailsService;
         this.usuarioRepository = usuarioRepository;
+        this.registroActividadService = registroActividadService;
     }
 
     @Bean
@@ -52,6 +65,16 @@ public class SecurityConfig {
     }
 
     @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    public ServletListenerRegistrationBean<HttpSessionEventPublisher> httpSessionEventPublisher() {
+        return new ServletListenerRegistrationBean<>(new HttpSessionEventPublisher());
+    }
+
+    @Bean
     public AuthenticationSuccessHandler authenticationSuccessHandler() {
         return (request, response, authentication) -> {
             String username = authentication.getName();
@@ -63,6 +86,30 @@ public class SecurityConfig {
             }
 
             Usuario u = opt.get();
+
+            if (excedeLimiteSesiones(authentication, u)) {
+                HttpSession session = request.getSession(false);
+                if (session != null) {
+                    session.invalidate();
+                }
+
+                request.getSession(true).setAttribute(
+                        "LOGIN_ERROR_MSG",
+                        u.esAdmin()
+                                ? "Ya alcanzaste el máximo de 2 sesiones permitidas para este usuario ADMIN. Cierra una sesión antes de volver a ingresar."
+                                : "Ya alcanzaste el máximo de 1 sesión permitida para este usuario. Cierra la sesión activa antes de volver a ingresar."
+                );
+
+                registroActividadService.registrarLoginFallido(
+                        username,
+                        "Límite de sesiones excedido.",
+                        extraerIp(request)
+                );
+
+                response.sendRedirect(request.getContextPath() + "/login?error");
+                return;
+            }
+
             ModuloSistema moduloInicial = u.getModuloInicial();
 
             String target = "/inicio";
@@ -76,6 +123,8 @@ public class SecurityConfig {
             if (session != null) {
                 session.removeAttribute("LOGIN_ERROR_MSG");
             }
+
+            registroActividadService.registrarLoginExitoso(u, extraerIp(request));
 
             response.sendRedirect(request.getContextPath() + target);
         };
@@ -98,6 +147,14 @@ public class SecurityConfig {
                     }
                 }
 
+                String usernameIntentado = request.getParameter("username");
+
+                registroActividadService.registrarLoginFallido(
+                        usernameIntentado,
+                        msg,
+                        extraerIp(request)
+                );
+
                 request.getSession(true).setAttribute("LOGIN_ERROR_MSG", msg);
                 response.sendRedirect(request.getContextPath() + "/login?error");
             }
@@ -109,7 +166,32 @@ public class SecurityConfig {
         return (request, response, accessDeniedException) -> {
             HttpSession session = request.getSession(true);
             session.setAttribute("DENIED_PATH", request.getRequestURI());
+
+            Usuario usuario = obtenerUsuarioAutenticado(
+                    request.getUserPrincipal() != null ? request.getUserPrincipal().getName() : null
+            );
+
+            registroActividadService.registrarAccesoDenegado(
+                    usuario,
+                    request.getRequestURI(),
+                    extraerIp(request)
+            );
+
             response.sendRedirect(request.getContextPath() + "/acceso-denegado");
+        };
+    }
+
+    @Bean
+    public LogoutSuccessHandler logoutSuccessHandler() {
+        return (request, response, authentication) -> {
+            Usuario usuario = null;
+
+            if (authentication != null) {
+                usuario = obtenerUsuarioAutenticado(authentication.getName());
+            }
+
+            registroActividadService.registrarLogout(usuario, extraerIp(request));
+            response.sendRedirect(request.getContextPath() + "/login?logout");
         };
     }
 
@@ -117,6 +199,11 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authenticationProvider(authenticationProvider())
+                .sessionManagement(session -> session
+                        .invalidSessionUrl("/login?expired")
+                        .maximumSessions(2)
+                        .sessionRegistry(sessionRegistry())
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/css/**",
@@ -142,7 +229,6 @@ public class SecurityConfig {
 
                         .requestMatchers("/pacientes/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PACIENTES")
 
-                        // TODO lo relacionado con Agenda/Calendario/Consultas sigue viviendo en /citas/**
                         .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
 
                         .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
@@ -179,7 +265,7 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/login?logout")
+                        .logoutSuccessHandler(logoutSuccessHandler())
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
                         .permitAll()
@@ -194,6 +280,15 @@ public class SecurityConfig {
         return http.build();
     }
 
+    private boolean excedeLimiteSesiones(Authentication authentication, Usuario usuario) {
+        int maxSesiones = usuario.esAdmin() ? 2 : 1;
+
+        List<SessionInformation> sesionesActivas = sessionRegistry()
+                .getAllSessions(authentication.getPrincipal(), false);
+
+        return sesionesActivas.size() > maxSesiones;
+    }
+
     private String mapModuloToPath(ModuloSistema modulo) {
         return switch (modulo) {
             case PACIENTES -> "/pacientes";
@@ -206,11 +301,26 @@ public class SecurityConfig {
             case GASTOS_MEDICOS -> "/gastos-medicos/habitaciones";
             case GENERAL -> "/general";
             case CERTIFICACIONES -> "/certificaciones";
-            case AGENDA -> "/citas"; // legacy
+            case AGENDA -> "/citas";
             case USUARIOS -> "/usuarios";
             case PROVEEDORES -> "/proveedores";
             case CLINICAS -> "/clinicas";
             case RECETAS -> "/recetas";
         };
+    }
+
+    private Usuario obtenerUsuarioAutenticado(String username) {
+        if (username == null || username.isBlank()) {
+            return null;
+        }
+        return usuarioRepository.findByUsername(username).orElse(null);
+    }
+
+    private String extraerIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

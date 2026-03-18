@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Registro de Actividad - MEDIDENT', 'General', 'general', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <style>
+                .activity-head{
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:flex-start;
+                    gap:14px;
+                    flex-wrap:wrap;
+                    margin-bottom:16px;
+                }
+                .activity-head p{
+                    margin:6px 0 0;
+                    color:var(--muted);
+                }
+
+                .filters-box{
+                    border:1px solid var(--border);
+                    border-radius:16px;
+                    background:#fff;
+                    padding:16px;
+                    margin-bottom:16px;
+                    box-shadow:0 2px 10px rgba(0,0,0,.04);
+                }
+
+                .filters-grid{
+                    display:grid;
+                    grid-template-columns:repeat(6, minmax(0,1fr));
+                    gap:12px;
+                }
+                @media (max-width: 1200px){
+                    .filters-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+                }
+                @media (max-width: 760px){
+                    .filters-grid{ grid-template-columns:1fr; }
+                }
+
+                .field{
+                    display:flex;
+                    flex-direction:column;
+                    gap:6px;
+                }
+                .field label{
+                    font-size:.92rem;
+                    font-weight:700;
+                    color:#334155;
+                }
+                .field input,
+                .field select{
+                    border:1px solid var(--border);
+                    border-radius:12px;
+                    padding:10px 12px;
+                    font:inherit;
+                    background:#fff;
+                    min-width:0;
+                }
+
+                .filters-actions{
+                    display:flex;
+                    gap:10px;
+                    flex-wrap:wrap;
+                    margin-top:14px;
+                }
+
+                .badge{
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
+                    padding:6px 10px;
+                    border-radius:999px;
+                    font-size:.82rem;
+                    font-weight:800;
+                    border:1px solid transparent;
+                    white-space:nowrap;
+                }
+
+                .badge-login{ background:rgba(124,58,237,.12); color:#6d28d9; border-color:rgba(124,58,237,.18); }
+                .badge-logout{ background:rgba(14,165,233,.12); color:#0369a1; border-color:rgba(14,165,233,.18); }
+                .badge-failed{ background:rgba(239,68,68,.12); color:#b91c1c; border-color:rgba(239,68,68,.18); }
+                .badge-create{ background:rgba(34,197,94,.12); color:#15803d; border-color:rgba(34,197,94,.18); }
+                .badge-edit{ background:rgba(59,130,246,.12); color:#1d4ed8; border-color:rgba(59,130,246,.18); }
+                .badge-delete{ background:rgba(249,115,22,.12); color:#c2410c; border-color:rgba(249,115,22,.18); }
+
+                .badge-ok{ background:rgba(34,197,94,.12); color:#15803d; border-color:rgba(34,197,94,.18); }
+                .badge-error{ background:rgba(239,68,68,.12); color:#b91c1c; border-color:rgba(239,68,68,.18); }
+
+                .muted{
+                    color:var(--muted);
+                }
+
+                .desc-cell{
+                    min-width:260px;
+                    white-space:normal;
+                    line-height:1.35;
+                }
+
+                .empty-state{
+                    border:1px dashed var(--border);
+                    border-radius:16px;
+                    padding:28px 18px;
+                    text-align:center;
+                    color:var(--muted);
+                    background:#fff;
+                }
+            </style>
+
+            <div class="activity-head">
+                <div>
+                    <h1 class="page-title">Registro de Actividad</h1>
+                    <p class="page-subtitle">Bitácora liviana de seguridad, usuarios y proveedores. Retención automática de 10 días.</p>
+                </div>
+                <div class="module-actions">
+                    <a class="btn btn-secondary" th:href="@{/general}">Volver</a>
+                </div>
+            </div>
+
+            <form method="get" th:action="@{/general/actividad}" class="filters-box">
+                <div class="filters-grid">
+
+                    <div class="field">
+                        <label for="desde">Desde</label>
+                        <input id="desde" name="desde" type="date" th:value="${desde}">
+                    </div>
+
+                    <div class="field">
+                        <label for="hasta">Hasta</label>
+                        <input id="hasta" name="hasta" type="date" th:value="${hasta}">
+                    </div>
+
+                    <div class="field">
+                        <label for="usuarioId">Usuario</label>
+                        <select id="usuarioId" name="usuarioId">
+                            <option value="">Todos</option>
+                            <option th:each="u : ${usuarios}"
+                                    th:value="${u.id}"
+                                    th:text="${u.nombreCompleto}"
+                                    th:selected="${usuarioId != null and usuarioId == u.id}">
+                                Usuario
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="modulo">Módulo</label>
+                        <select id="modulo" name="modulo">
+                            <option value="">Todos</option>
+                            <option th:each="m : ${modulos}"
+                                    th:value="${m}"
+                                    th:text="${m}"
+                                    th:selected="${modulo != null and modulo == m}">
+                                Módulo
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="accion">Acción</label>
+                        <select id="accion" name="accion">
+                            <option value="">Todas</option>
+                            <option th:each="a : ${acciones}"
+                                    th:value="${a}"
+                                    th:text="${a}"
+                                    th:selected="${accion != null and accion == a}">
+                                Acción
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="texto">Buscar</label>
+                        <input id="texto" name="texto" type="text" placeholder="Usuario, acción, descripción..."
+                               th:value="${texto}">
+                    </div>
+                </div>
+
+                <div class="filters-actions">
+                    <button type="submit" class="btn btn-primary">Filtrar</button>
+                    <a class="btn btn-secondary" th:href="@{/general/actividad}">Limpiar</a>
+                </div>
+            </form>
+
+            <div th:if="${registros == null or #lists.isEmpty(registros)}" class="empty-state">
+                No hay registros de actividad para los filtros seleccionados.
+            </div>
+
+            <div th:if="${registros != null and !#lists.isEmpty(registros)}" class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th>Fecha y hora</th>
+                        <th>Usuario</th>
+                        <th>Módulo</th>
+                        <th>Acción</th>
+                        <th>Descripción</th>
+                        <th>Resultado</th>
+                        <th>IP</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${registros}">
+                        <td th:text="${#temporals.format(r.fechaHora, 'dd/MM/yyyy HH:mm:ss')}">18/03/2026 10:30:00</td>
+
+                        <td>
+                            <strong th:text="${r.usuarioNombre != null ? r.usuarioNombre : '—'}">Usuario</strong>
+                            <div class="muted" th:text="${r.rol != null ? r.rol : '—'}">ROL</div>
+                        </td>
+
+                        <td th:text="${r.modulo}">SEGURIDAD</td>
+
+                        <td>
+                            <span class="badge badge-login"
+                                  th:if="${r.accion == 'LOGIN'}"
+                                  th:text="${r.accion}">LOGIN</span>
+
+                            <span class="badge badge-logout"
+                                  th:if="${r.accion == 'LOGOUT'}"
+                                  th:text="${r.accion}">LOGOUT</span>
+
+                            <span class="badge badge-failed"
+                                  th:if="${r.accion == 'LOGIN_FALLIDO' or r.accion == 'ACCESO_DENEGADO'}"
+                                  th:text="${r.accion}">ERROR</span>
+
+                            <span class="badge badge-create"
+                                  th:if="${r.accion == 'CREAR'}"
+                                  th:text="${r.accion}">CREAR</span>
+
+                            <span class="badge badge-edit"
+                                  th:if="${r.accion == 'EDITAR'}"
+                                  th:text="${r.accion}">EDITAR</span>
+
+                            <span class="badge badge-delete"
+                                  th:if="${r.accion == 'ELIMINAR'}"
+                                  th:text="${r.accion}">ELIMINAR</span>
+                        </td>
+
+                        <td class="desc-cell" th:text="${r.descripcion}">Descripción</td>
+
+                        <td>
+                            <span class="badge badge-ok"
+                                  th:if="${r.resultado == 'OK'}"
+                                  th:text="${r.resultado}">OK</span>
+
+                            <span class="badge badge-error"
+                                  th:if="${r.resultado != 'OK'}"
+                                  th:text="${r.resultado}">ERROR</span>
+                        </td>
+
+                        <td th:text="${r.ip != null ? r.ip : '—'}">IP</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

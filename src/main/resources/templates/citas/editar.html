@@ -10,28 +10,177 @@
     .head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
     h1{ margin:0; font-size:34px; }
     p{ margin:6px 0 0; color:var(--muted); }
+
     .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
     @media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
+
     label{ font-weight:900; display:block; margin-bottom:6px; }
-    .input{ width:100%; height:40px; border-radius:12px; border:1px solid var(--border); padding:0 12px; }
+
+    .input{
+      width:100%;
+      height:40px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      padding:0 12px;
+      box-sizing:border-box;
+    }
+
     .actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
     .btn{ height:38px; border-radius:12px; padding:0 14px; font-weight:900; border:1px solid var(--border); background:#fff; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
-    .btn-green{ background:#16a34a; border-color:#16a34a; color:#fff; }
+    .btn-green{ background:#166534; border-color:#166534; color:#fff; }
+
+    .mode-box{
+      grid-column:1 / -1;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+
+    .mode-input{
+      display:none;
+    }
+
+    .mode-btn{
+      height:52px;
+      border-radius:14px;
+      border:1px solid #d6dbe4;
+      background:#f8fafc;
+      color:#0f172a;
+      font-weight:900;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      cursor:pointer;
+      transition:.18s ease;
+      box-shadow:0 2px 8px rgba(0,0,0,.04);
+      user-select:none;
+    }
+
+    .mode-btn:hover{
+      transform:translateY(-1px);
+      border-color:#166534;
+    }
+
+    .mode-input:checked + .mode-btn{
+      background:#166534;
+      color:#fff;
+      border-color:#166534;
+      box-shadow:0 10px 25px rgba(22,101,52,.18);
+    }
+
+    .mode-btn .dot{
+      width:10px;
+      height:10px;
+      border-radius:999px;
+      background:currentColor;
+      opacity:.65;
+    }
 
     .ac-wrap{ position:relative; }
     .ac-list{
-      position:absolute; z-index:50; left:0; right:0;
+      position:absolute;
+      z-index:50;
+      left:0;
+      right:0;
       top: calc(40px + 8px);
-      background:#fff; border:1px solid var(--border);
-      border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.10);
-      padding:6px; max-height:260px; overflow:auto; display:none;
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:12px;
+      box-shadow:0 10px 30px rgba(0,0,0,.10);
+      padding:6px;
+      max-height:260px;
+      overflow:auto;
+      display:none;
     }
-    .ac-item{ border-radius:10px; padding:10px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
+
+    .ac-item{
+      border-radius:10px;
+      padding:10px;
+      cursor:pointer;
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+
     .ac-item:hover{ background:#f5f7ff; }
     .ac-top{ font-weight:900; }
     .ac-sub{ font-size:12px; color:var(--muted); font-weight:700; }
     .ac-empty{ padding:10px; color:var(--muted); font-weight:800; }
-    .hint{ margin-top:8px; font-size:13px; color:var(--muted); font-weight:800; }
+
+    .hint{
+      margin-top:8px;
+      font-size:13px;
+      color:var(--muted);
+      font-weight:800;
+    }
+
+    .section-title{
+      grid-column:1 / -1;
+      margin-top:6px;
+      padding-top:8px;
+      border-top:1px dashed var(--border);
+      font-size:14px;
+      font-weight:900;
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:.04em;
+    }
+
+    .hidden{ display:none !important; }
+
+    dialog.blur-dialog{
+      border:none;
+      border-radius:18px;
+      padding:0;
+      width:min(92vw, 460px);
+      box-shadow:0 30px 80px rgba(0,0,0,.28);
+      overflow:hidden;
+    }
+
+    dialog.blur-dialog::backdrop{
+      background:rgba(15,23,42,.30);
+      backdrop-filter:blur(8px);
+      -webkit-backdrop-filter:blur(8px);
+    }
+
+    .blur-card{
+      background:rgba(255,255,255,.94);
+      backdrop-filter:blur(12px);
+      -webkit-backdrop-filter:blur(12px);
+      padding:22px;
+    }
+
+    .blur-title{
+      margin:0 0 8px 0;
+      font-size:22px;
+      font-weight:900;
+      color:#991b1b;
+    }
+
+    .blur-text{
+      margin:0;
+      color:#334155;
+      font-weight:700;
+      line-height:1.5;
+    }
+
+    .blur-actions{
+      display:flex;
+      justify-content:flex-end;
+      margin-top:18px;
+    }
+
+    .btn-danger-soft{
+      height:40px;
+      border:none;
+      border-radius:12px;
+      padding:0 16px;
+      font-weight:900;
+      background:#166534;
+      color:#fff;
+      cursor:pointer;
+    }
   </style>
 
   <div class="wrap">
@@ -39,30 +188,86 @@
       <div class="head">
         <div>
           <h1>Editar Consulta</h1>
-          <p>Actualiza la información de la consulta.</p>
+          <p>Actualiza la información de la consulta y del paciente asignado.</p>
         </div>
       </div>
 
       <form id="formEdit" th:action="@{'/citas/' + ${citaId} + '/editar'}" method="post" autocomplete="off">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
         <input type="hidden" name="returnTo" th:value="${returnTo}"/>
-
         <input type="hidden" id="pacienteId" name="pacienteId" th:value="${pacienteSelectedId}"/>
 
         <div class="grid">
 
-          <div style="grid-column:1 / -1;">
-            <label>Paciente</label>
+          <div class="mode-box">
+            <label>
+              <input class="mode-input" type="radio" name="tipoPaciente" value="NUEVO"
+                     th:checked="${tipoPacienteSel == 'NUEVO'}">
+              <span class="mode-btn">
+                <span class="dot"></span>
+                Paciente nuevo
+              </span>
+            </label>
+
+            <label>
+              <input class="mode-input" type="radio" name="tipoPaciente" value="REGISTRADO"
+                     th:checked="${tipoPacienteSel == null or tipoPacienteSel == 'REGISTRADO'}">
+              <span class="mode-btn">
+                <span class="dot"></span>
+                Paciente registrado
+              </span>
+            </label>
+          </div>
+
+          <div id="wrapPacienteRegistrado" style="grid-column:1 / -1;">
+            <label>Buscar paciente</label>
 
             <div class="ac-wrap">
               <input class="input" id="pacienteQuery" placeholder="Escribe nombre o DPI..."
                      th:value="${pacienteSelectedLabel}" />
-
               <div class="ac-list" id="pacienteList"></div>
-
               <div class="hint" id="pacienteHint">Selecciona un paciente de la lista.</div>
             </div>
           </div>
+
+          <div class="section-title">Datos básicos del paciente</div>
+
+          <div style="grid-column:1 / -1;">
+            <label>Nombre completo</label>
+            <input class="input" id="pacienteNombre" name="pacienteNombre"
+                   placeholder="Ej: Juan Pérez López"
+                   th:value="${pacienteNombreSel}" />
+          </div>
+
+          <div>
+            <label>Edad</label>
+            <input class="input" type="number" id="pacienteEdad" name="pacienteEdad" min="0"
+                   placeholder="Ej: 35"
+                   th:value="${pacienteEdadSel}" />
+          </div>
+
+          <div>
+            <label>Teléfono</label>
+            <input class="input" id="pacienteTelefono" name="pacienteTelefono"
+                   placeholder="Ej: 5555-5555"
+                   th:value="${pacienteTelefonoSel}" />
+          </div>
+
+          <div>
+            <label>DPI</label>
+            <input class="input" id="pacienteDpi" name="pacienteDpi"
+                   placeholder="Ej: 1234567890101"
+                   th:value="${pacienteDpiSel}" />
+          </div>
+
+          <div>
+            <label>Correo</label>
+            <input class="input" type="email" id="pacienteCorreo" name="pacienteCorreo"
+                   placeholder="Ej: correo@dominio.com"
+                   th:value="${pacienteCorreoSel}" />
+          </div>
+
+          <div class="section-title">Datos de la consulta</div>
 
           <div>
             <label>Fecha</label>
@@ -103,17 +308,52 @@
 
       <script type="application/json" id="pacientesData" th:utext="${pacientesJson}">[]</script>
 
+      <dialog id="dlgErrorPaciente" class="blur-dialog" th:if="${error != null}">
+        <div class="blur-card">
+          <h3 class="blur-title">Atención</h3>
+          <p class="blur-text" th:text="${error}">Ya existe un paciente registrado con ese DPI.</p>
+          <div class="blur-actions">
+            <button type="button" class="btn-danger-soft" onclick="document.getElementById('dlgErrorPaciente').close()">
+              Entendido
+            </button>
+          </div>
+        </div>
+      </dialog>
+
       <script>
         (function(){
+          const form = document.getElementById('formEdit');
+
+          const radios = document.querySelectorAll('input[name="tipoPaciente"]');
+          const wrapRegistrado = document.getElementById('wrapPacienteRegistrado');
+
           const q = document.getElementById('pacienteQuery');
           const hid = document.getElementById('pacienteId');
           const list = document.getElementById('pacienteList');
           const hint = document.getElementById('pacienteHint');
-          const form = document.getElementById('formEdit');
+
+          const inNombre = document.getElementById('pacienteNombre');
+          const inEdad = document.getElementById('pacienteEdad');
+          const inTelefono = document.getElementById('pacienteTelefono');
+          const inDpi = document.getElementById('pacienteDpi');
+          const inCorreo = document.getElementById('pacienteCorreo');
+
+          const initialId = hid.value || '';
+          const initialLabel = q.value || '';
+          const initialNombre = inNombre.value || '';
+          const initialEdad = inEdad.value || '';
+          const initialTelefono = inTelefono.value || '';
+          const initialDpi = inDpi.value || '';
+          const initialCorreo = inCorreo.value || '';
+
           const dataEl = document.getElementById('pacientesData');
 
           let pacientes = [];
-          try { pacientes = JSON.parse((dataEl && dataEl.textContent) ? dataEl.textContent : "[]"); } catch(e){ pacientes = []; }
+          try {
+            pacientes = JSON.parse((dataEl && dataEl.textContent) ? dataEl.textContent : "[]");
+          } catch(e){
+            pacientes = [];
+          }
 
           function norm(s){
             return (s || '')
@@ -122,11 +362,56 @@
                     .toLowerCase().trim();
           }
 
-          function hideList(){ list.style.display = 'none'; }
+          function currentMode(){
+            const selected = Array.from(radios).find(r => r.checked);
+            return selected ? selected.value : 'REGISTRADO';
+          }
+
+          function hideList(){
+            list.style.display = 'none';
+          }
 
           function clearSelection(){
             hid.value = '';
+            q.value = '';
             hint.textContent = 'Selecciona un paciente de la lista.';
+          }
+
+          function limpiarCamposPaciente(){
+            inNombre.value = '';
+            inEdad.value = '';
+            inTelefono.value = '';
+            inDpi.value = '';
+            inCorreo.value = '';
+          }
+
+          function restaurarInicialRegistrado(){
+            hid.value = initialId;
+            q.value = initialLabel;
+            inNombre.value = initialNombre;
+            inEdad.value = initialEdad;
+            inTelefono.value = initialTelefono;
+            inDpi.value = initialDpi;
+            inCorreo.value = initialCorreo;
+            hint.textContent = hid.value ? 'Paciente seleccionado.' : 'Selecciona un paciente de la lista.';
+          }
+
+          function setMode(mode){
+            const isRegistrado = mode === 'REGISTRADO';
+            wrapRegistrado.classList.toggle('hidden', !isRegistrado);
+            hideList();
+
+            if (isRegistrado) {
+              if (!hid.value && initialId) {
+                restaurarInicialRegistrado();
+              } else if (hid.value) {
+                hint.textContent = 'Paciente seleccionado.';
+              } else {
+                hint.textContent = 'Selecciona un paciente de la lista.';
+              }
+            } else {
+              clearSelection();
+            }
           }
 
           function selectItem(id, label){
@@ -142,22 +427,61 @@
               list.style.display = 'block';
               return;
             }
+
             list.innerHTML = items.map(it => {
-              const sub = `Edad: ${it.edad ?? '-'} · DPI: ${it.dpi ?? '-'}`;
+              const sub = `Edad: ${it.edad ?? '-'} · DPI: ${it.dpi ?? '-'} · Tel: ${it.telefono ?? '-'}`;
               const safeLabel = (it.nombre || '').replaceAll('"','&quot;');
               return `
                 <div class="ac-item" data-id="${it.id}" data-label="${safeLabel}">
-                  <div class="ac-top">${it.nombre}</div>
+                  <div class="ac-top">${it.nombre || ''}</div>
                   <div class="ac-sub">${sub}</div>
                 </div>
               `;
             }).join('');
+
             list.style.display = 'block';
           }
 
+          async function fetchPacienteJson(id){
+            const res = await fetch('/pacientes/' + encodeURIComponent(id) + '/json', {
+              headers: { 'Accept': 'application/json' }
+            });
+
+            if (!res.ok) return null;
+
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (!ct.includes('application/json')) return null;
+
+            return await res.json();
+          }
+
+          list.addEventListener('click', async function(ev){
+            const item = ev.target.closest('.ac-item');
+            if(!item) return;
+
+            const id = item.getAttribute('data-id');
+            const label = item.getAttribute('data-label');
+
+            selectItem(id, label);
+
+            try {
+              const p = await fetchPacienteJson(id);
+              if (!p) return;
+
+              const fullName = ((p.nombres || '') + ' ' + (p.apellidos || '')).trim();
+              inNombre.value = fullName;
+              inEdad.value = (p.edad != null ? p.edad : '');
+              inTelefono.value = (p.telefono || '');
+              inDpi.value = (p.dpi || '');
+              inCorreo.value = (p.email || '');
+            } catch (e) {}
+          });
+
           q.addEventListener('input', function(){
             const term = norm(q.value);
-            clearSelection();
+
+            hid.value = '';
+            hint.textContent = 'Selecciona un paciente de la lista.';
 
             if(term.length < 2){
               hideList();
@@ -171,12 +495,6 @@
             showList(filtered);
           });
 
-          list.addEventListener('click', function(ev){
-            const item = ev.target.closest('.ac-item');
-            if(!item) return;
-            selectItem(item.getAttribute('data-id'), item.getAttribute('data-label'));
-          });
-
           document.addEventListener('click', function(ev){
             if(!ev.target.closest('.ac-wrap')) hideList();
           });
@@ -185,13 +503,40 @@
             if(ev.key === 'Escape') hideList();
           });
 
+          radios.forEach(r => {
+            r.addEventListener('change', function(){
+              if (r.value === 'NUEVO') {
+                limpiarCamposPaciente();
+              }
+              setMode(r.value);
+            });
+          });
+
+          setMode(currentMode());
+
           form.addEventListener('submit', function(ev){
-            if(!hid.value){
-              ev.preventDefault();
-              alert('Selecciona un paciente de la lista antes de guardar.');
-              q.focus();
+            const mode = currentMode();
+
+            if (mode === 'REGISTRADO') {
+              if (!hid.value) {
+                ev.preventDefault();
+                alert('Selecciona un paciente registrado de la lista antes de guardar.');
+                q.focus();
+                return;
+              }
+            } else {
+              if (!inNombre.value.trim()) {
+                ev.preventDefault();
+                alert('Debes ingresar al menos el nombre del paciente.');
+                inNombre.focus();
+              }
             }
           });
+
+          const dlg = document.getElementById('dlgErrorPaciente');
+          if (dlg) {
+            try { dlg.showModal(); } catch(e) {}
+          }
         })();
       </script>
 

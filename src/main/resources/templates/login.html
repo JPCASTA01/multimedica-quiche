@@ -232,33 +232,42 @@
 <div class="login-page"
      th:with="
         errMsg=${session.LOGIN_ERROR_MSG},
-        isHorario=${param.error != null and errMsg != null and (
+        isRestriccionAcceso=${param.error != null and errMsg != null and (
                     #strings.containsIgnoreCase(errMsg,'horario')
                  or #strings.containsIgnoreCase(errMsg,'fuera del horario')
                  or #strings.containsIgnoreCase(errMsg,'acceso restringido')
                  or #strings.containsIgnoreCase(errMsg,'horario permitido')
                  or #strings.containsIgnoreCase(errMsg,'restringido por horario')
+                 or #strings.containsIgnoreCase(errMsg,'día permitido')
+                 or #strings.containsIgnoreCase(errMsg,'dia permitido')
+                 or #strings.containsIgnoreCase(errMsg,'no es un día permitido')
+                 or #strings.containsIgnoreCase(errMsg,'no es un dia permitido')
+                 or #strings.containsIgnoreCase(errMsg,'máximo de sesiones')
+                 or #strings.containsIgnoreCase(errMsg,'maximo de sesiones')
+                 or #strings.containsIgnoreCase(errMsg,'sesión permitida')
+                 or #strings.containsIgnoreCase(errMsg,'sesion permitida')
+                 or #strings.containsIgnoreCase(errMsg,'sesiones permitidas')
                  )}
      ">
 
-    <div id="loginHorarioModal"
+    <div id="loginRestriccionModal"
          class="md-modal"
-         th:classappend="${isHorario} ? ' is-open' : ''"
+         th:classappend="${isRestriccionAcceso} ? ' is-open' : ''"
          aria-hidden="true">
         <div class="md-modal-backdrop"></div>
-        <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="horarioTitle">
+        <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="restriccionTitle">
             <div class="md-modal-head">
-                <div id="horarioTitle" class="md-modal-title">Acceso restringido por horario</div>
-                <div class="md-modal-subtitle">No puedes iniciar sesión en este momento.</div>
+                <div id="restriccionTitle" class="md-modal-title">Acceso restringido</div>
+                <div class="md-modal-subtitle">No fue posible iniciar sesión.</div>
             </div>
 
             <div class="md-modal-body"
-                 th:text="${errMsg != null ? errMsg : 'Estás fuera del horario permitido.'}">
-                Estás fuera del horario permitido.
+                 th:text="${errMsg != null ? errMsg : 'No puedes iniciar sesión en este momento.'}">
+                No puedes iniciar sesión en este momento.
             </div>
 
             <div class="md-modal-actions">
-                <button type="button" class="btn btn-primary" id="btnCerrarHorario">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="btnCerrarRestriccion">Cerrar</button>
             </div>
         </div>
     </div>
@@ -272,7 +281,7 @@
 
         <div class="login-body">
 
-            <div th:if="${param.error != null and !isHorario}"
+            <div th:if="${param.error != null and !isRestriccionAcceso}"
                  class="alert alert-error"
                  th:text="${errMsg != null ? errMsg : 'Usuario o contraseña incorrectos.'}">
                 Usuario o contraseña incorrectos.
@@ -280,6 +289,10 @@
 
             <div th:if="${param.logout}" class="alert alert-success">
                 Sesión cerrada correctamente
+            </div>
+
+            <div th:if="${param.expired}" class="alert alert-error">
+                La sesión expiró. Vuelve a iniciar sesión.
             </div>
 
             <form th:action="@{/login}" method="post" autocomplete="on">
@@ -352,7 +365,7 @@
             });
         });
 
-        const btnCerrar = document.getElementById('btnCerrarHorario');
+        const btnCerrar = document.getElementById('btnCerrarRestriccion');
         if (btnCerrar) {
             btnCerrar.addEventListener('click', () => {
                 window.location.href = '/login';

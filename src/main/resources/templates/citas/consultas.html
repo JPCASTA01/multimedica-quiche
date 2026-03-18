@@ -16,11 +16,6 @@
       ~{::body}
     )}"></div>
 
-    <!--
-      IMPORTANTÍSIMO:
-      - Este contenedor NO se imprime (th:remove="all") => evita duplicados
-      - Pero adentro usamos <div> normales con th:fragment => cuando se insertan, sí se renderizan
-    -->
     <div th:remove="all">
 
         <div th:fragment="actions">
@@ -32,7 +27,6 @@
 
         <div th:fragment="body">
 
-            <!-- Buscador: input + Buscar a la derecha -->
             <form class="search-live" th:action="@{/citas/consultas}" method="get" style="margin-top:14px;">
                 <input class="input"
                        id="qInput"
@@ -54,7 +48,7 @@
                         <th>Teléfono</th>
                         <th>Motivo</th>
                         <th>Tipo</th>
-                        <th style="width: 220px;">Acciones</th>
+                        <th style="width: 320px;">Acciones</th>
                     </tr>
                     </thead>
 
@@ -80,23 +74,34 @@
                         <td th:text="${r.tipo}">PRIMERA</td>
 
                         <td>
-                            <div class="row-actions" style="display:flex; gap:10px; align-items:center;">
-                                <a class="btn btn-primary"
+                            <div class="row-actions">
+
+                                <a class="action-link action-link-green"
                                    th:if="${r.pacienteId != null}"
                                    th:href="@{/pacientes/{id}/atencion(id=${r.pacienteId})}">
                                     Ver Paciente
                                 </a>
 
+                                <span class="action-sep"
+                                      th:if="${r.pacienteId != null}">|</span>
+
+                                <a class="action-link action-link-green"
+                                   th:href="@{/citas/{id}/editar(id=${r.citaId}, returnTo='/citas/consultas')}">
+                                    Editar
+                                </a>
+
+                                <span class="action-sep">|</span>
+
                                 <form th:id="${'delForm-' + r.citaId}"
                                       th:action="@{/citas/{id}/eliminar(id=${r.citaId})}"
                                       method="post"
-                                      style="margin:0;">
+                                      class="action-form">
                                     <input type="hidden" name="returnTo" value="/citas/consultas"/>
                                     <input type="hidden" th:if="${_csrf != null}"
                                            th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
 
                                     <button type="button"
-                                            class="btn btn-danger"
+                                            class="action-link action-link-danger"
                                             th:attr="data-form-id=${'delForm-' + r.citaId}, data-paciente=${r.pacienteNombre}">
                                         Eliminar
                                     </button>
@@ -108,13 +113,11 @@
 
                 </table>
 
-                <!-- Empty state (client-side) -->
                 <div class="empty-state" id="emptyClient" style="display:none; padding:18px;">
                     No se encontraron consultas con ese criterio.
                 </div>
             </div>
 
-            <!-- Modal confirm (blur) -->
             <dialog id="dlgDelete" class="md-dialog">
                 <form method="dialog" class="md-dialog-card">
                     <h3 class="md-dialog-title">Confirmar eliminación</h3>
@@ -132,46 +135,109 @@
             </dialog>
 
             <style>
-                /* Buscar a la derecha */
                 .search-live{
                     display:flex;
                     gap:10px;
                     align-items:center;
                 }
+
                 .search-live .input{
                     flex:1;
-                    min-width: 280px;
+                    min-width:280px;
+                }
+
+                .row-actions{
+                    display:flex;
+                    align-items:center;
+                    justify-content:flex-start;
+                    flex-wrap:nowrap;
+                    gap:8px;
+                    white-space:nowrap;
+                }
+
+                .action-form{
+                    margin:0;
+                    display:inline-flex;
+                    align-items:center;
+                }
+
+                .action-link{
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
+                    min-height:34px;
+                    padding:0 12px;
+                    border-radius:10px;
+                    border:1px solid transparent;
+                    font-size:13px;
+                    font-weight:800;
+                    text-decoration:none;
+                    cursor:pointer;
+                    transition:.18s ease;
+                    line-height:1;
+                }
+
+                .action-link-green{
+                    background:#166534;
+                    border-color:#166534;
+                    color:#fff;
+                }
+
+                .action-link-green:hover{
+                    background:#14532d;
+                    border-color:#14532d;
+                }
+
+                .action-link-danger{
+                    background:#b91c1c;
+                    border-color:#b91c1c;
+                    color:#fff;
+                }
+
+                .action-link-danger:hover{
+                    background:#991b1b;
+                    border-color:#991b1b;
+                }
+
+                .action-sep{
+                    color:#94a3b8;
+                    font-weight:900;
+                    font-size:14px;
+                    line-height:1;
                 }
 
                 .md-dialog {
-                    border: 0;
-                    padding: 0;
-                    border-radius: 14px;
-                    max-width: 520px;
-                    width: calc(100% - 24px);
-                    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+                    border:0;
+                    padding:0;
+                    border-radius:14px;
+                    max-width:520px;
+                    width:calc(100% - 24px);
+                    box-shadow:0 20px 50px rgba(0,0,0,.25);
                 }
+
                 .md-dialog::backdrop {
-                    background: rgba(12, 20, 40, .40);
-                    backdrop-filter: blur(6px);
+                    background:rgba(12, 20, 40, .40);
+                    backdrop-filter:blur(6px);
                 }
-                .md-dialog-card { padding: 18px; }
-                .md-dialog-title { margin: 0 0 8px 0; }
+
+                .md-dialog-card { padding:18px; }
+                .md-dialog-title { margin:0 0 8px 0; }
+
                 .md-dialog-text {
-                    margin: 0 0 14px 0;
-                    color: #2b2f38;
-                    line-height: 1.35;
+                    margin:0 0 14px 0;
+                    color:#2b2f38;
+                    line-height:1.35;
                 }
+
                 .md-dialog-actions {
-                    display: flex;
-                    gap: 10px;
-                    justify-content: flex-end;
+                    display:flex;
+                    gap:10px;
+                    justify-content:flex-end;
                 }
             </style>
 
             <script>
                 (function () {
-                    // ---- Eliminar modal ----
                     const dlg = document.getElementById('dlgDelete');
                     const dlgPaciente = document.getElementById('dlgPaciente');
                     const btnConfirm = document.getElementById('dlgConfirm');
@@ -206,7 +272,6 @@
                         currentFormId = null;
                     });
 
-                    // ---- Filtro en vivo (client-side) ----
                     const input = document.getElementById('qInput');
                     const rows = Array.from(document.querySelectorAll('.consulta-row'));
                     const emptyClient = document.getElementById('emptyClient');
@@ -216,7 +281,6 @@
                         const q = (input.value || '').trim().toLowerCase();
                         let visible = 0;
 
-                        // Si no hay rows (solo empty server), no hacemos nada extra
                         if (rows.length === 0) return;
 
                         rows.forEach(tr => {
@@ -226,15 +290,11 @@
                             if (match) visible++;
                         });
 
-                        // ocultar empty server si existe, porque ahora el empty lo manejamos con emptyClient
                         if (emptyServer) emptyServer.style.display = 'none';
-
                         emptyClient.style.display = (visible === 0) ? '' : 'none';
                     }
 
                     input && input.addEventListener('input', applyFilter);
-
-                    // aplicar una vez por si viene con q precargado
                     applyFilter();
                 })();
             </script>

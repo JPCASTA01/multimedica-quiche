@@ -3,11 +3,42 @@
       th:replace="~{layout/page :: page('Usuarios - MEDIDENT', 'Usuarios', 'usuarios', ~{::content})}">
 <body>
 
-<div th:fragment="content">
+<div th:fragment="content"
+     th:with="
+        errorMsg=${error},
+        isLimiteUsuarios=${errorMsg != null and (
+            #strings.containsIgnoreCase(errorMsg,'límite máximo de 15 usuarios')
+            or #strings.containsIgnoreCase(errorMsg,'limite maximo de 15 usuarios')
+            or #strings.containsIgnoreCase(errorMsg,'límite máximo de usuarios')
+            or #strings.containsIgnoreCase(errorMsg,'limite maximo de usuarios')
+        )}
+     ">
+
+    <div id="usuariosLimitModal"
+         class="md-modal"
+         th:classappend="${isLimiteUsuarios} ? ' is-open' : ''"
+         aria-hidden="true">
+        <div class="md-modal-backdrop"></div>
+        <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="usuariosLimitTitle">
+            <div class="md-modal-head">
+                <div id="usuariosLimitTitle" class="md-modal-title">Límite de usuarios alcanzado</div>
+                <div class="md-modal-subtitle">No se puede crear un nuevo usuario en este momento.</div>
+            </div>
+
+            <div class="md-modal-body"
+                 th:text="${errorMsg != null ? errorMsg : 'Se alcanzó el límite máximo de usuarios.'}">
+                Se alcanzó el límite máximo de usuarios.
+            </div>
+
+            <div class="md-modal-actions">
+                <button type="button" class="btn btn-primary" id="btnCerrarUsuariosLimit">Cerrar</button>
+            </div>
+        </div>
+    </div>
 
     <div th:replace="~{layout/ui :: cardPage(
             ${modo == 'editar'} ? 'Editar usuario' : 'Nuevo usuario',
-            'Configura cuenta, perfil, acceso por módulos, días permitidos, horario base y turnos especiales de 24 horas.',
+            'Configura cuenta, perfil, clínica y módulos. Los horarios ahora se administran desde el botón Horarios en la lista.',
             ~{::cardActions},
             ~{::cardBody}
     )}"></div>
@@ -20,7 +51,7 @@
 
         <div th:fragment="cardBody">
 
-            <div th:if="${error != null}" class="alert alert-error" th:text="${error}"></div>
+            <div th:if="${error != null and !isLimiteUsuarios}" class="alert alert-error" th:text="${error}"></div>
 
             <form th:object="${usuario}"
                   th:action="${usuario.id != null} ? @{|/usuarios/${usuario.id}|} : @{/usuarios}"
@@ -55,22 +86,62 @@
                                        class="u-input"
                                        type="text"
                                        th:field="*{rol}"
-                                       list="rolesList"
-                                       placeholder="Ej: ADMIN, SECRETARIA, ENFERMERA"
+                                       placeholder="ADMIN, SECRETARIA, ENFERMERIA..."
                                        required>
-                                <datalist id="rolesList">
-                                    <option value="ADMIN"></option>
-                                    <option value="SECRETARIA"></option>
-                                    <option value="JEFE_ENFERMERIA"></option>
-                                    <option value="ENFERMERA"></option>
-                                    <option value="DOCTOR"></option>
-                                    <option value="FARMACIA"></option>
-                                    <option value="RECEPCION"></option>
-                                </datalist>
-                                <div class="u-help">Tip: Si escribes <b>ADMIN</b>, tendrá acceso total.</div>
                             </div>
 
                             <div class="u-row">
+                                <label class="u-label"
+                                       th:text="${modo == 'editar'} ? 'Nueva contraseña (opcional)' : 'Contraseña'">
+                                    Contraseña
+                                </label>
+                                <input class="u-input"
+                                       type="password"
+                                       th:field="*{passwordPlain}"
+                                       th:required="${modo != 'editar'}">
+                                <div class="u-help"
+                                     th:if="${modo == 'editar'}">Déjalo vacío si no deseas cambiarla.</div>
+                            </div>
+
+                            <div class="u-row u-row-check" style="grid-column:1 / -1;">
+                                <label class="u-switch">
+                                    <input type="checkbox" th:field="*{activo}">
+                                    <span>Usuario activo</span>
+                                </label>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <section class="u-card">
+                        <div class="u-card-head">
+                            <div class="u-card-title">Perfil</div>
+                            <div class="u-card-sub">Datos personales y foto de perfil.</div>
+                        </div>
+
+                        <div class="u-card-body u-form">
+
+                            <div class="u-row">
+                                <label class="u-label">Fecha de nacimiento</label>
+                                <input class="u-input" type="date" th:field="*{fechaNacimiento}">
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">Teléfono</label>
+                                <input class="u-input" type="text" th:field="*{telefono}">
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">DPI</label>
+                                <input class="u-input" type="text" th:field="*{dpi}">
+                            </div>
+
+                            <div class="u-row">
+                                <label class="u-label">Correo institucional</label>
+                                <input class="u-input" type="email" th:field="*{correoInstitucional}">
+                            </div>
+
+                            <div class="u-row" style="grid-column:1 / -1;">
                                 <label class="u-label">Clínica</label>
                                 <select class="u-select" name="clinicaId">
                                     <option value="">-- Sin clínica --</option>
@@ -83,60 +154,13 @@
                                 </select>
                             </div>
 
-                            <div class="u-row">
-                                <label class="u-label"
-                                       th:text="${modo == 'editar'} ? 'Contraseña (opcional)' : 'Contraseña'">Contraseña</label>
-                                <input class="u-input" type="password" th:field="*{passwordPlain}"
-                                       th:attr="required=${modo != 'editar'} ? 'required' : null">
-                                <div class="u-help" th:if="${modo == 'editar'}">Deja en blanco para mantener la actual.</div>
-                            </div>
-
-                            <div class="u-row u-row-inline">
-                                <label class="u-check">
-                                    <input type="checkbox" th:field="*{activo}">
-                                    <span>Usuario activo</span>
-                                </label>
-                                <div class="u-help">Si está desactivado, no podrá iniciar sesión.</div>
-                            </div>
-
-                        </div>
-                    </section>
-
-                    <section class="u-card">
-                        <div class="u-card-head">
-                            <div class="u-card-title">Información Personal</div>
-                            <div class="u-card-sub">El usuario podrá verla en su Perfil (solo lectura).</div>
-                        </div>
-
-                        <div class="u-card-body u-form">
-
-                            <div class="u-row">
-                                <label class="u-label">Fecha de nacimiento</label>
-                                <input class="u-input" type="date" th:field="*{fechaNacimiento}">
-                            </div>
-
-                            <div class="u-row">
-                                <label class="u-label">Teléfono</label>
-                                <input class="u-input" type="text" th:field="*{telefono}" placeholder="Ej: 5555-5555">
-                            </div>
-
-                            <div class="u-row">
-                                <label class="u-label">DPI</label>
-                                <input class="u-input" type="text" th:field="*{dpi}" placeholder="Ej: 1234 56789 0101">
-                            </div>
-
-                            <div class="u-row">
-                                <label class="u-label">Correo institucional</label>
-                                <input class="u-input" type="email" th:field="*{correoInstitucional}" placeholder="Ej: usuario@multimedica.com">
-                            </div>
-
-                            <div class="u-row" style="grid-column: 1 / -1;">
+                            <div class="u-row" style="grid-column:1 / -1;">
                                 <label class="u-label">Foto de perfil</label>
 
-                                <div class="u-photo-row">
+                                <div class="u-photo-wrap">
                                     <div class="u-photo-preview">
                                         <img th:if="${usuario.fotoPerfilUrl != null}"
-                                             th:src="${usuario.fotoPerfilUrl}"
+                                             th:src="@{${usuario.fotoPerfilUrl}}"
                                              alt="Foto de perfil">
                                         <div th:if="${usuario.fotoPerfilUrl == null}" class="u-photo-placeholder">Sin foto</div>
                                     </div>
@@ -153,71 +177,27 @@
 
                     <section class="u-card">
                         <div class="u-card-head">
-                            <div class="u-card-title">Información de Acceso</div>
-                            <div class="u-card-sub">Horario base, días permitidos y fechas especiales de 24 horas.</div>
+                            <div class="u-card-title">Módulos y acceso inicial</div>
+                            <div class="u-card-sub">Permisos de navegación del usuario.</div>
                         </div>
 
                         <div class="u-card-body u-form">
 
                             <div class="u-row" style="grid-column: 1 / -1;">
-                                <label class="u-label">Días permitidos de la semana</label>
+                                <label class="u-label">Módulos habilitados</label>
 
-                                <div class="u-days-grid" id="daysTiles">
-                                    <label class="u-day-tile" th:each="dia : ${diasSemana}" data-day-tile="true">
-                                        <input class="u-day-check"
+                                <div id="modulosTiles" class="u-tiles">
+                                    <label class="u-tile" th:each="m : ${modulos}" data-tile="true">
+                                        <input class="u-tile-check"
                                                type="checkbox"
-                                               th:field="*{diasPermitidos}"
-                                               th:value="${dia}">
-                                        <span class="u-day-inner" th:text="${diasSemanaLabels[dia.name()]}">Lunes</span>
+                                               th:field="*{modulosHabilitados}"
+                                               th:value="${m}">
+                                        <span class="u-tile-inner" th:text="${m.label}">Módulo</span>
                                     </label>
                                 </div>
 
                                 <div class="u-help">
-                                    Selecciona los días normales en los que este usuario puede ingresar.
-                                </div>
-                            </div>
-
-                            <div class="u-row" style="grid-column: 1 / -1;">
-                                <label class="u-label">Horario permitido base</label>
-
-                                <div class="u-time-grid">
-                                    <div>
-                                        <div class="u-help" style="margin-bottom:6px;">Desde</div>
-                                        <input id="accesoDesdeInput" class="u-input" type="time" th:field="*{accesoDesde}">
-                                    </div>
-                                    <div>
-                                        <div class="u-help" style="margin-bottom:6px;">Hasta</div>
-                                        <input id="accesoHastaInput" class="u-input" type="time" th:field="*{accesoHasta}">
-                                    </div>
-                                </div>
-
-                                <div class="u-help">
-                                    Este horario aplica normalmente todos los días permitidos.
-                                </div>
-                            </div>
-
-                            <div class="u-row" style="grid-column: 1 / -1;">
-                                <label class="u-label">Turnos especiales de 24 horas</label>
-
-                                <div class="u-special-row">
-                                    <input id="turno24hFechaInput" class="u-input" type="date">
-                                    <button id="btnAgregarTurno24h" type="button" class="btn btn-primary">
-                                        Agregar fecha 24h
-                                    </button>
-                                </div>
-
-                                <div class="u-help">
-                                    Estas fechas tendrán acceso completo de 24 horas, sin reemplazar el horario base del resto de días.
-                                </div>
-
-                                <div id="turnos24hList" class="u-special-list">
-                                    <div class="u-special-chip"
-                                         th:each="fecha : ${turnos24hFechas}"
-                                         th:attr="data-fecha=${fecha}">
-                                        <input type="hidden" name="turnos24hFechas" th:value="${fecha}">
-                                        <span th:text="${#temporals.format(fecha, 'dd/MM/yyyy')}">01/01/2026</span>
-                                        <button type="button" class="u-special-remove" title="Quitar fecha">×</button>
-                                    </div>
+                                    Los usuarios ADMIN pueden omitir esta configuración si tendrán acceso total.
                                 </div>
                             </div>
 
@@ -231,430 +211,285 @@
                             </div>
 
                             <div class="u-row" style="grid-column: 1 / -1;">
-                                <label class="u-label">Módulos habilitados</label>
-
-                                <div class="u-tiles" id="moduleTiles">
-                                    <label class="u-tile" th:each="m : ${modulos}" data-tile="true">
-                                        <input class="u-tile-check" type="checkbox"
-                                               th:field="*{modulosHabilitados}" th:value="${m}">
-                                        <span class="u-tile-inner" th:text="${m.label}">Módulo</span>
-                                    </label>
-                                </div>
-
-                                <div class="u-help">
-                                    Nota: ADMIN tiene acceso total aunque no marques módulos.
+                                <div class="u-note-box">
+                                    <div class="u-note-title">Horarios movidos a acción independiente</div>
+                                    <div class="u-note-text">
+                                        Los días permitidos, horario base y turnos especiales de 24 horas ahora se configuran desde el botón
+                                        <b>Horarios</b> en la lista de usuarios.
+                                    </div>
                                 </div>
                             </div>
 
-                        </div>
-                    </section>
-
-                    <section class="u-card u-card-final">
-                        <div class="u-card-head">
-                            <div class="u-card-title">Finalizar Usuario</div>
-                            <div class="u-card-sub">Confirma y guarda los cambios.</div>
-                        </div>
-
-                        <div class="u-card-body">
-                            <div class="u-final-actions">
-                                <a class="btn btn-back" th:href="@{/usuarios}">Cancelar</a>
-                                <button class="btn btn-primary" type="submit"
-                                        th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Crear usuario'">Guardar</button>
-                            </div>
                         </div>
                     </section>
 
                 </div>
 
+                <div class="u-actions">
+                    <a class="btn btn-back" th:href="@{/usuarios}">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">
+                        <span th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Crear usuario'">Guardar</span>
+                    </button>
+                </div>
+
             </form>
-
-            <style>
-                .alert { padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; }
-                .alert-error { background: #fff1f1; border: 1px solid #f1b9b9; }
-
-                .u-grid{
-                    display:grid;
-                    gap:14px;
-                    max-width:1100px;
-                }
-
-                .u-card{
-                    background:#fff;
-                    border:1px solid var(--border);
-                    border-radius:16px;
-                    box-shadow:0 2px 10px rgba(0,0,0,.06);
-                    overflow:hidden;
-                }
-                .u-card-head{
-                    padding:14px 16px;
-                    border-bottom:1px solid rgba(0,0,0,.06);
-                    background:#f8fafc;
-                }
-                .u-card-title{
-                    font-weight:950;
-                    font-size:1.05rem;
-                    color:#0f172a;
-                }
-                .u-card-sub{
-                    margin-top:4px;
-                    color:var(--muted);
-                    font-size:.92rem;
-                }
-                .u-card-body{ padding:14px 16px; }
-
-                .u-form{
-                    display:grid;
-                    grid-template-columns:1fr 1fr;
-                    gap:12px;
-                }
-                @media (max-width: 900px){
-                    .u-form{ grid-template-columns:1fr; }
-                }
-
-                .u-row{ display:flex; flex-direction:column; gap:6px; }
-                .u-row-inline{ gap:8px; }
-                .u-label{ font-weight:900; color:#111827; }
-                .u-input, .u-select{
-                    padding:10px;
-                    border:1px solid var(--border);
-                    border-radius:12px;
-                    background:#fff;
-                }
-                .u-help{ color:var(--muted); font-size:.92rem; }
-
-                .u-check{
-                    display:flex;
-                    gap:10px;
-                    align-items:center;
-                    font-weight:950;
-                }
-                .u-check input{ width:18px; height:18px; }
-
-                .u-time-grid{
-                    display:grid;
-                    grid-template-columns:1fr 1fr;
-                    gap:12px;
-                }
-                @media (max-width: 720px){
-                    .u-time-grid{ grid-template-columns:1fr; }
-                }
-
-                .u-photo-row{
-                    display:grid;
-                    grid-template-columns:140px 1fr;
-                    gap:12px;
-                    align-items:start;
-                }
-                .u-photo-preview{
-                    width:140px;
-                    height:140px;
-                    border-radius:16px;
-                    border:1px solid var(--border);
-                    background:#f8fafc;
-                    overflow:hidden;
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                }
-                .u-photo-preview img{
-                    width:100%;
-                    height:100%;
-                    object-fit:cover;
-                    display:block;
-                }
-                .u-photo-placeholder{
-                    color:#64748b;
-                    font-weight:950;
-                    font-size:.95rem;
-                }
-                .u-photo-upload{ display:flex; flex-direction:column; gap:8px; }
-
-                .u-tiles{
-                    display:grid;
-                    grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));
-                    gap:12px;
-                    padding-top:6px;
-                }
-                .u-tile{
-                    position:relative;
-                    display:block;
-                    cursor:pointer;
-                    user-select:none;
-                }
-                .u-tile-check{
-                    position:absolute;
-                    opacity:0;
-                    width:1px;
-                    height:1px;
-                    left:0;
-                    top:0;
-                }
-                .u-tile-inner{
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                    min-height:54px;
-                    padding:12px;
-                    border-radius:14px;
-                    border:1px solid var(--border);
-                    background:#ffffff;
-                    color:#1e40af;
-                    font-weight:950;
-                    transition:background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
-                    text-align:center;
-                }
-                .u-tile:hover .u-tile-inner{
-                    box-shadow:0 6px 18px rgba(0,0,0,0.06);
-                }
-                .u-tile.is-checked .u-tile-inner{
-                    background:#14532d;
-                    color:#ffffff;
-                    border-color:#14532d;
-                }
-
-                .u-days-grid{
-                    display:grid;
-                    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
-                    gap:12px;
-                    padding-top:6px;
-                }
-                .u-day-tile{
-                    position:relative;
-                    display:block;
-                    cursor:pointer;
-                    user-select:none;
-                }
-                .u-day-check{
-                    position:absolute;
-                    opacity:0;
-                    width:1px;
-                    height:1px;
-                    left:0;
-                    top:0;
-                }
-                .u-day-inner{
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                    min-height:52px;
-                    padding:12px;
-                    border-radius:14px;
-                    border:1px solid var(--border);
-                    background:#ffffff;
-                    color:#0f172a;
-                    font-weight:950;
-                    transition:background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
-                    text-align:center;
-                }
-                .u-day-tile:hover .u-day-inner{
-                    box-shadow:0 6px 18px rgba(0,0,0,0.06);
-                }
-                .u-day-tile.is-checked .u-day-inner{
-                    background:#0f766e;
-                    color:#ffffff;
-                    border-color:#0f766e;
-                }
-
-                .u-special-row{
-                    display:flex;
-                    gap:10px;
-                    align-items:center;
-                    flex-wrap:wrap;
-                }
-                .u-special-row .u-input{
-                    max-width:240px;
-                }
-                .u-special-list{
-                    display:flex;
-                    flex-wrap:wrap;
-                    gap:10px;
-                    margin-top:8px;
-                }
-                .u-special-chip{
-                    display:inline-flex;
-                    align-items:center;
-                    gap:10px;
-                    padding:10px 12px;
-                    border-radius:999px;
-                    background:#dcfce7;
-                    border:1px solid #86efac;
-                    color:#166534;
-                    font-weight:900;
-                }
-                .u-special-remove{
-                    border:none;
-                    background:transparent;
-                    color:#166534;
-                    font-size:18px;
-                    line-height:1;
-                    cursor:pointer;
-                    font-weight:900;
-                }
-
-                .u-tiles.module-disabled{
-                    opacity:.45;
-                    pointer-events:none;
-                }
-
-                .u-card-final .u-card-head{
-                    background:#0f172a;
-                    color:#fff;
-                }
-                .u-card-final .u-card-title{ color:#fff; }
-                .u-card-final .u-card-sub{ color:rgba(255,255,255,.82); }
-                .u-final-actions{
-                    display:flex;
-                    justify-content:flex-end;
-                    gap:10px;
-                    flex-wrap:wrap;
-                }
-            </style>
-
-            <script>
-                (function(){
-                    const rolInput = document.getElementById('rolSelect');
-                    const tiles = document.getElementById('moduleTiles');
-                    const daysTiles = document.getElementById('daysTiles');
-                    const turno24hFechaInput = document.getElementById('turno24hFechaInput');
-                    const btnAgregarTurno24h = document.getElementById('btnAgregarTurno24h');
-                    const turnos24hList = document.getElementById('turnos24hList');
-
-                    function syncModuleTiles(){
-                        if(!tiles) return;
-                        tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
-                            const cb = tile.querySelector('.u-tile-check');
-                            if(!cb) return;
-                            tile.classList.toggle('is-checked', cb.checked);
-                        });
-                    }
-
-                    function syncDayTiles(){
-                        if(!daysTiles) return;
-                        daysTiles.querySelectorAll('[data-day-tile="true"]').forEach(tile => {
-                            const cb = tile.querySelector('.u-day-check');
-                            if(!cb) return;
-                            tile.classList.toggle('is-checked', cb.checked);
-                        });
-                    }
-
-                    function refreshAdmin(){
-                        if(!tiles) return;
-                        const isAdmin = rolInput && (rolInput.value || '').trim().toUpperCase() === 'ADMIN';
-                        tiles.classList.toggle('module-disabled', isAdmin);
-                        syncModuleTiles();
-                    }
-
-                    function formatDateEs(isoDate){
-                        const [y, m, d] = isoDate.split('-');
-                        return `${d}/${m}/${y}`;
-                    }
-
-                    function fechaYaExiste(isoDate){
-                        return !!turnos24hList.querySelector(`[data-fecha="${isoDate}"]`);
-                    }
-
-                    function crearChipFecha(isoDate){
-                        const chip = document.createElement('div');
-                        chip.className = 'u-special-chip';
-                        chip.setAttribute('data-fecha', isoDate);
-
-                        const hidden = document.createElement('input');
-                        hidden.type = 'hidden';
-                        hidden.name = 'turnos24hFechas';
-                        hidden.value = isoDate;
-
-                        const text = document.createElement('span');
-                        text.textContent = formatDateEs(isoDate);
-
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className = 'u-special-remove';
-                        btn.title = 'Quitar fecha';
-                        btn.textContent = '×';
-                        btn.addEventListener('click', () => chip.remove());
-
-                        chip.appendChild(hidden);
-                        chip.appendChild(text);
-                        chip.appendChild(btn);
-
-                        return chip;
-                    }
-
-                    if (tiles) {
-                        tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
-                            const cb = tile.querySelector('.u-tile-check');
-                            if(!cb) return;
-
-                            tile.classList.toggle('is-checked', cb.checked);
-
-                            cb.addEventListener('change', () => {
-                                tile.classList.toggle('is-checked', cb.checked);
-                            });
-
-                            tile.addEventListener('click', (e) => {
-                                if (tiles.classList.contains('module-disabled')) return;
-                                e.preventDefault();
-                                cb.checked = !cb.checked;
-                                cb.dispatchEvent(new Event('change', { bubbles: true }));
-                            });
-                        });
-                    }
-
-                    if (daysTiles) {
-                        daysTiles.querySelectorAll('[data-day-tile="true"]').forEach(tile => {
-                            const cb = tile.querySelector('.u-day-check');
-                            if(!cb) return;
-
-                            tile.classList.toggle('is-checked', cb.checked);
-
-                            cb.addEventListener('change', () => {
-                                tile.classList.toggle('is-checked', cb.checked);
-                            });
-
-                            tile.addEventListener('click', (e) => {
-                                e.preventDefault();
-                                cb.checked = !cb.checked;
-                                cb.dispatchEvent(new Event('change', { bubbles: true }));
-                            });
-                        });
-                    }
-
-                    if (turnos24hList) {
-                        turnos24hList.querySelectorAll('.u-special-remove').forEach(btn => {
-                            btn.addEventListener('click', (e) => {
-                                const chip = e.target.closest('.u-special-chip');
-                                if (chip) chip.remove();
-                            });
-                        });
-                    }
-
-                    if (btnAgregarTurno24h && turno24hFechaInput && turnos24hList) {
-                        btnAgregarTurno24h.addEventListener('click', () => {
-                            const isoDate = (turno24hFechaInput.value || '').trim();
-                            if (!isoDate) return;
-                            if (fechaYaExiste(isoDate)) {
-                                turno24hFechaInput.value = '';
-                                return;
-                            }
-
-                            turnos24hList.appendChild(crearChipFecha(isoDate));
-                            turno24hFechaInput.value = '';
-                        });
-                    }
-
-                    if (rolInput) {
-                        rolInput.addEventListener('input', refreshAdmin);
-                        rolInput.addEventListener('change', refreshAdmin);
-                    }
-
-                    refreshAdmin();
-                    syncDayTiles();
-                })();
-            </script>
-
         </div>
-
     </div>
+
+    <style>
+        .u-grid{
+            display:grid;
+            grid-template-columns:repeat(2,minmax(320px,1fr));
+            gap:16px;
+        }
+        .u-card{
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:18px;
+            overflow:hidden;
+            box-shadow:0 8px 24px rgba(15,23,42,.05);
+        }
+        .u-card-head{
+            padding:16px 18px 12px;
+            border-bottom:1px solid #eef2f7;
+        }
+        .u-card-title{
+            font-size:1.08rem;
+            font-weight:900;
+            color:#0f172a;
+        }
+        .u-card-sub{
+            margin-top:4px;
+            color:#64748b;
+            font-size:.93rem;
+        }
+        .u-card-body{
+            padding:18px;
+        }
+        .u-form{
+            display:grid;
+            grid-template-columns:repeat(2,minmax(220px,1fr));
+            gap:14px 16px;
+        }
+        .u-row{
+            display:flex;
+            flex-direction:column;
+            gap:7px;
+            min-width:0;
+        }
+        .u-label{
+            font-size:.92rem;
+            font-weight:800;
+            color:#334155;
+        }
+        .u-input,.u-select{
+            width:100%;
+            min-height:44px;
+            padding:10px 12px;
+            border:1px solid #dbe2ea;
+            border-radius:12px;
+            background:#fff;
+            color:#0f172a;
+            outline:none;
+        }
+        .u-input:focus,.u-select:focus{
+            border-color:#93c5fd;
+            box-shadow:0 0 0 3px rgba(59,130,246,.12);
+        }
+        .u-help{
+            color:#64748b;
+            font-size:.84rem;
+        }
+
+        .u-switch{
+            display:inline-flex;
+            align-items:center;
+            gap:10px;
+            font-weight:800;
+            color:#0f172a;
+        }
+        .u-row-check{
+            align-items:flex-start;
+            justify-content:center;
+        }
+
+        .u-tiles{
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+            gap:10px;
+        }
+        .u-tile{
+            position:relative;
+            display:block;
+            cursor:pointer;
+        }
+        .u-tile-check{
+            position:absolute;
+            opacity:0;
+            pointer-events:none;
+        }
+        .u-tile-inner{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            min-height:46px;
+            padding:10px 12px;
+            border:1px solid #dbe2ea;
+            border-radius:12px;
+            background:#fff;
+            color:#0f172a;
+            font-weight:800;
+            text-align:center;
+            transition:.18s ease;
+        }
+        .u-tile.is-checked .u-tile-inner{
+            background:#eff6ff;
+            border-color:#60a5fa;
+            color:#1d4ed8;
+            box-shadow:0 0 0 3px rgba(59,130,246,.10);
+        }
+        .u-tiles.module-disabled{
+            opacity:.72;
+        }
+
+        .u-photo-wrap{
+            display:grid;
+            grid-template-columns:110px 1fr;
+            gap:14px;
+            align-items:center;
+        }
+        .u-photo-preview{
+            width:110px;
+            height:110px;
+            border-radius:18px;
+            overflow:hidden;
+            border:1px solid #dbe2ea;
+            background:#f8fafc;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+        .u-photo-preview img{
+            width:100%;
+            height:100%;
+            object-fit:cover;
+        }
+        .u-photo-placeholder{
+            color:#64748b;
+            font-weight:700;
+            font-size:.9rem;
+        }
+
+        .u-note-box{
+            border:1px solid #bbf7d0;
+            background:#f0fdf4;
+            border-radius:16px;
+            padding:14px 16px;
+        }
+        .u-note-title{
+            font-weight:900;
+            color:#14532d;
+            margin-bottom:6px;
+        }
+        .u-note-text{
+            color:#166534;
+            line-height:1.5;
+        }
+
+        .u-actions{
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            margin-top:18px;
+        }
+
+        .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
+        .md-modal.is-open{ display:block; }
+        .md-modal-backdrop{
+            position:absolute; inset:0;
+            background: rgba(0,0,0,0.25);
+            backdrop-filter: blur(6px);
+        }
+        .md-modal-card{
+            position:relative;
+            width:min(520px, calc(100% - 32px));
+            margin: 12vh auto 0 auto;
+            background:#fff;
+            border-radius:16px;
+            border:1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 18px 40px rgba(0,0,0,0.12);
+            padding:16px;
+        }
+        .md-modal-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+        .md-modal-title{ font-size:1.15rem; font-weight:800; }
+        .md-modal-subtitle{ color: var(--muted); margin-top:4px; }
+        .md-modal-body{ padding:12px 0; color:#111827; }
+        .md-modal-actions{ display:flex; justify-content:flex-end; gap:10px; padding-top:8px; }
+
+        @media (max-width: 980px){
+            .u-grid{ grid-template-columns:1fr; }
+            .u-form{ grid-template-columns:1fr; }
+            .u-photo-wrap{ grid-template-columns:1fr; }
+        }
+    </style>
+
+    <script>
+        (function(){
+            const rolInput = document.getElementById('rolSelect');
+            const tiles = document.getElementById('modulosTiles');
+            const btnCerrarUsuariosLimit = document.getElementById('btnCerrarUsuariosLimit');
+            const usuariosLimitModal = document.getElementById('usuariosLimitModal');
+
+            function syncModuleTiles(){
+                if(!tiles) return;
+                tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
+                    const cb = tile.querySelector('.u-tile-check');
+                    if(!cb) return;
+                    tile.classList.toggle('is-checked', cb.checked);
+                });
+            }
+
+            function refreshAdmin(){
+                if(!tiles) return;
+                const isAdmin = rolInput && (rolInput.value || '').trim().toUpperCase() === 'ADMIN';
+                tiles.classList.toggle('module-disabled', isAdmin);
+                syncModuleTiles();
+            }
+
+            if (tiles) {
+                tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
+                    const cb = tile.querySelector('.u-tile-check');
+                    if(!cb) return;
+
+                    tile.classList.toggle('is-checked', cb.checked);
+
+                    cb.addEventListener('change', () => {
+                        tile.classList.toggle('is-checked', cb.checked);
+                    });
+
+                    tile.addEventListener('click', (e) => {
+                        if (tiles.classList.contains('module-disabled')) return;
+                        e.preventDefault();
+                        cb.checked = !cb.checked;
+                        cb.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                });
+            }
+
+            if (rolInput) {
+                rolInput.addEventListener('input', refreshAdmin);
+                refreshAdmin();
+            } else {
+                syncModuleTiles();
+            }
+
+            if (btnCerrarUsuariosLimit && usuariosLimitModal) {
+                btnCerrarUsuariosLimit.addEventListener('click', function () {
+                    usuariosLimitModal.classList.remove('is-open');
+                });
+            }
+        })();
+    </script>
 
 </div>
 
