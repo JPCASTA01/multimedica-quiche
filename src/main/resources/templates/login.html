@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Iniciar sesión - MEDIDENT</title>
+    <title>Iniciar sesión - Multimedica Quiche</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" th:href="@{/css/app.css}">
 
@@ -289,10 +289,6 @@
 
             <div th:if="${param.logout}" class="alert alert-success">
                 Sesión cerrada correctamente
-            </div>
-
-            <div th:if="${param.expired}" class="alert alert-error">
-                La sesión expiró. Vuelve a iniciar sesión.
             </div>
 
             <form th:action="@{/login}" method="post" autocomplete="on">
