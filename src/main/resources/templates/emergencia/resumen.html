@@ -38,6 +38,7 @@
             gap:14px;
             align-items:flex-start;
             margin-bottom:12px;
+            flex-wrap:wrap;
         }
         .em-title{
             margin:0;
@@ -54,8 +55,16 @@
             grid-template-columns: 1fr 1fr;
             gap: 12px;
         }
+        .em-grid-2x2{
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
         @media(max-width:980px){
-            .em-grid{ grid-template-columns:1fr; }
+            .em-grid,
+            .em-grid-2x2{
+                grid-template-columns:1fr;
+            }
         }
         .em-card{
             border:1px solid rgba(15,23,42,.08);
@@ -151,7 +160,8 @@
 
                 <div class="em-card">
                     <div class="em-k">Diagnóstico</div>
-                    <div class="em-v" th:text="${resumen.diagnostico != null and !#strings.isEmpty(resumen.diagnostico) ? resumen.diagnostico : '-'}">-</div>
+                    <div class="em-v"
+                         th:text="${resumen.diagnostico != null and !#strings.isEmpty(resumen.diagnostico) ? resumen.diagnostico : '-'}">-</div>
                 </div>
             </div>
 
@@ -159,12 +169,13 @@
             <div class="em-grid" style="margin-top:12px;">
                 <div class="em-card" style="grid-column:1/-1;">
                     <div class="em-k">Plan de tratamiento</div>
-                    <div class="em-v" th:text="${resumen.planTratamiento != null and !#strings.isEmpty(resumen.planTratamiento) ? resumen.planTratamiento : '-'}">-</div>
+                    <div class="em-v"
+                         th:text="${resumen.planTratamiento != null and !#strings.isEmpty(resumen.planTratamiento) ? resumen.planTratamiento : '-'}">-</div>
                 </div>
             </div>
 
             <!-- Totales -->
-            <div class="em-grid" style="margin-top:12px;">
+            <div class="em-grid-2x2" style="margin-top:12px;">
                 <div class="em-card">
                     <div class="em-k">Total Farmacia</div>
                     <div class="em-v">
@@ -180,13 +191,20 @@
                 </div>
 
                 <div class="em-card">
+                    <div class="em-k">Total Laboratorios</div>
+                    <div class="em-v">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span>
+                    </div>
+                </div>
+
+                <div class="em-card">
                     <div class="em-k">Total Honorarios</div>
                     <div class="em-v">
                         Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span>
                     </div>
                 </div>
 
-                <div class="em-card">
+                <div class="em-card" style="grid-column:1/-1;">
                     <div class="em-k">TOTAL CUENTA</div>
                     <div class="em-v" style="font-size:18px;">
                         Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span>
@@ -249,6 +267,35 @@
                     <tr th:each="it : ${resumen.insumos}">
                         <td>
                             <div style="font-weight:900;" th:text="${it.nombre}">Insumo</div>
+                        </td>
+                        <td class="em-right"
+                            th:text="${#numbers.formatDecimal(it.precio != null ? it.precio : it.costoUnitario,1,'COMMA',2,'POINT')}">0.00</td>
+                        <td class="em-right" th:text="${it.cantidad}">0</td>
+                        <td class="em-right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla laboratorios -->
+            <div style="margin-top: 12px;">
+                <div class="em-k">Detalle Laboratorios</div>
+                <table class="em-table">
+                    <thead>
+                    <tr>
+                        <th>Laboratorio</th>
+                        <th class="em-right">PU (Q.)</th>
+                        <th class="em-right">Cant</th>
+                        <th class="em-right">Subtotal (Q.)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${resumen.laboratorios == null or #lists.isEmpty(resumen.laboratorios)}">
+                        <td colspan="4" class="em-muted">Sin laboratorios.</td>
+                    </tr>
+                    <tr th:each="it : ${resumen.laboratorios}">
+                        <td>
+                            <div style="font-weight:900;" th:text="${it.nombre}">Laboratorio</div>
                             <div class="em-muted" th:text="${it.presentacion != null ? it.presentacion : (it.descripcion != null ? it.descripcion : '')}">Detalle</div>
                         </td>
                         <td class="em-right"

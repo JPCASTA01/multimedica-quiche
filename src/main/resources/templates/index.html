@@ -16,7 +16,7 @@
 
         .db-shell{
             width:100%;
-            padding:10px;
+            padding:8px;
             overflow:hidden;
             display:flex;
             flex-direction:column;
@@ -25,7 +25,7 @@
         .db-grid{
             display:grid;
             grid-template-columns:repeat(2, minmax(0, 1fr));
-            grid-template-rows:310px 220px;
+            grid-template-rows:minmax(260px, auto) minmax(190px, auto);
             gap:12px;
             align-items:stretch;
         }
@@ -403,21 +403,25 @@
 
         @media (max-width: 760px){
             .db-wrap{
-                padding-bottom:86px;
+                padding-bottom:74px;
+            }
+
+            .db-shell{
+                padding:6px;
             }
 
             .db-item{
-                grid-template-columns:92px minmax(0,1fr);
-                gap:10px;
-                padding:12px;
+                grid-template-columns:84px minmax(0,1fr);
+                gap:9px;
+                padding:10px;
             }
 
             .db-item--surg{
-                min-height:108px;
+                min-height:96px;
             }
 
             .db-item--cons{
-                min-height:88px;
+                min-height:78px;
             }
 
             .db-actions{
@@ -461,6 +465,21 @@
                 bottom:14px;
                 padding:11px 16px;
             }
+
+            .db-panel-head{
+                font-size:.82rem;
+                padding:8px 10px;
+            }
+
+            .db-panel-body{
+                padding:10px;
+                gap:8px;
+            }
+
+            .db-empty{
+                font-size:.9rem;
+                padding:14px 10px;
+            }
         }
 
         @media (max-width: 520px){
@@ -489,6 +508,36 @@
             .agenda-fab{
                 right:12px;
                 bottom:12px;
+            }
+
+            .db-grid{
+                gap:10px;
+            }
+
+            .db-date{
+                gap:8px;
+            }
+
+            .db-date-day{
+                font-size:1.8rem;
+            }
+
+            .db-date-mon,
+            .db-date-time{
+                font-size:.78rem;
+            }
+
+            .db-content{
+                padding-left:12px;
+            }
+
+            .db-title{
+                font-size:.88rem;
+            }
+
+            .db-sub{
+                margin-top:5px;
+                font-size:.82rem;
             }
         }
     </style>

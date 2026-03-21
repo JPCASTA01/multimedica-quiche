@@ -5,32 +5,121 @@
 
 <th:block th:fragment="content">
     <style>
-        .medinv-wrap { max-width: 1100px; margin: 0 auto; }
-        .medinv-header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
-        .medinv-title h1 { margin:0; font-size:28px; line-height:1.15; }
-        .medinv-sub { margin-top:6px; color: var(--muted); }
-        .medinv-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-        .medinv-actions .btn { white-space:nowrap; }
+        .inv-wrap{
+            max-width:1280px;
+            margin:0 auto;
+        }
 
-        .medinv-toolbar { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-        .medinv-searchwrap { position:relative; flex:1; min-width:260px; }
-        .medinv-searchwrap .input { width:100%; }
+        .inv-header{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:16px;
+            flex-wrap:wrap;
+        }
 
-        .medinv-dd {
+        .inv-title h1{
+            margin:0;
+            font-size:28px;
+            line-height:1.1;
+        }
+
+        .inv-title .sub{
+            margin-top:6px;
+            color:var(--muted);
+        }
+
+        .inv-actions{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+
+        .inv-actions .btn{
+            white-space:nowrap;
+            border:none;
+        }
+
+        .btn-back-custom{
+            background:#2563eb !important;
+            color:#fff !important;
+        }
+
+        .btn-template-custom{
+            background:#166534 !important;
+            color:#fff !important;
+        }
+
+        .btn-import-custom{
+            background:#1e3a8a !important;
+            color:#fff !important;
+        }
+
+        .btn-export-custom{
+            background:#7f1d1d !important;
+            color:#fff !important;
+        }
+
+        .btn-new-custom{
+            background:#16a34a !important;
+            color:#fff !important;
+        }
+
+        .btn-pdf-custom{
+            background:#0f172a !important;
+            color:#fff !important;
+        }
+
+        .inv-search{
+            margin-top:16px;
+            padding-top:14px;
+            border-top:1px solid var(--border);
+            display:flex;
+            justify-content:space-between;
+            gap:12px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+
+        .inv-search-left{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+            flex:1;
+            min-width:0;
+        }
+
+        .inv-searchwrap{
+            position:relative;
+            flex:1;
+            min-width:280px;
+        }
+
+        .inv-searchwrap .input{
+            width:100%;
+        }
+
+        .inv-dd{
             position:absolute;
-            top: calc(100% + 8px);
+            top:calc(100% + 8px);
             left:0;
             right:0;
             z-index:50;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            box-shadow: var(--shadow);
+            background:var(--card);
+            border:1px solid var(--border);
+            border-radius:14px;
+            box-shadow:var(--shadow);
             overflow:hidden;
             display:none;
         }
-        .medinv-dd.open { display:block; }
-        .medinv-dd-item {
+
+        .inv-dd.open{
+            display:block;
+        }
+
+        .inv-dd-item{
             width:100%;
             text-align:left;
             border:0;
@@ -41,81 +130,235 @@
             flex-direction:column;
             gap:2px;
         }
-        .medinv-dd-item:hover { background: rgba(0,0,0,03); }
-        .medinv-dd-item strong { font-size:14px; color: var(--text); }
-        .medinv-dd-item span { font-size:12px; color: var(--muted); }
-        .medinv-dd-empty { padding:12px; color: var(--muted); font-size:13px; }
 
-        .medinv-tablewrap { margin-top:14px; overflow:auto; border:1px solid var(--border); border-radius:14px; }
-        .medinv-table { width:100%; border-collapse:collapse; }
-        .medinv-table th, .medinv-table td { padding:12px 14px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
+        .inv-dd-item:hover{
+            background:rgba(0,0,0,.03);
+        }
 
-        .medinv-table th { font-size:12px; color:#ffffff; letter-spacing:.04em; text-transform:uppercase; background: #1e3a8a; }
+        .inv-dd-item strong{
+            font-size:14px;
+            color:var(--text);
+        }
 
-        .medinv-table tr:last-child td { border-bottom:none; }
+        .inv-dd-item span{
+            font-size:12px;
+            color:var(--muted);
+        }
 
-        .medinv-name { white-space:normal; min-width:220px; }
-        .medinv-empty { padding:18px; text-align:center; color:var(--muted); }
-        .medinv-actions-cell { display:flex; gap:8px; justify-content:flex-start; flex-wrap:wrap; }
+        .inv-dd-empty{
+            padding:12px;
+            color:var(--muted);
+            font-size:13px;
+        }
 
-        .medinv-badge { display:inline-flex; align-items:center; justify-content:center; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid var(--border); background:#fff; }
-        .medinv-ok { color: rgb(34,197,94); border-color: rgba(34,197,94,25); background: rgba(34,197,94,10); }
-        .medinv-off { color: rgb(239,68,68); border-color: rgba(239,68,68,25); background: rgba(239,68,68,10); }
+        .inv-total{
+            color:var(--muted);
+            font-size:15px;
+            white-space:nowrap;
+        }
 
-        .medinv-lowrow { background: rgba(255,193,7,0.10); }
-        .medinv-lowtag { margin-left:8px; font-size:12px; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,193,7,35); background:#fff; color:#7a5a00; }
+        .inv-table-wrap{
+            margin-top:14px;
+            overflow-x:auto;
+            overflow-y:hidden;
+        }
+
+        .inv-table{
+            width:100%;
+            border-collapse:collapse;
+            min-width:1100px;
+        }
+
+        .inv-table th,
+        .inv-table td{
+            padding:18px 16px;
+            border-bottom:1px solid var(--border);
+            vertical-align:middle;
+            text-align:left;
+            white-space:nowrap;
+        }
+
+        .inv-table th{
+            font-size:12px;
+            text-transform:uppercase;
+            letter-spacing:.04em;
+            color:var(--muted);
+            background:rgba(0,0,0,0.02);
+        }
+
+        .inv-name{
+            font-weight:800;
+            font-size:16px;
+            white-space:normal;
+            min-width:220px;
+        }
+
+        .inv-empty{
+            padding:18px;
+            text-align:center;
+            color:var(--muted);
+        }
+
+        .inv-actions-cell{
+            display:flex;
+            gap:8px;
+            justify-content:flex-start;
+            flex-wrap:nowrap;
+        }
+
+        .inv-badge{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 10px;
+            border-radius:999px;
+            font-size:12px;
+            font-weight:700;
+            border:1px solid var(--border);
+            background:#fff;
+        }
+
+        .inv-ok{
+            color:rgb(34,197,94);
+            border-color:rgba(34,197,94,.25);
+            background:rgba(34,197,94,.10);
+        }
+
+        .inv-off{
+            color:rgb(239,68,68);
+            border-color:rgba(239,68,68,.25);
+            background:rgba(239,68,68,.10);
+        }
+
+        .inv-lowrow{
+            background:rgba(255,193,7,0.10);
+        }
+
+        .inv-lowtag{
+            margin-left:8px;
+            font-size:12px;
+            padding:3px 8px;
+            border-radius:999px;
+            border:1px solid rgba(255,193,7,.35);
+            background:#fff;
+            color:#7a5a00;
+        }
 
         .btn-danger-soft{
-            border:1px solid rgba(239,68,68,.22);
-            background:#fff;
+            border:none;
+            background:#fee2e2;
             color:#b91c1c;
-            padding:8px 10px;
+            padding:10px 12px;
             border-radius:10px;
             font-weight:800;
-        }
-        .btn-danger-soft:hover{
-            background: rgba(239,68,68,.08);
+            cursor:pointer;
         }
 
-        .m-modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9999; }
-        .m-modal.open{ display:flex; }
-        .m-backdrop{ position:absolute; inset:0; background: rgba(15,23,42,.35); backdrop-filter: blur(7px); }
+        .btn-danger-soft:hover{
+            filter:brightness(.98);
+        }
+
+        .m-modal{
+            position:fixed;
+            inset:0;
+            display:none;
+            z-index:2000;
+        }
+
+        .m-modal.open{
+            display:block;
+        }
+
+        .m-backdrop{
+            position:absolute;
+            inset:0;
+            background:rgba(15,23,42,.35);
+            backdrop-filter:blur(6px);
+            -webkit-backdrop-filter:blur(6px);
+        }
+
         .m-dialog{
             position:relative;
-            width:min(760px, calc(100% - 26px));
+            z-index:2;
+            max-width:760px;
+            margin:6vh auto 0;
             background:#fff;
-            border-radius:16px;
-            border:1px solid rgba(15,23,42,.10);
-            box-shadow: 0 30px 80px rgba(15,23,42,.25);
-            padding:16px;
+            border:1px solid var(--border);
+            border-radius:18px;
+            box-shadow:0 18px 60px rgba(15,23,42,.18);
+            padding:18px;
         }
+
         .m-dialog.m-sm{
-            width:min(520px, calc(100% - 26px));
+            max-width:520px;
         }
-        .m-head{ display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
-        .m-title{ margin:0; font-size:18px; font-weight:900; }
-        .m-sub{ margin-top:4px; color:var(--muted); font-size:13px; }
+
+        .m-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:12px;
+            flex-wrap:wrap;
+        }
+
+        .m-title{
+            margin:0;
+            font-size:22px;
+        }
+
+        .m-sub{
+            margin-top:6px;
+            color:var(--muted);
+            font-size:14px;
+        }
 
         .drop{
-            margin-top:12px;
-            border:2px dashed rgba(15,23,42,.18);
+            margin-top:14px;
+            border:2px dashed var(--border);
             border-radius:16px;
-            padding:18px;
+            padding:24px;
             display:flex;
             align-items:center;
             justify-content:center;
             text-align:center;
-            background: rgba(15,23,42,.02);
+            background:rgba(15,23,42,.02);
             cursor:pointer;
         }
-        .drop.is-drag{ background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.35); }
-        .drop b{ font-weight:900; }
-        .drop small{ display:block; margin-top:6px; color:var(--muted); }
 
-        .m-row{ margin-top:12px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
-        .m-radio{ display:flex; gap:10px; flex-wrap:wrap; }
+        .drop.is-drag{
+            background:rgba(34,197,94,.08);
+            border-color:rgba(34,197,94,.35);
+        }
+
+        .drop b{
+            font-weight:900;
+        }
+
+        .drop small{
+            display:block;
+            margin-top:6px;
+            color:var(--muted);
+        }
+
+        .m-row{
+            margin-top:12px;
+            display:flex;
+            gap:12px;
+            flex-wrap:wrap;
+            align-items:center;
+            justify-content:space-between;
+        }
+
+        .m-radio{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+
         .m-radio label{
-            display:flex; gap:8px; align-items:center;
+            display:flex;
+            gap:8px;
+            align-items:center;
             padding:8px 10px;
             border-radius:999px;
             border:1px solid var(--border);
@@ -126,80 +369,95 @@
         }
 
         .flash{
-            margin-bottom:12px;
+            margin-bottom:14px;
             padding:12px 14px;
             border-radius:14px;
-            border:1px solid var(--border);
-            background: rgba(15,23,42,.02);
             font-weight:800;
         }
-        .flash.ok{ border-color: rgba(34,197,94,.25); background: rgba(34,197,94,.10); }
-        .flash.err{ border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.10); }
+
+        .flash.ok{
+            background:rgba(34,197,94,.10);
+            color:#166534;
+            border:1px solid rgba(34,197,94,.20);
+        }
+
+        .flash.err{
+            background:rgba(239,68,68,.10);
+            color:#991b1b;
+            border:1px solid rgba(239,68,68,.20);
+        }
 
         .confirm-box{
             margin-top:14px;
             padding:14px;
             border:1px solid rgba(239,68,68,.15);
             border-radius:14px;
-            background: rgba(239,68,68,.05);
+            background:rgba(239,68,68,.05);
         }
+
         .confirm-name{
             font-weight:900;
             color:#0f172a;
             word-break:break-word;
         }
+
+        @media (max-width: 1100px){
+            .inv-table{
+                min-width:980px;
+            }
+        }
     </style>
 
-    <div class="card medinv-wrap">
+    <div class="card inv-wrap">
 
         <div th:if="${msgOk != null}" class="flash ok" th:text="${msgOk}">OK</div>
         <div th:if="${msgError != null}" class="flash err" th:text="${msgError}">ERROR</div>
 
-        <div class="medinv-header">
-            <div class="medinv-title">
+        <div class="inv-header">
+            <div class="inv-title">
                 <h1 th:text="${tituloFarmacia}">Farmacia Externa</h1>
-                <div class="medinv-sub">Inventario de medicamentos de la clínica.</div>
+                <div class="sub">Inventario de medicamentos de la clínica.</div>
             </div>
 
-            <div class="medinv-actions">
-                <a class="btn" th:href="@{/medicamentos}" style="border:1px solid var(--border); background:#fff;">Volver</a>
-                <a class="btn" th:href="@{/medicamentos/template-excel(tipoFarmacia=${tipoFarmacia})}" style="border:1px solid var(--border); background:#fff;">Descargar plantilla</a>
-                <a class="btn" th:href="@{/medicamentos/export-excel(tipoFarmacia=${tipoFarmacia})}" style="border:1px solid var(--border); background:#fff;">Exportar Excel</a>
-                <a class="btn btn-pdf" th:href="@{/medicamentos/publico/pdf}" target="_blank">Generar PDF</a>
-
-                <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;"
-                        onclick="Pub.openImport()">
-                    Importar Excel
-                </button>
-
-                <a class="btn btn-primary" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">+ Nuevo</a>
+            <div class="inv-actions">
+                <a class="btn btn-back-custom" th:href="@{/medicamentos}">Volver</a>
+                <a class="btn btn-template-custom" th:href="@{/medicamentos/template-excel(tipoFarmacia=${tipoFarmacia})}">Descargar plantilla</a>
+                <a class="btn btn-export-custom" th:href="@{/medicamentos/export-excel(tipoFarmacia=${tipoFarmacia})}">Exportar Excel</a>
+                <a class="btn btn-pdf-custom" th:href="@{/medicamentos/publico/pdf}" target="_blank">Generar PDF</a>
+                <button type="button" class="btn btn-import-custom" onclick="Pub.openImport()">Importar Excel</button>
+                <a class="btn btn-new-custom" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">Nuevo registro</a>
             </div>
         </div>
 
-        <form id="formBuscarPublico" class="medinv-toolbar" method="get" th:action="@{/medicamentos/publico}">
-            <div class="medinv-searchwrap">
-                <input id="buscarInputPublico"
-                       class="input"
-                       type="text"
-                       name="buscar"
-                       autocomplete="off"
-                       th:value="${buscar}"
-                       placeholder="Buscar por nombre o presentación.">
+        <form id="formBuscarPublico" class="inv-search" method="get" th:action="@{/medicamentos/publico}">
+            <div class="inv-search-left">
+                <div class="inv-searchwrap">
+                    <input id="buscarInputPublico"
+                           class="input"
+                           type="text"
+                           name="buscar"
+                           autocomplete="off"
+                           th:value="${buscar}"
+                           placeholder="Buscar por nombre o presentación.">
 
-                <div id="ddPublico" class="medinv-dd" aria-label="Sugerencias"></div>
+                    <div id="ddPublico" class="inv-dd" aria-label="Sugerencias"></div>
+                </div>
+
+                <button class="btn btn-primary" type="submit">Buscar</button>
+
+                <a class="btn btn-outline" th:href="@{/medicamentos/publico}">
+                    Limpiar
+                </a>
             </div>
 
-            <button class="btn btn-primary" type="submit">Buscar</button>
-
-            <a class="btn"
-               th:href="@{/medicamentos/publico}"
-               style="border:1px solid var(--border); background:#fff;">
-                Limpiar
-            </a>
+            <div class="inv-total">
+                Total de registros:
+                <strong th:text="${#lists.size(medicamentos)}">0</strong>
+            </div>
         </form>
 
-        <div class="medinv-tablewrap">
-            <table class="medinv-table">
+        <div class="inv-table-wrap">
+            <table class="inv-table">
                 <thead>
                 <tr>
                     <th>Nombre</th>
@@ -215,19 +473,19 @@
 
                 <tbody>
                 <tr th:if="${#lists.isEmpty(medicamentos)}">
-                    <td colspan="8" class="medinv-empty">No hay medicamentos para mostrar.</td>
+                    <td colspan="8" class="inv-empty">No hay medicamentos para mostrar.</td>
                 </tr>
 
                 <tr th:each="m : ${medicamentos}"
-                    th:classappend="${m.stockActual != null and m.stockMinimo != null and m.stockActual < m.stockMinimo} ? 'medinv-lowrow' : ''">
+                    th:classappend="${m.stockActual != null and m.stockMinimo != null and m.stockActual < m.stockMinimo} ? 'inv-lowrow' : ''">
 
-                    <td class="medinv-name" th:text="${m.nombre}">Amoxicilina</td>
+                    <td class="inv-name" th:text="${m.nombre}">Amoxicilina</td>
                     <td th:text="${(m.presentacion != null and !#strings.isEmpty(m.presentacion)) ? m.presentacion : '—'}">—</td>
 
                     <td>
                         <span th:text="${m.stockActual != null ? m.stockActual : '—'}">0</span>
                         <span th:if="${m.stockActual != null and m.stockMinimo != null and m.stockActual < m.stockMinimo}"
-                              class="medinv-lowtag">Bajo</span>
+                              class="inv-lowtag">Bajo</span>
                     </td>
 
                     <td th:text="${m.stockMinimo != null ? m.stockMinimo : '—'}">0</td>
@@ -235,13 +493,13 @@
                     <td th:text="${m.precioVenta != null ? 'Q ' + #numbers.formatDecimal(m.precioVenta,1,2) : '—'}">Q 0.00</td>
 
                     <td>
-                        <span class="medinv-badge"
-                              th:classappend="${m.activo} ? ' medinv-ok' : ' medinv-off'"
+                        <span class="inv-badge"
+                              th:classappend="${m.activo} ? ' inv-ok' : ' inv-off'"
                               th:text="${m.activo} ? 'SI' : 'NO'">SI</span>
                     </td>
 
                     <td>
-                        <div class="medinv-actions-cell">
+                        <div class="inv-actions-cell">
                             <a class="btn"
                                style="border:1px solid var(--border); background:#fff; padding:8px 10px; border-radius:10px;"
                                th:href="@{/medicamentos/{id}/editar(id=${m.id}, tipoFarmacia=${tipoFarmacia})}">
@@ -361,13 +619,13 @@
 
             function render(items) {
                 if (!items || items.length === 0) {
-                    dd.innerHTML = `<div class="medinv-dd-empty">Sin resultados</div>`;
+                    dd.innerHTML = `<div class="inv-dd-empty">Sin resultados</div>`;
                     openDD();
                     return;
                 }
 
                 dd.innerHTML = items.map(it => `
-                    <button type="button" class="medinv-dd-item" data-value="${escapeHtml(it.nombre)}">
+                    <button type="button" class="inv-dd-item" data-value="${escapeHtml(it.nombre)}">
                         <strong>${escapeHtml(it.nombre)}</strong>
                         <span>${escapeHtml(it.presentacion || '')}</span>
                     </button>
@@ -411,7 +669,7 @@
             });
 
             dd.addEventListener('click', (e) => {
-                const btn = e.target.closest('.medinv-dd-item');
+                const btn = e.target.closest('.inv-dd-item');
                 if (!btn) return;
                 input.value = btn.getAttribute('data-value') || input.value;
                 closeDD();

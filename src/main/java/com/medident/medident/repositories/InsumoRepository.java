@@ -12,9 +12,11 @@ public interface InsumoRepository extends JpaRepository<Insumo, Long> {
 
     Optional<Insumo> findByIdAndClinica_Id(Long id, Long clinicaId);
 
-    // ✅ Para el autocomplete (con clinica)
+    List<Insumo> findTop10ByClinica_IdAndActivoTrueOrderByTituloAsc(Long clinicaId);
+
+    List<Insumo> findTop10ByActivoTrueOrderByTituloAsc();
+
     List<Insumo> findTop10ByClinica_IdAndActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(Long clinicaId, String q);
 
-    // ✅ Fallback si no mandan clinicaId
     List<Insumo> findTop10ByActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(String q);
 }

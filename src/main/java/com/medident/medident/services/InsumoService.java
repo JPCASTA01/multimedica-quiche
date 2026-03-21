@@ -19,18 +19,26 @@ public class InsumoService {
 
     @Transactional(readOnly = true)
     public List<Insumo> buscar(Long clinicaId, String q, int limit) {
-        if (q == null) return Collections.emptyList();
-
-        String query = q.trim();
-        if (query.length() < 2) return Collections.emptyList();
+        String query = (q == null) ? "" : q.trim();
 
         List<Insumo> list;
-        if (clinicaId != null) {
-            list = insumoRepository
-                    .findTop10ByClinica_IdAndActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(clinicaId, query);
+
+        // Precarga inicial: devolver primeros items activos
+        if (query.isEmpty()) {
+            if (clinicaId != null) {
+                list = insumoRepository.findTop10ByClinica_IdAndActivoTrueOrderByTituloAsc(clinicaId);
+            } else {
+                list = insumoRepository.findTop10ByActivoTrueOrderByTituloAsc();
+            }
         } else {
-            list = insumoRepository
-                    .findTop10ByActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(query);
+            // Búsqueda en vivo, incluso con 1 letra
+            if (clinicaId != null) {
+                list = insumoRepository
+                        .findTop10ByClinica_IdAndActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(clinicaId, query);
+            } else {
+                list = insumoRepository
+                        .findTop10ByActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(query);
+            }
         }
 
         if (list == null || list.isEmpty()) return Collections.emptyList();

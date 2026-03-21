@@ -8,7 +8,7 @@
     <style>
         body{ font-family: Arial, sans-serif; margin: 18px; color:#0f172a; }
 
-        .wrap{ max-width: 1100px; margin: 0 auto; }
+        .wrap{ max-width: 1200px; margin: 0 auto; }
         .top{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
         h1{ margin:0; font-size:22px; font-weight:900; }
         .sub{ margin:6px 0 0; color:#475569; font-size:12px; }
@@ -26,10 +26,33 @@
             font-size:12px;
         }
 
-        .totals3{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:10px; }
-        .total{ border:1px solid rgba(15,23,42,.10); border-radius:12px; padding:10px 12px; }
-        .k{ font-size:11px; color:#64748b; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
-        .v{ margin-top:6px; font-size:18px; font-weight:900; }
+        .totals4{
+            display:grid;
+            grid-template-columns: repeat(4, minmax(0,1fr));
+            gap:10px;
+            margin-bottom:10px;
+        }
+
+        .total{
+            border:1px solid rgba(15,23,42,.10);
+            border-radius:12px;
+            padding:10px 12px;
+            min-height:72px;
+        }
+
+        .k{
+            font-size:11px;
+            color:#64748b;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+
+        .v{
+            margin-top:6px;
+            font-size:18px;
+            font-weight:900;
+        }
 
         .totalGeneral{
             margin-bottom:12px;
@@ -40,10 +63,18 @@
             color:#fff;
             text-align:center;
         }
+
         .totalGeneral .k{ color: rgba(255,255,255,.85); }
         .totalGeneral .v{ font-size:20px; color:#fff; }
 
-        table{ width:100%; border-collapse:collapse; border:1px solid rgba(15,23,42,.12); border-radius:12px; overflow:hidden; }
+        table{
+            width:100%;
+            border-collapse:collapse;
+            border:1px solid rgba(15,23,42,.12);
+            border-radius:12px;
+            overflow:hidden;
+        }
+
         thead th{
             background:#0b1220;
             color:#e2e8f0;
@@ -53,12 +84,14 @@
             padding:10px 10px;
             text-align:left;
         }
+
         tbody td{
             padding:9px 10px;
             border-top:1px solid rgba(15,23,42,.08);
             font-size:12px;
             vertical-align:top;
         }
+
         .muted{ color:#64748b; font-size:11px; }
         .right{ text-align:right; }
         .money{ font-weight:900; }
@@ -95,15 +128,22 @@
         </div>
     </div>
 
-    <div class="totals3" th:if="${not (vista == 'habitaciones' and habitacionId == null)}">
+    <div class="totals4" th:if="${not (vista == 'habitaciones' and habitacionId == null)}">
         <div class="total">
             <div class="k">Total Farmacia</div>
             <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalFarmacia, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
         </div>
+
         <div class="total">
             <div class="k">Hospitalización + Insumos</div>
             <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalHospInsumos, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
         </div>
+
+        <div class="total">
+            <div class="k">Laboratorios</div>
+            <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalLaboratorios, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+        </div>
+
         <div class="total">
             <div class="k">Honorarios</div>
             <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalHonorarios, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
@@ -128,13 +168,14 @@
 
             <th class="right">Farmacia</th>
             <th class="right">Hosp. + Insumos</th>
+            <th class="right">Laboratorios</th>
             <th class="right">Honorarios</th>
             <th class="right">Total</th>
         </tr>
         </thead>
         <tbody>
         <tr th:if="${filas == null || #lists.isEmpty(filas)}">
-            <td th:colspan="${vista == 'habitaciones'} ? 7 : 5" class="muted">No hay información para mostrar.</td>
+            <td th:colspan="${vista == 'habitaciones'} ? 8 : 6" class="muted">No hay información para mostrar.</td>
         </tr>
 
         <tr th:each="r : ${filas}">
@@ -152,6 +193,7 @@
 
             <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalFarmacia, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
             <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalHospInsumos, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+            <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalLaboratorios, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
             <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalHonorarios, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
             <td class="right money">Q. <span th:text="${#numbers.formatDecimal(r.totalGeneral, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
         </tr>
@@ -160,7 +202,6 @@
 </div>
 
 <script>
-    // One-click: abre diálogo de impresión -> "Guardar como PDF"
     window.addEventListener('load', () => {
         try { window.print(); } catch (e) {}
     });

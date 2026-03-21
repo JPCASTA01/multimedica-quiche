@@ -7,23 +7,22 @@ import com.medident.medident.model.TipoMovimientoCuenta;
 import com.medident.medident.repositories.GmMovimientoCuentaRepository;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayOutputStream;
-import java.time.format.DateTimeFormatter;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -149,8 +148,7 @@ public class GastosMedicosHistorialController {
             totalMoneyStyle.setFont(totalMoneyFont);
 
             boolean vistaHabitaciones = "habitaciones".equals(vm.vista);
-
-            int lastColumn = vistaHabitaciones ? 6 : 4;
+            int lastColumn = vistaHabitaciones ? 7 : 5;
 
             Row rowTitulo = sheet.createRow(0);
             rowTitulo.setHeightInPoints(24);
@@ -185,6 +183,7 @@ public class GastosMedicosHistorialController {
             Cell r10 = resumen1.createCell(0);
             r10.setCellValue("Total farmacia");
             r10.setCellStyle(totalLabelStyle);
+
             Cell r11 = resumen1.createCell(1);
             r11.setCellValue(vm.totalFarmacia.doubleValue());
             r11.setCellStyle(totalMoneyStyle);
@@ -192,38 +191,55 @@ public class GastosMedicosHistorialController {
             Cell r12 = resumen1.createCell(3);
             r12.setCellValue("Hosp. + Insumos");
             r12.setCellStyle(totalLabelStyle);
+
             Cell r13 = resumen1.createCell(4);
             r13.setCellValue(vm.totalHospInsumos.doubleValue());
             r13.setCellStyle(totalMoneyStyle);
 
             Row resumen2 = sheet.createRow(resumenStart + 1);
             Cell r20 = resumen2.createCell(0);
-            r20.setCellValue("Honorarios");
+            r20.setCellValue("Laboratorios");
             r20.setCellStyle(totalLabelStyle);
+
             Cell r21 = resumen2.createCell(1);
-            r21.setCellValue(vm.totalHonorarios.doubleValue());
+            r21.setCellValue(vm.totalLaboratorios.doubleValue());
             r21.setCellStyle(totalMoneyStyle);
 
             Cell r22 = resumen2.createCell(3);
-            r22.setCellValue("Total general");
+            r22.setCellValue("Honorarios");
             r22.setCellStyle(totalLabelStyle);
+
             Cell r23 = resumen2.createCell(4);
-            r23.setCellValue(vm.totalGeneral.doubleValue());
+            r23.setCellValue(vm.totalHonorarios.doubleValue());
             r23.setCellStyle(totalMoneyStyle);
 
-            int headerRowIndex = 6;
+            Row resumen3 = sheet.createRow(resumenStart + 2);
+            Cell r30 = resumen3.createCell(3);
+            r30.setCellValue("Total general");
+            r30.setCellStyle(totalLabelStyle);
+
+            Cell r31 = resumen3.createCell(4);
+            r31.setCellValue(vm.totalGeneral.doubleValue());
+            r31.setCellStyle(totalMoneyStyle);
+
+            int headerRowIndex = 7;
             Row headerRow = sheet.createRow(headerRowIndex);
             headerRow.setHeightInPoints(22);
 
             if (vistaHabitaciones) {
-                String[] headers = {"Habitación", "Paciente", "Edad", "Diagnóstico", "Farmacia", "Hosp. + Insumos", "Honorarios", "Total"};
+                String[] headers = {
+                        "Habitación", "Paciente", "Edad", "Diagnóstico",
+                        "Farmacia", "Hosp. + Insumos", "Laboratorios", "Honorarios", "Total"
+                };
                 for (int i = 0; i < headers.length; i++) {
                     Cell cell = headerRow.createCell(i);
                     cell.setCellValue(headers[i]);
                     cell.setCellStyle(headerStyle);
                 }
             } else {
-                String[] headers = {"Habitación", "Farmacia", "Hosp. + Insumos", "Honorarios", "Total"};
+                String[] headers = {
+                        "Habitación", "Farmacia", "Hosp. + Insumos", "Laboratorios", "Honorarios", "Total"
+                };
                 for (int i = 0; i < headers.length; i++) {
                     Cell cell = headerRow.createCell(i);
                     cell.setCellValue(headers[i]);
@@ -248,8 +264,11 @@ public class GastosMedicosHistorialController {
                     c1.setCellStyle(textStyle);
 
                     Cell c2 = row.createCell(2);
-                    if (f.pacienteEdad != null) c2.setCellValue(f.pacienteEdad);
-                    else c2.setCellValue("—");
+                    if (f.pacienteEdad != null) {
+                        c2.setCellValue(f.pacienteEdad);
+                    } else {
+                        c2.setCellValue("—");
+                    }
                     c2.setCellStyle(centeredStyle);
 
                     Cell c3 = row.createCell(3);
@@ -265,12 +284,16 @@ public class GastosMedicosHistorialController {
                     c5.setCellStyle(moneyStyle);
 
                     Cell c6 = row.createCell(6);
-                    c6.setCellValue(f.totalHonorarios != null ? f.totalHonorarios.doubleValue() : 0.0);
+                    c6.setCellValue(f.totalLaboratorios != null ? f.totalLaboratorios.doubleValue() : 0.0);
                     c6.setCellStyle(moneyStyle);
 
                     Cell c7 = row.createCell(7);
-                    c7.setCellValue(f.totalGeneral != null ? f.totalGeneral.doubleValue() : 0.0);
+                    c7.setCellValue(f.totalHonorarios != null ? f.totalHonorarios.doubleValue() : 0.0);
                     c7.setCellStyle(moneyStyle);
+
+                    Cell c8 = row.createCell(8);
+                    c8.setCellValue(f.totalGeneral != null ? f.totalGeneral.doubleValue() : 0.0);
+                    c8.setCellStyle(moneyStyle);
 
                 } else {
                     Cell c0 = row.createCell(0);
@@ -288,12 +311,16 @@ public class GastosMedicosHistorialController {
                     c2.setCellStyle(moneyStyle);
 
                     Cell c3 = row.createCell(3);
-                    c3.setCellValue(f.totalHonorarios != null ? f.totalHonorarios.doubleValue() : 0.0);
+                    c3.setCellValue(f.totalLaboratorios != null ? f.totalLaboratorios.doubleValue() : 0.0);
                     c3.setCellStyle(moneyStyle);
 
                     Cell c4 = row.createCell(4);
-                    c4.setCellValue(f.totalGeneral != null ? f.totalGeneral.doubleValue() : 0.0);
+                    c4.setCellValue(f.totalHonorarios != null ? f.totalHonorarios.doubleValue() : 0.0);
                     c4.setCellStyle(moneyStyle);
+
+                    Cell c5 = row.createCell(5);
+                    c5.setCellValue(f.totalGeneral != null ? f.totalGeneral.doubleValue() : 0.0);
+                    c5.setCellStyle(moneyStyle);
                 }
             }
 
@@ -304,20 +331,22 @@ public class GastosMedicosHistorialController {
                 sheet.setColumnWidth(3, 34 * 256);
                 sheet.setColumnWidth(4, 16 * 256);
                 sheet.setColumnWidth(5, 18 * 256);
-                sheet.setColumnWidth(6, 16 * 256);
+                sheet.setColumnWidth(6, 18 * 256);
                 sheet.setColumnWidth(7, 16 * 256);
+                sheet.setColumnWidth(8, 16 * 256);
 
                 sheet.createFreezePane(0, headerRowIndex + 1);
-                sheet.setAutoFilter(new CellRangeAddress(headerRowIndex, Math.max(headerRowIndex, rowIdx - 1), 0, 7));
+                sheet.setAutoFilter(new CellRangeAddress(headerRowIndex, Math.max(headerRowIndex, rowIdx - 1), 0, 8));
             } else {
                 sheet.setColumnWidth(0, 30 * 256);
                 sheet.setColumnWidth(1, 16 * 256);
                 sheet.setColumnWidth(2, 18 * 256);
-                sheet.setColumnWidth(3, 16 * 256);
+                sheet.setColumnWidth(3, 18 * 256);
                 sheet.setColumnWidth(4, 16 * 256);
+                sheet.setColumnWidth(5, 16 * 256);
 
                 sheet.createFreezePane(0, headerRowIndex + 1);
-                sheet.setAutoFilter(new CellRangeAddress(headerRowIndex, Math.max(headerRowIndex, rowIdx - 1), 0, 4));
+                sheet.setAutoFilter(new CellRangeAddress(headerRowIndex, Math.max(headerRowIndex, rowIdx - 1), 0, 5));
             }
 
             workbook.write(out);
@@ -357,6 +386,7 @@ public class GastosMedicosHistorialController {
 
         model.addAttribute("totalFarmacia", vm.totalFarmacia);
         model.addAttribute("totalHospInsumos", vm.totalHospInsumos);
+        model.addAttribute("totalLaboratorios", vm.totalLaboratorios);
         model.addAttribute("totalHonorarios", vm.totalHonorarios);
         model.addAttribute("totalGeneral", vm.totalGeneral);
     }
@@ -373,7 +403,9 @@ public class GastosMedicosHistorialController {
             desde = parseDateOrDefault(desdeStr, hoy);
             hasta = parseDateOrDefault(hastaStr, hoy);
             if (hasta.isBefore(desde)) {
-                LocalDate tmp = desde; desde = hasta; hasta = tmp;
+                LocalDate tmp = desde;
+                desde = hasta;
+                hasta = tmp;
             }
         } else {
             LocalDate d = parseDateOrDefault(desdeStr, hoy);
@@ -384,13 +416,9 @@ public class GastosMedicosHistorialController {
         LocalDateTime desdeDT = desde.atStartOfDay();
         LocalDateTime hastaDT = hasta.plusDays(1).atStartOfDay().minusNanos(1);
 
-        // Movimientos del rango (para armar dropdown histórico también)
         List<GmMovimientoCuenta> movsRango = movimientoRepo.listarPorRango(desdeDT, hastaDT, null);
-
-        // Dropdown: EM vivas + GM vivas + históricos del rango (dedupe por nombre)
         List<HabitacionOpt> opts = buildHabitacionOptionsUnion(movsRango);
 
-        // Vista habitaciones sin selección -> solo selector
         if ("habitaciones".equals(vistaNorm) && habitacionId == null) {
             HistorialVM vm = new HistorialVM();
             vm.vista = vistaNorm;
@@ -403,6 +431,7 @@ public class GastosMedicosHistorialController {
 
             vm.totalFarmacia = BigDecimal.ZERO;
             vm.totalHospInsumos = BigDecimal.ZERO;
+            vm.totalLaboratorios = BigDecimal.ZERO;
             vm.totalHonorarios = BigDecimal.ZERO;
             vm.totalGeneral = BigDecimal.ZERO;
             vm.filas = Collections.emptyList();
@@ -410,41 +439,38 @@ public class GastosMedicosHistorialController {
         }
 
         Long filtroHabitacion = "habitaciones".equals(vistaNorm) ? habitacionId : null;
-
         List<GmMovimientoCuenta> movs = movimientoRepo.listarPorRango(desdeDT, hastaDT, filtroHabitacion);
 
-        // Totales globales (arriba)
         BigDecimal totalFarmacia = BigDecimal.ZERO;
         BigDecimal totalHospInsumos = BigDecimal.ZERO;
+        BigDecimal totalLaboratorios = BigDecimal.ZERO;
         BigDecimal totalHonorarios = BigDecimal.ZERO;
         BigDecimal totalGeneral = BigDecimal.ZERO;
 
-        // =========================
-        // FILAS
-        //  - Vista habitaciones: una fila por (habitacionId + paciente + diagnostico + edad)
-        //  - Vista general: SIEMPRE listar todas las habitaciones creadas (opts) y mostrar 0.00 si no hay nada
-        // =========================
         List<Fila> filas;
 
         if ("general".equals(vistaNorm)) {
-            // (1) Pre-crear filas para TODAS las habitaciones conocidas (opts)
-            //     Clave = nombre normalizado para no duplicar “Emergencia (Hab 1)” por IDs distintos
             LinkedHashMap<String, Fila> byName = new LinkedHashMap<>();
+
             for (HabitacionOpt o : safeList(opts)) {
-                if (o == null || o.id == null) continue;
+                if (o == null || o.id == null) {
+                    continue;
+                }
+
                 String nombre = safe(o.nombre);
-                if (nombre.isBlank()) nombre = "Habitación " + o.id;
+                if (nombre.isBlank()) {
+                    nombre = "Habitación " + o.id;
+                }
 
                 String key = normalizeNameKey(nombre);
                 Fila existing = byName.get(key);
+
                 if (existing == null) {
                     Fila f = new Fila();
                     f.habitacionId = o.id;
                     f.habitacionNombre = nombre;
-                    // En general NO mostramos PDF por fila (tu tabla general no tiene acciones)
                     byName.put(key, f);
                 } else {
-                    // Si hay choque, preferimos Emergencia con OFFSET
                     boolean exIsEm = isEmergenciaId(existing.habitacionId) || startsWithEmergencia(existing.habitacionNombre);
                     boolean newIsEm = isEmergenciaId(o.id) || startsWithEmergencia(nombre);
                     if (newIsEm && !exIsEm) {
@@ -454,53 +480,78 @@ public class GastosMedicosHistorialController {
                 }
             }
 
-            // (2) Sumar movimientos al bucket por nombre normalizado
             for (GmMovimientoCuenta m : safeList(movs)) {
-                if (m == null || m.getMonto() == null || m.getTipo() == null) continue;
+                if (m == null || m.getMonto() == null || m.getTipo() == null) {
+                    continue;
+                }
 
                 BigDecimal monto = m.getMonto();
                 TipoMovimientoCuenta tipoMov = m.getTipo();
 
-                // Totales globales
                 totalGeneral = totalGeneral.add(monto);
-                if (tipoMov == TipoMovimientoCuenta.FARMACIA) totalFarmacia = totalFarmacia.add(monto);
-                if (tipoMov == TipoMovimientoCuenta.HONORARIO) totalHonorarios = totalHonorarios.add(monto);
+
+                if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
+                    totalFarmacia = totalFarmacia.add(monto);
+                }
+                if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
+                    totalHonorarios = totalHonorarios.add(monto);
+                }
                 if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
                     totalHospInsumos = totalHospInsumos.add(monto);
+                }
+                if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
+                    totalLaboratorios = totalLaboratorios.add(monto);
                 }
 
                 String nombre = normalizeHabitacionDisplayName(safe(m.getHabitacionNombre()), m.getHabitacionId());
                 if (nombre == null || nombre.isBlank()) {
-                    if (m.getHabitacionId() != null) nombre = "Habitación " + m.getHabitacionId();
-                    else nombre = "—";
+                    if (m.getHabitacionId() != null) {
+                        nombre = "Habitación " + m.getHabitacionId();
+                    } else {
+                        nombre = "—";
+                    }
                 }
+
                 String key = normalizeNameKey(nombre);
 
                 Fila f = byName.get(key);
                 if (f == null) {
-                    // Por si aparece una habitación histórica no contenida en opts
                     f = new Fila();
                     f.habitacionId = m.getHabitacionId();
                     f.habitacionNombre = nombre;
                     byName.put(key, f);
                 }
 
-                if (tipoMov == TipoMovimientoCuenta.FARMACIA) f.totalFarmacia = f.totalFarmacia.add(monto);
-                if (tipoMov == TipoMovimientoCuenta.HONORARIO) f.totalHonorarios = f.totalHonorarios.add(monto);
+                if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
+                    f.totalFarmacia = f.totalFarmacia.add(monto);
+                }
+                if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
+                    f.totalHonorarios = f.totalHonorarios.add(monto);
+                }
                 if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
                     f.totalHospInsumos = f.totalHospInsumos.add(monto);
                 }
+                if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
+                    f.totalLaboratorios = f.totalLaboratorios.add(monto);
+                }
+
                 f.totalGeneral = f.totalGeneral.add(monto);
             }
 
-            // (3) Ordenar: Emergencia primero, luego por nombre
             List<Fila> em = new ArrayList<>();
             List<Fila> rest = new ArrayList<>();
+
             for (Fila f : byName.values()) {
-                if (f == null) continue;
-                if (isEmergenciaId(f.habitacionId) || startsWithEmergencia(f.habitacionNombre)) em.add(f);
-                else rest.add(f);
+                if (f == null) {
+                    continue;
+                }
+                if (isEmergenciaId(f.habitacionId) || startsWithEmergencia(f.habitacionNombre)) {
+                    em.add(f);
+                } else {
+                    rest.add(f);
+                }
             }
+
             em.sort(Comparator.comparing(x -> x.habitacionNombre == null ? "" : x.habitacionNombre, String.CASE_INSENSITIVE_ORDER));
             rest.sort(Comparator.comparing(x -> x.habitacionNombre == null ? "" : x.habitacionNombre, String.CASE_INSENSITIVE_ORDER));
 
@@ -509,20 +560,29 @@ public class GastosMedicosHistorialController {
             filas.addAll(rest);
 
         } else {
-            // Vista habitaciones (igual que antes)
             Map<String, Fila> rows = new LinkedHashMap<>();
 
             for (GmMovimientoCuenta m : safeList(movs)) {
-                if (m == null || m.getMonto() == null || m.getTipo() == null || m.getHabitacionId() == null) continue;
+                if (m == null || m.getMonto() == null || m.getTipo() == null || m.getHabitacionId() == null) {
+                    continue;
+                }
 
                 BigDecimal monto = m.getMonto();
                 TipoMovimientoCuenta tipoMov = m.getTipo();
 
                 totalGeneral = totalGeneral.add(monto);
-                if (tipoMov == TipoMovimientoCuenta.FARMACIA) totalFarmacia = totalFarmacia.add(monto);
-                if (tipoMov == TipoMovimientoCuenta.HONORARIO) totalHonorarios = totalHonorarios.add(monto);
+
+                if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
+                    totalFarmacia = totalFarmacia.add(monto);
+                }
+                if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
+                    totalHonorarios = totalHonorarios.add(monto);
+                }
                 if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
                     totalHospInsumos = totalHospInsumos.add(monto);
+                }
+                if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
+                    totalLaboratorios = totalLaboratorios.add(monto);
                 }
 
                 String key = m.getHabitacionId()
@@ -544,16 +604,27 @@ public class GastosMedicosHistorialController {
                     rows.put(key, r);
                 }
 
-                if (tipoMov == TipoMovimientoCuenta.FARMACIA) r.totalFarmacia = r.totalFarmacia.add(monto);
-                if (tipoMov == TipoMovimientoCuenta.HONORARIO) r.totalHonorarios = r.totalHonorarios.add(monto);
+                if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
+                    r.totalFarmacia = r.totalFarmacia.add(monto);
+                }
+                if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
+                    r.totalHonorarios = r.totalHonorarios.add(monto);
+                }
                 if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
                     r.totalHospInsumos = r.totalHospInsumos.add(monto);
                 }
+                if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
+                    r.totalLaboratorios = r.totalLaboratorios.add(monto);
+                }
+
                 r.totalGeneral = r.totalGeneral.add(monto);
             }
 
             filas = new ArrayList<>(rows.values());
-            filas.sort(Comparator.comparing((Fila f) -> (f.habitacionNombre == null ? "" : f.habitacionNombre), String.CASE_INSENSITIVE_ORDER));
+            filas.sort(Comparator.comparing(
+                    (Fila f) -> (f.habitacionNombre == null ? "" : f.habitacionNombre),
+                    String.CASE_INSENSITIVE_ORDER
+            ));
         }
 
         HistorialVM vm = new HistorialVM();
@@ -570,59 +641,71 @@ public class GastosMedicosHistorialController {
 
         vm.totalFarmacia = totalFarmacia;
         vm.totalHospInsumos = totalHospInsumos;
+        vm.totalLaboratorios = totalLaboratorios;
         vm.totalHonorarios = totalHonorarios;
         vm.totalGeneral = totalGeneral;
 
         return vm;
     }
 
-    // =========================
-    // Dropdown union (EM + GM + históricos) + dedupe por nombre
-    // =========================
     private List<HabitacionOpt> buildHabitacionOptionsUnion(List<GmMovimientoCuenta> movsRango) {
         LinkedHashMap<Long, String> map = new LinkedHashMap<>();
 
-        // 1) EM vivas (convertimos a ID de movimiento con OFFSET)
         for (EmHabitacion h : safeList(emHabitacionService.listar())) {
-            if (h == null || h.getId() == null) continue;
+            if (h == null || h.getId() == null) {
+                continue;
+            }
             Long movId = emHabitacionService.toMovimientoHabitacionId(h.getId());
-            if (movId == null) continue;
+            if (movId == null) {
+                continue;
+            }
             map.putIfAbsent(movId, emergenciaLabel(h.getNombre(), h.getId()));
         }
 
-        // 2) GM vivas
         for (GmHabitacion h : safeList(gmHabitacionService.listar())) {
-            if (h == null || h.getId() == null) continue;
+            if (h == null || h.getId() == null) {
+                continue;
+            }
             String nombre = safe(h.getNombre());
-            if (nombre.isBlank()) nombre = "Habitación " + h.getId();
+            if (nombre.isBlank()) {
+                nombre = "Habitación " + h.getId();
+            }
             map.putIfAbsent(h.getId(), nombre);
         }
 
-        // 3) Históricos del rango
         for (GmMovimientoCuenta m : safeList(movsRango)) {
-            if (m == null || m.getHabitacionId() == null) continue;
+            if (m == null || m.getHabitacionId() == null) {
+                continue;
+            }
 
             Long id = m.getHabitacionId();
             String nombreNorm = normalizeHabitacionDisplayName(safe(m.getHabitacionNombre()), id);
-            if (nombreNorm == null || nombreNorm.isBlank()) nombreNorm = "Habitación " + id;
+            if (nombreNorm == null || nombreNorm.isBlank()) {
+                nombreNorm = "Habitación " + id;
+            }
 
             map.putIfAbsent(id, nombreNorm);
         }
 
-        // 3.5) Dedupe por NOMBRE (evita repetidos visuales)
         List<HabitacionOpt> raw = new ArrayList<>();
         for (Map.Entry<Long, String> e : map.entrySet()) {
             String nombre = safe(e.getValue());
-            if (nombre.isBlank()) nombre = "Habitación " + e.getKey();
+            if (nombre.isBlank()) {
+                nombre = "Habitación " + e.getKey();
+            }
             raw.add(new HabitacionOpt(e.getKey(), nombre));
         }
 
         LinkedHashMap<String, HabitacionOpt> byName = new LinkedHashMap<>();
         for (HabitacionOpt opt : raw) {
-            if (opt == null || opt.id == null) continue;
+            if (opt == null || opt.id == null) {
+                continue;
+            }
 
             String nombre = safe(opt.nombre);
-            if (nombre.isBlank()) nombre = "Habitación " + opt.id;
+            if (nombre.isBlank()) {
+                nombre = "Habitación " + opt.id;
+            }
 
             String key = normalizeNameKey(nombre);
             HabitacionOpt existing = byName.get(key);
@@ -640,14 +723,18 @@ public class GastosMedicosHistorialController {
             }
         }
 
-        // 4) Orden: Emergencia primero
         List<HabitacionOpt> emPart = new ArrayList<>();
         List<HabitacionOpt> rest = new ArrayList<>();
 
         for (HabitacionOpt opt : byName.values()) {
-            if (opt == null) continue;
-            if (isEmergenciaId(opt.id) || startsWithEmergencia(opt.nombre)) emPart.add(opt);
-            else rest.add(opt);
+            if (opt == null) {
+                continue;
+            }
+            if (isEmergenciaId(opt.id) || startsWithEmergencia(opt.nombre)) {
+                emPart.add(opt);
+            } else {
+                rest.add(opt);
+            }
         }
 
         emPart.sort(Comparator.comparing(o -> o.nombre == null ? "" : o.nombre, String.CASE_INSENSITIVE_ORDER));
@@ -660,17 +747,23 @@ public class GastosMedicosHistorialController {
     }
 
     private String normalizeNameKey(String s) {
-        if (s == null) return "";
+        if (s == null) {
+            return "";
+        }
         String x = s.trim().replaceAll("\\s{2,}", " ");
         return x.toLowerCase(Locale.ROOT);
     }
 
     private String buildHabitacionLabel(Long habitacionId, List<HabitacionOpt> opts) {
-        if (habitacionId == null) return null;
+        if (habitacionId == null) {
+            return null;
+        }
         if (opts != null) {
             for (HabitacionOpt o : opts) {
                 if (o != null && Objects.equals(o.id, habitacionId)) {
-                    if (o.nombre != null && !o.nombre.isBlank()) return o.nombre;
+                    if (o.nombre != null && !o.nombre.isBlank()) {
+                        return o.nombre;
+                    }
                 }
             }
         }
@@ -689,7 +782,9 @@ public class GastosMedicosHistorialController {
 
     private LocalDate parseDateOrDefault(String value, LocalDate def) {
         try {
-            if (value == null || value.trim().isEmpty()) return def;
+            if (value == null || value.trim().isEmpty()) {
+                return def;
+            }
             return LocalDate.parse(value.trim());
         } catch (Exception e) {
             return def;
@@ -697,7 +792,9 @@ public class GastosMedicosHistorialController {
     }
 
     private String buildFilaPdfUrl(String periodoNorm, LocalDate desde, LocalDate hasta, Long habitacionId) {
-        if (habitacionId == null) return null;
+        if (habitacionId == null) {
+            return null;
+        }
 
         StringBuilder sb = new StringBuilder("/gastos-medicos/historial/pdf");
         sb.append("?vista=habitaciones");
@@ -709,7 +806,9 @@ public class GastosMedicosHistorialController {
     }
 
     private String safe(String s) {
-        if (s == null) return "";
+        if (s == null) {
+            return "";
+        }
         String t = s.trim();
         return t.isBlank() ? "" : t;
     }
@@ -723,23 +822,34 @@ public class GastosMedicosHistorialController {
     }
 
     private boolean startsWithEmergencia(String s) {
-        if (s == null) return false;
+        if (s == null) {
+            return false;
+        }
         return s.toLowerCase(Locale.ROOT).startsWith("emergencia");
     }
 
     private String emergenciaLabel(String nombre, Long emId) {
         Integer num = extractFirstNumber(nombre);
         if (num == null && emId != null) {
-            try { num = Math.toIntExact(emId); } catch (Exception ignored) {}
+            try {
+                num = Math.toIntExact(emId);
+            } catch (Exception ignored) {
+            }
         }
-        if (num == null) return "Emergencia";
+        if (num == null) {
+            return "Emergencia";
+        }
         return "Emergencia (Habitación " + num + ")";
     }
 
     private Integer extractFirstNumber(String s) {
-        if (s == null) return null;
+        if (s == null) {
+            return null;
+        }
         Matcher m = FIRST_NUMBER.matcher(s);
-        if (!m.find()) return null;
+        if (!m.find()) {
+            return null;
+        }
         try {
             return Integer.parseInt(m.group(1));
         } catch (Exception e) {
@@ -748,9 +858,13 @@ public class GastosMedicosHistorialController {
     }
 
     private String normalizeHabitacionDisplayName(String raw, Long habitacionId) {
-        if (raw == null) return null;
+        if (raw == null) {
+            return null;
+        }
         String s = raw.trim();
-        if (s.isEmpty()) return null;
+        if (s.isEmpty()) {
+            return null;
+        }
 
         boolean isEm = isEmergenciaId(habitacionId) || s.toLowerCase(Locale.ROOT).contains("emergencia");
         if (isEm) {
@@ -758,10 +872,15 @@ public class GastosMedicosHistorialController {
             if (num == null && habitacionId != null && isEmergenciaId(habitacionId)) {
                 Long emId = emHabitacionService.fromMovimientoHabitacionId(habitacionId);
                 if (emId != null) {
-                    try { num = Math.toIntExact(emId); } catch (Exception ignored) {}
+                    try {
+                        num = Math.toIntExact(emId);
+                    } catch (Exception ignored) {
+                    }
                 }
             }
-            if (num == null) return "Emergencia";
+            if (num == null) {
+                return "Emergencia";
+            }
             return "Emergencia (Habitación " + num + ")";
         }
 
@@ -769,9 +888,6 @@ public class GastosMedicosHistorialController {
         return s.isEmpty() ? raw.trim() : s;
     }
 
-    // =========================
-    // DTOs
-    // =========================
     private static class HistorialVM {
         String vista;
         String periodo;
@@ -786,6 +902,7 @@ public class GastosMedicosHistorialController {
 
         BigDecimal totalFarmacia;
         BigDecimal totalHospInsumos;
+        BigDecimal totalLaboratorios;
         BigDecimal totalHonorarios;
         BigDecimal totalGeneral;
     }
@@ -810,6 +927,7 @@ public class GastosMedicosHistorialController {
 
         public BigDecimal totalFarmacia = BigDecimal.ZERO;
         public BigDecimal totalHospInsumos = BigDecimal.ZERO;
+        public BigDecimal totalLaboratorios = BigDecimal.ZERO;
         public BigDecimal totalHonorarios = BigDecimal.ZERO;
         public BigDecimal totalGeneral = BigDecimal.ZERO;
 

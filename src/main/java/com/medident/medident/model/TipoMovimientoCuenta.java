@@ -4,6 +4,7 @@ public enum TipoMovimientoCuenta {
     FARMACIA,
     INSUMO,
     HOSPITALIZACION,
+    LABORATORIO,
     HONORARIO,
     PAGO
 }

@@ -4,22 +4,30 @@ import com.medident.medident.model.GmGastoFarmaciaItem;
 import com.medident.medident.model.GmHabitacion;
 import com.medident.medident.model.GmHonorarioMedicoItem;
 import com.medident.medident.model.Insumo;
+import com.medident.medident.model.Laboratorio;
 import com.medident.medident.model.Medicamento;
+import com.medident.medident.model.Paciente;
 import com.medident.medident.model.TipoMovimientoCuenta;
 import com.medident.medident.repositories.InsumoRepository;
+import com.medident.medident.repositories.LaboratorioRepository;
+import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.services.GmFarmaciaInternaService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
-import com.medident.medident.model.Paciente;
-import com.medident.medident.repositories.PacienteRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/gastos-medicos/habitaciones")
@@ -28,6 +36,7 @@ public class GastosMedicosHabitacionesController {
     private final GmHabitacionService habitacionService;
     private final GmFarmaciaInternaService farmaciaInternaService;
     private final InsumoRepository insumoRepository;
+    private final LaboratorioRepository laboratorioRepository;
     private final GmMovimientoCuentaService movimientoCuentaService;
     private final PacienteRepository pacienteRepository;
 
@@ -35,19 +44,18 @@ public class GastosMedicosHabitacionesController {
     private static final String PAGOS_SESSION_KEY_PREFIX = "gm_pagos_";
     private static final String RESUMEN_SESSION_KEY_PREFIX = "gm_resumen_";
 
-    // Session keys (por habitacion)
-    private static final String INSUMOS_SESSION_KEY_PREFIX = "gm_insumos_";
-
     public GastosMedicosHabitacionesController(
             GmHabitacionService habitacionService,
             GmFarmaciaInternaService farmaciaInternaService,
             InsumoRepository insumoRepository,
+            LaboratorioRepository laboratorioRepository,
             GmMovimientoCuentaService movimientoCuentaService,
             PacienteRepository pacienteRepository
     ) {
         this.habitacionService = habitacionService;
         this.farmaciaInternaService = farmaciaInternaService;
         this.insumoRepository = insumoRepository;
+        this.laboratorioRepository = laboratorioRepository;
         this.movimientoCuentaService = movimientoCuentaService;
         this.pacienteRepository = pacienteRepository;
     }
@@ -79,7 +87,7 @@ public class GastosMedicosHabitacionesController {
     }
 
     // =========================
-    // GUARDAR (POST BASE) - ARREGLA 405
+    // GUARDAR (POST BASE)
     // =========================
     @PostMapping
     public String guardarBase(
@@ -114,17 +122,18 @@ public class GastosMedicosHabitacionesController {
     public String detalle(@PathVariable Long id, HttpSession session, Model model) {
         GmHabitacion habitacion = habitacionService.getOrThrow(id);
 
-        // Insumos (session)
-        List<InsumoAgregado> insumos = getInsumosFromSession(session, id);
-        BigDecimal totalInsumos = calcTotalInsumos(insumos);
+        List<GmHabitacion.CargoExtra> cargos = safeCargoList(habitacion.getCargosExtras());
+        List<GmHabitacion.CargoExtra> insumos = filtrarCargos(cargos, "INSUMO");
+        List<GmHabitacion.CargoExtra> laboratorios = filtrarCargos(cargos, "LABORATORIO");
 
         List<PagoParcial> pagos = getPagosFromSession(session, id);
         BigDecimal totalPagado = calcTotalPagado(pagos);
 
         model.addAttribute("habitacion", habitacion);
         model.addAttribute("insumosAgregados", insumos);
-        model.addAttribute("totalInsumos", totalInsumos);
-
+        model.addAttribute("laboratoriosAgregados", laboratorios);
+        model.addAttribute("totalInsumos", nz(habitacion.getTotalInsumos()));
+        model.addAttribute("totalLaboratorios", nz(habitacion.getTotalLaboratorios()));
         model.addAttribute("pagosParciales", pagos);
         model.addAttribute("totalPagado", totalPagado);
 
@@ -132,7 +141,7 @@ public class GastosMedicosHabitacionesController {
     }
 
     // =========================
-    // PACIENTE (GUARDAR + BLOQUEO)
+    // PACIENTE
     // =========================
     @PostMapping("/{id}/paciente")
     public String guardarPaciente(
@@ -158,9 +167,7 @@ public class GastosMedicosHabitacionesController {
             boolean yaTienePaciente = (dpiActual != null) || (nombreActual != null);
 
             String modo = trimOrNull(gmTipoPaciente);
-            if (modo != null) {
-                modo = modo.toUpperCase(Locale.ROOT);
-            }
+            if (modo != null) modo = modo.toUpperCase(Locale.ROOT);
 
             String nombreFinal = trimOrNull(pacienteNombre);
             Integer edadFinal = edadParsed;
@@ -179,6 +186,7 @@ public class GastosMedicosHabitacionesController {
 
                 String nombres = trimOrNull(p.getNombres());
                 String apellidos = trimOrNull(p.getApellidos());
+
                 nombreFinal = joinNombre(nombres, apellidos);
                 edadFinal = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
                 dpiFinal = trimOrNull(p.getDpi());
@@ -242,9 +250,7 @@ public class GastosMedicosHabitacionesController {
             GmHabitacion actual = habitacionService.getOrThrow(id);
 
             String diag = trimOrNull(tituloProcedimiento);
-            if (diag == null) {
-                diag = trimOrNull(diagnostico);
-            }
+            if (diag == null) diag = trimOrNull(diagnostico);
 
             habitacionService.guardarPaciente(
                     id,
@@ -268,9 +274,8 @@ public class GastosMedicosHabitacionesController {
         }
     }
 
-
     // =========================
-    // AGENDAR PROCEDIMIENTO -> NUEVO PROCEDIMIENTO
+    // AGENDAR PROCEDIMIENTO
     // =========================
     @GetMapping("/{id}/agendar-procedimiento")
     public String agendarProcedimiento(@PathVariable Long id) {
@@ -279,14 +284,13 @@ public class GastosMedicosHabitacionesController {
     }
 
     // =========================
-    // HOSPITALIZACION E INSUMOS (SESSION)
+    // INSUMOS
     // =========================
     @PostMapping("/{id}/hospitalizacion-insumos/agregar")
     public String agregarInsumos(
             @PathVariable Long id,
             @RequestParam(value = "insumoIds", required = false) List<Long> insumoIds,
             @RequestParam(value = "medicamentoIds", required = false) List<Long> medicamentoIds,
-            HttpSession session,
             RedirectAttributes ra
     ) {
         List<Long> ids = (insumoIds != null && !insumoIds.isEmpty()) ? insumoIds : medicamentoIds;
@@ -296,85 +300,117 @@ public class GastosMedicosHabitacionesController {
             return redirectDetalle(id, "insumos");
         }
 
-        List<InsumoAgregado> insumos = getInsumosFromSession(session, id);
-        int added = 0;
+        try {
+            for (Long anyId : ids) {
+                if (anyId == null) continue;
 
-        for (Long anyId : ids) {
-            if (anyId == null) continue;
+                if (insumoIds != null && !insumoIds.isEmpty()) {
+                    Insumo insumo = insumoRepository.findById(anyId)
+                            .orElseThrow(() -> new RuntimeException("Insumo no encontrado."));
 
-            // Si ya existe en la lista, incrementa cantidad
-            InsumoAgregado existing = null;
-            for (InsumoAgregado x : insumos) {
-                if (x != null && (
-                        (x.insumoId != null && x.insumoId.equals(anyId)) ||
-                                (x.insumoId == null && x.medicamentoId != null && x.medicamentoId.equals(anyId))
-                )) {
-                    existing = x;
-                    break;
+                    habitacionService.agregarCargoExtraInsumo(
+                            id,
+                            insumo.getId(),
+                            safe(insumo.getTitulo()),
+                            safe(insumo.getDescripcion()),
+                            nz(insumo.getCosto()),
+                            1
+                    );
+                } else {
+                    Medicamento m = farmaciaInternaService.obtener(anyId);
+
+                    habitacionService.agregarCargoExtraInsumo(
+                            id,
+                            m.getId(),
+                            safe(m.getNombre()),
+                            safe(m.getPresentacion()),
+                            nz(m.getPrecioVenta()),
+                            1
+                    );
                 }
             }
 
-            if (existing != null) {
-                int qty = (existing.cantidad == null ? 0 : existing.cantidad);
-                existing.cantidad = qty + 1;
-                added++;
-                continue;
-            }
-
-            InsumoAgregado x = new InsumoAgregado();
-            x.id = UUID.randomUUID().toString();
-            x.cantidad = 1;
-
-            // Caso A: Insumo real (costo)
-            if (insumoIds != null && !insumoIds.isEmpty()) {
-                Insumo insumo = insumoRepository.findById(anyId)
-                        .orElseThrow(() -> new RuntimeException("Insumo no encontrado."));
-
-                x.insumoId = insumo.getId();
-                x.nombre = safe(insumo.getTitulo());
-                x.presentacion = safe(insumo.getDescripcion());
-                x.precio = (insumo.getCosto() == null ? BigDecimal.ZERO : insumo.getCosto());
-
-            } else {
-                // Caso B (legacy): Medicamento (precioVenta)
-                Medicamento m = farmaciaInternaService.obtener(anyId);
-                x.medicamentoId = m.getId();
-                x.nombre = safe(m.getNombre());
-                x.presentacion = safe(m.getPresentacion());
-                x.precio = (m.getPrecioVenta() == null ? BigDecimal.ZERO : m.getPrecioVenta());
-            }
-
-            insumos.add(x);
-            added++;
+            ra.addFlashAttribute("success", "Insumos agregados.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
         }
-
-        session.setAttribute(insumosSessionKey(id), insumos);
-
-        if (added > 0) ra.addFlashAttribute("success", "Insumos agregados: " + added + ".");
-        else ra.addFlashAttribute("error", "No se pudo agregar ningún insumo.");
 
         return redirectDetalle(id, "insumos");
     }
 
-    @PostMapping("/{id}/hospitalizacion-insumos/{insumoId}/eliminar")
+    @PostMapping("/{id}/hospitalizacion-insumos/{itemId}/eliminar")
     public String eliminarInsumo(
             @PathVariable Long id,
-            @PathVariable String insumoId,
-            HttpSession session,
+            @PathVariable Long itemId,
             RedirectAttributes ra
     ) {
-        List<InsumoAgregado> insumos = getInsumosFromSession(session, id);
-        boolean removed = insumos.removeIf(x -> x != null && Objects.equals(x.id, insumoId));
-        session.setAttribute(insumosSessionKey(id), insumos);
-
-        if (removed) ra.addFlashAttribute("success", "Insumo eliminado.");
-        else ra.addFlashAttribute("error", "No se encontró el insumo para eliminar.");
+        try {
+            habitacionService.eliminarCargoExtra(id, itemId);
+            ra.addFlashAttribute("success", "Insumo eliminado.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
 
         return redirectDetalle(id, "insumos");
     }
 
     // =========================
-    // FARMACIA INTERNA
+    // LABORATORIOS
+    // =========================
+    @PostMapping("/{id}/laboratorios/agregar")
+    public String agregarLaboratorios(
+            @PathVariable Long id,
+            @RequestParam(value = "laboratorioIds", required = false) List<Long> laboratorioIds,
+            RedirectAttributes ra
+    ) {
+        if (laboratorioIds == null || laboratorioIds.isEmpty()) {
+            ra.addFlashAttribute("error", "Selecciona uno o más laboratorios antes de agregar.");
+            return redirectDetalle(id, "laboratorios");
+        }
+
+        try {
+            for (Long labId : laboratorioIds) {
+                if (labId == null) continue;
+
+                Laboratorio lab = laboratorioRepository.findById(labId)
+                        .orElseThrow(() -> new RuntimeException("Laboratorio no encontrado."));
+
+                habitacionService.agregarCargoExtraLaboratorio(
+                        id,
+                        lab.getId(),
+                        safe(lab.getNombre()),
+                        safe(lab.getDescripcion()),
+                        nz(lab.getPrecioVenta()),
+                        1
+                );
+            }
+
+            ra.addFlashAttribute("success", "Laboratorios agregados.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+
+        return redirectDetalle(id, "laboratorios");
+    }
+
+    @PostMapping("/{id}/laboratorios/{itemId}/eliminar")
+    public String eliminarLaboratorio(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            RedirectAttributes ra
+    ) {
+        try {
+            habitacionService.eliminarCargoExtra(id, itemId);
+            ra.addFlashAttribute("success", "Laboratorio eliminado.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+
+        return redirectDetalle(id, "laboratorios");
+    }
+
+    // =========================
+    // FARMACIA GLOBAL
     // =========================
     @PostMapping("/{id}/gastos-farmacia/agregar")
     public String agregarGastoFarmacia(
@@ -405,18 +441,6 @@ public class GastosMedicosHabitacionesController {
         }
 
         return redirectDetalle(id, "farmacia");
-    }
-
-    private static Long firstNonNull(Long... vals) {
-        if (vals == null) return null;
-        for (Long v : vals) if (v != null) return v;
-        return null;
-    }
-
-    private static Integer firstNonNullInt(Integer... vals) {
-        if (vals == null) return null;
-        for (Integer v : vals) if (v != null) return v;
-        return null;
     }
 
     @PostMapping("/{id}/gastos-farmacia/{itemId}/eliminar")
@@ -450,7 +474,7 @@ public class GastosMedicosHabitacionesController {
                     id,
                     trimOrNull(doctorNombre),
                     trimOrNull(cargo),
-                    (monto == null ? BigDecimal.ZERO : monto)
+                    nz(monto)
             );
             ra.addFlashAttribute("success", "Honorario agregado.");
         } catch (Exception ex) {
@@ -476,6 +500,7 @@ public class GastosMedicosHabitacionesController {
 
     // =========================
     // GUARDAR COSTO/DIAS
+    // Ya no se cobra por día. Se deja la ruta por compatibilidad.
     // =========================
     @PostMapping("/{id}/totales/habitacion")
     public String guardarHabitacion(
@@ -485,8 +510,8 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
-            habitacionService.guardarCostoHabitacion(id, costoHabitacion, diasHabitacion);
-            ra.addFlashAttribute("success", "Costo de habitacion guardado.");
+            habitacionService.guardarCostoHabitacion(id, BigDecimal.ZERO, 0);
+            ra.addFlashAttribute("success", "Configuración actualizada.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -494,7 +519,7 @@ public class GastosMedicosHabitacionesController {
     }
 
     // =========================
-    // PAGOS PARCIALES (SESSION)
+    // PAGOS PARCIALES
     // =========================
     @PostMapping("/{id}/pagos/parcial")
     public String registrarPagoParcial(
@@ -503,13 +528,12 @@ public class GastosMedicosHabitacionesController {
             HttpSession session,
             RedirectAttributes ra
     ) {
-        BigDecimal m = (monto == null) ? BigDecimal.ZERO : monto;
+        BigDecimal m = nz(monto);
         if (m.compareTo(BigDecimal.ZERO) <= 0) {
             ra.addFlashAttribute("error", "El monto del pago debe ser mayor a 0.");
             return redirectDetalle(id, "finalizar");
         }
 
-        // Asegura habitación válida (por si pasan un id raro)
         habitacionService.getOrThrow(id);
 
         List<PagoParcial> pagos = getPagosFromSession(session, id);
@@ -527,7 +551,7 @@ public class GastosMedicosHabitacionesController {
     }
 
     // =========================
-    // FINALIZAR -> RESUMEN (session + PDF) + HISTÓRICO (DB)
+    // FINALIZAR
     // =========================
     @PostMapping("/{id}/finalizar")
     public String finalizar(
@@ -538,26 +562,17 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
-            BigDecimal costo = (costoHabitacion == null) ? BigDecimal.ZERO : costoHabitacion;
-            int dias = (diasHabitacion == null || diasHabitacion < 0) ? 0 : diasHabitacion;
-
-            habitacionService.guardarCostoHabitacion(id, costo, dias);
+            habitacionService.guardarCostoHabitacion(id, BigDecimal.ZERO, 0);
 
             GmHabitacion h = habitacionService.getOrThrow(id);
 
-            List<InsumoAgregado> insumos = getInsumosFromSession(session, id);
-            BigDecimal totalInsumos = calcTotalInsumos(insumos);
-
-            ResumenCuenta resumen = buildResumen(h, costo, dias, insumos, totalInsumos);
+            ResumenCuenta resumen = buildResumen(h);
             session.setAttribute(resumenSessionKey(id), resumen);
 
-            // ✅ Histórico real: guardamos movimientos SOLO al finalizar
-            registrarMovimientosCierre(h, costo, dias, insumos);
+            registrarMovimientosCierre(h);
 
             habitacionService.finalizar(id);
 
-            // Limpieza de session de esa habitación
-            session.removeAttribute(insumosSessionKey(id));
             session.removeAttribute(pagosSessionKey(id));
 
             ra.addFlashAttribute("success", "Cuenta finalizada. Resumen generado.");
@@ -569,96 +584,64 @@ public class GastosMedicosHabitacionesController {
         }
     }
 
-    /**
-     * Registra movimientos al cerrar.
-     * - Intenta registrar detalle por hospitalización/insumos/farmacia/honorarios.
-     * - Si NO registró nada (lazy/vacío/0), hace fallback con totales de la habitación.
-     */
-    private void registrarMovimientosCierre(GmHabitacion h, BigDecimal costoPorDia, int dias, List<InsumoAgregado> insumos) {
+    private void registrarMovimientosCierre(GmHabitacion h) {
         if (h == null) return;
 
         int registrados = 0;
 
-        // 1) Hospitalización
-        BigDecimal c = nz(costoPorDia);
-        if (dias > 0 && c.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal totalHosp = c.multiply(BigDecimal.valueOf(dias));
-            movimientoCuentaService.registrar(
-                    TipoMovimientoCuenta.HOSPITALIZACION,
-                    totalHosp,
-                    "Hospitalización: Q. " + c + " x " + dias + " día(s)",
-                    h
-            );
-            if (totalHosp.compareTo(BigDecimal.ZERO) > 0) registrados++;
+        for (GmHabitacion.CargoExtra cargo : safeCargoList(h.getCargosExtras())) {
+            BigDecimal pu = cargoPrecio(cargo);
+            int qty = cargoCantidad(cargo);
+            if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
+
+            BigDecimal subtotal = pu.multiply(BigDecimal.valueOf(qty));
+            String desc = joinDesc(cargoNombre(cargo), cargoPresentacion(cargo), qty);
+
+            TipoMovimientoCuenta tipo = cargoTipoEs(cargo, "LABORATORIO")
+                    ? TipoMovimientoCuenta.LABORATORIO
+                    : TipoMovimientoCuenta.INSUMO;
+
+            movimientoCuentaService.registrar(tipo, subtotal, desc, h);
+            if (subtotal.compareTo(BigDecimal.ZERO) > 0) registrados++;
         }
 
-        // 2) Insumos (session)
-        if (insumos != null) {
-            for (InsumoAgregado it : insumos) {
-                if (it == null) continue;
-                BigDecimal pu = nz(it.precio);
-                int qty = (it.cantidad == null) ? 0 : it.cantidad;
-                if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
-
-                BigDecimal sub = pu.multiply(BigDecimal.valueOf(qty));
-                String desc = (safe(it.nombre) + " " + safe(it.presentacion)).trim();
-                if (!desc.isBlank()) desc = desc + " x" + qty;
-
-                movimientoCuentaService.registrar(TipoMovimientoCuenta.INSUMO, sub, desc, h);
-                if (sub.compareTo(BigDecimal.ZERO) > 0) registrados++;
-            }
-        }
-
-        // 3) Farmacia (lista en habitación)
         if (h.getGastosFarmacia() != null) {
             for (GmGastoFarmaciaItem it : h.getGastosFarmacia()) {
                 if (it == null) continue;
+
                 BigDecimal pu = nz(it.getPrecioUnitario());
                 int qty = (it.getCantidad() == null) ? 0 : it.getCantidad();
                 if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
 
-                BigDecimal sub = pu.multiply(BigDecimal.valueOf(qty));
-                String desc = (safe(it.getNombre()) + " " + safe(it.getPresentacion())).trim();
-                if (!desc.isBlank()) desc = desc + " x" + qty;
+                BigDecimal subtotal = pu.multiply(BigDecimal.valueOf(qty));
+                String desc = joinDesc(it.getNombre(), it.getPresentacion(), qty);
 
-                movimientoCuentaService.registrar(TipoMovimientoCuenta.FARMACIA, sub, desc, h);
-                if (sub.compareTo(BigDecimal.ZERO) > 0) registrados++;
+                movimientoCuentaService.registrar(TipoMovimientoCuenta.FARMACIA, subtotal, desc, h);
+                if (subtotal.compareTo(BigDecimal.ZERO) > 0) registrados++;
             }
         }
 
-        // 4) Honorarios (lista en habitación)
         if (h.getHonorariosMedicos() != null) {
             for (GmHonorarioMedicoItem it : h.getHonorariosMedicos()) {
                 if (it == null) continue;
-                BigDecimal m = nz(it.getMonto());
-                if (m.compareTo(BigDecimal.ZERO) <= 0) continue;
 
-                String desc = (safe(it.getDoctorNombre()) + " - " + safe(it.getCargo())).trim();
-                movimientoCuentaService.registrar(TipoMovimientoCuenta.HONORARIO, m, desc, h);
-                if (m.compareTo(BigDecimal.ZERO) > 0) registrados++;
+                BigDecimal monto = nz(it.getMonto());
+                if (monto.compareTo(BigDecimal.ZERO) <= 0) continue;
+
+                String desc = joinHonorarioDesc(it.getDoctorNombre(), it.getCargo());
+                movimientoCuentaService.registrar(TipoMovimientoCuenta.HONORARIO, monto, desc, h);
+                if (monto.compareTo(BigDecimal.ZERO) > 0) registrados++;
             }
         }
 
-        // 5) FALLBACK: si no registró nada, guardamos resúmenes usando totales numéricos
         if (registrados == 0) {
-            BigDecimal totalCuenta = nz(h.getTotalCuenta());
             BigDecimal totalFarmacia = nz(h.getTotalGastosFarmacia());
             BigDecimal totalHonorarios = nz(h.getTotalHonorariosMedicos());
-
-            BigDecimal totalHospInsumos = totalCuenta.subtract(totalFarmacia).subtract(totalHonorarios);
-            if (totalHospInsumos.compareTo(BigDecimal.ZERO) < 0) totalHospInsumos = BigDecimal.ZERO;
 
             movimientoCuentaService.registrar(
                     TipoMovimientoCuenta.FARMACIA,
                     totalFarmacia,
                     "Resumen Farmacia (cierre)",
-                    h
-            );
-
-            movimientoCuentaService.registrar(
-                    TipoMovimientoCuenta.HOSPITALIZACION,
-                    totalHospInsumos,
-                    "Resumen Hospitalización + Insumos (cierre)",
                     h
             );
 
@@ -686,20 +669,10 @@ public class GastosMedicosHabitacionesController {
     }
 
     @GetMapping("/{id}/resumen/parcial/pdf")
-    public String resumenParcialPdf(@PathVariable Long id, HttpSession session, Model model) {
-
-        // Tomamos el estado actual (SIN finalizar)
+    public String resumenParcialPdf(@PathVariable Long id, Model model) {
         GmHabitacion h = habitacionService.getOrThrow(id);
-
-        BigDecimal costo = (h.getCostoHabitacion() == null) ? BigDecimal.ZERO : h.getCostoHabitacion();
-        int dias = (h.getDiasHabitacion() == null || h.getDiasHabitacion() < 0) ? 0 : h.getDiasHabitacion();
-
-        List<InsumoAgregado> insumos = getInsumosFromSession(session, id);
-        BigDecimal totalInsumos = calcTotalInsumos(insumos);
-
-        ResumenCuenta resumen = buildResumen(h, costo, dias, insumos, totalInsumos);
+        ResumenCuenta resumen = buildResumen(h);
         model.addAttribute("resumen", resumen);
-
         return VIEWS_BASE + "/resumen-pdf";
     }
 
@@ -720,10 +693,9 @@ public class GastosMedicosHabitacionesController {
     public String eliminarHabitacion(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
         try {
             habitacionService.eliminar(id);
-            session.removeAttribute(insumosSessionKey(id));
             session.removeAttribute(pagosSessionKey(id));
             session.removeAttribute(resumenSessionKey(id));
-            ra.addFlashAttribute("success", "Habitacion eliminada.");
+            ra.addFlashAttribute("success", "Habitación eliminada.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -733,6 +705,141 @@ public class GastosMedicosHabitacionesController {
     // =========================
     // HELPERS
     // =========================
+    private ResumenCuenta buildResumen(GmHabitacion h) {
+        ResumenCuenta r = new ResumenCuenta();
+
+        r.habitacionNombre = safe(h.getNombre());
+        r.estadoAntes = (h.getEstado() == null ? "" : h.getEstado().name());
+
+        r.pacienteNombre = safe(h.getPacienteNombre());
+        r.pacienteEdad = (h.getPacienteEdad() == null ? 0 : h.getPacienteEdad());
+        r.pacienteDpi = safe(h.getPacienteDpi());
+        r.pacienteCorreo = safe(h.getPacienteCorreo());
+        r.pacienteTelefono = safe(h.getPacienteTelefono());
+        r.tituloProcedimiento = safe(h.getTituloProcedimiento());
+
+        r.costoPorDia = BigDecimal.ZERO;
+        r.diasHabitacion = 0;
+        r.totalHabitacion = BigDecimal.ZERO;
+
+        r.farmacia = new ArrayList<>();
+        BigDecimal totalFarm = BigDecimal.ZERO;
+        List<GmGastoFarmaciaItem> gf = (h.getGastosFarmacia() == null) ? List.of() : h.getGastosFarmacia();
+
+        for (GmGastoFarmaciaItem it : gf) {
+            if (it == null) continue;
+
+            ResumenFarmaciaItem x = new ResumenFarmaciaItem();
+            x.nombre = it.getNombre();
+            x.presentacion = it.getPresentacion();
+            x.precioUnitario = nz(it.getPrecioUnitario());
+            x.cantidad = (it.getCantidad() == null ? 0 : it.getCantidad());
+            x.subtotal = x.precioUnitario.multiply(BigDecimal.valueOf(x.cantidad));
+
+            totalFarm = totalFarm.add(x.subtotal);
+            r.farmacia.add(x);
+        }
+        r.totalFarmacia = totalFarm;
+
+        r.honorarios = new ArrayList<>();
+        BigDecimal totalHon = BigDecimal.ZERO;
+        List<GmHonorarioMedicoItem> hm = (h.getHonorariosMedicos() == null) ? List.of() : h.getHonorariosMedicos();
+
+        for (GmHonorarioMedicoItem it : hm) {
+            if (it == null) continue;
+
+            ResumenHonorarioItem x = new ResumenHonorarioItem();
+            x.doctorNombre = it.getDoctorNombre();
+            x.cargo = it.getCargo();
+            x.monto = nz(it.getMonto());
+
+            totalHon = totalHon.add(x.monto);
+            r.honorarios.add(x);
+        }
+        r.totalHonorarios = totalHon;
+
+        r.insumos = new ArrayList<>();
+        r.laboratorios = new ArrayList<>();
+
+        BigDecimal totalInsumosCalc = BigDecimal.ZERO;
+        BigDecimal totalLaboratoriosCalc = BigDecimal.ZERO;
+
+        for (GmHabitacion.CargoExtra cargo : safeCargoList(h.getCargosExtras())) {
+            ResumenInsumoItem x = new ResumenInsumoItem();
+            x.nombre = cargoNombre(cargo);
+            x.presentacion = cargoPresentacion(cargo);
+            x.precioUnitario = cargoPrecio(cargo);
+            x.cantidad = cargoCantidad(cargo);
+            x.subtotal = x.precioUnitario.multiply(BigDecimal.valueOf(x.cantidad));
+
+            if (cargoTipoEs(cargo, "LABORATORIO")) {
+                r.laboratorios.add(x);
+                totalLaboratoriosCalc = totalLaboratoriosCalc.add(x.subtotal);
+            } else {
+                r.insumos.add(x);
+                totalInsumosCalc = totalInsumosCalc.add(x.subtotal);
+            }
+        }
+
+        r.totalInsumos = totalInsumosCalc;
+        r.totalLaboratorios = totalLaboratoriosCalc;
+
+        r.totalIntervencion = r.totalFarmacia
+                .add(r.totalHonorarios)
+                .add(r.totalInsumos)
+                .add(r.totalLaboratorios);
+
+        return r;
+    }
+
+    private List<GmHabitacion.CargoExtra> filtrarCargos(List<GmHabitacion.CargoExtra> cargos, String tipo) {
+        List<GmHabitacion.CargoExtra> out = new ArrayList<>();
+        for (GmHabitacion.CargoExtra cargo : safeCargoList(cargos)) {
+            if (cargoTipoEs(cargo, tipo)) {
+                out.add(cargo);
+            }
+        }
+        return out;
+    }
+
+    private List<GmHabitacion.CargoExtra> safeCargoList(List<GmHabitacion.CargoExtra> cargos) {
+        return cargos == null ? new ArrayList<>() : cargos;
+    }
+
+    private boolean cargoTipoEs(GmHabitacion.CargoExtra cargo, String tipo) {
+        if (cargo == null || tipo == null) return false;
+        String current = readEnumNameField(cargo, "tipo");
+        return tipo.equalsIgnoreCase(current);
+    }
+
+    private String cargoNombre(GmHabitacion.CargoExtra cargo) {
+        return firstNonBlank(
+                readStringField(cargo, "nombre"),
+                readStringField(cargo, "titulo")
+        );
+    }
+
+    private String cargoPresentacion(GmHabitacion.CargoExtra cargo) {
+        return firstNonBlank(
+                readStringField(cargo, "presentacion"),
+                readStringField(cargo, "descripcion")
+        );
+    }
+
+    private BigDecimal cargoPrecio(GmHabitacion.CargoExtra cargo) {
+        return firstNonNullBigDecimal(
+                readBigDecimalField(cargo, "precio"),
+                readBigDecimalField(cargo, "precioUnitario"),
+                readBigDecimalField(cargo, "costoUnitario"),
+                readBigDecimalField(cargo, "costo")
+        );
+    }
+
+    private int cargoCantidad(GmHabitacion.CargoExtra cargo) {
+        Integer cantidad = firstNonNullInt(readIntegerField(cargo, "cantidad"));
+        return cantidad == null ? 0 : cantidad;
+    }
+
     private String joinNombre(String nombres, String apellidos) {
         String n = trimOrNull(nombres);
         String a = trimOrNull(apellidos);
@@ -752,10 +859,6 @@ public class GastosMedicosHabitacionesController {
         return RESUMEN_SESSION_KEY_PREFIX + id;
     }
 
-    private static String insumosSessionKey(Long id) {
-        return INSUMOS_SESSION_KEY_PREFIX + id;
-    }
-
     private static String pagosSessionKey(Long id) {
         return PAGOS_SESSION_KEY_PREFIX + id;
     }
@@ -764,7 +867,22 @@ public class GastosMedicosHabitacionesController {
         Object obj = session.getAttribute(pagosSessionKey(id));
         if (obj instanceof List<?> list) {
             List<PagoParcial> out = new ArrayList<>();
-            for (Object x : list) if (x instanceof PagoParcial pp) out.add(pp);
+            for (Object x : list) {
+                if (x instanceof PagoParcial pp) {
+                    out.add(pp);
+                    continue;
+                }
+
+                PagoParcial p = new PagoParcial();
+                p.id = readStringField(x, "id");
+                p.monto = nz(readBigDecimalField(x, "monto"));
+                Long epoch = readLongField(x, "fechaEpoch");
+                p.fechaEpoch = epoch == null ? 0L : epoch;
+
+                if (p.id != null || p.monto.compareTo(BigDecimal.ZERO) > 0) {
+                    out.add(p);
+                }
+            }
             return out;
         }
         return new ArrayList<>();
@@ -787,7 +905,9 @@ public class GastosMedicosHabitacionesController {
     }
 
     private static String safe(String v) {
-        return v == null ? "" : v;
+        if (v == null) return null;
+        String t = v.trim();
+        return t.isEmpty() ? null : t;
     }
 
     private static Integer parseIntegerOrNull(String raw) {
@@ -809,40 +929,61 @@ public class GastosMedicosHabitacionesController {
         }
     }
 
-    private static List<InsumoAgregado> getInsumosFromSession(HttpSession session, Long id) {
-        Object obj = session.getAttribute(insumosSessionKey(id));
-        List<InsumoAgregado> out = new ArrayList<>();
+    private static BigDecimal nz(BigDecimal v) {
+        return (v == null) ? BigDecimal.ZERO : v;
+    }
 
-        if (!(obj instanceof List<?> list)) {
-            return out;
+    private static String joinDesc(String nombre, String presentacion, int qty) {
+        String base = ((nombre == null ? "" : nombre.trim()) + " " + (presentacion == null ? "" : presentacion.trim())).trim();
+        if (base.isBlank()) return "x" + qty;
+        return base + " x" + qty;
+    }
+
+    private static String joinHonorarioDesc(String doctor, String cargo) {
+        String d = doctor == null ? "" : doctor.trim();
+        String c = cargo == null ? "" : cargo.trim();
+
+        if (!d.isBlank() && !c.isBlank()) return d + " - " + c;
+        if (!d.isBlank()) return d;
+        if (!c.isBlank()) return c;
+        return null;
+    }
+
+    private static Long firstNonNull(Long... values) {
+        if (values == null) return null;
+        for (Long value : values) {
+            if (value != null) return value;
         }
+        return null;
+    }
 
-        for (Object x : list) {
-            if (x == null) continue;
-
-            if (x instanceof InsumoAgregado ia) {
-                out.add(ia);
-                continue;
-            }
-
-            InsumoAgregado mapped = new InsumoAgregado();
-            mapped.setId(readStringField(x, "id"));
-            mapped.setInsumoId(readLongField(x, "insumoId"));
-            mapped.setMedicamentoId(readLongField(x, "medicamentoId"));
-            mapped.setNombre(readStringField(x, "nombre"));
-            mapped.setPresentacion(readStringField(x, "presentacion"));
-            mapped.setPrecio(readBigDecimalField(x, "precio"));
-            mapped.setCantidad(readIntegerField(x, "cantidad"));
-
-            if (mapped.getNombre() != null || mapped.getInsumoId() != null || mapped.getMedicamentoId() != null) {
-                out.add(mapped);
-            }
+    private static Integer firstNonNullInt(Integer... values) {
+        if (values == null) return null;
+        for (Integer value : values) {
+            if (value != null) return value;
         }
+        return null;
+    }
 
-        return out;
+    private static BigDecimal firstNonNullBigDecimal(BigDecimal... values) {
+        if (values == null) return BigDecimal.ZERO;
+        for (BigDecimal value : values) {
+            if (value != null) return value;
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private static String firstNonBlank(String... vals) {
+        if (vals == null) return null;
+        for (String v : vals) {
+            if (v != null && !v.trim().isBlank()) return v.trim();
+        }
+        return null;
     }
 
     private static String readStringField(Object obj, String field) {
+        if (obj == null || field == null) return null;
+
         try {
             String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
             Object v = obj.getClass().getMethod(getter).invoke(obj);
@@ -851,7 +992,28 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
-            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            Field f = obj.getClass().getDeclaredField(field);
+            f.setAccessible(true);
+            Object v = f.get(obj);
+            return v == null ? null : String.valueOf(v);
+        } catch (Exception ignored) {
+        }
+
+        return null;
+    }
+
+    private static String readEnumNameField(Object obj, String field) {
+        if (obj == null || field == null) return null;
+
+        try {
+            String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+            Object v = obj.getClass().getMethod(getter).invoke(obj);
+            return v == null ? null : String.valueOf(v);
+        } catch (Exception ignored) {
+        }
+
+        try {
+            Field f = obj.getClass().getDeclaredField(field);
             f.setAccessible(true);
             Object v = f.get(obj);
             return v == null ? null : String.valueOf(v);
@@ -862,6 +1024,8 @@ public class GastosMedicosHabitacionesController {
     }
 
     private static Long readLongField(Object obj, String field) {
+        if (obj == null || field == null) return null;
+
         try {
             String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
             Object v = obj.getClass().getMethod(getter).invoke(obj);
@@ -872,7 +1036,7 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
-            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            Field f = obj.getClass().getDeclaredField(field);
             f.setAccessible(true);
             Object v = f.get(obj);
             if (v == null) return null;
@@ -885,6 +1049,8 @@ public class GastosMedicosHabitacionesController {
     }
 
     private static Integer readIntegerField(Object obj, String field) {
+        if (obj == null || field == null) return null;
+
         try {
             String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
             Object v = obj.getClass().getMethod(getter).invoke(obj);
@@ -895,7 +1061,7 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
-            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            Field f = obj.getClass().getDeclaredField(field);
             f.setAccessible(true);
             Object v = f.get(obj);
             if (v == null) return null;
@@ -908,133 +1074,45 @@ public class GastosMedicosHabitacionesController {
     }
 
     private static BigDecimal readBigDecimalField(Object obj, String field) {
+        if (obj == null || field == null) return null;
+
         try {
             String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
             Object v = obj.getClass().getMethod(getter).invoke(obj);
-            if (v == null) return BigDecimal.ZERO;
+            if (v == null) return null;
             if (v instanceof BigDecimal bd) return bd;
             return new BigDecimal(String.valueOf(v));
         } catch (Exception ignored) {
         }
 
         try {
-            java.lang.reflect.Field f = obj.getClass().getDeclaredField(field);
+            Field f = obj.getClass().getDeclaredField(field);
             f.setAccessible(true);
             Object v = f.get(obj);
-            if (v == null) return BigDecimal.ZERO;
+            if (v == null) return null;
             if (v instanceof BigDecimal bd) return bd;
             return new BigDecimal(String.valueOf(v));
         } catch (Exception ignored) {
         }
 
-        return BigDecimal.ZERO;
-    }
-
-
-    private static BigDecimal calcTotalInsumos(List<InsumoAgregado> insumos) {
-        BigDecimal total = BigDecimal.ZERO;
-        if (insumos == null) return total;
-        for (InsumoAgregado x : insumos) {
-            if (x == null) continue;
-            BigDecimal pu = nz(x.precio);
-            int qty = (x.cantidad == null ? 0 : x.cantidad);
-            if (qty <= 0) continue;
-            total = total.add(pu.multiply(BigDecimal.valueOf(qty)));
-        }
-        return total;
-    }
-
-    // ✅ ÚNICA nz() y STATIC (para que compile con helpers static)
-    private static BigDecimal nz(BigDecimal v) {
-        return (v == null) ? BigDecimal.ZERO : v;
-    }
-
-    private static ResumenCuenta buildResumen(
-            GmHabitacion h,
-            BigDecimal costoPorDia,
-            int diasHabitacion,
-            List<InsumoAgregado> insumosAgregados,
-            BigDecimal totalInsumos
-    ) {
-        ResumenCuenta r = new ResumenCuenta();
-
-        r.habitacionNombre = (h.getNombre() == null ? "" : h.getNombre());
-        r.estadoAntes = (h.getEstado() == null ? "" : h.getEstado().name());
-
-        r.pacienteNombre = (h.getPacienteNombre() == null ? "" : h.getPacienteNombre());
-        r.pacienteEdad = (h.getPacienteEdad() == null ? 0 : h.getPacienteEdad());
-        r.pacienteDpi = (h.getPacienteDpi() == null ? "" : h.getPacienteDpi());
-        r.pacienteCorreo = (h.getPacienteCorreo() == null ? "" : h.getPacienteCorreo());
-        r.pacienteTelefono = (h.getPacienteTelefono() == null ? "" : h.getPacienteTelefono());
-        r.tituloProcedimiento = (h.getTituloProcedimiento() == null ? "" : h.getTituloProcedimiento());
-
-        r.costoPorDia = nz(costoPorDia);
-        r.diasHabitacion = diasHabitacion;
-
-        List<GmGastoFarmaciaItem> gf = (h.getGastosFarmacia() == null) ? List.of() : h.getGastosFarmacia();
-        r.farmacia = new ArrayList<>();
-        BigDecimal totalFarm = BigDecimal.ZERO;
-        for (GmGastoFarmaciaItem it : gf) {
-            if (it == null) continue;
-            ResumenFarmaciaItem x = new ResumenFarmaciaItem();
-            x.nombre = it.getNombre();
-            x.presentacion = it.getPresentacion();
-            x.precioUnitario = nz(it.getPrecioUnitario());
-            x.cantidad = (it.getCantidad() == null ? 0 : it.getCantidad());
-            x.subtotal = x.precioUnitario.multiply(BigDecimal.valueOf((long) x.cantidad));
-            totalFarm = totalFarm.add(x.subtotal);
-            r.farmacia.add(x);
-        }
-        r.totalFarmacia = totalFarm;
-
-        List<GmHonorarioMedicoItem> hm = (h.getHonorariosMedicos() == null) ? List.of() : h.getHonorariosMedicos();
-        r.honorarios = new ArrayList<>();
-        BigDecimal totalHon = BigDecimal.ZERO;
-        for (GmHonorarioMedicoItem it : hm) {
-            if (it == null) continue;
-            ResumenHonorarioItem x = new ResumenHonorarioItem();
-            x.doctorNombre = it.getDoctorNombre();
-            x.cargo = it.getCargo();
-            x.monto = nz(it.getMonto());
-            totalHon = totalHon.add(x.monto);
-            r.honorarios.add(x);
-        }
-        r.totalHonorarios = totalHon;
-
-        // Insumos
-        r.insumos = new ArrayList<>();
-        if (insumosAgregados != null) {
-            for (InsumoAgregado it : insumosAgregados) {
-                if (it == null) continue;
-                ResumenInsumoItem x = new ResumenInsumoItem();
-                x.nombre = it.nombre;
-                x.precioUnitario = nz(it.precio);
-                x.cantidad = (it.cantidad == null ? 0 : it.cantidad);
-                x.subtotal = x.precioUnitario.multiply(BigDecimal.valueOf((long) x.cantidad));
-                r.insumos.add(x);
-            }
-        }
-        r.totalInsumos = nz(totalInsumos);
-
-        r.totalHabitacion = nz(r.costoPorDia).multiply(BigDecimal.valueOf(Math.max(0, r.diasHabitacion)));
-        r.totalIntervencion = r.totalFarmacia.add(r.totalHonorarios).add(r.totalInsumos).add(r.totalHabitacion);
-
-        return r;
+        return null;
     }
 
     // =========================
-    // DTO RESUMEN (para Thymeleaf)
+    // DTO RESUMEN
     // =========================
     public static class ResumenCuenta {
         private String habitacionNombre;
         private String estadoAntes;
+
+        private BigDecimal totalLaboratorios;
+        private List<ResumenInsumoItem> laboratorios;
 
         private String pacienteNombre;
         private Integer pacienteEdad;
         private String pacienteDpi;
         private String pacienteCorreo;
         private String pacienteTelefono;
-
         private String tituloProcedimiento;
 
         private BigDecimal totalFarmacia;
@@ -1120,6 +1198,14 @@ public class GastosMedicosHabitacionesController {
         public List<ResumenInsumoItem> getInsumos() {
             return insumos;
         }
+
+        public BigDecimal getTotalLaboratorios() {
+            return totalLaboratorios;
+        }
+
+        public List<ResumenInsumoItem> getLaboratorios() {
+            return laboratorios;
+        }
     }
 
     public static class ResumenFarmaciaItem {
@@ -1170,12 +1256,17 @@ public class GastosMedicosHabitacionesController {
 
     public static class ResumenInsumoItem {
         private String nombre;
+        private String presentacion;
         private BigDecimal precioUnitario;
         private Integer cantidad;
         private BigDecimal subtotal;
 
         public String getNombre() {
             return nombre;
+        }
+
+        public String getPresentacion() {
+            return presentacion;
         }
 
         public BigDecimal getPrecioUnitario() {
@@ -1192,7 +1283,7 @@ public class GastosMedicosHabitacionesController {
     }
 
     // =========================
-    // PAGO PARCIAL (session)
+    // PAGO PARCIAL
     // =========================
     public static class PagoParcial {
         private String id;
@@ -1209,75 +1300,6 @@ public class GastosMedicosHabitacionesController {
 
         public Long getFechaEpoch() {
             return fechaEpoch;
-        }
-    }
-
-    // =========================
-    // ITEMS (session)
-    // =========================
-    public static class InsumoAgregado {
-        private String id;
-        private Long insumoId;
-        private Long medicamentoId;
-        private String nombre;
-        private String presentacion;
-        private BigDecimal precio;
-        private Integer cantidad;
-
-        public String getId() {
-            return id;
-        }
-
-        public Long getInsumoId() {
-            return insumoId;
-        }
-
-        public Long getMedicamentoId() {
-            return medicamentoId;
-        }
-
-        public String getNombre() {
-            return nombre;
-        }
-
-        public String getPresentacion() {
-            return presentacion;
-        }
-
-        public BigDecimal getPrecio() {
-            return precio;
-        }
-
-        public Integer getCantidad() {
-            return cantidad;
-        }
-
-        public void setId(String id) {
-            this.id = id;
-        }
-
-        public void setInsumoId(Long insumoId) {
-            this.insumoId = insumoId;
-        }
-
-        public void setMedicamentoId(Long medicamentoId) {
-            this.medicamentoId = medicamentoId;
-        }
-
-        public void setNombre(String nombre) {
-            this.nombre = nombre;
-        }
-
-        public void setPresentacion(String presentacion) {
-            this.presentacion = presentacion;
-        }
-
-        public void setPrecio(BigDecimal precio) {
-            this.precio = precio;
-        }
-
-        public void setCantidad(Integer cantidad) {
-            this.cantidad = cantidad;
         }
     }
 }

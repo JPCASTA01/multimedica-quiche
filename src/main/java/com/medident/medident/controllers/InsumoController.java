@@ -5,12 +5,18 @@ import com.medident.medident.model.Insumo;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.InsumoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -26,6 +32,9 @@ public class InsumoController {
         this.usuarioRepository = usuarioRepository;
     }
 
+    // =========================
+    // LISTADO
+    // =========================
     @GetMapping
     public String lista(Model model, @AuthenticationPrincipal UserDetails userDetails) {
         Usuario u = usuario(userDetails);
@@ -37,6 +46,9 @@ public class InsumoController {
         return "medicamentos/insumos";
     }
 
+    // =========================
+    // CREAR / EDITAR
+    // =========================
     @GetMapping("/nuevo")
     public String nuevo(Model model) {
         model.addAttribute("insumo", new Insumo());
@@ -50,17 +62,12 @@ public class InsumoController {
 
         Usuario u = usuario(userDetails);
         Clinica c = u.getClinica();
-        if (c == null || c.getId() == null) throw new RuntimeException("Usuario sin clínica.");
 
-        // defaults / sanitización mínima
         if (insumo.getCosto() == null) insumo.setCosto(BigDecimal.ZERO);
-        if (insumo.getTitulo() != null) insumo.setTitulo(insumo.getTitulo().trim());
-        if (insumo.getDescripcion() != null) insumo.setDescripcion(insumo.getDescripcion().trim());
 
-        // ✅ IMPORTANTE: para que aparezca en búsquedas que filtran por activo=true
         insumo.setActivo(true);
-
         insumo.setClinica(c);
+
         insumoRepository.save(insumo);
 
         return "redirect:/medicamentos/insumos";
@@ -93,25 +100,118 @@ public class InsumoController {
         Insumo actual = insumoRepository.findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Insumo no encontrado."));
 
-        actual.setTitulo(form.getTitulo() != null ? form.getTitulo().trim() : actual.getTitulo());
-        actual.setDescripcion(form.getDescripcion() != null ? form.getDescripcion().trim() : null);
+        actual.setTitulo(form.getTitulo());
+        actual.setDescripcion(form.getDescripcion());
         actual.setCosto(form.getCosto() != null ? form.getCosto() : BigDecimal.ZERO);
         actual.setActivo(form.isActivo());
 
         insumoRepository.save(actual);
+
         return "redirect:/medicamentos/insumos";
     }
 
+    // =========================
+    // ELIMINAR
+    // =========================
+    @PostMapping("/{id}/eliminar")
+    public String eliminar(@PathVariable Long id,
+                           @AuthenticationPrincipal UserDetails userDetails) {
+
+        Usuario u = usuario(userDetails);
+        Long clinicaId = clinicaId(u);
+
+        Insumo insumo = insumoRepository.findByIdAndClinica_Id(id, clinicaId)
+                .orElseThrow(() -> new RuntimeException("Insumo no encontrado."));
+
+        insumoRepository.delete(insumo);
+
+        return "redirect:/medicamentos/insumos";
+    }
+
+    // =========================
+    // PLANTILLA EXCEL
+    // =========================
+    @GetMapping("/plantilla")
+    public ResponseEntity<byte[]> plantilla() {
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+
+            Sheet sheet = wb.createSheet("insumos");
+
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("Titulo");
+            header.createCell(1).setCellValue("Descripcion");
+            header.createCell(2).setCellValue("Costo");
+
+            Row example = sheet.createRow(1);
+            example.createCell(0).setCellValue("Oxigeno");
+            example.createCell(1).setCellValue("Uso por hora");
+            example.createCell(2).setCellValue(50);
+
+            wb.write(baos);
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=plantilla_insumos.xlsx")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(baos.toByteArray());
+
+        } catch (Exception e) {
+            throw new RuntimeException("Error generando plantilla");
+        }
+    }
+
+    // =========================
+    // EXPORTAR
+    // =========================
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(@AuthenticationPrincipal UserDetails userDetails) {
+
+        Usuario u = usuario(userDetails);
+        Long clinicaId = clinicaId(u);
+
+        List<Insumo> insumos = insumoRepository.findByClinica_IdOrderByTituloAsc(clinicaId);
+
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+
+            Sheet sheet = wb.createSheet("insumos");
+
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("Titulo");
+            header.createCell(1).setCellValue("Descripcion");
+            header.createCell(2).setCellValue("Costo");
+            header.createCell(3).setCellValue("Activo");
+
+            int rowIdx = 1;
+
+            for (Insumo i : insumos) {
+                Row row = sheet.createRow(rowIdx++);
+
+                row.createCell(0).setCellValue(i.getTitulo());
+                row.createCell(1).setCellValue(i.getDescripcion());
+                row.createCell(2).setCellValue(i.getCosto().doubleValue());
+                row.createCell(3).setCellValue(i.isActivo() ? "SI" : "NO");
+            }
+
+            wb.write(baos);
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=insumos.xlsx")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(baos.toByteArray());
+
+        } catch (Exception e) {
+            throw new RuntimeException("Error exportando");
+        }
+    }
+
+    // =========================
+    // HELPERS
+    // =========================
     private Usuario usuario(UserDetails ud) {
-        if (ud == null || ud.getUsername() == null) throw new RuntimeException("No autenticado.");
         return usuarioRepository.findByUsername(ud.getUsername())
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado."));
     }
 
     private Long clinicaId(Usuario u) {
-        if (u.getClinica() == null || u.getClinica().getId() == null) {
-            throw new RuntimeException("Usuario sin clínica.");
-        }
         return u.getClinica().getId();
     }
 }

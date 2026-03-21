@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 
 @Service
 public class GmMovimientoCuentaService {
@@ -56,6 +58,7 @@ public class GmMovimientoCuentaService {
 
         BigDecimal farmacia = BigDecimal.ZERO;
         BigDecimal hospInsumos = BigDecimal.ZERO;
+        BigDecimal laboratorios = BigDecimal.ZERO;
         BigDecimal honorarios = BigDecimal.ZERO;
         BigDecimal total = BigDecimal.ZERO;
 
@@ -65,14 +68,34 @@ public class GmMovimientoCuentaService {
             BigDecimal monto = m.getMonto();
             total = total.add(monto);
 
-            if (m.getTipo() == TipoMovimientoCuenta.FARMACIA) farmacia = farmacia.add(monto);
-            if (m.getTipo() == TipoMovimientoCuenta.HONORARIO) honorarios = honorarios.add(monto);
-            if (m.getTipo() == TipoMovimientoCuenta.INSUMO || m.getTipo() == TipoMovimientoCuenta.HOSPITALIZACION) {
+            if (m.getTipo() == TipoMovimientoCuenta.FARMACIA) {
+                farmacia = farmacia.add(monto);
+                continue;
+            }
+
+            if (m.getTipo() == TipoMovimientoCuenta.HONORARIO) {
+                honorarios = honorarios.add(monto);
+                continue;
+            }
+
+            if (m.getTipo() == TipoMovimientoCuenta.LABORATORIO) {
+                laboratorios = laboratorios.add(monto);
+                continue;
+            }
+
+            if (m.getTipo() == TipoMovimientoCuenta.INSUMO
+                    || m.getTipo() == TipoMovimientoCuenta.HOSPITALIZACION) {
                 hospInsumos = hospInsumos.add(monto);
             }
         }
 
-        return new ResumenTotales(farmacia, hospInsumos, honorarios, total);
+        return new ResumenTotales(
+                farmacia,
+                hospInsumos,
+                laboratorios,
+                honorarios,
+                total
+        );
     }
 
     private static String safe(String s) {
@@ -94,6 +117,7 @@ public class GmMovimientoCuentaService {
     public record ResumenTotales(
             BigDecimal totalFarmacia,
             BigDecimal totalHospInsumos,
+            BigDecimal totalLaboratorios,
             BigDecimal totalHonorarios,
             BigDecimal totalGeneral
     ) {}

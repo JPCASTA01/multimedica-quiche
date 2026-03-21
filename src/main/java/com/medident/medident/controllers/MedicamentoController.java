@@ -663,6 +663,10 @@ public class MedicamentoController {
                 : "medicamentos/publico";
     }
 
+    private static final int IMPORT_HEADER_ROW_INDEX = 3;
+    private static final int IMPORT_SAMPLE_ROW_INDEX = 4;
+    private static final int IMPORT_DATA_START_ROW_INDEX = 5;
+
     private List<MedicamentoImportDto> leerExcel(Workbook workbook) {
         Sheet sheet = workbook.getSheet(SHEET_IMPORT);
         if (sheet == null) {
@@ -675,8 +679,7 @@ public class MedicamentoController {
         DataFormatter formatter = new DataFormatter();
         List<MedicamentoImportDto> items = new ArrayList<>();
 
-        int firstRow = sheet.getFirstRowNum();
-        for (int rowIndex = firstRow + 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+        for (int rowIndex = IMPORT_DATA_START_ROW_INDEX; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
             Row row = sheet.getRow(rowIndex);
             if (row == null || filaVacia(row, formatter)) {
                 continue;
@@ -695,6 +698,10 @@ public class MedicamentoController {
                 dto.fechaVencimiento = getDateString(row, 8, formatter);
                 dto.activo = getBoolean(row, 9, formatter);
                 dto.proveedorId = getLong(row, 10, formatter);
+
+                if (safe(dto.nombre).isBlank()) {
+                    continue;
+                }
 
                 items.add(dto);
             } catch (Exception e) {

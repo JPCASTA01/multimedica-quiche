@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nuevo Laboratorio - Multimedica Quiche', 'Inventario General', 'inventario', ~{::content})}">
+
+<th:block th:fragment="content">
+
+    <style>
+        .so-wrap{ max-width:1000px; margin:0 auto; }
+        .so-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-end;
+            gap:14px;
+            flex-wrap:wrap;
+            margin-bottom:16px;
+        }
+        .so-head p{ margin:6px 0 0; color:var(--muted); }
+        .lab-badge{
+            background:#7c3aed !important;
+            color:#fff !important;
+        }
+    </style>
+
+    <div class="card so-wrap">
+        <div class="so-head">
+            <div>
+                <h1 style="margin:0;">Nuevo registro</h1>
+                <p>Agregar laboratorio al Inventario de Costos.</p>
+            </div>
+            <a class="btn btn-back" th:href="@{/inventario/laboratorios}">Volver</a>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <form th:action="@{/inventario/laboratorios/guardar}" th:object="${item}" method="post">
+
+            <div class="section-box">
+                <div class="section-head">
+                    <span class="section-badge lab-badge">Laboratorios</span>
+                    <div class="section-title">Información general</div>
+                </div>
+
+                <div class="form-grid">
+                    <div>
+                        <label for="nombre">Nombre</label>
+                        <input id="nombre" type="text" th:field="*{nombre}" required>
+                    </div>
+
+                    <div>
+                        <label for="costo">Costo</label>
+                        <input id="costo" type="number" step="0.01" min="0" th:field="*{costo}">
+                    </div>
+
+                    <div>
+                        <label for="precioVenta">Precio Venta</label>
+                        <input id="precioVenta" type="number" step="0.01" min="0" th:field="*{precioVenta}">
+                    </div>
+
+                    <div class="span2">
+                        <label for="descripcion">Descripción</label>
+                        <textarea id="descripcion" th:field="*{descripcion}" rows="4"></textarea>
+                    </div>
+
+                    <div class="span2">
+                        <label style="display:flex; align-items:center; gap:10px;">
+                            <input type="checkbox" th:field="*{activo}" style="width:auto; margin-top:0;">
+                            Registro activo
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <a class="btn btn-secondary" th:href="@{/inventario/laboratorios}">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Guardar registro</button>
+            </div>
+        </form>
+    </div>
+
+</th:block>
+</html>

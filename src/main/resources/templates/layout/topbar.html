@@ -5,11 +5,12 @@
   <style>
     .topbar{
       display:grid;
-      grid-template-columns:320px minmax(520px, 1fr) 240px;
+      grid-template-columns:minmax(220px, 320px) minmax(0, 1fr) auto;
       align-items:center;
       gap:14px;
       height:96px;
-      min-width:1200px;
+      min-width:0;
+      width:100%;
       border-bottom:1px solid rgba(0,0,0,.10);
       background:#fff;
       padding:0 12px 0 8px;
@@ -17,6 +18,95 @@
       top:0;
       z-index:200;
       overflow:visible;
+    }
+
+    @media (max-width: 980px){
+      .topbar{
+        grid-template-columns:1fr auto;
+        gap:10px;
+        height:auto;
+        min-height:84px;
+        padding:10px 12px;
+      }
+
+      .tb-left{
+        justify-content:flex-start;
+        padding-left:52px;
+      }
+
+      .topbar-brand{
+        justify-content:flex-start;
+      }
+
+      .brand-logo{
+        width:200px;
+        height:56px;
+        max-width:100%;
+      }
+
+      .tb-center{
+        grid-column:1 / -1;
+        justify-content:flex-start;
+        margin:0;
+        padding-top:2px;
+        padding-bottom:2px;
+        overflow-x:auto;
+        scrollbar-width:none;
+      }
+
+      .tb-center::-webkit-scrollbar{
+        display:none;
+      }
+
+      .topbar-pill{
+        min-width:auto;
+        padding:8px 12px;
+      }
+
+      .topbar-pill-text{
+        font-size:.88rem;
+      }
+
+      .tb-right{
+        justify-content:flex-end;
+      }
+
+      .stock-alerts-dropdown{
+        right:0;
+        width:min(420px, calc(100vw - 24px));
+        max-width:min(420px, calc(100vw - 24px));
+      }
+
+      .topbar .user-menu .dropdown{
+        right:0;
+        min-width:220px;
+        max-width:calc(100vw - 24px);
+      }
+    }
+
+    @media (max-width: 640px){
+      .brand-logo{
+        width:170px;
+        height:48px;
+      }
+
+      .topbar-pill{
+        padding:7px 10px;
+      }
+
+      .topbar-pill-ico{
+        width:30px;
+        height:30px;
+      }
+
+      .topbar-pill-ico svg{
+        width:16px;
+        height:16px;
+      }
+
+      .user-name{
+        display:none;
+      }
     }
 
     .tb-left{

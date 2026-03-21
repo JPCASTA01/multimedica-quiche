@@ -1,7 +1,11 @@
 package com.medident.medident.controllers;
 
 import com.medident.medident.model.Insumo;
+import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.InsumoService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -12,20 +16,26 @@ import java.util.List;
 public class InsumoApiController {
 
     private final InsumoService insumoService;
+    private final UsuarioRepository usuarioRepository;
 
-    public InsumoApiController(InsumoService insumoService) {
+    public InsumoApiController(InsumoService insumoService,
+                               UsuarioRepository usuarioRepository) {
         this.insumoService = insumoService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @GetMapping
     public List<SuggestDto> buscar(
             @RequestParam(value = "q", required = false, defaultValue = "") String q,
-            @RequestParam(value = "clinicaId", required = false) Long clinicaId
+            @AuthenticationPrincipal UserDetails userDetails
     ) {
-        String query = (q == null) ? "" : q.trim();
+        Usuario usuario = usuario(userDetails);
+        Long clinicaId = clinicaId(usuario);
 
-        // Si está vacío, igual devolvemos 10 (para que la lista con scroll muestre opciones)
-        return insumoService.buscar(clinicaId, query, 10)
+        String query = q == null ? "" : q.trim();
+        int limite = query.isEmpty() ? 5 : 10;
+
+        return insumoService.buscar(clinicaId, query, limite)
                 .stream()
                 .map(SuggestDto::from)
                 .toList();
@@ -45,5 +55,21 @@ public class InsumoApiController {
                     i.getCosto()
             );
         }
+    }
+
+    private Usuario usuario(UserDetails ud) {
+        if (ud == null || ud.getUsername() == null) {
+            throw new RuntimeException("No autenticado.");
+        }
+
+        return usuarioRepository.findByUsername(ud.getUsername())
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado."));
+    }
+
+    private Long clinicaId(Usuario u) {
+        if (u.getClinica() == null || u.getClinica().getId() == null) {
+            throw new RuntimeException("Usuario sin clínica.");
+        }
+        return u.getClinica().getId();
     }
 }

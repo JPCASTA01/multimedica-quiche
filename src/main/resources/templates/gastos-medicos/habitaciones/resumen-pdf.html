@@ -6,16 +6,59 @@
     <title>Resumen - PDF</title>
 
     <style>
-        body{ font-family: Arial, sans-serif; margin: 20px; color:#0f172a; }
-        h1{ margin:0 0 6px; font-size: 18px; }
-        .muted{ color:#64748b; font-size: 12px; margin-bottom: 14px; }
-        .grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .card{ border:1px solid #e2e8f0; border-radius: 10px; padding:10px; }
-        .k{ font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
-        .v{ margin-top:6px; font-size: 13px; font-weight: 700; }
-        table{ width:100%; border-collapse: collapse; margin-top: 10px; }
-        th,td{ border-bottom: 1px solid #e2e8f0; padding: 8px; font-size: 12px; vertical-align: top; }
-        th{ text-transform: uppercase; letter-spacing:.06em; color:#475569; font-size: 11px; }
+        body{
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            color:#0f172a;
+        }
+        h1{
+            margin:0 0 6px;
+            font-size: 18px;
+        }
+        .muted{
+            color:#64748b;
+            font-size: 12px;
+            margin-bottom: 14px;
+        }
+        .grid{
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .card{
+            border:1px solid #e2e8f0;
+            border-radius: 10px;
+            padding:10px;
+        }
+        .k{
+            font-size:11px;
+            color:#64748b;
+            font-weight:700;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+        .v{
+            margin-top:6px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        table{
+            width:100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th,td{
+            border-bottom: 1px solid #e2e8f0;
+            padding: 8px;
+            font-size: 12px;
+            vertical-align: top;
+        }
+        th{
+            text-transform: uppercase;
+            letter-spacing:.06em;
+            color:#475569;
+            font-size: 11px;
+        }
         .right{ text-align:right; }
         @media print{
             .no-print{ display:none !important; }
@@ -29,7 +72,7 @@
     <button onclick="window.print()">Imprimir / Guardar PDF</button>
 </div>
 
-<!-- Header PDF -->
+<!-- HEADER PDF -->
 <div style="display:flex; align-items:center; gap:14px; margin-bottom:10px;">
     <img src="/img/logo-multimedica-index.png"
          alt="Multimédica"
@@ -38,6 +81,7 @@
         <h1 style="margin:0;">Resumen de cuenta</h1>
     </div>
 </div>
+
 <div class="muted">
     Habitacion: <b th:text="${resumen.habitacionNombre}">Habitacion</b>
     &nbsp;|&nbsp; Total: Q. <b th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</b>
@@ -48,10 +92,17 @@
         <div class="k">Paciente</div>
         <div class="v">
             <div><b th:text="${resumen.pacienteNombre}">Paciente</b></div>
-            <div class="muted">Edad: <span th:text="${resumen.pacienteEdad}">0</span> | DPI: <span th:text="${resumen.pacienteDpi}">-</span></div>
-            <div class="muted">Correo: <span th:text="${resumen.pacienteCorreo}">-</span> | Tel: <span th:text="${resumen.pacienteTelefono}">-</span></div>
+            <div class="muted">
+                Edad: <span th:text="${resumen.pacienteEdad}">0</span> |
+                DPI: <span th:text="${resumen.pacienteDpi}">-</span>
+            </div>
+            <div class="muted">
+                Correo: <span th:text="${resumen.pacienteCorreo}">-</span> |
+                Tel: <span th:text="${resumen.pacienteTelefono}">-</span>
+            </div>
         </div>
     </div>
+
     <div class="card">
         <div class="k">Procedimiento</div>
         <div class="v" th:text="${resumen.tituloProcedimiento}">Procedimiento</div>
@@ -63,17 +114,24 @@
         <div class="k">Farmacia</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
+
     <div class="card">
         <div class="k">Hospitalización e Insumos</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
+
+    <div class="card">
+        <div class="k">Laboratorios</div>
+        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
+    </div>
+
     <div class="card">
         <div class="k">Honorarios</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
 </div>
 
-<h2 style="margin-top:14px; font-size:14px;">Farmacia interna</h2>
+<h2 style="margin-top:14px; font-size:14px;">Farmacia</h2>
 <table>
     <thead>
     <tr>
@@ -114,7 +172,35 @@
         <td colspan="4" class="muted">Sin insumos.</td>
     </tr>
     <tr th:each="it : ${resumen.insumos}">
-        <td><b th:text="${it.nombre}">Insumo</b></td>
+        <td>
+            <b th:text="${it.nombre}">Insumo</b>
+        </td>
+        <td class="right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
+        <td class="right" th:text="${it.cantidad}">0</td>
+        <td class="right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
+    </tr>
+    </tbody>
+</table>
+
+<h2 style="margin-top:14px; font-size:14px;">Laboratorios</h2>
+<table>
+    <thead>
+    <tr>
+        <th>Laboratorio</th>
+        <th class="right">PU</th>
+        <th class="right">Cant</th>
+        <th class="right">Subtotal</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:if="${resumen.laboratorios == null or #lists.isEmpty(resumen.laboratorios)}">
+        <td colspan="4" class="muted">Sin laboratorios.</td>
+    </tr>
+    <tr th:each="it : ${resumen.laboratorios}">
+        <td>
+            <b th:text="${it.nombre}">Laboratorio</b><br/>
+            <span class="muted" th:text="${it.presentacion}">Detalle</span>
+        </td>
         <td class="right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
         <td class="right" th:text="${it.cantidad}">0</td>
         <td class="right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>

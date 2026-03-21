@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page('Inventario Sala de Operaciones - Multimedica Quiche', 'Inventario General', 'medicamentos', ~{::content})}">
+      th:replace="~{layout/page :: page('Inventario Sala de Operaciones - Multimedica Quiche', 'Inventario General', 'inventario', ~{::content})}">
 
 <th:block th:fragment="content">
 
@@ -38,6 +38,32 @@
 
         .inv-actions .btn{
             white-space:nowrap;
+            border:none;
+        }
+
+        .btn-back-custom{
+            background:#2563eb !important;
+            color:#fff !important;
+        }
+
+        .btn-template-custom{
+            background:#166534 !important;
+            color:#fff !important;
+        }
+
+        .btn-import-custom{
+            background:#1e3a8a !important;
+            color:#fff !important;
+        }
+
+        .btn-export-custom{
+            background:#7f1d1d !important;
+            color:#fff !important;
+        }
+
+        .btn-new-custom{
+            background:#16a34a !important;
+            color:#fff !important;
         }
 
         .inv-search{
@@ -81,7 +107,7 @@
         .inv-table{
             width:100%;
             border-collapse:collapse;
-            min-width:980px;
+            min-width:1080px;
         }
 
         .inv-table th,
@@ -104,6 +130,11 @@
         .td-name{
             font-weight:800;
             font-size:16px;
+            white-space:normal;
+            min-width:220px;
+        }
+
+        .td-money{
             white-space:nowrap;
         }
 
@@ -117,119 +148,133 @@
             padding:3px 8px;
             border-radius:999px;
             font-size:11px;
-            border:1px solid var(--border);
-            background:#fff;
-            color:#7a5a00;
+            border:1px solid rgba(245,158,11,.28);
+            background:#fff7ed;
+            color:#9a3412;
             vertical-align:middle;
+            font-weight:800;
         }
 
         .badge-off{
-            display:inline-block;
-            padding:3px 8px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 10px;
             border-radius:999px;
-            font-size:11px;
-            border:1px solid var(--border);
-            background:#fff;
-            color:#64748b;
+            font-size:12px;
+            font-weight:700;
+            border:1px solid rgba(239,68,68,.25);
+            background:rgba(239,68,68,.10);
+            color:#b91c1c;
+        }
+
+        .badge-on{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 10px;
+            border-radius:999px;
+            font-size:12px;
+            font-weight:700;
+            border:1px solid rgba(34,197,94,.25);
+            background:rgba(34,197,94,.10);
+            color:#15803d;
         }
 
         .actions-cell{
-            width:220px;
+            white-space:nowrap;
+            min-width:180px;
         }
 
         .row-actions{
             display:flex;
-            flex-direction:row;
-            gap:10px;
+            gap:8px;
             align-items:center;
-            justify-content:flex-start;
             flex-wrap:nowrap;
         }
 
-        .row-actions .btn,
-        .row-actions .btn-danger-soft{
-            min-width:108px;
+        .row-actions .btn{
+            min-width:92px;
             justify-content:center;
-            text-align:center;
-            padding:10px 14px;
-            font-size:14px;
-            border-radius:14px;
-            white-space:nowrap;
-        }
-
-        .btn-outline{
-            border:1px solid var(--border);
-            background:#fff;
         }
 
         .btn-danger-soft{
-            border:1px solid rgba(239,68,68,.22);
-            background:#fff;
+            border:none;
+            background:#fee2e2;
             color:#b91c1c;
+            padding:10px 12px;
+            border-radius:10px;
             font-weight:800;
+            cursor:pointer;
+            min-width:92px;
         }
 
         .btn-danger-soft:hover{
-            background:rgba(239,68,68,.08);
+            filter:brightness(.98);
         }
 
         .flash{
-            margin-bottom:12px;
+            margin-bottom:14px;
             padding:12px 14px;
             border-radius:14px;
-            border:1px solid var(--border);
-            background:rgba(15,23,42,.02);
             font-weight:800;
         }
 
         .flash.ok{
-            border-color:rgba(34,197,94,.25);
             background:rgba(34,197,94,.10);
+            color:#166534;
+            border:1px solid rgba(34,197,94,.20);
         }
 
         .flash.err{
-            border-color:rgba(239,68,68,.25);
             background:rgba(239,68,68,.10);
+            color:#991b1b;
+            border:1px solid rgba(239,68,68,.20);
         }
 
         .empty-box{
+            margin-top:14px;
+            padding:20px;
+            border:1px dashed var(--border);
+            border-radius:16px;
             text-align:center;
-            padding:28px 18px;
-            color:#64748b;
+            color:var(--muted);
+            background:#fff;
         }
 
         .m-modal{
             position:fixed;
             inset:0;
             display:none;
-            align-items:center;
-            justify-content:center;
-            z-index:9999;
+            z-index:2000;
         }
 
         .m-modal.open{
-            display:flex;
+            display:block;
         }
 
         .m-backdrop{
             position:absolute;
             inset:0;
             background:rgba(15,23,42,.35);
-            backdrop-filter:blur(7px);
+            backdrop-filter:blur(6px);
+            -webkit-backdrop-filter:blur(6px);
         }
 
         .m-dialog{
             position:relative;
-            width:min(760px, calc(100% - 26px));
+            z-index:2;
+            max-width:760px;
+            margin:6vh auto 0;
             background:#fff;
-            border-radius:16px;
-            border:1px solid rgba(15,23,42,.10);
-            box-shadow:0 30px 80px rgba(15,23,42,.25);
-            padding:16px;
+            border:1px solid var(--border);
+            border-radius:18px;
+            box-shadow:0 18px 60px rgba(15,23,42,.18);
+            padding:18px;
         }
 
         .m-dialog.m-sm{
-            width:min(520px, calc(100% - 26px));
+            max-width:520px;
         }
 
         .m-head{
@@ -237,25 +282,26 @@
             justify-content:space-between;
             gap:12px;
             align-items:flex-start;
+            flex-wrap:wrap;
         }
 
         .m-title{
             margin:0;
-            font-size:18px;
+            font-size:22px;
             font-weight:900;
         }
 
         .m-sub{
-            margin-top:4px;
+            margin-top:6px;
             color:var(--muted);
-            font-size:13px;
+            font-size:14px;
         }
 
         .drop{
-            margin-top:12px;
-            border:2px dashed rgba(15,23,42,.18);
+            margin-top:14px;
+            border:2px dashed var(--border);
             border-radius:16px;
-            padding:18px;
+            padding:24px;
             display:flex;
             align-items:center;
             justify-content:center;
@@ -340,11 +386,11 @@
             </div>
 
             <div class="inv-actions">
-                <a class="btn btn-outline" th:href="@{/medicamentos}">Volver</a>
-                <a class="btn btn-outline" th:href="@{/inventario/sala-operaciones/template-excel}">Descargar plantilla</a>
-                <a class="btn btn-outline" th:href="@{/inventario/sala-operaciones/export-excel}">Exportar Excel</a>
-                <button type="button" class="btn btn-outline" onclick="InvSO.openImport()">Importar Excel</button>
-                <a class="btn btn-primary" th:href="@{/inventario/sala-operaciones/nuevo}">Nuevo registro</a>
+                <a class="btn btn-back-custom" th:href="@{/inventario}">Volver</a>
+                <a class="btn btn-template-custom" th:href="@{/inventario/sala-operaciones/template-excel}">Descargar plantilla</a>
+                <a class="btn btn-export-custom" th:href="@{/inventario/sala-operaciones/export-excel}">Exportar Excel</a>
+                <button type="button" class="btn btn-import-custom" onclick="InvSO.openImport()">Importar Excel</button>
+                <a class="btn btn-new-custom" th:href="@{/inventario/sala-operaciones/nuevo}">Nuevo registro</a>
             </div>
         </div>
 
@@ -394,11 +440,14 @@
 
                     <td th:text="${item.proveedor != null ? item.proveedor.nombre : '—'}">—</td>
 
-                    <td th:text="${item.precioVenta != null ? 'Q ' + #numbers.formatDecimal(item.precioVenta,1,2) : '—'}">Q 0.00</td>
+                    <td class="td-money"
+                        th:text="${item.precioVenta != null ? 'Q ' + #numbers.formatDecimal(item.precioVenta,1,2) : '—'}">
+                        Q 0.00
+                    </td>
 
                     <td>
-                        <span th:if="${item.activo}">Si</span>
-                        <span th:if="${!item.activo}" class="badge-off">No</span>
+                        <span th:if="${item.activo}" class="badge-on">Activo</span>
+                        <span th:if="${!item.activo}" class="badge-off">Inactivo</span>
                     </td>
 
                     <td class="actions-cell">

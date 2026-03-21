@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page('Nuevo Registro Sala de Operaciones - Multimedica Quiche', 'Inventario General', 'medicamentos', ~{::content})}">
+      th:replace="~{layout/page :: page('Nuevo Registro Sala de Operaciones - Multimedica Quiche', 'Inventario General', 'inventario', ~{::content})}">
 
 <th:block th:fragment="content">
 
@@ -15,6 +15,43 @@
       margin-bottom:16px;
     }
     .so-head p{ margin:6px 0 0; color:var(--muted); }
+
+    .so-badge{
+      background:#0f766e !important;
+      color:#fff !important;
+    }
+
+    .so-actions{
+      display:flex;
+      justify-content:flex-end;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:18px;
+    }
+
+    .btn-back-custom{
+      background:#2563eb !important;
+      color:#fff !important;
+      border:none !important;
+    }
+
+    .btn-cancel-custom{
+      background:#e2e8f0 !important;
+      color:#0f172a !important;
+      border:none !important;
+    }
+
+    .btn-save-custom{
+      background:#16a34a !important;
+      color:#fff !important;
+      border:none !important;
+    }
+
+    .so-note{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:13px;
+    }
   </style>
 
   <div class="card so-wrap">
@@ -23,7 +60,7 @@
         <h1 style="margin:0;">Nuevo registro</h1>
         <p>Agregar producto al Inventario de Sala de Operaciones.</p>
       </div>
-      <a class="btn btn-back" th:href="@{/inventario/sala-operaciones}">Volver</a>
+      <a class="btn btn-back-custom" th:href="@{/inventario/sala-operaciones}">Volver</a>
     </div>
 
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -32,7 +69,7 @@
 
       <div class="section-box">
         <div class="section-head">
-          <span class="section-badge">Sala de Operaciones</span>
+          <span class="section-badge so-badge">Sala de Operaciones</span>
           <div class="section-title">Información general</div>
         </div>
 
@@ -98,13 +135,14 @@
               <input type="checkbox" th:field="*{activo}" style="width:auto; margin-top:0;">
               Registro activo
             </label>
+            <div class="so-note">Si lo desactivas, el registro se conserva pero deja de usarse en el inventario activo.</div>
           </div>
         </div>
       </div>
 
-      <div class="actions">
-        <a class="btn btn-secondary" th:href="@{/inventario/sala-operaciones}">Cancelar</a>
-        <button type="submit" class="btn btn-primary">Guardar registro</button>
+      <div class="so-actions">
+        <a class="btn btn-cancel-custom" th:href="@{/inventario/sala-operaciones}">Cancelar</a>
+        <button type="submit" class="btn btn-save-custom">Guardar registro</button>
       </div>
     </form>
   </div>

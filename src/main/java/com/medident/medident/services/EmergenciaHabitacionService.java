@@ -3,15 +3,14 @@ package com.medident.medident.services;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.EmHabitacionStoreRepository;
-import com.medident.medident.repositories.MedicamentoRepository;
-import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
+import com.medident.medident.repositories.MedicamentoRepository;
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.PostConstruct;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -27,10 +26,13 @@ public class EmergenciaHabitacionService {
     private static final Logger log = LoggerFactory.getLogger(EmergenciaHabitacionService.class);
 
     private static final long CREDIT_BASE_ID = 1_000_000L;
-
     public static final long MOVIMIENTO_ID_OFFSET = 2_000_000_000L;
-
     private static final Pattern FIRST_NUMBER = Pattern.compile("(\\d+)");
+
+    private static final String ORIGEN_INTERNA = "INTERNA";
+    private static final String ORIGEN_ENFERMERIA = "ENFERMERIA";
+    private static final String ORIGEN_EXTERNA = "EXTERNA";
+    private static final String ORIGEN_SALA_OPERACIONES = "SALA_OPERACIONES";
 
     private final EmHabitacionStoreRepository storeRepo;
     private final ObjectMapper objectMapper;
@@ -39,16 +41,12 @@ public class EmergenciaHabitacionService {
     private final GmFarmaciaInternaService farmaciaInternaService;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
 
-    private static final String ORIGEN_INTERNA = "INTERNA";
-    private static final String ORIGEN_ENFERMERIA = "ENFERMERIA";
-    private static final String ORIGEN_EXTERNA = "EXTERNA";
-    private static final String ORIGEN_SALA_OPERACIONES = "SALA_OPERACIONES";
-
     private final Map<Long, EmHabitacion> db = new ConcurrentHashMap<>();
 
     private final AtomicLong habitacionSeq = new AtomicLong(1000);
     private final AtomicLong itemSeq = new AtomicLong(1);
     private final AtomicLong creditoSeq = new AtomicLong(1);
+    private final AtomicLong cargoExtraSeq = new AtomicLong(1);
 
     public EmergenciaHabitacionService(
             EmHabitacionStoreRepository storeRepo,
@@ -257,9 +255,6 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
-    // =========================
-// Aliases
-// =========================
     public void agregarGastoFarmacia(Long habitacionId, Long medicamentoId, Integer cantidad) {
         agregarFarmacia(habitacionId, ORIGEN_ENFERMERIA, medicamentoId, cantidad);
     }
@@ -279,6 +274,7 @@ public class EmergenciaHabitacionService {
         long maxRealHabitacionId = 1000;
         long maxItemId = 1;
         long maxCreditoSuffix = 1;
+        long maxCargoExtraId = 1;
 
         for (EmHabitacionStore row : all) {
             try {
@@ -298,6 +294,7 @@ public class EmergenciaHabitacionService {
                 }
 
                 maxItemId = Math.max(maxItemId, maxItemIdInHabitacion(h));
+                maxCargoExtraId = Math.max(maxCargoExtraId, maxCargoExtraIdInHabitacion(h));
 
             } catch (Exception ex) {
                 log.error("No se pudo cargar em_habitacion_store id={}: {}", row.getId(), ex.getMessage(), ex);
@@ -307,19 +304,31 @@ public class EmergenciaHabitacionService {
         habitacionSeq.set(Math.max(1000, maxRealHabitacionId));
         itemSeq.set(Math.max(1, maxItemId + 1));
         creditoSeq.set(Math.max(1, maxCreditoSuffix + 1));
+        cargoExtraSeq.set(Math.max(1, maxCargoExtraId + 1));
 
-        log.info("EmergenciaHabitacionService init: {} registros cargados. SeqHabitacion={} SeqItem={} SeqCredito={}",
-                db.size(), habitacionSeq.get(), itemSeq.get(), creditoSeq.get());
+        log.info("EmergenciaHabitacionService init: {} registros cargados. SeqHabitacion={} SeqItem={} SeqCredito={} SeqCargoExtra={}",
+                db.size(), habitacionSeq.get(), itemSeq.get(), creditoSeq.get(), cargoExtraSeq.get());
     }
 
     private long maxItemIdInHabitacion(EmHabitacion h) {
         long m = 1;
-        for (EmGastoFarmaciaItem it : safeList(h.getGastosFarmacia())) if (it != null && it.getId() != null) m = Math.max(m, it.getId());
-        for (EmHonorarioMedicoItem it : safeList(h.getHonorariosMedicos())) if (it != null && it.getId() != null) m = Math.max(m, it.getId());
+        for (EmGastoFarmaciaItem it : safeList(h.getGastosFarmacia())) {
+            if (it != null && it.getId() != null) m = Math.max(m, it.getId());
+        }
+        for (EmHonorarioMedicoItem it : safeList(h.getHonorariosMedicos())) {
+            if (it != null && it.getId() != null) m = Math.max(m, it.getId());
+        }
         return m;
     }
 
-    // Compatibilidad: algunos módulos llaman listar()
+    private long maxCargoExtraIdInHabitacion(EmHabitacion h) {
+        long m = 1;
+        for (EmHabitacion.CargoExtra it : safeList(h.getCargosExtras())) {
+            if (it != null && it.getId() != null) m = Math.max(m, it.getId());
+        }
+        return m;
+    }
+
     public List<EmHabitacion> listar() {
         return listarHabitaciones();
     }
@@ -406,7 +415,6 @@ public class EmergenciaHabitacionService {
 
         h.setPacienteNombres(trimOrNull(pacienteNombres));
         h.setPacienteApellidos(trimOrNull(pacienteApellidos));
-
         h.setPacienteEdad(pacienteEdad);
         h.setPacienteDpi(trimOrNull(pacienteDpi));
         h.setPacienteTelefono(trimOrNull(pacienteTelefono));
@@ -451,13 +459,85 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
-    // aliases
     public void agregarHonorarioMedico(Long habitacionId, String doctorNombre, String cargo, BigDecimal monto) {
         agregarHonorario(habitacionId, doctorNombre, cargo, monto);
     }
 
     public void eliminarHonorarioMedico(Long habitacionId, Long itemId) {
         eliminarHonorarioItem(habitacionId, itemId);
+    }
+
+    // =========================
+    // CARGOS EXTRA PERSISTIDOS
+    // =========================
+    public void agregarCargoExtraInsumo(Long habitacionId, Long insumoId, String nombre, String descripcion,
+                                        BigDecimal precioUnitario, Integer cantidad) {
+        agregarCargoExtra(habitacionId, EmHabitacion.TipoCargoExtra.INSUMO, insumoId, nombre, descripcion, precioUnitario, cantidad);
+    }
+
+    public void agregarCargoExtraLaboratorio(Long habitacionId, Long laboratorioId, String nombre, String descripcion,
+                                             BigDecimal precioUnitario, Integer cantidad) {
+        agregarCargoExtra(habitacionId, EmHabitacion.TipoCargoExtra.LABORATORIO, laboratorioId, nombre, descripcion, precioUnitario, cantidad);
+    }
+
+    public void agregarCargoExtra(Long habitacionId,
+                                  EmHabitacion.TipoCargoExtra tipo,
+                                  Long referenciaId,
+                                  String nombre,
+                                  String descripcion,
+                                  BigDecimal precioUnitario,
+                                  Integer cantidad) {
+        EmHabitacion h = getOrThrow(habitacionId);
+
+        int qty = cantidad == null ? 0 : cantidad;
+        if (qty <= 0) throw new IllegalArgumentException("Cantidad inválida.");
+
+        EmHabitacion.CargoExtra existente = buscarCargoExtraExistente(h, tipo, referenciaId, nombre, descripcion, precioUnitario);
+
+        if (existente != null) {
+            existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + qty);
+        } else {
+            EmHabitacion.CargoExtra extra = new EmHabitacion.CargoExtra();
+            extra.setId(cargoExtraSeq.getAndIncrement());
+            extra.setTipo(tipo);
+            extra.setNombre(trimOrNull(nombre));
+            extra.setDescripcion(trimOrNull(descripcion));
+            extra.setCantidad(qty);
+            extra.setPrecioUnitario(nz(precioUnitario));
+            extra.recalcularSubtotal();
+
+            h.getCargosExtras().add(extra);
+        }
+
+        if (h.getEstado() == EmHabitacion.Estado.DISPONIBLE) h.setEstado(EmHabitacion.Estado.OCUPADA);
+
+        safeRecalcular(h, "agregarCargoExtra");
+        persist(h);
+    }
+
+    public void eliminarCargoExtra(Long habitacionId, Long cargoExtraId) {
+        EmHabitacion h = getOrThrow(habitacionId);
+        boolean removed = h.getCargosExtras().removeIf(x -> x != null && Objects.equals(x.getId(), cargoExtraId));
+        if (!removed) throw new IllegalArgumentException("Cargo extra no encontrado.");
+        safeRecalcular(h, "eliminarCargoExtra");
+        persist(h);
+    }
+
+    private EmHabitacion.CargoExtra buscarCargoExtraExistente(EmHabitacion h,
+                                                              EmHabitacion.TipoCargoExtra tipo,
+                                                              Long referenciaId,
+                                                              String nombre,
+                                                              String descripcion,
+                                                              BigDecimal precioUnitario) {
+        for (EmHabitacion.CargoExtra x : safeList(h.getCargosExtras())) {
+            if (x == null) continue;
+            if (x.getTipo() != tipo) continue;
+            if (!Objects.equals(trimOrNull(x.getNombre()), trimOrNull(nombre))) continue;
+            if (!Objects.equals(trimOrNull(x.getDescripcion()), trimOrNull(descripcion))) continue;
+            if (nz(x.getPrecioUnitario()).compareTo(nz(precioUnitario)) != 0) continue;
+            return x;
+        }
+        return null;
     }
 
     // =========================
@@ -469,9 +549,14 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
-    // alias
     public void finalizar(Long id) {
         finalizarCuenta(id);
+    }
+
+    public void limpiarDespuesDeEncamamiento(Long id) {
+        EmHabitacion h = getOrThrow(id);
+        limpiarHabitacion(h);
+        persist(h);
     }
 
     public void enviarACredito(Long id) {
@@ -502,6 +587,7 @@ public class EmergenciaHabitacionService {
 
         c.setGastosFarmacia(copyFarmacia(origen.getGastosFarmacia()));
         c.setHonorariosMedicos(copyHonorarios(origen.getHonorariosMedicos()));
+        c.setCargosExtras(copyCargosExtras(origen.getCargosExtras()));
 
         ensureCollections(c);
         safeRecalcular(c, "clonarParaCredito");
@@ -539,8 +625,25 @@ public class EmergenciaHabitacionService {
         return out;
     }
 
+    private List<EmHabitacion.CargoExtra> copyCargosExtras(List<EmHabitacion.CargoExtra> in) {
+        List<EmHabitacion.CargoExtra> out = new ArrayList<>();
+        for (EmHabitacion.CargoExtra x : safeList(in)) {
+            if (x == null) continue;
+            EmHabitacion.CargoExtra c = new EmHabitacion.CargoExtra();
+            c.setId(x.getId());
+            c.setTipo(x.getTipo());
+            c.setNombre(x.getNombre());
+            c.setDescripcion(x.getDescripcion());
+            c.setCantidad(x.getCantidad());
+            c.setPrecioUnitario(x.getPrecioUnitario());
+            c.recalcularSubtotal();
+            out.add(c);
+        }
+        return out;
+    }
+
     // =========================
-    // Movimiento ID helpers (para Historial unificado)
+    // Movimiento ID helpers
     // =========================
     public Long toMovimientoHabitacionId(Long emHabitacionId) {
         if (emHabitacionId == null) return null;
@@ -578,13 +681,9 @@ public class EmergenciaHabitacionService {
     }
 
     // =========================
-    // Movimientos de cierre (para Historial Financiero)
+    // Movimientos de cierre
     // =========================
-    public void registrarMovimientosCierre(
-            Long habitacionId,
-            List<?> insumosAgregados,
-            GmMovimientoCuentaService movimientoCuentaService
-    ) {
+    public void registrarMovimientosCierre(Long habitacionId, GmMovimientoCuentaService movimientoCuentaService) {
         if (habitacionId == null || movimientoCuentaService == null) return;
 
         EmHabitacion h = getOrThrow(habitacionId);
@@ -596,7 +695,6 @@ public class EmergenciaHabitacionService {
         gm.setPacienteEdad(h.getPacienteEdad());
         gm.setTituloProcedimiento(h.getDiagnostico());
 
-        // 1) Farmacia
         for (EmGastoFarmaciaItem it : safeList(h.getGastosFarmacia())) {
             if (it == null) continue;
             BigDecimal pu = nz(it.getPrecioUnitario());
@@ -604,97 +702,34 @@ public class EmergenciaHabitacionService {
             if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
 
             BigDecimal sub = pu.multiply(BigDecimal.valueOf(qty));
-            String desc = (safe(it.getNombre()) + " " + safe(it.getPresentacion())).trim();
-            if (!desc.isBlank()) desc = desc + " x" + qty;
+            String desc = joinDesc(it.getNombre(), it.getPresentacion(), qty);
 
             movimientoCuentaService.registrar(TipoMovimientoCuenta.FARMACIA, sub, desc, gm);
         }
 
-        // 2) Insumos (session DTO variable)
-        if (insumosAgregados != null) {
-            for (Object obj : insumosAgregados) {
-                if (obj == null) continue;
-                try {
-                    var cls = obj.getClass();
+        for (EmHabitacion.CargoExtra it : safeList(h.getCargosExtras())) {
+            if (it == null) continue;
+            BigDecimal pu = nz(it.getPrecioUnitario());
+            int qty = (it.getCantidad() == null) ? 0 : it.getCantidad();
+            if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
 
-                    String nombre = readStringField(cls, obj, "nombre");
-                    String presentacion = readStringField(cls, obj, "presentacion");
+            BigDecimal sub = pu.multiply(BigDecimal.valueOf(qty));
+            String desc = joinDesc(it.getNombre(), it.getDescripcion(), qty);
 
-                    if (nombre == null || nombre.isBlank()) {
-                        nombre = readStringField(cls, obj, "titulo"); // ✅ Emergencia usa titulo
-                    }
-                    if (presentacion == null || presentacion.isBlank()) {
-                        presentacion = "";
-                    }
+            TipoMovimientoCuenta tipo = it.getTipo() == EmHabitacion.TipoCargoExtra.LABORATORIO
+                    ? TipoMovimientoCuenta.LABORATORIO
+                    : TipoMovimientoCuenta.INSUMO;
 
-                    BigDecimal precio = readBigDecimalField(cls, obj, "precio");
-                    Integer cantidad = readIntegerField(cls, obj, "cantidad");
-
-                    BigDecimal pu = nz(precio);
-                    int qty = (cantidad == null) ? 0 : cantidad;
-                    if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
-
-                    BigDecimal sub = pu.multiply(BigDecimal.valueOf(qty));
-                    String desc = (safe(nombre) + " " + safe(presentacion)).trim();
-                    if (!desc.isBlank()) desc = desc + " x" + qty;
-
-                    movimientoCuentaService.registrar(TipoMovimientoCuenta.INSUMO, sub, desc, gm);
-
-                } catch (Exception ignored) {
-                }
-            }
+            movimientoCuentaService.registrar(tipo, sub, desc, gm);
         }
 
-        // 3) Honorarios
         for (EmHonorarioMedicoItem it : safeList(h.getHonorariosMedicos())) {
             if (it == null) continue;
             BigDecimal m = nz(it.getMonto());
             if (m.compareTo(BigDecimal.ZERO) <= 0) continue;
 
-            String desc = (safe(it.getDoctorNombre()) + " - " + safe(it.getCargo())).trim();
+            String desc = joinHonorarioDesc(it.getDoctorNombre(), it.getCargo());
             movimientoCuentaService.registrar(TipoMovimientoCuenta.HONORARIO, m, desc, gm);
-        }
-    }
-
-    // =========================
-    // Reflection helpers
-    // =========================
-    private static String readStringField(Class<?> cls, Object obj, String fieldName) {
-        try {
-            var f = cls.getDeclaredField(fieldName);
-            f.setAccessible(true);
-            Object v = f.get(obj);
-            return (v == null) ? null : String.valueOf(v);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static BigDecimal readBigDecimalField(Class<?> cls, Object obj, String fieldName) {
-        try {
-            var f = cls.getDeclaredField(fieldName);
-            f.setAccessible(true);
-            Object v = f.get(obj);
-            if (v == null) return null;
-            if (v instanceof BigDecimal bd) return bd;
-            if (v instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
-            return new BigDecimal(String.valueOf(v));
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static Integer readIntegerField(Class<?> cls, Object obj, String fieldName) {
-        try {
-            var f = cls.getDeclaredField(fieldName);
-            f.setAccessible(true);
-            Object v = f.get(obj);
-            if (v == null) return null;
-            if (v instanceof Integer i) return i;
-            if (v instanceof Number n) return n.intValue();
-            return Integer.parseInt(String.valueOf(v));
-        } catch (Exception e) {
-            return null;
         }
     }
 
@@ -749,6 +784,7 @@ public class EmergenciaHabitacionService {
     private void ensureCollections(EmHabitacion h) {
         if (h.getGastosFarmacia() == null) h.setGastosFarmacia(new ArrayList<>());
         if (h.getHonorariosMedicos() == null) h.setHonorariosMedicos(new ArrayList<>());
+        if (h.getCargosExtras() == null) h.setCargosExtras(new ArrayList<>());
     }
 
     private void ensureEstadoDefault(EmHabitacion h) {
@@ -761,42 +797,7 @@ public class EmergenciaHabitacionService {
 
             ensureCollections(h);
             ensureEstadoDefault(h);
-
-            // -------------------------
-            // Totales Farmacia Externa
-            // -------------------------
-            BigDecimal totalFarmacia = BigDecimal.ZERO;
-            for (EmGastoFarmaciaItem it : safeList(h.getGastosFarmacia())) {
-                if (it == null) continue;
-
-                BigDecimal pu = nz(it.getPrecioUnitario());
-                Integer qtyObj = it.getCantidad();
-                int qty = (qtyObj == null ? 0 : qtyObj);
-
-                if (qty > 0) {
-                    totalFarmacia = totalFarmacia.add(pu.multiply(BigDecimal.valueOf(qty)));
-                }
-            }
-
-            // -------------------------
-            // Totales Honorarios
-            // -------------------------
-            BigDecimal totalHonorarios = BigDecimal.ZERO;
-            for (EmHonorarioMedicoItem it : safeList(h.getHonorariosMedicos())) {
-                if (it == null) continue;
-                totalHonorarios = totalHonorarios.add(nz(it.getMonto()));
-            }
-
-            totalFarmacia = money(totalFarmacia);
-            totalHonorarios = money(totalHonorarios);
-
-            // En Emergencia, los insumos están en sesión (no en EmHabitacion),
-            // así que totalCuenta aquí = farmacia + honorarios.
-            BigDecimal totalCuenta = money(totalFarmacia.add(totalHonorarios));
-
-            h.setTotalGastosFarmacia(totalFarmacia);
-            h.setTotalHonorariosMedicos(totalHonorarios);
-            h.setTotalCuenta(totalCuenta);
+            h.recalcularTotales();
 
         } catch (Exception ex) {
             log.warn("No se pudo recalcular EmHabitacion ({}): {}", reason, ex.getMessage());
@@ -812,7 +813,6 @@ public class EmergenciaHabitacionService {
 
         return em;
     }
-
 
     private static String defaultNombre(String nombre, Long id) {
         String n = safe(nombre);
@@ -836,5 +836,21 @@ public class EmergenciaHabitacionService {
 
     private static <T> List<T> safeList(List<T> x) {
         return (x == null) ? Collections.emptyList() : x;
+    }
+
+    private static String joinDesc(String nombre, String presentacion, int qty) {
+        String base = (safe(nombre) + " " + safe(presentacion)).trim();
+        if (base.isBlank()) return "x" + qty;
+        return base + " x" + qty;
+    }
+
+    private static String joinHonorarioDesc(String doctor, String cargo) {
+        String d = safe(doctor);
+        String c = safe(cargo);
+
+        if (!d.isBlank() && !c.isBlank()) return d + " - " + c;
+        if (!d.isBlank()) return d;
+        if (!c.isBlank()) return c;
+        return null;
     }
 }

@@ -1,0 +1,43 @@
+package com.medident.medident.repositories;
+
+import com.medident.medident.model.Laboratorio;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface LaboratorioRepository extends JpaRepository<Laboratorio, Long> {
+
+    List<Laboratorio> findByClinica_IdOrderByNombreAsc(Long clinicaId);
+
+    Optional<Laboratorio> findByIdAndClinica_Id(Long id, Long clinicaId);
+
+    List<Laboratorio> findTop5ByClinica_IdAndActivoTrueOrderByNombreAsc(Long clinicaId);
+
+    List<Laboratorio> findTop10ByClinica_IdAndActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(Long clinicaId, String q);
+
+    @Query("""
+           select l
+           from Laboratorio l
+           where l.clinica.id = :clinicaId
+             and l.activo = true
+             and (
+                  lower(coalesce(l.nombre, '')) like lower(concat('%', :q, '%'))
+                  or lower(coalesce(l.descripcion, '')) like lower(concat('%', :q, '%'))
+             )
+           order by lower(coalesce(l.nombre, '')) asc
+           """)
+    List<Laboratorio> buscarEnLaboratorios(@Param("clinicaId") Long clinicaId,
+                                           @Param("q") String q);
+
+    @Query("""
+           select l
+           from Laboratorio l
+           where l.clinica.id = :clinicaId
+             and lower(trim(l.nombre)) = lower(trim(:nombre))
+           """)
+    Optional<Laboratorio> findForImport(@Param("clinicaId") Long clinicaId,
+                                        @Param("nombre") String nombre);
+}

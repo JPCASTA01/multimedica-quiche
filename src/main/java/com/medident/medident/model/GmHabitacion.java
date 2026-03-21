@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class GmHabitacion {
 
@@ -11,6 +12,72 @@ public class GmHabitacion {
         DISPONIBLE,
         OCUPADA,
         FINALIZADA
+    }
+
+    public enum TipoCargoExtra {
+        INSUMO,
+        LABORATORIO
+    }
+
+    public static class CargoExtra {
+        private Long id;
+        private TipoCargoExtra tipo;
+        private String nombre;
+        private String descripcion;
+        private Integer cantidad = 1;
+        private BigDecimal precioUnitario = BigDecimal.ZERO;
+        private BigDecimal subtotal = BigDecimal.ZERO;
+
+        public CargoExtra() {
+        }
+
+        public CargoExtra(Long id, TipoCargoExtra tipo, String nombre, String descripcion,
+                          Integer cantidad, BigDecimal precioUnitario) {
+            this.id = id;
+            this.tipo = tipo;
+            this.nombre = clean(nombre);
+            this.descripcion = clean(descripcion);
+            this.cantidad = safeCantidad(cantidad);
+            this.precioUnitario = nz(precioUnitario);
+            recalcularSubtotal();
+        }
+
+        public void recalcularSubtotal() {
+            this.subtotal = nz(this.precioUnitario).multiply(BigDecimal.valueOf(safeCantidad(this.cantidad)));
+        }
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+
+        public TipoCargoExtra getTipo() { return tipo; }
+        public void setTipo(TipoCargoExtra tipo) { this.tipo = tipo; }
+
+        public String getNombre() { return nombre; }
+        public void setNombre(String nombre) { this.nombre = clean(nombre); }
+
+        public String getDescripcion() { return descripcion; }
+        public void setDescripcion(String descripcion) { this.descripcion = clean(descripcion); }
+
+        public Integer getCantidad() { return cantidad; }
+        public void setCantidad(Integer cantidad) {
+            this.cantidad = safeCantidad(cantidad);
+            recalcularSubtotal();
+        }
+
+        public BigDecimal getPrecioUnitario() { return precioUnitario; }
+        public void setPrecioUnitario(BigDecimal precioUnitario) {
+            this.precioUnitario = nz(precioUnitario);
+            recalcularSubtotal();
+        }
+
+        public BigDecimal getSubtotal() {
+            recalcularSubtotal();
+            return subtotal;
+        }
+
+        public void setSubtotal(BigDecimal subtotal) {
+            this.subtotal = nz(subtotal);
+        }
     }
 
     private Long id;
@@ -30,18 +97,10 @@ public class GmHabitacion {
     // Diagnóstico (en UI)
     private String tituloProcedimiento;
 
-    // ✅ NUEVO: Plan de Tratamiento
+    // ✅ Plan de Tratamiento
     private String planTratamiento;
 
-    public String getPlanTratamiento() {
-        return planTratamiento;
-    }
-
-    public void setPlanTratamiento(String planTratamiento) {
-        this.planTratamiento = planTratamiento;
-    }
-
-    // ✅ NUEVO: Fecha y hora del procedimiento (para calendario)
+    // ✅ Fecha y hora del procedimiento (para calendario)
     private LocalDateTime fechaHoraProcedimiento;
 
     // =========================
@@ -57,15 +116,24 @@ public class GmHabitacion {
     private BigDecimal totalHonorariosMedicos = BigDecimal.ZERO;
 
     // =========================
+    // CARGOS EXTRA PERSISTIDOS
+    // =========================
+    private List<CargoExtra> cargosExtras = new ArrayList<>();
+    private BigDecimal totalInsumos = BigDecimal.ZERO;
+    private BigDecimal totalLaboratorios = BigDecimal.ZERO;
+    private BigDecimal totalExtras = BigDecimal.ZERO;
+
+    // =========================
     // HABITACION (costo / días)
     // =========================
-    private BigDecimal costoHabitacion = BigDecimal.ZERO; // costo por día
+    private BigDecimal costoHabitacion = BigDecimal.ZERO;
     private Integer diasHabitacion = 0;
 
     private BigDecimal totalHabitacion = BigDecimal.ZERO;
     private BigDecimal totalIntervencion = BigDecimal.ZERO;
 
-    public GmHabitacion() {}
+    public GmHabitacion() {
+    }
 
     public GmHabitacion(Long id, String nombre) {
         this.id = id;
@@ -77,14 +145,13 @@ public class GmHabitacion {
     // LOGICA
     // =========================
     public void recalcularTotales() {
-
         // Total farmacia
         BigDecimal totalFarm = BigDecimal.ZERO;
         if (gastosFarmacia != null) {
             for (GmGastoFarmaciaItem it : gastosFarmacia) {
                 if (it == null) continue;
-                BigDecimal pu = (it.getPrecioUnitario() == null) ? BigDecimal.ZERO : it.getPrecioUnitario();
-                int qty = (it.getCantidad() == null) ? 0 : it.getCantidad();
+                BigDecimal pu = nz(it.getPrecioUnitario());
+                int qty = safeCantidad(it.getCantidad());
                 totalFarm = totalFarm.add(pu.multiply(BigDecimal.valueOf(qty)));
             }
         }
@@ -95,21 +162,97 @@ public class GmHabitacion {
         if (honorariosMedicos != null) {
             for (GmHonorarioMedicoItem it : honorariosMedicos) {
                 if (it == null) continue;
-                BigDecimal m = (it.getMonto() == null) ? BigDecimal.ZERO : it.getMonto();
-                totalHon = totalHon.add(m);
+                totalHon = totalHon.add(nz(it.getMonto()));
             }
         }
         totalHonorariosMedicos = totalHon;
 
+        // Total extras
+        BigDecimal sumaInsumos = BigDecimal.ZERO;
+        BigDecimal sumaLaboratorios = BigDecimal.ZERO;
+
+        if (cargosExtras == null) {
+            cargosExtras = new ArrayList<>();
+        }
+
+        for (CargoExtra extra : cargosExtras) {
+            if (extra == null) continue;
+            extra.recalcularSubtotal();
+
+            BigDecimal subtotal = nz(extra.getSubtotal());
+            if (extra.getTipo() == TipoCargoExtra.LABORATORIO) {
+                sumaLaboratorios = sumaLaboratorios.add(subtotal);
+            } else {
+                sumaInsumos = sumaInsumos.add(subtotal);
+            }
+        }
+
+        this.totalInsumos = sumaInsumos;
+        this.totalLaboratorios = sumaLaboratorios;
+        this.totalExtras = sumaInsumos.add(sumaLaboratorios);
+
         // Total habitación
-        BigDecimal c = (costoHabitacion == null) ? BigDecimal.ZERO : costoHabitacion;
+        BigDecimal c = nz(costoHabitacion);
         int d = (diasHabitacion == null || diasHabitacion < 0) ? 0 : diasHabitacion;
         totalHabitacion = c.multiply(BigDecimal.valueOf(d));
 
         // Total general
         totalIntervencion = totalGastosFarmacia
                 .add(totalHonorariosMedicos)
-                .add(totalHabitacion);
+                .add(totalHabitacion)
+                .add(totalExtras);
+    }
+
+    public void agregarCargoExtra(CargoExtra cargo) {
+        if (cargo == null) return;
+        if (this.cargosExtras == null) this.cargosExtras = new ArrayList<>();
+        cargo.recalcularSubtotal();
+        this.cargosExtras.add(cargo);
+        recalcularTotales();
+    }
+
+    public void agregarCargoExtra(Long id, TipoCargoExtra tipo, String nombre, String descripcion,
+                                  Integer cantidad, BigDecimal precioUnitario) {
+        agregarCargoExtra(new CargoExtra(id, tipo, nombre, descripcion, cantidad, precioUnitario));
+    }
+
+    public void eliminarCargoExtraPorIndice(int index) {
+        if (this.cargosExtras == null) return;
+        if (index < 0 || index >= this.cargosExtras.size()) return;
+        this.cargosExtras.remove(index);
+        recalcularTotales();
+    }
+
+    public void limpiarCargosExtras() {
+        if (this.cargosExtras != null) {
+            this.cargosExtras.clear();
+        }
+        this.totalInsumos = BigDecimal.ZERO;
+        this.totalLaboratorios = BigDecimal.ZERO;
+        this.totalExtras = BigDecimal.ZERO;
+        recalcularTotales();
+    }
+
+    public List<CargoExtra> getInsumosAgregados() {
+        List<CargoExtra> out = new ArrayList<>();
+        if (cargosExtras == null) return out;
+        for (CargoExtra extra : cargosExtras) {
+            if (extra != null && extra.getTipo() == TipoCargoExtra.INSUMO) {
+                out.add(extra);
+            }
+        }
+        return out;
+    }
+
+    public List<CargoExtra> getLaboratoriosAgregados() {
+        List<CargoExtra> out = new ArrayList<>();
+        if (cargosExtras == null) return out;
+        for (CargoExtra extra : cargosExtras) {
+            if (extra != null && extra.getTipo() == TipoCargoExtra.LABORATORIO) {
+                out.add(extra);
+            }
+        }
+        return out;
     }
 
     // =========================
@@ -143,39 +286,75 @@ public class GmHabitacion {
     public String getTituloProcedimiento() { return tituloProcedimiento; }
     public void setTituloProcedimiento(String tituloProcedimiento) { this.tituloProcedimiento = tituloProcedimiento; }
 
+    public String getPlanTratamiento() { return planTratamiento; }
+    public void setPlanTratamiento(String planTratamiento) { this.planTratamiento = planTratamiento; }
+
     public LocalDateTime getFechaHoraProcedimiento() { return fechaHoraProcedimiento; }
     public void setFechaHoraProcedimiento(LocalDateTime fechaHoraProcedimiento) {
         this.fechaHoraProcedimiento = fechaHoraProcedimiento;
     }
 
     public List<GmGastoFarmaciaItem> getGastosFarmacia() { return gastosFarmacia; }
-    public void setGastosFarmacia(List<GmGastoFarmaciaItem> gastosFarmacia) { this.gastosFarmacia = gastosFarmacia; }
+    public void setGastosFarmacia(List<GmGastoFarmaciaItem> gastosFarmacia) {
+        this.gastosFarmacia = (gastosFarmacia == null) ? new ArrayList<>() : gastosFarmacia;
+        recalcularTotales();
+    }
 
     public BigDecimal getTotalGastosFarmacia() { return totalGastosFarmacia; }
-    public void setTotalGastosFarmacia(BigDecimal totalGastosFarmacia) { this.totalGastosFarmacia = totalGastosFarmacia; }
+    public void setTotalGastosFarmacia(BigDecimal totalGastosFarmacia) {
+        this.totalGastosFarmacia = nz(totalGastosFarmacia);
+    }
 
     public List<GmHonorarioMedicoItem> getHonorariosMedicos() { return honorariosMedicos; }
     public void setHonorariosMedicos(List<GmHonorarioMedicoItem> honorariosMedicos) {
-        this.honorariosMedicos = honorariosMedicos;
+        this.honorariosMedicos = (honorariosMedicos == null) ? new ArrayList<>() : honorariosMedicos;
+        recalcularTotales();
     }
 
     public BigDecimal getTotalHonorariosMedicos() { return totalHonorariosMedicos; }
     public void setTotalHonorariosMedicos(BigDecimal totalHonorariosMedicos) {
-        this.totalHonorariosMedicos = totalHonorariosMedicos;
+        this.totalHonorariosMedicos = nz(totalHonorariosMedicos);
+    }
+
+    public List<CargoExtra> getCargosExtras() { return cargosExtras; }
+    public void setCargosExtras(List<CargoExtra> cargosExtras) {
+        this.cargosExtras = (cargosExtras == null) ? new ArrayList<>() : cargosExtras;
+        recalcularTotales();
+    }
+
+    public BigDecimal getTotalInsumos() { return totalInsumos; }
+    public void setTotalInsumos(BigDecimal totalInsumos) {
+        this.totalInsumos = nz(totalInsumos);
+    }
+
+    public BigDecimal getTotalLaboratorios() { return totalLaboratorios; }
+    public void setTotalLaboratorios(BigDecimal totalLaboratorios) {
+        this.totalLaboratorios = nz(totalLaboratorios);
+    }
+
+    public BigDecimal getTotalExtras() { return totalExtras; }
+    public void setTotalExtras(BigDecimal totalExtras) {
+        this.totalExtras = nz(totalExtras);
     }
 
     public BigDecimal getCostoHabitacion() { return costoHabitacion; }
-    public void setCostoHabitacion(BigDecimal costoHabitacion) { this.costoHabitacion = costoHabitacion; }
+    public void setCostoHabitacion(BigDecimal costoHabitacion) {
+        this.costoHabitacion = nz(costoHabitacion);
+        recalcularTotales();
+    }
 
     public Integer getDiasHabitacion() { return diasHabitacion; }
-    public void setDiasHabitacion(Integer diasHabitacion) { this.diasHabitacion = diasHabitacion; }
+    public void setDiasHabitacion(Integer diasHabitacion) {
+        this.diasHabitacion = (diasHabitacion == null || diasHabitacion < 0) ? 0 : diasHabitacion;
+        recalcularTotales();
+    }
 
     public BigDecimal getTotalHabitacion() { return totalHabitacion; }
-    public void setTotalHabitacion(BigDecimal totalHabitacion) { this.totalHabitacion = totalHabitacion; }
+    public void setTotalHabitacion(BigDecimal totalHabitacion) { this.totalHabitacion = nz(totalHabitacion); }
 
     public BigDecimal getTotalIntervencion() { return totalIntervencion; }
     public void setTotalIntervencion(BigDecimal totalIntervencion) {
-        this.totalIntervencion = totalIntervencion;
+        this.totalIntervencion = nz(totalIntervencion);
     }
 
     public void limpiarParaNuevoPaciente() {
@@ -187,28 +366,27 @@ public class GmHabitacion {
         this.tituloProcedimiento = null;
         this.planTratamiento = null;
         this.fechaHoraProcedimiento = null;
-
-        // Si tienes relaciones, NO las toques aquí
-        // farmacia, honorarios, etc. se limpian en su propio flujo
     }
 
     /**
      * Limpia toda la cuenta para reutilizar la habitación inmediatamente.
-     *
-     * Importante: NO devuelve stock; el stock ya fue consumido en el momento de agregar.
-     * Este método solo deja la habitación "en blanco".
+     * No devuelve stock; solo deja la habitación en blanco.
      */
     public void limpiarCuentaCompleta() {
         limpiarParaNuevoPaciente();
 
         if (this.gastosFarmacia != null) this.gastosFarmacia.clear();
         if (this.honorariosMedicos != null) this.honorariosMedicos.clear();
+        if (this.cargosExtras != null) this.cargosExtras.clear();
 
         this.costoHabitacion = BigDecimal.ZERO;
         this.diasHabitacion = 0;
 
         this.totalGastosFarmacia = BigDecimal.ZERO;
         this.totalHonorariosMedicos = BigDecimal.ZERO;
+        this.totalInsumos = BigDecimal.ZERO;
+        this.totalLaboratorios = BigDecimal.ZERO;
+        this.totalExtras = BigDecimal.ZERO;
         this.totalHabitacion = BigDecimal.ZERO;
         this.totalIntervencion = BigDecimal.ZERO;
 
@@ -216,13 +394,27 @@ public class GmHabitacion {
     }
 
     // =========================================================
-    // COMPATIBILIDAD CON VISTAS ANTIGUAS (lista.html)
+    // COMPATIBILIDAD CON VISTAS
     // =========================================================
     public BigDecimal getTotalCuenta() {
         return totalIntervencion == null ? BigDecimal.ZERO : totalIntervencion;
     }
 
     public void setTotalCuenta(BigDecimal v) {
-        this.totalIntervencion = (v == null) ? BigDecimal.ZERO : v;
+        this.totalIntervencion = nz(v);
+    }
+
+    private static BigDecimal nz(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private static int safeCantidad(Integer value) {
+        return (value == null || value < 0) ? 0 : value;
+    }
+
+    private static String clean(String value) {
+        if (value == null) return null;
+        String v = value.trim().replaceAll("\\s+", " ");
+        return v.isBlank() ? null : v;
     }
 }

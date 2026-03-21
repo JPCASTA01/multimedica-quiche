@@ -93,18 +93,27 @@
         <div class="k">Farmacia</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
+
     <div class="card">
         <div class="k">Hospitalización e Insumos</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
+
+    <div class="card">
+        <div class="k">Laboratorios</div>
+        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
+    </div>
+
     <div class="card">
         <div class="k">Honorarios</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
-    <div class="card">
+
+    <div class="card" style="grid-column:1/-1;">
         <div class="k">TOTAL CUENTA</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
+
     <div class="card" style="grid-column:1/-1;">
         <div class="k">Saldo pendiente</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.saldoPendiente,1,'COMMA',2,'POINT')}">0.00</span></div>
@@ -153,7 +162,33 @@
     </tr>
     <tr th:each="it : ${resumen.insumos}">
         <td>
-            <b th:text="${it.nombre}">Insumo</b><br/>
+            <b th:text="${it.nombre}">Insumo</b>
+        </td>
+        <td class="right"
+            th:text="${#numbers.formatDecimal(it.precio != null ? it.precio : it.costoUnitario,1,'COMMA',2,'POINT')}">0.00</td>
+        <td class="right" th:text="${it.cantidad}">0</td>
+        <td class="right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
+    </tr>
+    </tbody>
+</table>
+
+<h2 style="margin-top:14px; font-size:14px;">Laboratorios</h2>
+<table>
+    <thead>
+    <tr>
+        <th>Laboratorio</th>
+        <th class="right">PU</th>
+        <th class="right">Cant</th>
+        <th class="right">Subtotal</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:if="${resumen.laboratorios == null or #lists.isEmpty(resumen.laboratorios)}">
+        <td colspan="4" class="muted">Sin laboratorios.</td>
+    </tr>
+    <tr th:each="it : ${resumen.laboratorios}">
+        <td>
+            <b th:text="${it.nombre}">Laboratorio</b><br/>
             <span class="muted" th:text="${it.presentacion != null ? it.presentacion : (it.descripcion != null ? it.descripcion : '')}">Detalle</span>
         </td>
         <td class="right"

@@ -1,83 +1,577 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page('Hospitalización e Insumos - Multimedica Quiche', 'Farmacia', 'medicamentos', ~{::content})}">
+      th:replace="~{layout/page :: page('Hospitalización e Insumos - Multimedica Quiche', 'Inventario General', 'inventario', ~{::content})}">
 
 <th:block th:fragment="content">
+
   <style>
-    .wrap{ max-width:1100px; margin:0 auto; }
-    .card2{ border:1px solid var(--border); border-radius:16px; background:#fff; box-shadow: var(--shadow); padding:16px; }
-    .head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
-    .title{ margin:0; font-size:28px; font-weight:900; }
-    .sub{ margin-top:6px; color:var(--muted); }
-    .actions{ display:flex; gap:10px; flex-wrap:wrap; }
-    .table-wrap{ margin-top:14px; overflow:auto; border:1px solid var(--border); border-radius:14px; }
-    table{ width:100%; border-collapse:collapse; }
-    th,td{ padding:12px 14px; border-bottom:1px solid var(--border); white-space:nowrap; }
-    th{ font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; background: rgba(0,0,0,0.02); }
-    tr:last-child td{ border-bottom:none; }
-    .name{ white-space:normal; min-width:240px; }
-    .muted{ color:var(--muted); font-size:12px; }
-    .right{ text-align:right; }
-    .badge{ display:inline-flex; padding:6px 10px; border-radius:999px; border:1px solid var(--border); font-weight:800; font-size:12px; background:#fff; }
-    .ok{ border-color: rgba(34,197,94,.25); background: rgba(34,197,94,.10); color: rgb(22,163,74); }
-    .off{ border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.10); color: rgb(220,38,38); }
+    .inv-wrap{
+      max-width:1280px;
+      margin:0 auto;
+    }
+
+    .inv-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+
+    .inv-title h1{
+      margin:0;
+      font-size:28px;
+      line-height:1.1;
+    }
+
+    .inv-title .sub{
+      margin-top:6px;
+      color:var(--muted);
+    }
+
+    .inv-actions{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .inv-actions .btn{
+      white-space:nowrap;
+      border:none;
+    }
+
+    .btn-back-custom{
+      background:#2563eb !important;
+      color:#fff !important;
+    }
+
+    .btn-template-custom{
+      background:#166534 !important;
+      color:#fff !important;
+    }
+
+    .btn-import-custom{
+      background:#1e3a8a !important;
+      color:#fff !important;
+    }
+
+    .btn-export-custom{
+      background:#7f1d1d !important;
+      color:#fff !important;
+    }
+
+    .btn-new-custom{
+      background:#16a34a !important;
+      color:#fff !important;
+    }
+
+    .inv-search{
+      margin-top:16px;
+      padding-top:14px;
+      border-top:1px solid var(--border);
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .inv-search-left{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      flex:1;
+      min-width:0;
+    }
+
+    .inv-search-left .input{
+      flex:1;
+      min-width:280px;
+      margin-top:0;
+    }
+
+    .inv-total{
+      color:var(--muted);
+      font-size:15px;
+      white-space:nowrap;
+    }
+
+    .inv-table-wrap{
+      margin-top:14px;
+      overflow-x:auto;
+      overflow-y:hidden;
+    }
+
+    .inv-table{
+      width:100%;
+      border-collapse:collapse;
+      min-width:980px;
+    }
+
+    .inv-table th,
+    .inv-table td{
+      padding:18px 16px;
+      border-bottom:1px solid var(--border);
+      vertical-align:middle;
+      text-align:left;
+    }
+
+    .inv-table th{
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.04em;
+      color:var(--muted);
+      background:rgba(0,0,0,0.02);
+      white-space:nowrap;
+    }
+
+    .td-name{
+      font-weight:800;
+      font-size:16px;
+      white-space:normal;
+      min-width:240px;
+    }
+
+    .td-desc{
+      color:var(--muted);
+      white-space:normal;
+      min-width:280px;
+      line-height:1.45;
+    }
+
+    .td-right{
+      text-align:right !important;
+      white-space:nowrap;
+    }
+
+    .badge-on{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+      border:1px solid rgba(34,197,94,.25);
+      background:rgba(34,197,94,.10);
+      color:#15803d;
+    }
+
+    .badge-off{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+      border:1px solid rgba(239,68,68,.25);
+      background:rgba(239,68,68,.10);
+      color:#b91c1c;
+    }
+
+    .actions-cell{
+      white-space:nowrap;
+    }
+
+    .row-actions{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:nowrap;
+    }
+
+    .btn-danger-soft{
+      border:none;
+      background:#fee2e2;
+      color:#b91c1c;
+      padding:10px 12px;
+      border-radius:10px;
+      font-weight:800;
+      cursor:pointer;
+    }
+
+    .btn-danger-soft:hover{
+      filter:brightness(.98);
+    }
+
+    .empty-box{
+      margin-top:14px;
+      padding:20px;
+      border:1px dashed var(--border);
+      border-radius:16px;
+      text-align:center;
+      color:var(--muted);
+      background:#fff;
+    }
+
+    .flash{
+      margin-bottom:14px;
+      padding:12px 14px;
+      border-radius:14px;
+      font-weight:800;
+    }
+
+    .flash.ok{
+      background:rgba(34,197,94,.10);
+      color:#166534;
+      border:1px solid rgba(34,197,94,.20);
+    }
+
+    .flash.err{
+      background:rgba(239,68,68,.10);
+      color:#991b1b;
+      border:1px solid rgba(239,68,68,.20);
+    }
+
+    .results-hint{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .hidden-row{
+      display:none !important;
+    }
+
+    .m-modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      z-index:2000;
+    }
+
+    .m-modal.open{
+      display:block;
+    }
+
+    .m-backdrop{
+      position:absolute;
+      inset:0;
+      background:rgba(15,23,42,.35);
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+    }
+
+    .m-dialog{
+      position:relative;
+      z-index:2;
+      max-width:520px;
+      margin:8vh auto 0;
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:18px;
+      box-shadow:0 18px 60px rgba(15,23,42,.18);
+      padding:18px;
+    }
+
+    .m-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .m-title{
+      margin:0;
+      font-size:22px;
+    }
+
+    .m-sub{
+      margin-top:6px;
+      color:var(--muted);
+      font-size:14px;
+    }
+
+    .confirm-box{
+      margin-top:14px;
+      padding:14px;
+      border:1px solid rgba(239,68,68,.15);
+      border-radius:14px;
+      background:rgba(239,68,68,.05);
+    }
+
+    .confirm-name{
+      font-weight:900;
+      color:#0f172a;
+      word-break:break-word;
+    }
+
+    .m-row{
+      margin-top:12px;
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+
+    @media (max-width: 1100px){
+      .inv-table{
+        min-width:900px;
+      }
+    }
   </style>
 
-  <div class="wrap">
-    <div class="card2">
-      <div class="head">
-        <div>
-          <h1 class="title">Hospitalización e Insumos</h1>
-          <div class="sub">Costos fijos / insumos para facilitar Gastos Médicos.</div>
-        </div>
-        <div class="actions">
-          <a class="btn btn-outline" th:href="@{/medicamentos/interna}">Volver</a>
-          <a class="btn btn-primary" th:href="@{/medicamentos/insumos/nuevo}">+ Nuevo</a>
-        </div>
+  <div class="card inv-wrap">
+
+    <div th:if="${ok != null}" class="flash ok" th:text="${ok}">OK</div>
+    <div th:if="${error != null}" class="flash err" th:text="${error}">ERROR</div>
+
+    <div class="inv-header">
+      <div class="inv-title">
+        <h1>Hospitalización e Insumos</h1>
+        <div class="sub">Costos fijos e insumos para facilitar Gastos Médicos.</div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-          <tr>
-            <th>Título</th>
-            <th>Descripción</th>
-            <th class="right">Costo</th>
-            <th>Activo</th>
-            <th style="width:140px;">Acciones</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr th:if="${#lists.isEmpty(insumos)}">
-            <td colspan="5" class="muted" style="padding:16px; text-align:center;">
-              Aún no tienes insumos. Presiona “Nuevo” para agregar el primero.
-            </td>
-          </tr>
+      <div class="inv-actions">
+        <a class="btn btn-back-custom" th:href="@{/medicamentos}">Volver</a>
+        <a class="btn btn-template-custom" th:href="@{/medicamentos/insumos/plantilla}">Descargar plantilla</a>
+        <a class="btn btn-export-custom" th:href="@{/medicamentos/insumos/exportar}">Exportar Excel</a>
+        <button type="button" class="btn btn-import-custom" onclick="InsumosView.openImport()">Importar Excel</button>
+        <a class="btn btn-new-custom" th:href="@{/medicamentos/insumos/nuevo}">Nuevo registro</a>
+      </div>
+    </div>
 
-          <tr th:each="i : ${insumos}">
-            <td class="name">
-              <b th:text="${i.titulo}">Título</b>
-            </td>
-            <td>
-              <span th:text="${(i.descripcion != null && !#strings.isEmpty(i.descripcion)) ? i.descripcion : '—'}">—</span>
-            </td>
-            <td class="right" th:text="${'Q ' + #numbers.formatDecimal(i.costo,1,2)}">Q 0.00</td>
-            <td>
-                            <span class="badge" th:classappend="${i.activo} ? ' ok' : ' off'"
-                                  th:text="${i.activo} ? 'SI' : 'NO'">SI</span>
-            </td>
-            <td>
+    <div class="inv-search">
+      <div class="inv-search-left">
+        <input class="input" type="text" id="liveSearch"
+               placeholder="Buscar por título, descripción o costo...">
+      </div>
+
+      <div class="inv-total">
+        Total de registros:
+        <strong th:text="${#lists.size(insumos)}">0</strong>
+      </div>
+    </div>
+
+    <div class="results-hint" id="resultsHint">
+      Mostrando todos los registros.
+    </div>
+
+    <div class="inv-table-wrap" th:if="${insumos != null and !#lists.isEmpty(insumos)}">
+      <table class="inv-table" id="tablaInsumos">
+        <thead>
+        <tr>
+          <th>Título</th>
+          <th>Descripción</th>
+          <th class="td-right">Costo</th>
+          <th>Activo</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+
+        <tbody id="insumosBody">
+        <tr th:each="i : ${insumos}"
+            class="insumo-row"
+            th:attr="data-search=${#strings.toLowerCase(
+                        (i.titulo != null ? i.titulo : '') + ' ' +
+                        (i.descripcion != null ? i.descripcion : '') + ' ' +
+                        (#numbers.formatDecimal(i.costo,1,2))
+                    )}">
+          <td class="td-name" th:text="${i.titulo}">Título</td>
+
+          <td class="td-desc"
+              th:text="${(i.descripcion != null && !#strings.isEmpty(i.descripcion)) ? i.descripcion : '—'}">
+            —
+          </td>
+
+          <td class="td-right"
+              th:text="${'Q ' + #numbers.formatDecimal(i.costo,1,2)}">
+            Q 0.00
+          </td>
+
+          <td>
+            <span th:if="${i.activo}" class="badge-on">Activo</span>
+            <span th:if="${!i.activo}" class="badge-off">Inactivo</span>
+          </td>
+
+          <td class="actions-cell">
+            <div class="row-actions">
               <a class="btn btn-outline"
                  th:href="@{/medicamentos/insumos/{id}/editar(id=${i.id})}">
                 Editar
               </a>
-            </td>
-          </tr>
-          </tbody>
-        </table>
-      </div>
 
+              <button type="button"
+                      class="btn-danger-soft"
+                      th:attr="data-id=${i.id},data-titulo=${i.titulo}"
+                      onclick="InsumosView.openDelete(this)">
+                Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr id="emptySearchRow" class="hidden-row">
+          <td colspan="5" class="empty-box">
+            No se encontraron resultados para tu búsqueda.
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="empty-box" th:if="${insumos == null or #lists.isEmpty(insumos)}">
+      Aún no tienes insumos. Presiona “Nuevo registro” para agregar el primero.
     </div>
   </div>
+
+  <div class="m-modal" id="importModalInsumos" aria-hidden="true">
+    <div class="m-backdrop" onclick="InsumosView.closeImport()"></div>
+    <div class="m-dialog" role="dialog" aria-modal="true">
+      <div class="m-head">
+        <div>
+          <h3 class="m-title">Importar insumos (Excel)</h3>
+          <div class="m-sub">
+            Sube únicamente el archivo <b>plantilla_insumos.xlsx</b>.
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="InsumosView.closeImport()">Cerrar</button>
+      </div>
+
+      <form th:action="@{/medicamentos/insumos/importar}" method="post" enctype="multipart/form-data">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+        <div style="margin-top:14px;">
+          <input type="file"
+                 name="file"
+                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                 required>
+        </div>
+
+        <div class="m-row">
+          <button type="submit" class="btn btn-primary">Importar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="m-modal" id="deleteModalInsumos" aria-hidden="true">
+    <div class="m-backdrop" onclick="InsumosView.closeDelete()"></div>
+    <div class="m-dialog" role="dialog" aria-modal="true">
+      <div class="m-head">
+        <div>
+          <h3 class="m-title">Eliminar registro</h3>
+          <div class="m-sub">Esta acción no se puede deshacer.</div>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="InsumosView.closeDelete()">Cerrar</button>
+      </div>
+
+      <form id="deleteFormInsumos" method="post">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+        <div class="confirm-box">
+          Vas a eliminar:
+          <div id="deleteNameInsumos" class="confirm-name">Registro</div>
+        </div>
+
+        <div class="m-row">
+          <button type="button" class="btn btn-outline" onclick="InsumosView.closeDelete()">Cancelar</button>
+          <button type="submit" class="btn-danger-soft">Sí, eliminar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const InsumosView = (() => {
+      const searchInput = document.getElementById('liveSearch');
+      const rows = Array.from(document.querySelectorAll('.insumo-row'));
+      const resultsHint = document.getElementById('resultsHint');
+      const emptySearchRow = document.getElementById('emptySearchRow');
+
+      const importModal = document.getElementById('importModalInsumos');
+      const deleteModal = document.getElementById('deleteModalInsumos');
+      const deleteForm = document.getElementById('deleteFormInsumos');
+      const deleteName = document.getElementById('deleteNameInsumos');
+
+      function normalize(text){
+        return (text || '')
+                .toString()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+      }
+
+      function filterRows(){
+        if (!searchInput) return;
+
+        const term = normalize(searchInput.value.trim());
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+          const text = normalize(row.getAttribute('data-search'));
+          const match = !term || text.includes(term);
+          row.classList.toggle('hidden-row', !match);
+          if (match) visibleCount++;
+        });
+
+        if (rows.length === 0) {
+          if (resultsHint) {
+            resultsHint.textContent = 'No hay registros cargados.';
+          }
+          return;
+        }
+
+        if (visibleCount === 0) {
+          if (emptySearchRow) emptySearchRow.classList.remove('hidden-row');
+          if (resultsHint) resultsHint.textContent = '0 resultados encontrados.';
+        } else {
+          if (emptySearchRow) emptySearchRow.classList.add('hidden-row');
+          if (resultsHint) {
+            resultsHint.textContent = term
+                    ? 'Resultados encontrados: ' + visibleCount
+                    : 'Mostrando todos los registros.';
+          }
+        }
+      }
+
+      function openImport(){
+        importModal.classList.add('open');
+      }
+
+      function closeImport(){
+        importModal.classList.remove('open');
+      }
+
+      function openDelete(btn){
+        const id = btn.getAttribute('data-id');
+        const titulo = btn.getAttribute('data-titulo') || 'Registro';
+
+        deleteForm.setAttribute('action', '/medicamentos/insumos/' + id + '/eliminar');
+        deleteName.textContent = titulo;
+        deleteModal.classList.add('open');
+      }
+
+      function closeDelete(){
+        deleteModal.classList.remove('open');
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', filterRows);
+      }
+
+      document.addEventListener('keydown', function(e){
+        if (e.key === 'Escape') {
+          closeImport();
+          closeDelete();
+        }
+      });
+
+      filterRows();
+
+      return {
+        openImport,
+        closeImport,
+        openDelete,
+        closeDelete
+      };
+    })();
+  </script>
+
 </th:block>
 </html>
