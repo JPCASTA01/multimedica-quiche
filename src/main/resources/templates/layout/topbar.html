@@ -5,15 +5,15 @@
   <style>
     .topbar{
       display:grid;
-      grid-template-columns:260px minmax(0, 1fr) 150px;
+      grid-template-columns:250px minmax(0, 1fr) 190px;
       align-items:center;
-      gap:10px;
-      height:86px;
+      gap:12px;
+      height:90px;
       width:100%;
       min-width:0;
       border-bottom:1px solid rgba(0,0,0,.10);
       background:#fff;
-      padding:0 10px 0 8px;
+      padding:0 12px 0 8px;
       position:sticky;
       top:0;
       z-index:200;
@@ -46,8 +46,8 @@
     }
 
     .brand-logo{
-      width:240px;
-      height:64px;
+      width:250px;
+      height:68px;
       max-width:100%;
       object-fit:contain;
       display:block;
@@ -58,25 +58,25 @@
       display:flex;
       align-items:center;
       justify-content:center;
-      gap:10px;
+      gap:14px;
       min-width:0;
       padding-left:0;
       padding-right:0;
       margin:0 auto;
-      overflow:hidden;
+      overflow:visible;
       white-space:nowrap;
     }
 
     .topbar-pill{
       display:flex;
       align-items:center;
-      gap:8px;
+      gap:9px;
       text-decoration:none;
       background:#fff;
       border:1px solid rgba(0,0,0,.10);
       border-radius:999px;
-      padding:7px 12px;
-      min-width:132px;
+      padding:8px 15px;
+      min-width:148px;
       justify-content:center;
       box-shadow:0 2px 8px rgba(0,0,0,.06);
       color:#111827;
@@ -88,9 +88,17 @@
       background:#f9fafb;
     }
 
+    .topbar-pill--consultas{
+      min-width:162px;
+    }
+
+    .topbar-pill--cirugias{
+      min-width:156px;
+    }
+
     .topbar-pill-ico{
-      width:30px;
-      height:30px;
+      width:32px;
+      height:32px;
       display:flex;
       align-items:center;
       justify-content:center;
@@ -102,15 +110,15 @@
     }
 
     .topbar-pill-ico svg{
-      width:15px;
-      height:15px;
+      width:16px;
+      height:16px;
     }
 
     .topbar-pill-text{
-      font-weight:600;
+      font-weight:700;
       letter-spacing:.2px;
       white-space:nowrap;
-      font-size:.92rem;
+      font-size:.98rem;
     }
 
     .tb-right{
@@ -138,8 +146,8 @@
     }
 
     .alert-icon-button{
-      width:40px;
-      height:40px;
+      width:42px;
+      height:42px;
       border-radius:999px;
       display:flex;
       align-items:center;
@@ -156,8 +164,8 @@
     }
 
     .alert-icon-wrap{
-      width:28px;
-      height:28px;
+      width:29px;
+      height:29px;
       border-radius:999px;
       display:flex;
       align-items:center;
@@ -500,11 +508,11 @@
       <img class="brand-logo"
            th:src="@{/img/logo-multimedica-quiche.webp}"
            alt="Multimédica Quiché"
-           width="240"
-           height="64"
+           width="250"
+           height="68"
            loading="eager"
            decoding="async"
-           style="width:240px; height:64px; max-width:100%; object-fit:contain; display:block;" />
+           style="width:250px; height:68px; max-width:100%; object-fit:contain; display:block;" />
     </div>
   </div>
 
@@ -520,7 +528,7 @@
       <span class="topbar-pill-text">Pacientes</span>
     </a>
 
-    <a class="topbar-pill"
+    <a class="topbar-pill topbar-pill--consultas"
        th:href="@{/citas/consultas}"
        title="Consultas">
       <span class="topbar-pill-ico" aria-hidden="true">
@@ -531,7 +539,7 @@
       <span class="topbar-pill-text">Consultas</span>
     </a>
 
-    <a class="topbar-pill"
+    <a class="topbar-pill topbar-pill--cirugias"
        th:href="@{/cirugias}"
        title="Cirugías">
       <span class="topbar-pill-ico" aria-hidden="true">
@@ -614,8 +622,8 @@
 
     <details class="user-menu" id="userMenu">
       <summary class="user-button" aria-label="Menu usuario">
-    <span class="avatar"
-          th:text="${usuarioNombreTopbar != null and !#strings.isEmpty(usuarioNombreTopbar)
+        <span class="avatar"
+              th:text="${usuarioNombreTopbar != null and !#strings.isEmpty(usuarioNombreTopbar)
                     ? #strings.toUpperCase(#strings.substring(usuarioNombreTopbar,0,1))
                     : 'U'}">U</span>
 
