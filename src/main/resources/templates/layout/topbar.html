@@ -5,108 +5,19 @@
   <style>
     .topbar{
       display:grid;
-      grid-template-columns:minmax(220px, 320px) minmax(0, 1fr) auto;
+      grid-template-columns:260px minmax(0, 1fr) 150px;
       align-items:center;
-      gap:14px;
-      height:96px;
-      min-width:0;
+      gap:10px;
+      height:86px;
       width:100%;
+      min-width:0;
       border-bottom:1px solid rgba(0,0,0,.10);
       background:#fff;
-      padding:0 12px 0 8px;
+      padding:0 10px 0 8px;
       position:sticky;
       top:0;
       z-index:200;
       overflow:visible;
-    }
-
-    @media (max-width: 980px){
-      .topbar{
-        grid-template-columns:1fr auto;
-        gap:10px;
-        height:auto;
-        min-height:84px;
-        padding:10px 12px;
-      }
-
-      .tb-left{
-        justify-content:flex-start;
-        padding-left:52px;
-      }
-
-      .topbar-brand{
-        justify-content:flex-start;
-      }
-
-      .brand-logo{
-        width:200px;
-        height:56px;
-        max-width:100%;
-      }
-
-      .tb-center{
-        grid-column:1 / -1;
-        justify-content:flex-start;
-        margin:0;
-        padding-top:2px;
-        padding-bottom:2px;
-        overflow-x:auto;
-        scrollbar-width:none;
-      }
-
-      .tb-center::-webkit-scrollbar{
-        display:none;
-      }
-
-      .topbar-pill{
-        min-width:auto;
-        padding:8px 12px;
-      }
-
-      .topbar-pill-text{
-        font-size:.88rem;
-      }
-
-      .tb-right{
-        justify-content:flex-end;
-      }
-
-      .stock-alerts-dropdown{
-        right:0;
-        width:min(420px, calc(100vw - 24px));
-        max-width:min(420px, calc(100vw - 24px));
-      }
-
-      .topbar .user-menu .dropdown{
-        right:0;
-        min-width:220px;
-        max-width:calc(100vw - 24px);
-      }
-    }
-
-    @media (max-width: 640px){
-      .brand-logo{
-        width:170px;
-        height:48px;
-      }
-
-      .topbar-pill{
-        padding:7px 10px;
-      }
-
-      .topbar-pill-ico{
-        width:30px;
-        height:30px;
-      }
-
-      .topbar-pill-ico svg{
-        width:16px;
-        height:16px;
-      }
-
-      .user-name{
-        display:none;
-      }
     }
 
     .tb-left{
@@ -115,7 +26,7 @@
       align-items:center;
       justify-content:center;
       min-width:0;
-      padding-left:58px;
+      padding-left:46px;
     }
 
     .tb-left .burger-topbar{
@@ -135,9 +46,9 @@
     }
 
     .brand-logo{
-      width:290px;
-      height:76px;
-      max-width:290px;
+      width:240px;
+      height:64px;
+      max-width:100%;
       object-fit:contain;
       display:block;
       flex:0 0 auto;
@@ -147,28 +58,25 @@
       display:flex;
       align-items:center;
       justify-content:center;
-      gap:14px;
+      gap:10px;
       min-width:0;
       padding-left:0;
       padding-right:0;
       margin:0 auto;
-      overflow-x:auto;
-      overflow-y:hidden;
-      scrollbar-width:thin;
-      -webkit-overflow-scrolling:touch;
+      overflow:hidden;
       white-space:nowrap;
     }
 
     .topbar-pill{
       display:flex;
       align-items:center;
-      gap:10px;
+      gap:8px;
       text-decoration:none;
       background:#fff;
       border:1px solid rgba(0,0,0,.10);
       border-radius:999px;
-      padding:8px 16px;
-      min-width:158px;
+      padding:7px 12px;
+      min-width:132px;
       justify-content:center;
       box-shadow:0 2px 8px rgba(0,0,0,.06);
       color:#111827;
@@ -181,8 +89,8 @@
     }
 
     .topbar-pill-ico{
-      width:34px;
-      height:34px;
+      width:30px;
+      height:30px;
       display:flex;
       align-items:center;
       justify-content:center;
@@ -194,14 +102,15 @@
     }
 
     .topbar-pill-ico svg{
-      width:18px;
-      height:18px;
+      width:15px;
+      height:15px;
     }
 
     .topbar-pill-text{
       font-weight:600;
       letter-spacing:.2px;
       white-space:nowrap;
+      font-size:.92rem;
     }
 
     .tb-right{
@@ -229,8 +138,8 @@
     }
 
     .alert-icon-button{
-      width:44px;
-      height:44px;
+      width:40px;
+      height:40px;
       border-radius:999px;
       display:flex;
       align-items:center;
@@ -247,8 +156,8 @@
     }
 
     .alert-icon-wrap{
-      width:30px;
-      height:30px;
+      width:28px;
+      height:28px;
       border-radius:999px;
       display:flex;
       align-items:center;
@@ -258,8 +167,8 @@
     }
 
     .alert-icon-wrap svg{
-      width:16px;
-      height:16px;
+      width:15px;
+      height:15px;
     }
 
     .alert-icon-button.is-ok{
@@ -518,11 +427,12 @@
     }
 
     .user-name{
-      max-width:120px;
+      max-width:100px;
       overflow:hidden;
       text-overflow:ellipsis;
       white-space:nowrap;
       display:inline-block;
+      font-size:.92rem;
     }
 
     .topbar .user-menu .dropdown{
@@ -590,11 +500,11 @@
       <img class="brand-logo"
            th:src="@{/img/logo-multimedica-quiche.webp}"
            alt="Multimédica Quiché"
-           width="290"
-           height="76"
+           width="240"
+           height="64"
            loading="eager"
            decoding="async"
-           style="width:290px; height:76px; max-width:290px; object-fit:contain; display:block;" />
+           style="width:240px; height:64px; max-width:100%; object-fit:contain; display:block;" />
     </div>
   </div>
 

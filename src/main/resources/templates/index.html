@@ -16,7 +16,7 @@
 
         .db-shell{
             width:100%;
-            padding:8px;
+            padding:6px 8px 8px;
             overflow:hidden;
             display:flex;
             flex-direction:column;
@@ -25,8 +25,8 @@
         .db-grid{
             display:grid;
             grid-template-columns:repeat(2, minmax(0, 1fr));
-            grid-template-rows:minmax(260px, auto) minmax(190px, auto);
-            gap:12px;
+            grid-template-rows:250px 180px;
+            gap:10px;
             align-items:stretch;
         }
 
@@ -47,11 +47,11 @@
             color:#fff;
             text-align:center;
             font-weight:900;
-            letter-spacing:.8px;
+            letter-spacing:.7px;
             text-transform:uppercase;
-            padding:10px 12px;
-            font-size:.96rem;
-            line-height:1.08;
+            padding:8px 10px;
+            font-size:.88rem;
+            line-height:1.05;
         }
 
         .db-panel-head--surg{ background:#184634; }
@@ -60,12 +60,12 @@
         .db-panel-body{
             flex:1 1 auto;
             min-height:0;
-            padding:12px;
+            padding:10px;
             display:flex;
             flex-direction:column;
             align-items:stretch;
             justify-content:flex-start;
-            gap:10px;
+            gap:8px;
             overflow-y:auto;
             overflow-x:hidden;
             scrollbar-width:none;
@@ -87,11 +87,11 @@
             text-align:center;
             color:#1f2a44;
             font-weight:900;
-            letter-spacing:.4px;
+            letter-spacing:.35px;
             text-transform:uppercase;
-            font-size:1rem;
-            line-height:1.25;
-            padding:18px 14px;
+            font-size:.92rem;
+            line-height:1.18;
+            padding:12px 10px;
         }
 
         .db-item{
@@ -102,10 +102,10 @@
             border-radius:16px;
             box-shadow:0 5px 12px rgba(15,23,42,.04);
             display:grid;
-            grid-template-columns:110px minmax(0, 1fr) 44px;
-            gap:14px;
+            grid-template-columns:96px minmax(0, 1fr) 40px;
+            gap:12px;
             align-items:center;
-            padding:12px 14px;
+            padding:10px 12px;
             cursor:pointer;
             transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
             overflow:hidden;
@@ -119,11 +119,11 @@
         }
 
         .db-item--surg{
-            min-height:92px;
+            min-height:84px;
         }
 
         .db-item--cons{
-            min-height:82px;
+            min-height:74px;
         }
 
         .db-date{
@@ -138,15 +138,15 @@
         }
 
         .db-date-day{
-            font-size:3rem;
+            font-size:2.5rem;
             font-weight:900;
             color:#1f2a44;
             line-height:.95;
         }
 
         .db-date-mon{
-            margin-top:6px;
-            font-size:1rem;
+            margin-top:5px;
+            font-size:.88rem;
             font-weight:900;
             text-transform:uppercase;
             letter-spacing:.6px;
@@ -155,8 +155,8 @@
         }
 
         .db-date-time{
-            margin-top:8px;
-            font-size:1rem;
+            margin-top:6px;
+            font-size:.88rem;
             font-weight:800;
             color:#4b5563;
             white-space:nowrap;
@@ -169,7 +169,7 @@
             display:flex;
             flex-direction:column;
             justify-content:center;
-            padding-left:16px;
+            padding-left:14px;
         }
 
         .db-content--yellow::before,
@@ -184,12 +184,12 @@
         }
 
         .db-content--yellow::before{
-            height:58px;
+            height:50px;
             background:#d8de45;
         }
 
         .db-content--blue::before{
-            height:46px;
+            height:40px;
             background:#2f80ff;
         }
 
@@ -197,8 +197,8 @@
             margin:0;
             font-weight:900;
             color:#27324b;
-            font-size:.98rem;
-            line-height:1.24;
+            font-size:.92rem;
+            line-height:1.18;
             overflow:hidden;
             text-overflow:ellipsis;
             display:-webkit-box;
@@ -207,11 +207,11 @@
         }
 
         .db-sub{
-            margin-top:7px;
+            margin-top:5px;
             color:#5b6472;
-            font-size:.92rem;
+            font-size:.84rem;
             font-weight:500;
-            line-height:1.24;
+            line-height:1.18;
             overflow:hidden;
             text-overflow:ellipsis;
             display:-webkit-box;
@@ -230,9 +230,9 @@
         }
 
         .db-iconbtn{
-            width:38px;
-            height:38px;
-            border-radius:12px;
+            width:34px;
+            height:34px;
+            border-radius:11px;
             border:1px solid rgba(0,0,0,.10);
             background:#fff;
             display:flex;
@@ -250,17 +250,17 @@
         }
 
         .db-iconbtn svg{
-            width:19px;
-            height:19px;
+            width:17px;
+            height:17px;
         }
 
         .agenda-fab{
             position:fixed;
-            right:18px;
-            bottom:18px;
+            right:14px;
+            bottom:14px;
             z-index:30;
             border-radius:999px;
-            padding:12px 18px;
+            padding:10px 16px;
             font-weight:900;
             letter-spacing:.3px;
             box-shadow:0 18px 28px rgba(0,0,0,.18);
@@ -384,161 +384,6 @@
             padding:14px 16px;
             border-top:1px solid var(--border);
             background:#fff;
-        }
-
-        @media (max-width: 1180px){
-            .db-grid{
-                grid-template-columns:1fr;
-                grid-template-rows:auto;
-            }
-
-            .db-panel{
-                min-height:unset;
-            }
-
-            .db-panel-body{
-                max-height:unset;
-            }
-        }
-
-        @media (max-width: 760px){
-            .db-wrap{
-                padding-bottom:74px;
-            }
-
-            .db-shell{
-                padding:6px;
-            }
-
-            .db-item{
-                grid-template-columns:84px minmax(0,1fr);
-                gap:9px;
-                padding:10px;
-            }
-
-            .db-item--surg{
-                min-height:96px;
-            }
-
-            .db-item--cons{
-                min-height:78px;
-            }
-
-            .db-actions{
-                grid-column:2 / 3;
-                margin-top:4px;
-            }
-
-            .db-panel-head{
-                font-size:.88rem;
-                padding:10px 12px;
-            }
-
-            .db-date-day{
-                font-size:2.1rem;
-            }
-
-            .db-date-mon{
-                font-size:.82rem;
-                margin-top:4px;
-            }
-
-            .db-date-time{
-                font-size:.82rem;
-                margin-top:6px;
-            }
-
-            .db-title{
-                font-size:.92rem;
-            }
-
-            .db-sub{
-                font-size:.86rem;
-            }
-
-            .md-grid{
-                grid-template-columns:1fr;
-            }
-
-            .agenda-fab{
-                right:14px;
-                bottom:14px;
-                padding:11px 16px;
-            }
-
-            .db-panel-head{
-                font-size:.82rem;
-                padding:8px 10px;
-            }
-
-            .db-panel-body{
-                padding:10px;
-                gap:8px;
-            }
-
-            .db-empty{
-                font-size:.9rem;
-                padding:14px 10px;
-            }
-        }
-
-        @media (max-width: 520px){
-            .db-item{
-                grid-template-columns:1fr;
-            }
-
-            .db-date{
-                flex-direction:row;
-                align-items:flex-end;
-                justify-content:flex-start;
-                gap:10px;
-            }
-
-            .db-date-day,
-            .db-date-mon,
-            .db-date-time{
-                margin:0;
-            }
-
-            .db-actions{
-                grid-column:1 / -1;
-                justify-content:flex-end;
-            }
-
-            .agenda-fab{
-                right:12px;
-                bottom:12px;
-            }
-
-            .db-grid{
-                gap:10px;
-            }
-
-            .db-date{
-                gap:8px;
-            }
-
-            .db-date-day{
-                font-size:1.8rem;
-            }
-
-            .db-date-mon,
-            .db-date-time{
-                font-size:.78rem;
-            }
-
-            .db-content{
-                padding-left:12px;
-            }
-
-            .db-title{
-                font-size:.88rem;
-            }
-
-            .db-sub{
-                margin-top:5px;
-                font-size:.82rem;
-            }
         }
     </style>
 
