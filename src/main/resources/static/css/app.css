@@ -84,19 +84,23 @@ body{
 }
 
 body.app-desktop-only.desktop-touch-pan .sidebar{
-    position:absolute;
-    top:0;
-    left:0;
+    position:relative;
+    top:auto;
+    left:auto;
     bottom:auto;
-    height:100%;
+    height:100dvh;
+    flex:0 0 auto;
+    align-self:flex-start;
 }
 
 body.app-desktop-only.desktop-touch-pan .main{
-    margin-left:72px;
+    margin-left:0;
+    min-width:0;
+    flex:1 1 auto;
 }
 
 body.app-desktop-only.desktop-touch-pan .layout.sidebar-expanded .main{
-    margin-left:236px;
+    margin-left:0;
 }
 
 body.app-desktop-only.desktop-touch-pan .backdrop{
