@@ -5,15 +5,15 @@
   <style>
     .topbar{
       display:grid;
-      grid-template-columns:minmax(220px, 250px) minmax(0, 1fr) max-content;
+      grid-template-columns:minmax(190px, 250px) minmax(0, 1fr) max-content;
       align-items:center;
-      gap:10px;
-      height:90px;
+      gap:12px;
+      min-height:90px;
       width:100%;
       min-width:0;
       border-bottom:1px solid rgba(0,0,0,.10);
       background:#fff;
-      padding:0 12px 0 8px;
+      padding:10px 12px 10px 8px;
       position:relative;
       top:auto;
       z-index:40;
@@ -40,6 +40,7 @@
       align-items:center;
       justify-content:center;
       min-width:0;
+      min-height:68px;
       padding-left:46px;
     }
 
@@ -60,7 +61,7 @@
     }
 
     .brand-logo{
-      width:clamp(210px, 22vw, 250px);
+      width:clamp(200px, 22vw, 250px);
       height:68px;
       max-width:100%;
       object-fit:contain;
@@ -75,8 +76,19 @@
       gap:12px;
       min-width:0;
       margin:0 auto;
-      overflow:hidden;
+      overflow-x:auto;
+      overflow-y:hidden;
+      scrollbar-width:none;
+      -ms-overflow-style:none;
       white-space:nowrap;
+      padding:2px 2px 4px;
+      scroll-behavior:smooth;
+    }
+
+    .tb-center::-webkit-scrollbar{
+      width:0;
+      height:0;
+      display:none;
     }
 
     .topbar-pill{
@@ -147,21 +159,54 @@
       flex-shrink:0;
     }
 
-    .stock-alerts{
+    .stock-alerts,
+    .agenda-menu{
       position:relative;
       flex:0 0 auto;
     }
 
-    .stock-alerts > summary{
+    .stock-alerts > summary,
+    .agenda-menu > summary,
+    .topbar .user-menu > summary{
       list-style:none;
       cursor:pointer;
+      outline:none;
+      user-select:none;
+      -webkit-user-select:none;
+      -webkit-tap-highlight-color:transparent;
+      -webkit-touch-callout:none;
     }
 
-    .stock-alerts > summary::-webkit-details-marker{
+    .stock-alerts > summary::-webkit-details-marker,
+    .agenda-menu > summary::-webkit-details-marker,
+    .topbar .user-menu > summary::-webkit-details-marker{
       display:none;
     }
 
-    .alert-icon-button{
+    .stock-alerts > summary:focus,
+    .stock-alerts > summary:focus-visible,
+    .stock-alerts > summary:active,
+    .agenda-menu > summary:focus,
+    .agenda-menu > summary:focus-visible,
+    .agenda-menu > summary:active,
+    .topbar .user-menu > summary:focus,
+    .topbar .user-menu > summary:focus-visible,
+    .topbar .user-menu > summary:active,
+    .alert-icon-button:focus,
+    .alert-icon-button:focus-visible,
+    .alert-icon-button:active,
+    .agenda-icon-button:focus,
+    .agenda-icon-button:focus-visible,
+    .agenda-icon-button:active,
+    .user-button:focus,
+    .user-button:focus-visible,
+    .user-button:active{
+      outline:none;
+      box-shadow:none;
+    }
+
+    .alert-icon-button,
+    .agenda-icon-button{
       width:42px;
       height:42px;
       border-radius:999px;
@@ -170,8 +215,11 @@
       justify-content:center;
       position:relative;
       border:1px solid rgba(0,0,0,.10);
-      background:#fff;
       box-shadow:0 2px 8px rgba(0,0,0,.06);
+    }
+
+    .alert-icon-button{
+      background:#fff;
       color:#111827;
     }
 
@@ -179,20 +227,92 @@
       background:#f9fafb;
     }
 
-    .alert-icon-wrap{
+    .agenda-icon-button,
+    .agenda-icon-button:hover,
+    .agenda-icon-button:focus,
+    .agenda-icon-button:focus-visible,
+    .agenda-icon-button:active,
+    .agenda-menu[open] .agenda-icon-button,
+    .agenda-menu > summary.agenda-icon-button,
+    .agenda-menu > summary.agenda-icon-button:hover,
+    .agenda-menu > summary.agenda-icon-button:focus,
+    .agenda-menu > summary.agenda-icon-button:focus-visible,
+    .agenda-menu > summary.agenda-icon-button:active,
+    .agenda-menu[open] > summary.agenda-icon-button{
+      background:#0b1f3a !important;
+      border-color:#0b1f3a !important;
+      color:#ffffff !important;
+      box-shadow:0 2px 8px rgba(0,0,0,.06) !important;
+    }
+
+    .alert-icon-wrap,
+    .agenda-icon-wrap{
       width:29px;
       height:29px;
       border-radius:999px;
       display:flex;
       align-items:center;
       justify-content:center;
-      background:#f3f4f6;
       border:1px solid rgba(0,0,0,.08);
     }
 
-    .alert-icon-wrap svg{
-      width:15px;
-      height:15px;
+    .alert-icon-wrap{
+      background:#f3f4f6;
+    }
+
+    .agenda-icon-wrap{
+      background:transparent !important;
+      border-color:transparent !important;
+      color:#ffffff !important;
+    }
+
+    .alert-icon-wrap svg,
+    .agenda-icon-wrap svg{
+      width:16px;
+      height:16px;
+      display:block;
+      flex:0 0 auto;
+    }
+
+    .agenda-icon-button svg,
+    .agenda-icon-wrap svg{
+      color:inherit !important;
+      opacity:1 !important;
+    }
+
+    .agenda-icon-button .agenda-icon-wrap,
+    .agenda-icon-button:hover .agenda-icon-wrap,
+    .agenda-icon-button:focus .agenda-icon-wrap,
+    .agenda-icon-button:focus-visible .agenda-icon-wrap,
+    .agenda-icon-button:active .agenda-icon-wrap,
+    .agenda-menu[open] .agenda-icon-wrap{
+      color:#ffffff !important;
+    }
+
+    .agenda-icon-button path,
+    .agenda-icon-button line,
+    .agenda-icon-button rect,
+    .agenda-icon-button polyline,
+    .agenda-icon-wrap path,
+    .agenda-icon-wrap line,
+    .agenda-icon-wrap rect,
+    .agenda-icon-wrap polyline{
+      fill:none !important;
+      stroke:currentColor !important;
+      stroke-width:2 !important;
+      stroke-linecap:round !important;
+      stroke-linejoin:round !important;
+      vector-effect:non-scaling-stroke;
+    }
+
+    .agenda-menu > summary,
+    .agenda-menu > summary:hover,
+    .agenda-menu > summary:focus,
+    .agenda-menu > summary:focus-visible,
+    .agenda-menu > summary:active,
+    .agenda-menu[open] > summary{
+      outline:none !important;
+      border-radius:999px;
     }
 
     .alert-icon-button.is-ok{
@@ -219,7 +339,8 @@
       color:#991b1b;
     }
 
-    .alert-icon-badge{
+    .alert-icon-badge,
+    .agenda-icon-badge{
       min-width:20px;
       height:20px;
       border-radius:999px;
@@ -229,15 +350,26 @@
       font-size:11px;
       font-weight:900;
       padding:0 5px;
-      background:#fff;
-      border:1px solid rgba(0,0,0,.08);
+      line-height:1;
       position:absolute;
       top:-4px;
       right:-4px;
-      line-height:1;
     }
 
-    .stock-alerts-dropdown{
+    .alert-icon-badge{
+      background:#fff;
+      border:1px solid rgba(0,0,0,.08);
+    }
+
+    .agenda-icon-badge{
+      background:#2f80ff;
+      color:#fff;
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow:0 6px 14px rgba(47,128,255,.28);
+    }
+
+    .stock-alerts-dropdown,
+    .agenda-dropdown{
       position:absolute;
       right:0;
       top:calc(100% + 10px);
@@ -252,20 +384,60 @@
       z-index:650;
     }
 
-    .stock-alerts[open] .stock-alerts-dropdown{
+    .stock-alerts[open] .stock-alerts-dropdown,
+    .agenda-menu[open] .agenda-dropdown{
       display:block;
     }
 
-    .stock-alerts-title{
+    .stock-alerts-title,
+    .agenda-title{
       font-weight:900;
       color:#111827;
       font-size:16px;
     }
 
-    .stock-alerts-sub{
+    .stock-alerts-sub,
+    .agenda-sub{
       color:#6b7280;
       font-size:13px;
       margin-top:4px;
+    }
+
+    .agenda-stats{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-top:12px;
+    }
+
+    .agenda-stat{
+      border:1px solid rgba(0,0,0,.08);
+      border-radius:14px;
+      padding:12px;
+      background:#fff;
+    }
+
+    .agenda-stat-label{
+      font-size:12px;
+      font-weight:800;
+      color:#6b7280;
+      text-transform:uppercase;
+      letter-spacing:.35px;
+    }
+
+    .agenda-stat-value{
+      margin-top:6px;
+      font-size:24px;
+      font-weight:900;
+      color:#111827;
+      line-height:1;
+    }
+
+    .agenda-actions{
+      margin-top:12px;
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
     }
 
     .stock-alerts-list{
@@ -350,6 +522,12 @@
       background:#fff;
       border:1px solid rgba(0,0,0,.12);
       color:#111827;
+    }
+
+    .btn-primary-soft{
+      background:#eff6ff;
+      border:1px solid #bfdbfe;
+      color:#1d4ed8;
     }
 
     .btn-danger-soft{
@@ -513,6 +691,104 @@
       flex:0 0 auto;
       fill:currentColor;
     }
+
+    @media (max-width: 1180px){
+      .topbar{
+        grid-template-columns:minmax(165px, 230px) minmax(0, 1fr) max-content;
+        gap:10px;
+      }
+
+      .brand-logo{
+        width:clamp(180px, 21vw, 230px);
+        height:62px;
+      }
+
+      .topbar-pill{
+        min-width:144px;
+        padding:8px 14px;
+      }
+
+      .topbar-pill--consultas{
+        min-width:156px;
+      }
+
+      .topbar-pill--cirugias{
+        min-width:150px;
+      }
+
+      .user-name{
+        max-width:122px;
+      }
+    }
+
+    @media (max-width: 980px){
+      .topbar{
+        grid-template-columns:minmax(220px, 250px) minmax(0, 1fr) max-content;
+        align-items:center;
+        gap:12px;
+        min-height:90px;
+        padding:10px 14px;
+        overflow:visible;
+      }
+
+      .tb-left{
+        justify-content:flex-start;
+        align-items:center;
+        padding-left:0;
+        min-height:68px;
+        min-width:0;
+      }
+
+      .topbar-brand{
+        justify-content:flex-start;
+        min-width:220px;
+        overflow:hidden;
+      }
+
+      .brand-logo{
+        width:clamp(190px, 22vw, 250px);
+        height:68px;
+        max-width:100%;
+        object-fit:contain;
+      }
+
+      .tb-center{
+        justify-content:center;
+        align-items:center;
+        gap:12px;
+        min-width:0;
+        margin:0 auto;
+        padding:2px 2px 4px;
+        overflow-x:auto;
+        overflow-y:hidden;
+        white-space:nowrap;
+        scrollbar-width:none;
+        -ms-overflow-style:none;
+      }
+
+      .tb-center::-webkit-scrollbar{
+        width:0;
+        height:0;
+        display:none;
+      }
+
+      .tb-right{
+        justify-content:flex-end;
+        align-items:center;
+        gap:8px;
+        min-width:max-content;
+        padding-right:2px;
+      }
+
+      .stock-alerts-dropdown,
+      .agenda-dropdown,
+      .topbar .user-menu .dropdown{
+        right:0;
+        left:auto;
+        width:min(420px, calc(100vw - 24px));
+        max-width:420px;
+      }
+    }
   </style>
 
   <div class="tb-left">
@@ -569,7 +845,50 @@
     </a>
   </nav>
 
-  <div class="tb-right">
+  <div class="tb-right"
+       th:with="consultasHoy=${consultasHoyCount != null ? consultasHoyCount : 0},
+                cirugiasHoy=${cirugiasHoyCount != null ? cirugiasHoyCount : 0}">
+
+    <details class="agenda-menu" id="agendaMenu">
+      <summary class="agenda-icon-button"
+               aria-label="Agenda del día"
+               title="Agenda del día">
+        <span class="agenda-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+            <line x1="16" y1="3" x2="16" y2="7"></line>
+            <line x1="8" y1="3" x2="8" y2="7"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </span>
+        <span class="agenda-icon-badge"
+              th:text="${(agendaHoyCount != null ? agendaHoyCount : (consultasHoy + cirugiasHoy)) > 99 ? '99+' : (agendaHoyCount != null ? agendaHoyCount : (consultasHoy + cirugiasHoy))}">0</span>
+      </summary>
+
+      <div class="agenda-dropdown">
+        <div class="agenda-title">Agenda del día</div>
+        <div class="agenda-sub">Acceso rápido al calendario y resumen de actividad de hoy.</div>
+
+        <div class="agenda-stats">
+          <div class="agenda-stat">
+            <div class="agenda-stat-label">Consultas</div>
+            <div class="agenda-stat-value" th:text="${consultasHoy}">0</div>
+          </div>
+
+          <div class="agenda-stat">
+            <div class="agenda-stat-label">Cirugías</div>
+            <div class="agenda-stat-value" th:text="${cirugiasHoy}">0</div>
+          </div>
+        </div>
+
+        <div class="agenda-actions">
+          <a class="btn btn-sm btn-primary-soft" th:href="@{/citas}">
+            Ver calendario
+          </a>
+        </div>
+      </div>
+    </details>
+
     <details class="stock-alerts" id="stockAlertsMenu">
       <summary class="alert-icon-button"
                th:classappend="${alertasStockCount > 0} ? ' is-danger' : ' is-ok'"
@@ -706,6 +1025,7 @@
       const topbar = document.currentScript.closest('.topbar');
       if (!topbar) return;
 
+      const agendaMenu = topbar.querySelector('#agendaMenu');
       const stockMenu = topbar.querySelector('#stockAlertsMenu');
       const userMenu = topbar.querySelector('#userMenu');
 
@@ -724,6 +1044,7 @@
       }
 
       function closeFloatingMenus() {
+        closeDetailsMenu(agendaMenu);
         closeDetailsMenu(stockMenu);
         closeDetailsMenu(userMenu);
       }
@@ -769,9 +1090,13 @@
       }
 
       document.addEventListener('click', function (e) {
+        const clickedInsideAgenda = agendaMenu && agendaMenu.contains(e.target);
         const clickedInsideStock = stockMenu && stockMenu.contains(e.target);
         const clickedInsideUser = userMenu && userMenu.contains(e.target);
 
+        if (!clickedInsideAgenda) {
+          closeDetailsMenu(agendaMenu);
+        }
         if (!clickedInsideStock) {
           closeDetailsMenu(stockMenu);
         }
@@ -787,9 +1112,19 @@
         }
       });
 
+      if (agendaMenu) {
+        agendaMenu.addEventListener('toggle', function () {
+          if (agendaMenu.open) {
+            closeDetailsMenu(stockMenu);
+            closeDetailsMenu(userMenu);
+          }
+        });
+      }
+
       if (stockMenu) {
         stockMenu.addEventListener('toggle', function () {
           if (stockMenu.open) {
+            closeDetailsMenu(agendaMenu);
             closeDetailsMenu(userMenu);
           }
         });
@@ -798,6 +1133,7 @@
       if (userMenu) {
         userMenu.addEventListener('toggle', function () {
           if (userMenu.open) {
+            closeDetailsMenu(agendaMenu);
             closeDetailsMenu(stockMenu);
           }
         });

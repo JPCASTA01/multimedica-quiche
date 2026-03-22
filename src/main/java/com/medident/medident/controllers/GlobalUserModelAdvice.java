@@ -1,10 +1,14 @@
 package com.medident.medident.controllers;
 
+import com.medident.medident.model.CalProcedimiento;
+import com.medident.medident.model.Cita;
 import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.model.InventarioSalaOperaciones;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.CalProcedimientoRepository;
+import com.medident.medident.repositories.CitaRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
@@ -15,6 +19,9 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,15 +33,21 @@ public class GlobalUserModelAdvice {
     private final MedicamentoRepository medicamentoRepository;
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
+    private final CitaRepository citaRepository;
+    private final CalProcedimientoRepository calProcedimientoRepository;
 
     public GlobalUserModelAdvice(UsuarioRepository usuarioRepository,
                                  MedicamentoRepository medicamentoRepository,
                                  InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
-                                 InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository) {
+                                 InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
+                                 CitaRepository citaRepository,
+                                 CalProcedimientoRepository calProcedimientoRepository) {
         this.usuarioRepository = usuarioRepository;
         this.medicamentoRepository = medicamentoRepository;
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
+        this.citaRepository = citaRepository;
+        this.calProcedimientoRepository = calProcedimientoRepository;
     }
 
     @ModelAttribute("currentUser")
@@ -56,6 +69,59 @@ public class GlobalUserModelAdvice {
         }
 
         return "Usuario";
+    }
+
+    @ModelAttribute("consultasHoyCount")
+    public int consultasHoyCount(Authentication authentication) {
+        Usuario usuario = currentUser(authentication);
+        if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
+            return 0;
+        }
+
+        Long clinicaId = usuario.getClinica().getId();
+        Range rango = dayRange(LocalDate.now());
+
+        List<Cita> citas = citaRepository.findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
+                clinicaId,
+                rango.start(),
+                rango.endInclusive()
+        );
+
+        return citas != null ? citas.size() : 0;
+    }
+
+    @ModelAttribute("cirugiasHoyCount")
+    public int cirugiasHoyCount(Authentication authentication) {
+        Usuario usuario = currentUser(authentication);
+        if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
+            return 0;
+        }
+
+        Long clinicaId = usuario.getClinica().getId();
+        Range rango = dayRange(LocalDate.now());
+
+        List<CalProcedimiento> procedimientos =
+                calProcedimientoRepository.findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
+                        clinicaId,
+                        rango.start(),
+                        rango.endInclusive()
+                );
+
+        return procedimientos != null ? procedimientos.size() : 0;
+    }
+
+    @ModelAttribute("agendaHoyCount")
+    public int agendaHoyCount(Authentication authentication) {
+        return consultasHoyCount(authentication) + cirugiasHoyCount(authentication);
+    }
+
+    private Range dayRange(LocalDate date) {
+        LocalDateTime start = date.atStartOfDay();
+        LocalDateTime endInclusive = date.atTime(LocalTime.MAX);
+        return new Range(start, endInclusive);
+    }
+
+    private record Range(LocalDateTime start, LocalDateTime endInclusive) {
     }
 
     @ModelAttribute("alertasStock")

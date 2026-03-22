@@ -16,13 +16,14 @@
     body{
       max-width:none;
       overflow-x:auto;
+      overflow-y:auto;
     }
 
     body{
       margin:0;
-      --desktop-base-width: 1280;
-      --desktop-stage-width: 100%;
-      --desktop-stage-height: 100dvh;
+      --desktop-base-width:1280;
+      --desktop-stage-width:100%;
+      --desktop-stage-height:100dvh;
     }
 
     .desktop-stage{
@@ -32,22 +33,25 @@
     }
 
     .layout{
-      min-height:100vh;
+      min-height:100dvh;
       max-width:none;
       overflow:visible;
+      align-items:stretch;
     }
 
     .main{
       min-width:0;
       max-width:none;
+      min-height:100dvh;
       overflow:visible;
+      align-self:stretch;
     }
 
     .page{
       min-width:0;
       max-width:none;
-      overflow:visible;
       min-height:0;
+      overflow:visible;
     }
 
     body.app-desktop-only.desktop-touch-pan{
@@ -104,7 +108,7 @@
 
     <div th:replace="~{layout/sidebar :: sidebar(${activeKey})}"></div>
 
-    <div class="backdrop"></div>
+    <div class="backdrop" aria-hidden="true"></div>
 
     <main class="main">
       <div th:replace="~{layout/topbar :: topbar(${pageSub})}"></div>
