@@ -66,12 +66,12 @@ body{
     color: var(--text-light);
     width:72px;
     transition: width 180ms ease, transform 180ms ease;
-    position:fixed;
+    position:sticky;
     top:0;
     left:0;
-    bottom:0;
     z-index:60;
     height:100dvh;
+    align-self:flex-start;
     overflow-x:hidden;
     overflow-y:auto;
     -webkit-overflow-scrolling:touch;
@@ -128,8 +128,8 @@ body.app-desktop-only.desktop-touch-pan .backdrop{
     display:flex;
     align-items:center;
     justify-content:center;
-    height:96px;
-    min-height:96px;
+    height:90px;
+    min-height:90px;
     padding:10px 12px;
     border-bottom:1px solid rgba(255,255,255,0.10);
 }
@@ -227,6 +227,22 @@ body.app-desktop-only.desktop-touch-pan .backdrop{
 
 .layout.sidebar-expanded .main{
     margin-left:236px;
+}
+
+body.app-desktop-only .layout{
+    align-items:flex-start;
+}
+
+body.app-desktop-only .sidebar{
+    flex:0 0 auto;
+}
+
+body.app-desktop-only .main{
+    min-width:0;
+}
+
+body.app-desktop-only .page{
+    min-width:0;
 }
 
 /* =========================
