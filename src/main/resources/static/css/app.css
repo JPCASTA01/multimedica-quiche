@@ -70,11 +70,12 @@ body{
     top:0;
     left:0;
     z-index:60;
-    height:100dvh;
-    align-self:flex-start;
+    min-height:100dvh;
+    height:auto;
+    align-self:stretch;
     overflow-x:hidden;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
+    overflow-y:visible;
+    -webkit-overflow-scrolling:auto;
     box-shadow: 2px 0 10px rgba(0,0,0,0.12);
 }
 
@@ -92,8 +93,8 @@ body.app-desktop-only.desktop-touch-pan .sidebar{
     min-height:100%;
     flex:0 0 auto;
     align-self:stretch;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
+    overflow:visible;
+    -webkit-overflow-scrolling:auto;
 }
 
 body.app-desktop-only.desktop-touch-pan .main{
@@ -104,6 +105,12 @@ body.app-desktop-only.desktop-touch-pan .main{
 
 body.app-desktop-only.desktop-touch-pan .layout.sidebar-expanded .main{
     margin-left:0;
+}
+
+body.app-desktop-only.desktop-touch-pan .sidebar,
+body.app-desktop-only.desktop-touch-pan .main,
+body.app-desktop-only.desktop-touch-pan .page{
+    contain:none;
 }
 
 body.app-desktop-only.desktop-touch-pan .backdrop{

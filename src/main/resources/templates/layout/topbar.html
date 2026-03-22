@@ -21,11 +21,17 @@
     }
 
     @media (min-width: 981px){
-      .topbar{
+      body:not(.app-desktop-only) .topbar{
         position:sticky;
         top:0;
         z-index:200;
       }
+    }
+
+    body.app-desktop-only .topbar{
+      position:relative;
+      top:auto;
+      z-index:40;
     }
 
     .tb-left{

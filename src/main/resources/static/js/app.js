@@ -32,12 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (shouldUseDesktopPan) {
             document.body.style.setProperty('--desktop-stage-width', `${DESKTOP_BASE_WIDTH}px`);
-            document.body.style.setProperty('--desktop-stage-height', 'auto');
+            document.body.style.setProperty('--desktop-stage-height', '100%');
             document.body.classList.remove('sidebar-open');
             backdrop.classList.remove('show');
         } else {
             document.body.style.setProperty('--desktop-stage-width', '100%');
-            document.body.style.setProperty('--desktop-stage-height', '100dvh');
+            document.body.style.setProperty('--desktop-stage-height', '100%');
         }
     }
 
@@ -123,8 +123,22 @@ document.addEventListener('DOMContentLoaded', () => {
         syncDesktopViewportMode();
     }
 
-    window.addEventListener('resize', handleResponsiveRefresh);
-    window.addEventListener('orientationchange', handleResponsiveRefresh);
+    let responsiveRefreshRaf = null;
+
+    function queueResponsiveRefresh() {
+        if (responsiveRefreshRaf) {
+            cancelAnimationFrame(responsiveRefreshRaf);
+        }
+        responsiveRefreshRaf = requestAnimationFrame(() => {
+            handleResponsiveRefresh();
+            responsiveRefreshRaf = null;
+        });
+    }
+
+    window.addEventListener('resize', queueResponsiveRefresh, { passive: true });
+    window.addEventListener('orientationchange', () => {
+        setTimeout(handleResponsiveRefresh, 120);
+    }, { passive: true });
 
     syncDesktopState();
     syncDesktopViewportMode();
