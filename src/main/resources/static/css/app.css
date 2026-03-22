@@ -83,6 +83,26 @@ body{
     height:0;
 }
 
+body.app-desktop-only.desktop-touch-pan .sidebar{
+    position:absolute;
+    top:0;
+    left:0;
+    bottom:auto;
+    height:100%;
+}
+
+body.app-desktop-only.desktop-touch-pan .main{
+    margin-left:72px;
+}
+
+body.app-desktop-only.desktop-touch-pan .layout.sidebar-expanded .main{
+    margin-left:236px;
+}
+
+body.app-desktop-only.desktop-touch-pan .backdrop{
+    display:none !important;
+}
+
 @media (hover:hover) and (pointer:fine){
     .sidebar:hover{
         width:236px;
