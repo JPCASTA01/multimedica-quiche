@@ -43,19 +43,22 @@ body.sidebar-open{
 html,
 body{
     height:100%;
-    overflow:hidden;
+    overflow-x:hidden;
+    overflow-y:auto;
 }
 
 body{
     min-height:100dvh;
+    -webkit-overflow-scrolling:touch;
+    touch-action:manipulation;
 }
 
 .layout{
     display:flex;
-    height:100dvh;
     min-height:100dvh;
+    height:auto;
     align-items:stretch;
-    overflow:hidden;
+    overflow:visible;
 }
 
 .sidebar{
@@ -176,18 +179,18 @@ body{
     flex:1;
     min-width:0;
     margin-left:72px;
-    height:100dvh;
     min-height:100dvh;
+    height:auto;
     display:flex;
     flex-direction:column;
-    overflow:hidden;
+    overflow:visible;
     transition: margin-left 180ms ease;
 }
 
 .page{
     flex:1 1 auto;
     min-height:0;
-    overflow:auto;
+    overflow:visible;
     padding:24px;
     scrollbar-gutter: stable;
 }
