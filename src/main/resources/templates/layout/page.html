@@ -4,94 +4,84 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
 
   <title th:text="${pageTitle} ?: 'Multimedica Quiche'">Multimedica Quiche</title>
 
   <link rel="stylesheet" th:href="@{/css/app.css}">
 
   <style>
-    html, body{
-      max-width:100%;
-      overflow-x:hidden;
+    html,
+    body{
+      max-width:none;
+      overflow-x:auto;
     }
 
     body{
       margin:0;
       --desktop-base-width: 1280;
-      --desktop-scale: 1;
+      --desktop-stage-width: 100%;
       --desktop-stage-height: 100dvh;
     }
 
     .desktop-stage{
-      width:100%;
-      min-width:0;
+      width:var(--desktop-stage-width);
+      min-width:var(--desktop-stage-width);
+      min-height:var(--desktop-stage-height);
     }
 
     .layout{
       min-height:100vh;
-      max-width:100%;
-      overflow-x:hidden;
+      max-width:none;
+      overflow:visible;
     }
 
     .main{
       min-width:0;
-      max-width:100%;
-      overflow-x:hidden;
+      max-width:none;
+      overflow:visible;
     }
 
     .page{
       min-width:0;
-      max-width:100%;
-      overflow-x:hidden;
+      max-width:none;
+      overflow:visible;
       min-height:0;
     }
 
-    .page::-webkit-scrollbar,
-    .main::-webkit-scrollbar{
-      width:0;
-      height:0;
+    body.app-desktop-only.desktop-touch-pan{
+      overflow-x:auto;
+      overflow-y:auto;
+      -webkit-overflow-scrolling:touch;
+      overscroll-behavior:auto;
     }
 
-    .page,
-    .main{
-      scrollbar-width:none;
-      -ms-overflow-style:none;
+    body.app-desktop-only.desktop-touch-pan .desktop-stage{
+      width:calc(var(--desktop-base-width) * 1px);
+      min-width:calc(var(--desktop-base-width) * 1px);
+      max-width:none;
+      min-height:auto;
     }
 
-    @media (max-width: 1280px){
-      body.app-desktop-only.desktop-scaled{
-        overflow:auto;
-        -webkit-overflow-scrolling:touch;
-        overscroll-behavior-y:auto;
-      }
+    body.app-desktop-only.desktop-touch-pan .layout{
+      width:calc(var(--desktop-base-width) * 1px);
+      min-width:calc(var(--desktop-base-width) * 1px);
+      max-width:none;
+      min-height:100dvh;
+      height:auto;
+      overflow:visible;
+    }
 
-      body.app-desktop-only.desktop-scaled .desktop-stage{
-        width:calc(var(--desktop-base-width) * 1px);
-        min-width:calc(var(--desktop-base-width) * 1px);
-        min-height:var(--desktop-stage-height);
-        transform:scale(var(--desktop-scale));
-        transform-origin:top left;
-      }
+    body.app-desktop-only.desktop-touch-pan .main{
+      min-height:100dvh;
+      height:auto;
+      overflow:visible;
+    }
 
-      body.app-desktop-only.desktop-scaled .layout{
-        width:calc(var(--desktop-base-width) * 1px);
-        min-width:calc(var(--desktop-base-width) * 1px);
-        min-height:var(--desktop-stage-height);
-        height:auto;
-        overflow:visible;
-      }
-
-      body.app-desktop-only.desktop-scaled .main{
-        min-height:var(--desktop-stage-height);
-        height:auto;
-        overflow:visible;
-      }
-
-      body.app-desktop-only.desktop-scaled .page{
-        min-height:calc(var(--desktop-stage-height) - 96px);
-        overflow:visible;
-      }
+    body.app-desktop-only.desktop-touch-pan .page{
+      min-height:calc(100dvh - 96px);
+      overflow:visible;
     }
   </style>
 </head>

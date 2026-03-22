@@ -12,8 +12,34 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(backdrop);
     }
 
+    const DESKTOP_BASE_WIDTH = 1280;
+
     const isDesktopOnly = () => document.body.classList.contains('app-desktop-only');
+    const isTouchLike = () =>
+        window.matchMedia('(pointer: coarse)').matches ||
+        'ontouchstart' in window ||
+        (navigator.maxTouchPoints || 0) > 0;
+
     const isMobile = () => !isDesktopOnly() && window.matchMedia('(max-width: 980px)').matches;
+
+    function syncDesktopViewportMode() {
+        if (!isDesktopOnly()) return;
+
+        const shouldUseDesktopPan = isTouchLike() && window.innerWidth < DESKTOP_BASE_WIDTH;
+
+        document.body.style.setProperty('--desktop-base-width', String(DESKTOP_BASE_WIDTH));
+        document.body.classList.toggle('desktop-touch-pan', shouldUseDesktopPan);
+
+        if (shouldUseDesktopPan) {
+            document.body.style.setProperty('--desktop-stage-width', `${DESKTOP_BASE_WIDTH}px`);
+            document.body.style.setProperty('--desktop-stage-height', 'auto');
+            document.body.classList.remove('sidebar-open');
+            backdrop.classList.remove('show');
+        } else {
+            document.body.style.setProperty('--desktop-stage-width', '100%');
+            document.body.style.setProperty('--desktop-stage-height', '100dvh');
+        }
+    }
 
     const syncDesktopState = () => {
         if (!layout || !sidebar) return;
@@ -78,24 +104,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Escape') closeSidebar();
     });
 
-    window.addEventListener('resize', () => {
-        if (!sidebar) return;
+    function handleResponsiveRefresh() {
+        if (sidebar) {
+            if (!isMobile()) {
+                backdrop.classList.remove('show');
+                document.body.classList.remove('sidebar-open');
+                syncDesktopState();
+            } else {
+                layout?.classList.remove('sidebar-expanded');
 
-        if (!isMobile()) {
-            backdrop.classList.remove('show');
-            document.body.classList.remove('sidebar-open');
-            syncDesktopState();
-        } else {
-            layout?.classList.remove('sidebar-expanded');
-
-            if (sidebar.classList.contains('expanded')) {
-                backdrop.classList.add('show');
-                document.body.classList.add('sidebar-open');
+                if (sidebar.classList.contains('expanded')) {
+                    backdrop.classList.add('show');
+                    document.body.classList.add('sidebar-open');
+                }
             }
         }
-    });
+
+        syncDesktopViewportMode();
+    }
+
+    window.addEventListener('resize', handleResponsiveRefresh);
+    window.addEventListener('orientationchange', handleResponsiveRefresh);
 
     syncDesktopState();
+    syncDesktopViewportMode();
 
     const dropdowns = document.querySelectorAll('.dropdown');
     dropdowns.forEach((dd) => {
@@ -268,13 +300,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const page = document.querySelector('.page');
             if (!page) return;
 
-            const targetTop = target.getBoundingClientRect().top;
-            const pageTop = page.getBoundingClientRect().top;
-            const currentScroll = page.scrollTop;
-            const offset = 20;
+            const canScrollInsidePage = page.scrollHeight > page.clientHeight && getComputedStyle(page).overflowY !== 'visible';
 
-            page.scrollTo({
-                top: currentScroll + (targetTop - pageTop) - offset,
+            if (canScrollInsidePage) {
+                const targetTop = target.getBoundingClientRect().top;
+                const pageTop = page.getBoundingClientRect().top;
+                const currentScroll = page.scrollTop;
+                const offset = 20;
+
+                page.scrollTo({
+                    top: currentScroll + (targetTop - pageTop) - offset,
+                    behavior: 'smooth'
+                });
+                return;
+            }
+
+            const absoluteTop = target.getBoundingClientRect().top + window.scrollY - 20;
+            window.scrollTo({
+                top: absoluteTop,
                 behavior: 'smooth'
             });
         });
