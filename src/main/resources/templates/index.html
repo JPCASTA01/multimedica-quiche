@@ -30,6 +30,13 @@
             align-items:stretch;
         }
 
+        @media (min-width: 1024px){
+            .db-grid{
+                min-height:calc(100dvh - 220px);
+                grid-template-rows:minmax(290px, 1.2fr) minmax(220px, 0.9fr);
+            }
+        }
+
         .db-panel{
             min-width:0;
             background:#fff;

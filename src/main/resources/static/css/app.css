@@ -202,13 +202,13 @@ body.app-desktop-only.desktop-touch-pan .backdrop{
 .main{
     flex:1;
     min-width:0;
-    margin-left:72px;
+    margin-left:0;
     min-height:100dvh;
     height:auto;
     display:flex;
     flex-direction:column;
     overflow:visible;
-    transition: margin-left 180ms ease;
+    transition:none;
 }
 
 .page{
@@ -223,14 +223,16 @@ body.app-desktop-only.desktop-touch-pan .backdrop{
     padding:0;
 }
 
+/* En desktop la sidebar ya ocupa espacio real dentro del flex,
+   así que NO debemos volver a desplazar .main con margin-left */
 @media (hover:hover) and (pointer:fine){
     .layout:has(.sidebar:hover) .main{
-        margin-left:236px;
+        margin-left:0;
     }
 }
 
 .layout.sidebar-expanded .main{
-    margin-left:236px;
+    margin-left:0;
 }
 
 body.app-desktop-only .layout{
