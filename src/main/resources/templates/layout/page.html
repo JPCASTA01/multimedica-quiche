@@ -55,13 +55,22 @@
       overflow-y:auto;
       -webkit-overflow-scrolling:touch;
       overscroll-behavior:auto;
+      scrollbar-width:none;
+      -ms-overflow-style:none;
+    }
+
+    body.app-desktop-only.desktop-touch-pan::-webkit-scrollbar{
+      width:0;
+      height:0;
+      display:none;
     }
 
     body.app-desktop-only.desktop-touch-pan .desktop-stage{
       width:calc(var(--desktop-base-width) * 1px);
       min-width:calc(var(--desktop-base-width) * 1px);
       max-width:none;
-      min-height:auto;
+      min-height:100dvh;
+      height:auto;
     }
 
     body.app-desktop-only.desktop-touch-pan .layout{
@@ -71,16 +80,18 @@
       min-height:100dvh;
       height:auto;
       overflow:visible;
+      align-items:stretch;
     }
 
     body.app-desktop-only.desktop-touch-pan .main{
       min-height:100dvh;
       height:auto;
       overflow:visible;
+      align-self:stretch;
     }
 
     body.app-desktop-only.desktop-touch-pan .page{
-      min-height:calc(100dvh - 96px);
+      min-height:calc(100dvh - 90px);
       overflow:visible;
     }
   </style>

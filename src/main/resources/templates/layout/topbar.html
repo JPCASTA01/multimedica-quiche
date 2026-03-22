@@ -14,10 +14,18 @@
       border-bottom:1px solid rgba(0,0,0,.10);
       background:#fff;
       padding:0 12px 0 8px;
-      position:sticky;
-      top:0;
-      z-index:200;
+      position:relative;
+      top:auto;
+      z-index:40;
       overflow:visible;
+    }
+
+    @media (min-width: 981px){
+      .topbar{
+        position:sticky;
+        top:0;
+        z-index:200;
+      }
     }
 
     .tb-left{

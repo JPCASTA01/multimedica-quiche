@@ -88,9 +88,12 @@ body.app-desktop-only.desktop-touch-pan .sidebar{
     top:auto;
     left:auto;
     bottom:auto;
-    height:100dvh;
+    height:auto;
+    min-height:100%;
     flex:0 0 auto;
-    align-self:flex-start;
+    align-self:stretch;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
 }
 
 body.app-desktop-only.desktop-touch-pan .main{
@@ -237,6 +240,10 @@ body.app-desktop-only.desktop-touch-pan .backdrop{
 
 body.app-desktop-only .layout{
     align-items:flex-start;
+}
+
+body.app-desktop-only.desktop-touch-pan .layout{
+    align-items:stretch;
 }
 
 body.app-desktop-only .sidebar{
