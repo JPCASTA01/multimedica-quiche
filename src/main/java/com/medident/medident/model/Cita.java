@@ -20,6 +20,12 @@ public class Cita {
     @ManyToOne(optional = false)
     private Usuario doctor;
 
+    @Column(name = "doctor_asignado", length = 160)
+    private String doctorAsignado;
+
+    @Column(name = "doctor_suplente", length = 160)
+    private String doctorSuplente;
+
     @Column(nullable = false)
     private LocalDateTime fechaHora;
 
@@ -33,11 +39,8 @@ public class Cita {
     @Enumerated(EnumType.STRING)
     private TipoConsulta tipoConsulta;
 
-    // ✅ NUEVO
     @Column(nullable = false)
     private Integer duracionMinutos = 60;
-
-    // ===================== GETTERS / SETTERS =====================
 
     public Long getId() {
         return id;
@@ -65,6 +68,22 @@ public class Cita {
 
     public void setDoctor(Usuario doctor) {
         this.doctor = doctor;
+    }
+
+    public String getDoctorAsignado() {
+        return doctorAsignado;
+    }
+
+    public void setDoctorAsignado(String doctorAsignado) {
+        this.doctorAsignado = normalizeNullable(doctorAsignado);
+    }
+
+    public String getDoctorSuplente() {
+        return doctorSuplente;
+    }
+
+    public void setDoctorSuplente(String doctorSuplente) {
+        this.doctorSuplente = normalizeNullable(doctorSuplente);
     }
 
     public LocalDateTime getFechaHora() {
@@ -107,5 +126,11 @@ public class Cita {
         this.duracionMinutos = (duracionMinutos != null && duracionMinutos > 0)
                 ? duracionMinutos
                 : 60;
+    }
+
+    private String normalizeNullable(String value) {
+        if (value == null) return null;
+        String clean = value.trim();
+        return clean.isBlank() ? null : clean;
     }
 }

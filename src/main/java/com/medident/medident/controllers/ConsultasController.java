@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.security.Principal;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/citas")
@@ -39,39 +39,56 @@ public class ConsultasController {
 
         String query = safeTrim(q);
 
-        // Más recientes primero
         List<Cita> citas = citaRepository.findByClinica_IdOrderByFechaHoraDesc(clinicaId);
 
-        // Buscador por nombre del paciente
-        if (!query.isBlank()) {
-            String ql = query.toLowerCase(Locale.ROOT);
-            citas = citas.stream()
-                    .filter(c -> {
-                        Paciente p = c.getPaciente();
-                        if (p == null) return false;
-                        String nombre = (safeTrim(p.getNombres()) + " " + safeTrim(p.getApellidos())).trim();
-                        return nombre.toLowerCase(Locale.ROOT).contains(ql);
-                    })
-                    .collect(Collectors.toList());
+        List<ConsultaRow> rows = new ArrayList<>();
+        Map<String, String> doctorOptionsMap = new LinkedHashMap<>();
+
+        for (Cita c : citas) {
+            ConsultaRow row = toRow(c);
+            rows.add(row);
+
+            if (!row.getDoctorAsignadoNorm().isBlank()) {
+                doctorOptionsMap.putIfAbsent(row.getDoctorAsignadoNorm(), row.getDoctorAsignado());
+            }
+            if (!row.getDoctorSuplenteNorm().isBlank()) {
+                doctorOptionsMap.putIfAbsent(row.getDoctorSuplenteNorm(), row.getDoctorSuplente());
+            }
         }
 
-        List<ConsultaRow> rows = new ArrayList<>();
-        for (Cita c : citas) {
-            rows.add(toRow(c));
+        List<DoctorOption> doctorOptions = new ArrayList<>();
+        for (Map.Entry<String, String> e : doctorOptionsMap.entrySet()) {
+            doctorOptions.add(new DoctorOption(e.getKey(), e.getValue()));
         }
 
         model.addAttribute("activeKey", "citas");
         model.addAttribute("q", query);
         model.addAttribute("rows", rows);
+        model.addAttribute("doctorOptions", doctorOptions);
 
-        // Botones canónicos
         model.addAttribute("backHref", "/citas/calendario?view=dia");
         model.addAttribute("nuevaConsultaHref", "/citas/nueva-consulta?returnTo=/citas/consultas");
-
-        // Base real para ver paciente (PacienteController)
         model.addAttribute("pacienteAtencionBase", "/pacientes");
 
         return "citas/consultas";
+    }
+
+    public static class DoctorOption {
+        private final String key;
+        private final String label;
+
+        public DoctorOption(String key, String label) {
+            this.key = key == null ? "" : key;
+            this.label = label == null ? "" : label;
+        }
+
+        public String getKey() {
+            return key;
+        }
+
+        public String getLabel() {
+            return label;
+        }
     }
 
     public static class ConsultaRow {
@@ -83,7 +100,12 @@ public class ConsultasController {
         private String telefono;
 
         private String motivo3;
-        private String tipo; // PRIMERA / RE_CONSULTA
+        private String tipo;
+
+        private String doctorAsignado;
+        private String doctorSuplente;
+        private String doctorAsignadoNorm;
+        private String doctorSuplenteNorm;
 
         private LocalDateTime fechaHora;
 
@@ -94,6 +116,10 @@ public class ConsultasController {
         public String getTelefono() { return telefono; }
         public String getMotivo3() { return motivo3; }
         public String getTipo() { return tipo; }
+        public String getDoctorAsignado() { return doctorAsignado; }
+        public String getDoctorSuplente() { return doctorSuplente; }
+        public String getDoctorAsignadoNorm() { return doctorAsignadoNorm; }
+        public String getDoctorSuplenteNorm() { return doctorSuplenteNorm; }
         public LocalDateTime getFechaHora() { return fechaHora; }
     }
 
@@ -119,9 +145,9 @@ public class ConsultasController {
             r.telefono = safeTrim(p.getTelefono());
         } else {
             r.pacienteNombre = "-";
+            r.telefono = "";
         }
 
-        // tipo desde el prefijo del motivo
         String motivoRaw = safeTrim(c.getMotivo());
 
         String tipo = "PRIMERA";
@@ -137,6 +163,19 @@ public class ConsultasController {
 
         r.tipo = tipo;
         r.motivo3 = firstWords(motivoSinPrefijo, 3);
+
+        String doctorAsignado = normalizarNombreDoctor(
+                safeTrim(c.getDoctorAsignado()).isBlank()
+                        ? (c.getDoctor() != null ? c.getDoctor().getNombreCompleto() : "")
+                        : c.getDoctorAsignado()
+        );
+
+        String doctorSuplente = normalizarNombreDoctor(c.getDoctorSuplente());
+
+        r.doctorAsignado = doctorAsignado.isBlank() ? "-" : doctorAsignado;
+        r.doctorSuplente = doctorSuplente;
+        r.doctorAsignadoNorm = normalizarDoctorKey(doctorAsignado);
+        r.doctorSuplenteNorm = normalizarDoctorKey(doctorSuplente);
 
         return r;
     }
@@ -154,6 +193,45 @@ public class ConsultasController {
             out.append(parts[i]);
         }
         return out.toString().trim().isBlank() ? "-" : out.toString();
+    }
+
+    private static String normalizarNombreDoctor(String raw) {
+        String s = safeTrim(raw);
+        if (s.isBlank()) return "";
+
+        s = s.replaceAll("(?i)^\\s*(doctor|doctora|dr\\.?|dra\\.?)\\s+", "");
+        s = s.replaceAll("\\s+", " ").trim();
+
+        if (s.isBlank()) return "";
+
+        String[] parts = s.toLowerCase(Locale.ROOT).split("\\s+");
+        StringBuilder out = new StringBuilder();
+
+        for (String part : parts) {
+            if (part.isBlank()) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) {
+                out.append(part.substring(1));
+            }
+        }
+
+        return out.isEmpty() ? "" : "Dr. " + out;
+    }
+
+    private static String normalizarDoctorKey(String raw) {
+        String s = safeTrim(raw);
+        if (s.isBlank()) return "";
+
+        s = Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+
+        s = s.toLowerCase(Locale.ROOT);
+        s = s.replaceAll("(?i)^\\s*(doctor|doctora|dr\\.?|dra\\.?)\\s+", "");
+        s = s.replaceAll("[^a-z0-9\\s]", " ");
+        s = s.replaceAll("\\s+", " ").trim();
+
+        return s;
     }
 
     private Usuario usuarioActual(Principal principal) {

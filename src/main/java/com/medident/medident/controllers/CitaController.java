@@ -210,6 +210,8 @@ public class CitaController {
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
+            @RequestParam(required = false) String doctorAsignado,
+            @RequestParam(required = false) String doctorSuplente,
             @RequestParam(required = false) String returnTo,
             Principal principal,
             RedirectAttributes ra
@@ -234,6 +236,18 @@ public class CitaController {
             return "redirect:/citas/nueva-consulta?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
+        String doctorAsignadoNorm = normalizarDoctor(doctorAsignado);
+        String doctorSuplenteNorm = normalizarDoctor(doctorSuplente);
+
+        if (doctorAsignadoNorm.isBlank()) {
+            ra.addFlashAttribute("error", "Debes ingresar el Dr. Asignado.");
+            return "redirect:/citas/nueva-consulta?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
+        if (doctorAsignadoNorm.equalsIgnoreCase(doctorSuplenteNorm)) {
+            doctorSuplenteNorm = "";
+        }
+
         LocalDateTime fh = LocalDateTime.of(LocalDate.parse(fecha), LocalTime.parse(hora));
         int minutos = (int) Math.round(duracionHoras * 60);
 
@@ -245,7 +259,13 @@ public class CitaController {
         Cita cita = new Cita();
         cita.setClinica(clinica);
         cita.setPaciente(paciente);
+
+        // Se mantiene el usuario autenticado como doctor responsable interno del registro
         cita.setDoctor(usuario);
+
+        cita.setDoctorAsignado(doctorAsignadoNorm);
+        cita.setDoctorSuplente(doctorSuplenteNorm);
+
         cita.setFechaHora(fh);
 
         String tipo = nz(tipoConsulta).trim();
@@ -317,6 +337,13 @@ public class CitaController {
             pacienteCorreo = nz(paciente.getEmail()).trim();
         }
 
+        String doctorAsignadoSel = nz(cita.getDoctorAsignado()).trim();
+        if (doctorAsignadoSel.isBlank() && cita.getDoctor() != null) {
+            doctorAsignadoSel = nz(cita.getDoctor().getNombreCompleto()).trim();
+        }
+
+        String doctorSuplenteSel = nz(cita.getDoctorSuplente()).trim();
+
         model.addAttribute("citaId", id);
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
         model.addAttribute("fecha", fecha);
@@ -333,6 +360,9 @@ public class CitaController {
         model.addAttribute("pacienteTelefonoSel", pacienteTelefono);
         model.addAttribute("pacienteDpiSel", pacienteDpi);
         model.addAttribute("pacienteCorreoSel", pacienteCorreo);
+
+        model.addAttribute("doctorAsignadoSel", doctorAsignadoSel);
+        model.addAttribute("doctorSuplenteSel", doctorSuplenteSel);
 
         return "citas/editar";
     }
@@ -352,6 +382,8 @@ public class CitaController {
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
+            @RequestParam(required = false) String doctorAsignado,
+            @RequestParam(required = false) String doctorSuplente,
             @RequestParam(required = false) String returnTo,
             Principal principal,
             RedirectAttributes ra
@@ -381,6 +413,18 @@ public class CitaController {
             return "redirect:/citas/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
+        String doctorAsignadoNorm = normalizarDoctor(doctorAsignado);
+        String doctorSuplenteNorm = normalizarDoctor(doctorSuplente);
+
+        if (doctorAsignadoNorm.isBlank()) {
+            ra.addFlashAttribute("error", "Debes ingresar el Dr. Asignado.");
+            return "redirect:/citas/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
+        if (doctorAsignadoNorm.equalsIgnoreCase(doctorSuplenteNorm)) {
+            doctorSuplenteNorm = "";
+        }
+
         LocalDateTime fh = LocalDateTime.of(LocalDate.parse(fecha), LocalTime.parse(hora));
         int minutos = (int) Math.round(duracionHoras * 60);
 
@@ -392,6 +436,8 @@ public class CitaController {
         cita.setPaciente(paciente);
         cita.setFechaHora(fh);
         cita.setDuracionMinutos(minutos);
+        cita.setDoctorAsignado(doctorAsignadoNorm);
+        cita.setDoctorSuplente(doctorSuplenteNorm);
 
         String tipo = nz(tipoConsulta).trim();
         String mot = nz(motivo).trim();
@@ -1183,6 +1229,36 @@ public class CitaController {
     private String safeReturnTo(String returnTo, String fallback) {
         if (returnTo != null && returnTo.startsWith("/")) return returnTo;
         return fallback;
+    }
+
+    private String normalizarDoctor(String value) {
+        String s = nz(value).trim();
+        if (s.isBlank()) {
+            return "";
+        }
+
+        s = s.replaceFirst("(?i)^\\s*(doctor|doctora|dr\\.?|dra\\.?)\\s+", "");
+        s = s.replaceAll("\\s+", " ").trim();
+
+        if (s.isBlank()) {
+            return "";
+        }
+
+        String[] partes = s.toLowerCase(Locale.ROOT).split("\\s+");
+        StringBuilder out = new StringBuilder();
+
+        for (String parte : partes) {
+            if (parte.isBlank()) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append(' ');
+            }
+            out.append(Character.toUpperCase(parte.charAt(0)))
+                    .append(parte.substring(1));
+        }
+
+        return "Dr. " + out;
     }
 
     private String redirectTo(String returnTo, String fallback) {

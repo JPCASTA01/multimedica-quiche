@@ -293,6 +293,26 @@
             </select>
           </div>
 
+          <div>
+            <label>Dr. Asignado</label>
+            <input class="input"
+                   id="doctorAsignado"
+                   name="doctorAsignado"
+                   required
+                   placeholder="Ej: Mario"
+                   th:value="${doctorAsignadoSel}" />
+            <div class="hint">Si escriben Mario, se guardará como Dr. Mario.</div>
+          </div>
+
+          <div>
+            <label>Dr. Suplente</label>
+            <input class="input"
+                   id="doctorSuplente"
+                   name="doctorSuplente"
+                   placeholder="Llenar solo si hubo cambio de doctor"
+                   th:value="${doctorSuplenteSel}" />
+          </div>
+
           <div style="grid-column:1 / -1;">
             <label>Motivo</label>
             <input class="input" name="motivo" required placeholder="Ej: Dolor abdominal" th:value="${motivoSel}"/>
@@ -338,6 +358,9 @@
           const inDpi = document.getElementById('pacienteDpi');
           const inCorreo = document.getElementById('pacienteCorreo');
 
+          const inDoctorAsignado = document.getElementById('doctorAsignado');
+          const inDoctorSuplente = document.getElementById('doctorSuplente');
+
           const initialId = hid.value || '';
           const initialLabel = q.value || '';
           const initialNombre = inNombre.value || '';
@@ -360,6 +383,25 @@
                     .toString()
                     .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
                     .toLowerCase().trim();
+          }
+
+          function normalizarDoctor(value){
+            let s = (value || '').toString().trim();
+            if (!s) return '';
+
+            s = s.replace(/^(doctor|doctora|dr\.?|dra\.?)\s+/i, '');
+            s = s.replace(/\s+/g, ' ').trim();
+
+            if (!s) return '';
+
+            s = s
+                    .toLowerCase()
+                    .split(' ')
+                    .filter(Boolean)
+                    .map(p => p.charAt(0).toUpperCase() + p.slice(1))
+                    .join(' ');
+
+            return 'Dr. ' + s;
           }
 
           function currentMode(){
@@ -529,8 +571,25 @@
                 ev.preventDefault();
                 alert('Debes ingresar al menos el nombre del paciente.');
                 inNombre.focus();
+                return;
               }
             }
+
+            const doctorAsignadoNormalizado = normalizarDoctor(inDoctorAsignado.value);
+            const doctorSuplenteNormalizado = normalizarDoctor(inDoctorSuplente.value);
+
+            if (!doctorAsignadoNormalizado) {
+              ev.preventDefault();
+              alert('Debes ingresar el Dr. Asignado.');
+              inDoctorAsignado.focus();
+              return;
+            }
+
+            inDoctorAsignado.value = doctorAsignadoNormalizado;
+            inDoctorSuplente.value = (
+                    doctorSuplenteNormalizado &&
+                    doctorSuplenteNormalizado.toLowerCase() !== doctorAsignadoNormalizado.toLowerCase()
+            ) ? doctorSuplenteNormalizado : '';
           });
 
           const dlg = document.getElementById('dlgErrorPaciente');

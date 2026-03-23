@@ -19,102 +19,109 @@
     <div th:remove="all">
 
         <div th:fragment="actions">
-            <div class="module-actions">
+            <div class="module-actions consultas-actions">
                 <a class="btn btn-back" th:href="${backHref}">Volver</a>
-                <a class="btn btn-primary" th:href="${nuevaConsultaHref}">Nueva Consulta</a>
+                <a class="btn btn-nueva-consulta" th:href="${nuevaConsultaHref}">Nueva Consulta</a>
             </div>
         </div>
 
         <div th:fragment="body">
 
-            <form class="search-live" th:action="@{/citas/consultas}" method="get" style="margin-top:14px;">
-                <input class="input"
-                       id="qInput"
-                       type="text"
-                       name="q"
-                       th:value="${q}"
-                       placeholder="Buscar por nombre del paciente" />
+            <div class="consultas-shell">
+                <form class="search-live" th:action="@{/citas/consultas}" method="get">
+                    <input class="input"
+                           id="qInput"
+                           type="text"
+                           name="q"
+                           th:value="${q}"
+                           placeholder="Buscar por paciente o doctor" />
 
-                <button class="btn btn-primary" type="submit">Buscar</button>
-                <a class="btn btn-ghost" th:href="@{/citas/consultas}">Limpiar</a>
-            </form>
+                    <button class="btn btn-search" type="submit">Buscar</button>
+                    <a class="btn btn-ghost" th:href="@{/citas/consultas}">Limpiar</a>
+                </form>
 
-            <div class="table-wrap" style="margin-top:14px;">
-                <table class="table" id="tblConsultas">
-                    <thead>
-                    <tr>
-                        <th>Nombre</th>
-                        <th>Edad</th>
-                        <th>Teléfono</th>
-                        <th>Motivo</th>
-                        <th>Tipo</th>
-                        <th style="width: 320px;">Acciones</th>
-                    </tr>
-                    </thead>
+                <div class="table-wrap consultas-table-wrap">
+                    <table class="table consultas-table" id="tblConsultas">
+                        <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Edad</th>
+                            <th>Teléfono</th>
+                            <th>Motivo</th>
+                            <th>Tipo</th>
+                            <th>Dr. Asignado</th>
+                            <th>Dr. Suplente</th>
+                            <th class="th-acciones">Acciones</th>
+                        </tr>
+                        </thead>
 
-                    <tbody id="tblBody">
-                    <tr th:if="${#lists.isEmpty(rows)}" id="rowEmptyServer">
-                        <td colspan="6" style="padding:18px;">
-                            <div class="empty-state">No hay consultas para mostrar.</div>
-                        </td>
-                    </tr>
+                        <tbody id="tblBody">
+                        <tr th:if="${#lists.isEmpty(rows)}" id="rowEmptyServer">
+                            <td colspan="8" style="padding:18px;">
+                                <div class="empty-state">No hay consultas para mostrar.</div>
+                            </td>
+                        </tr>
 
-                    <tr th:each="r : ${rows}"
-                        class="consulta-row"
-                        th:attr="data-search=${#strings.toLowerCase(
-                          (r.pacienteNombre != null ? r.pacienteNombre : '') + ' ' +
-                          (r.motivo3 != null ? r.motivo3 : '') + ' ' +
-                          (r.tipo != null ? r.tipo : '') + ' ' +
-                          (r.telefono != null ? r.telefono : '')
-                        )}">
-                        <td th:text="${r.pacienteNombre}">Paciente</td>
-                        <td th:text="${r.edad != null ? r.edad : '-'}">-</td>
-                        <td th:text="${r.telefono != null && !r.telefono.isBlank() ? r.telefono : '-'}">-</td>
-                        <td th:text="${r.motivo3}">Motivo</td>
-                        <td th:text="${r.tipo}">PRIMERA</td>
+                        <tr th:each="r : ${rows}"
+                            class="consulta-row"
+                            th:attr="data-search=${#strings.toLowerCase(
+                              (r.pacienteNombre != null ? r.pacienteNombre : '') + ' ' +
+                              (r.motivo3 != null ? r.motivo3 : '') + ' ' +
+                              (r.tipo != null ? r.tipo : '') + ' ' +
+                              (r.telefono != null ? r.telefono : '') + ' ' +
+                              (r.doctorAsignado != null ? r.doctorAsignado : '') + ' ' +
+                              (r.doctorSuplente != null ? r.doctorSuplente : '')
+                            )}">
+                            <td class="td-center td-nombre" th:text="${r.pacienteNombre}">Paciente</td>
+                            <td class="td-center td-edad" th:text="${r.edad != null ? r.edad : '-'}">-</td>
+                            <td class="td-center td-telefono" th:text="${r.telefono != null && !r.telefono.isBlank() ? r.telefono : '-'}">-</td>
+                            <td class="td-center td-motivo" th:text="${r.motivo3}">Motivo</td>
+                            <td class="td-center td-tipo" th:text="${r.tipo}">PRIMERA</td>
+                            <td class="td-center td-doctor" th:text="${r.doctorAsignado != null && !r.doctorAsignado.isBlank() ? r.doctorAsignado : '-'}">-</td>
+                            <td class="td-center td-doctor" th:text="${r.doctorSuplente != null && !r.doctorSuplente.isBlank() ? r.doctorSuplente : '-'}">-</td>
 
-                        <td>
-                            <div class="row-actions">
+                            <td class="td-center td-acciones">
+                                <div class="row-actions">
 
-                                <a class="action-link action-link-green"
-                                   th:if="${r.pacienteId != null}"
-                                   th:href="@{/pacientes/{id}/atencion(id=${r.pacienteId})}">
-                                    Ver Paciente
-                                </a>
+                                    <a class="action-link action-link-green"
+                                       th:if="${r.pacienteId != null}"
+                                       th:href="@{/pacientes/{id}/atencion(id=${r.pacienteId})}">
+                                        Ver Paciente
+                                    </a>
 
-                                <span class="action-sep"
-                                      th:if="${r.pacienteId != null}">|</span>
+                                    <span class="action-sep"
+                                          th:if="${r.pacienteId != null}">|</span>
 
-                                <a class="action-link action-link-green"
-                                   th:href="@{/citas/{id}/editar(id=${r.citaId}, returnTo='/citas/consultas')}">
-                                    Editar
-                                </a>
+                                    <a class="action-link action-link-green"
+                                       th:href="@{/citas/{id}/editar(id=${r.citaId}, returnTo='/citas/consultas')}">
+                                        Editar
+                                    </a>
 
-                                <span class="action-sep">|</span>
+                                    <span class="action-sep">|</span>
 
-                                <form th:id="${'delForm-' + r.citaId}"
-                                      th:action="@{/citas/{id}/eliminar(id=${r.citaId})}"
-                                      method="post"
-                                      class="action-form">
-                                    <input type="hidden" name="returnTo" value="/citas/consultas"/>
-                                    <input type="hidden" th:if="${_csrf != null}"
-                                           th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                    <form th:id="${'delForm-' + r.citaId}"
+                                          th:action="@{/citas/{id}/eliminar(id=${r.citaId})}"
+                                          method="post"
+                                          class="action-form">
+                                        <input type="hidden" name="returnTo" value="/citas/consultas"/>
+                                        <input type="hidden" th:if="${_csrf != null}"
+                                               th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
 
-                                    <button type="button"
-                                            class="action-link action-link-danger"
-                                            th:attr="data-form-id=${'delForm-' + r.citaId}, data-paciente=${r.pacienteNombre}">
-                                        Eliminar
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    </tbody>
+                                        <button type="button"
+                                                class="action-link action-link-danger"
+                                                th:attr="data-form-id=${'delForm-' + r.citaId}, data-paciente=${r.pacienteNombre}">
+                                            Eliminar
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
 
-                </table>
-
-                <div class="empty-state" id="emptyClient" style="display:none; padding:18px;">
-                    No se encontraron consultas con ese criterio.
+                    <div class="empty-state" id="emptyClient" style="display:none; padding:18px;">
+                        No se encontraron consultas con ese criterio.
+                    </div>
                 </div>
             </div>
 
@@ -135,21 +142,107 @@
             </dialog>
 
             <style>
+                .consultas-shell{
+                    width:100%;
+                    max-width:100%;
+                    margin:0;
+                }
+
+                /* ensancha la tarjeta blanca de esta vista sin tocar otras pantallas */
+                .consultas-shell::before{
+                    content:"";
+                    display:block;
+                }
+
+                .consultas-actions{
+                    display:flex;
+                    align-items:center;
+                    gap:10px;
+                    flex-wrap:wrap;
+                }
+
+                .btn-nueva-consulta{
+                    background:#166534;
+                    border-color:#166534;
+                    color:#fff;
+                }
+
+                .btn-nueva-consulta:hover{
+                    background:#14532d;
+                    border-color:#14532d;
+                    color:#fff;
+                }
+
+                .btn-search{
+                    background:#166534;
+                    border-color:#166534;
+                    color:#fff;
+                }
+
+                .btn-search:hover{
+                    background:#14532d;
+                    border-color:#14532d;
+                    color:#fff;
+                }
+
                 .search-live{
                     display:flex;
                     gap:10px;
                     align-items:center;
+                    margin-top:14px;
+                    margin-bottom:14px;
+                    flex-wrap:wrap;
                 }
 
                 .search-live .input{
-                    flex:1;
+                    flex:1 1 420px;
                     min-width:280px;
                 }
+
+                .consultas-table-wrap{
+                    margin-top:14px;
+                    overflow-x:hidden;
+                    width:100%;
+                }
+
+                .consultas-table{
+                    width:100%;
+                    min-width:0;
+                    table-layout:fixed;
+                    border-collapse:separate;
+                    border-spacing:0;
+                }
+
+                .consultas-table thead th{
+                    text-align:center;
+                    vertical-align:middle;
+                    white-space:nowrap;
+                    font-weight:900;
+                    padding:14px 10px;
+                }
+
+                .consultas-table tbody td{
+                    vertical-align:middle;
+                    padding:14px 10px;
+                }
+
+                .td-center{
+                    text-align:center;
+                }
+
+                .td-nombre{ width:15%; }
+                .td-edad{ width:7%; }
+                .td-telefono{ width:10%; }
+                .td-motivo{ width:11%; }
+                .td-tipo{ width:10%; }
+                .td-doctor{ width:13%; }
+                .th-acciones,
+                .td-acciones{ width:21%; }
 
                 .row-actions{
                     display:flex;
                     align-items:center;
-                    justify-content:flex-start;
+                    justify-content:center;
                     flex-wrap:nowrap;
                     gap:8px;
                     white-space:nowrap;
@@ -166,10 +259,10 @@
                     align-items:center;
                     justify-content:center;
                     min-height:34px;
-                    padding:0 12px;
+                    padding:0 10px;
                     border-radius:10px;
                     border:1px solid transparent;
-                    font-size:13px;
+                    font-size:12px;
                     font-weight:800;
                     text-decoration:none;
                     cursor:pointer;
@@ -202,8 +295,11 @@
                 .action-sep{
                     color:#94a3b8;
                     font-weight:900;
-                    font-size:14px;
+                    font-size:15px;
                     line-height:1;
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
                 }
 
                 .md-dialog {
@@ -233,6 +329,37 @@
                     display:flex;
                     gap:10px;
                     justify-content:flex-end;
+                }
+
+                /* agranda visualmente el card generado por cardPage solo en esta pantalla */
+                @media (min-width: 1400px){
+                    div[th\\:fragment="content"]{
+                    width:calc(100vw - 150px);
+                    max-width:1450px;
+                    margin:0 auto;
+                }
+                }
+
+                @media (max-width: 1200px){
+                    .consultas-table{
+                        table-layout:auto;
+                    }
+
+                    .consultas-table-wrap{
+                        overflow-x:auto;
+                    }
+                }
+
+                @media (max-width: 768px){
+                    .search-live{
+                        align-items:stretch;
+                    }
+
+                    .search-live .input,
+                    .search-live .btn,
+                    .search-live a.btn{
+                        width:100%;
+                    }
                 }
             </style>
 
@@ -277,15 +404,28 @@
                     const emptyClient = document.getElementById('emptyClient');
                     const emptyServer = document.getElementById('rowEmptyServer');
 
+                    function normalizeText(value) {
+                        let s = (value || '').toString();
+
+                        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                        s = s.toLowerCase().trim();
+                        s = s.replace(/^(dr|dra|doctor|doctora)\.?\s+/i, '');
+                        s = s.replace(/\s+/g, ' ').trim();
+
+                        return s;
+                    }
+
                     function applyFilter() {
-                        const q = (input.value || '').trim().toLowerCase();
+                        const q = normalizeText(input ? input.value : '');
                         let visible = 0;
 
                         if (rows.length === 0) return;
 
                         rows.forEach(tr => {
-                            const hay = (tr.getAttribute('data-search') || '');
+                            const raw = tr.getAttribute('data-search') || '';
+                            const hay = normalizeText(raw);
                             const match = q === '' || hay.includes(q);
+
                             tr.style.display = match ? '' : 'none';
                             if (match) visible++;
                         });
