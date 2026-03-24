@@ -401,6 +401,16 @@
             inCorreo.value = '';
           }
 
+          function llenarCamposPaciente(p){
+            if (!p) return;
+
+            inNombre.value = p.nombre || '';
+            inEdad.value = p.edad != null ? p.edad : '';
+            inTelefono.value = p.telefono || '';
+            inDpi.value = p.dpi || '';
+            inCorreo.value = p.correo || '';
+          }
+
           function setMode(mode){
             const isRegistrado = mode === 'REGISTRADO';
             wrapRegistrado.classList.toggle('hidden', !isRegistrado);
@@ -414,10 +424,13 @@
             }
           }
 
-          function selectItem(id, label){
-            hid.value = id;
-            q.value = label;
+          function selectItem(paciente){
+            if (!paciente) return;
+
+            hid.value = paciente.id || '';
+            q.value = paciente.nombre || '';
             hint.textContent = 'Paciente seleccionado.';
+            llenarCamposPaciente(paciente);
             hideList();
           }
 
@@ -447,7 +460,9 @@
 
             list.querySelectorAll('.ac-item').forEach(el => {
               el.addEventListener('click', function(){
-                selectItem(this.dataset.id, this.dataset.label);
+                const id = String(this.dataset.id || '');
+                const paciente = pacientes.find(p => String(p.id) === id);
+                selectItem(paciente);
               });
             });
           }
@@ -455,6 +470,10 @@
           if (q) {
             q.addEventListener('input', function(){
               if (currentMode() !== 'REGISTRADO') return;
+
+              hid.value = '';
+              limpiarCamposPaciente();
+              hint.textContent = 'Selecciona un paciente de la lista.';
 
               const term = norm(this.value);
               if (!term) {
@@ -473,6 +492,7 @@
 
             q.addEventListener('focus', function(){
               if (currentMode() !== 'REGISTRADO') return;
+
               const term = norm(this.value);
               if (!term) return;
 
@@ -499,7 +519,23 @@
           });
 
           if (form) {
-            form.addEventListener('submit', function(){
+            form.addEventListener('submit', function(ev){
+              const modo = currentMode();
+
+              if (modo === 'REGISTRADO' && !hid.value) {
+                ev.preventDefault();
+                alert('Selecciona un paciente registrado de la lista antes de guardar.');
+                if (q) q.focus();
+                return;
+              }
+
+              if (modo === 'NUEVO' && !inNombre.value.trim()) {
+                ev.preventDefault();
+                alert('Debes ingresar al menos el nombre del paciente.');
+                inNombre.focus();
+                return;
+              }
+
               if (doctorAsignado) {
                 doctorAsignado.value = normalizarDoctor(doctorAsignado.value);
               }

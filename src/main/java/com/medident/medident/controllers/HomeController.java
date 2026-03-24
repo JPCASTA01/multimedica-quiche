@@ -169,7 +169,7 @@ public class HomeController {
 
         String titulo = resumen3.isBlank() ? "-" : resumen3;
         if (!doctorAsignado.isBlank()) {
-            titulo = titulo + " · Dr. " + doctorAsignado;
+            titulo = titulo + " · " + doctorAsignado;
         }
 
         StringBuilder detalle = new StringBuilder();

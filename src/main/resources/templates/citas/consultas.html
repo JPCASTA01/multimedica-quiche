@@ -108,9 +108,11 @@
                                                th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
 
                                         <button type="button"
-                                                class="action-link action-link-danger"
-                                                th:attr="data-form-id=${'delForm-' + r.citaId}, data-paciente=${r.pacienteNombre}">
-                                            Eliminar
+                                                class="action-delete-circle"
+                                                th:attr="data-form-id=${'delForm-' + r.citaId}, data-paciente=${r.pacienteNombre}"
+                                                title="Eliminar consulta"
+                                                aria-label="Eliminar consulta">
+                                            <span class="delete-x">✕</span>
                                         </button>
                                     </form>
                                 </div>
@@ -148,7 +150,6 @@
                     margin:0;
                 }
 
-                /* ensancha la tarjeta blanca de esta vista sin tocar otras pantallas */
                 .consultas-shell::before{
                     content:"";
                     display:block;
@@ -224,6 +225,31 @@
                 .consultas-table tbody td{
                     vertical-align:middle;
                     padding:14px 10px;
+                    text-align:center;
+                }
+
+                .consultas-table tbody tr{
+                    position:relative;
+                }
+
+                .consultas-table tbody tr + tr td{
+                    border-top:1px solid #e5e7eb;
+                }
+
+                .consultas-table tbody td:not(.td-acciones):not(:last-child)::after{
+                    content:"|";
+                    position:absolute;
+                    right:-2px;
+                    top:50%;
+                    transform:translateY(-50%);
+                    color:#cbd5e1;
+                    font-weight:900;
+                    font-size:15px;
+                    pointer-events:none;
+                }
+
+                .consultas-table tbody td{
+                    position:relative;
                 }
 
                 .td-center{
@@ -281,17 +307,6 @@
                     border-color:#14532d;
                 }
 
-                .action-link-danger{
-                    background:#b91c1c;
-                    border-color:#b91c1c;
-                    color:#fff;
-                }
-
-                .action-link-danger:hover{
-                    background:#991b1b;
-                    border-color:#991b1b;
-                }
-
                 .action-sep{
                     color:#94a3b8;
                     font-weight:900;
@@ -300,6 +315,37 @@
                     display:inline-flex;
                     align-items:center;
                     justify-content:center;
+                }
+
+                .action-delete-circle{
+                    width:36px;
+                    height:36px;
+                    min-width:36px;
+                    border-radius:999px;
+                    border:2px solid #dc2626;
+                    background:#fff1f2;
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
+                    cursor:pointer;
+                    transition:.18s ease;
+                    padding:0;
+                    box-shadow:0 2px 8px rgba(220,38,38,.10);
+                }
+
+                .action-delete-circle:hover{
+                    background:#fee2e2;
+                    border-color:#b91c1c;
+                    transform:translateY(-1px);
+                    box-shadow:0 8px 18px rgba(220,38,38,.18);
+                }
+
+                .delete-x{
+                    color:#dc2626;
+                    font-size:18px;
+                    font-weight:900;
+                    line-height:1;
+                    transform:translateY(-1px);
                 }
 
                 .md-dialog {
@@ -331,7 +377,6 @@
                     justify-content:flex-end;
                 }
 
-                /* agranda visualmente el card generado por cardPage solo en esta pantalla */
                 @media (min-width: 1400px){
                     div[th\\:fragment="content"]{
                     width:calc(100vw - 150px);
@@ -347,6 +392,10 @@
 
                     .consultas-table-wrap{
                         overflow-x:auto;
+                    }
+
+                    .consultas-table tbody td:not(.td-acciones):not(:last-child)::after{
+                        display:none;
                     }
                 }
 
