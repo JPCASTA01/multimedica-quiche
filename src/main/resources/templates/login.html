@@ -231,7 +231,7 @@
 <body>
 <div class="login-page"
      th:with="
-        errMsg=${session.LOGIN_ERROR_MSG},
+        errMsg=${loginErrorMsg},
         isRestriccionAcceso=${param.error != null and errMsg != null and (
                     #strings.containsIgnoreCase(errMsg,'horario')
                  or #strings.containsIgnoreCase(errMsg,'fuera del horario')
@@ -242,11 +242,27 @@
                  or #strings.containsIgnoreCase(errMsg,'dia permitido')
                  or #strings.containsIgnoreCase(errMsg,'no es un día permitido')
                  or #strings.containsIgnoreCase(errMsg,'no es un dia permitido')
+                 or #strings.containsIgnoreCase(errMsg,'usuario inactivo')
+                 or #strings.containsIgnoreCase(errMsg,'demasiados intentos')
+                 or #strings.containsIgnoreCase(errMsg,'intenta nuevamente en')
+                 or #strings.containsIgnoreCase(errMsg,'límite de sesiones')
+                 or #strings.containsIgnoreCase(errMsg,'limite de sesiones')
                  or #strings.containsIgnoreCase(errMsg,'máximo de sesiones')
                  or #strings.containsIgnoreCase(errMsg,'maximo de sesiones')
-                 or #strings.containsIgnoreCase(errMsg,'sesión permitida')
-                 or #strings.containsIgnoreCase(errMsg,'sesion permitida')
+                 or #strings.containsIgnoreCase(errMsg,'sesión activa')
+                 or #strings.containsIgnoreCase(errMsg,'sesion activa')
+                 or #strings.containsIgnoreCase(errMsg,'sesiones activas')
                  or #strings.containsIgnoreCase(errMsg,'sesiones permitidas')
+                 or #strings.containsIgnoreCase(errMsg,'turno activo')
+                 or #strings.containsIgnoreCase(errMsg,'turnos asignados')
+                 or #strings.containsIgnoreCase(errMsg,'solo turnos')
+                 or #strings.containsIgnoreCase(errMsg,'la página venció')
+                 or #strings.containsIgnoreCase(errMsg,'la pagina vencio')
+                 or #strings.containsIgnoreCase(errMsg,'sesión cambió')
+                 or #strings.containsIgnoreCase(errMsg,'sesion cambio')
+                 or #strings.containsIgnoreCase(errMsg,'cambió la sesión')
+                 or #strings.containsIgnoreCase(errMsg,'cambio la sesion')
+                 or #strings.containsIgnoreCase(errMsg,'vuelve a intentarlo')
                  )}
      ">
 
@@ -281,9 +297,14 @@
 
         <div class="login-body">
 
-            <div th:if="${param.error != null and !isRestriccionAcceso}"
+            <div th:if="${param.error != null and errMsg != null and !isRestriccionAcceso}"
                  class="alert alert-error"
-                 th:text="${errMsg != null ? errMsg : 'Usuario o contraseña incorrectos.'}">
+                 th:text="${errMsg}">
+                Usuario o contraseña incorrectos.
+            </div>
+
+            <div th:if="${param.error != null and errMsg == null and !isRestriccionAcceso}"
+                 class="alert alert-error">
                 Usuario o contraseña incorrectos.
             </div>
 
@@ -364,7 +385,7 @@
         const btnCerrar = document.getElementById('btnCerrarRestriccion');
         if (btnCerrar) {
             btnCerrar.addEventListener('click', () => {
-                window.location.href = '/login';
+                window.location.href = window.location.pathname;
             });
         }
     });

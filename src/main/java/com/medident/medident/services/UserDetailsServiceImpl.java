@@ -11,7 +11,7 @@ import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,22 +69,46 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     private void validarRestriccionesDeAcceso(Usuario usuario) {
-        LocalDate hoy = LocalDate.now();
-        LocalTime ahora = LocalTime.now();
-        DayOfWeek diaActual = hoy.getDayOfWeek();
+        LocalDateTime ahora = LocalDateTime.now();
+        boolean tieneTurnoActivo = tieneTurno24HorasActivo(usuario, ahora);
 
-        boolean tieneTurno24hHoy = usuarioTurno24HorasRepository.existsByUsuarioIdAndFecha(usuario.getId(), hoy);
-        if (tieneTurno24hHoy) {
+        if (usuario.isUsarSoloTurnos()) {
+            if (!tieneTurnoActivo) {
+                throw new DisabledException("Acceso denegado - No tiene turno activo.");
+            }
             return;
         }
 
+        if (tieneTurnoActivo) {
+            return;
+        }
+
+        validarHorarioBase(usuario, ahora);
+    }
+
+    private boolean tieneTurno24HorasActivo(Usuario usuario, LocalDateTime fechaHora) {
+        if (usuario == null || usuario.getId() == null || fechaHora == null) {
+            return false;
+        }
+
+        return usuarioTurno24HorasRepository.existsByUsuarioIdAndInicioLessThanEqualAndFinGreaterThanEqual(
+                usuario.getId(),
+                fechaHora,
+                fechaHora
+        );
+    }
+
+    private void validarHorarioBase(Usuario usuario, LocalDateTime ahora) {
+        DayOfWeek diaActual = ahora.getDayOfWeek();
+        LocalTime horaActual = ahora.toLocalTime();
+
         if (usuario.tieneDiasPermitidos() && !usuario.getDiasPermitidos().contains(diaActual)) {
-            throw new DisabledException("Hoy no es un día permitido para este usuario. Contacta a tu administrador.");
+            throw new DisabledException("Acceso denegado - Hoy no es un día permitido.");
         }
 
         if (usuario.getAccesoDesde() != null && usuario.getAccesoHasta() != null) {
-            if (!estaDentroDelHorario(ahora, usuario.getAccesoDesde(), usuario.getAccesoHasta())) {
-                throw new DisabledException("Fuera del horario permitido. Contacta a tu administrador.");
+            if (!estaDentroDelHorario(horaActual, usuario.getAccesoDesde(), usuario.getAccesoHasta())) {
+                throw new DisabledException("Acceso denegado - Fuera del horario permitido.");
             }
         }
     }
@@ -98,7 +122,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     private boolean estaDentroDelHorario(LocalTime ahora, LocalTime desde, LocalTime hasta) {
-        if (desde.equals(hasta)) return true;
+        if (desde.equals(hasta)) {
+            return true;
+        }
 
         if (desde.isBefore(hasta) || desde.equals(hasta)) {
             return !ahora.isBefore(desde) && !ahora.isAfter(hasta);

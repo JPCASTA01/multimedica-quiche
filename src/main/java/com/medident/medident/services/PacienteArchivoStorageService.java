@@ -24,7 +24,12 @@ import java.util.Set;
 public class PacienteArchivoStorageService {
 
     private static final long MAX_FOTO_PERFIL_BYTES = 2L * 1024L * 1024L;
+    private static final long MAX_ADJUNTO_BYTES = 10L * 1024L * 1024L;
+
     private static final Set<String> EXTENSIONES_FOTO_VALIDAS = Set.of(".jpg", ".jpeg", ".png", ".webp");
+    private static final Set<String> EXTENSIONES_ADJUNTOS_VALIDAS = Set.of(
+            ".jpg", ".jpeg", ".png", ".webp", ".pdf"
+    );
 
     private final SupabaseStorageService supabaseStorageService;
     private final ArchivoStorageRepository archivoStorageRepository;
@@ -49,6 +54,8 @@ public class PacienteArchivoStorageService {
             MultipartFile archivo,
             String uploadedBy
     ) {
+        validarAdjuntoPaciente(archivo, "laboratorio");
+
         return guardarAdjuntoPaciente(
                 paciente,
                 titulo,
@@ -65,6 +72,8 @@ public class PacienteArchivoStorageService {
             MultipartFile archivo,
             String uploadedBy
     ) {
+        validarAdjuntoPaciente(archivo, "imagen o archivo");
+
         return guardarAdjuntoPaciente(
                 paciente,
                 titulo,
@@ -225,11 +234,13 @@ public class PacienteArchivoStorageService {
             throw new IllegalArgumentException("Debes seleccionar un archivo.");
         }
 
+        String tituloLimpio = StringUtils.hasText(titulo) ? titulo.trim() : nombreOriginal(archivo);
+
         String folder = "pacientes/" + paciente.getId() + "/" + carpeta;
         SupabaseStorageService.UploadResult upload = supabaseStorageService.uploadPaciente(archivo, folder);
 
         ImagenPaciente imagen = new ImagenPaciente();
-        imagen.setTitulo(titulo);
+        imagen.setTitulo(tituloLimpio);
         imagen.setNombreArchivo(upload.objectPath());
         imagen.setTipo(tipoImagen);
         imagen.setPaciente(paciente);
@@ -271,6 +282,29 @@ public class PacienteArchivoStorageService {
 
         if (archivo.getSize() > MAX_FOTO_PERFIL_BYTES) {
             throw new IllegalArgumentException("La foto de perfil no puede superar 2 MB.");
+        }
+    }
+
+    private void validarAdjuntoPaciente(MultipartFile archivo, String tipoVisible) {
+        if (archivo == null || archivo.isEmpty()) {
+            throw new IllegalArgumentException("Debes seleccionar un archivo.");
+        }
+
+        String original = nombreOriginal(archivo).toLowerCase(Locale.ROOT);
+        String extension = extraerExtension(original);
+        String contentType = archivo.getContentType() == null ? "" : archivo.getContentType().trim().toLowerCase(Locale.ROOT);
+
+        if (!EXTENSIONES_ADJUNTOS_VALIDAS.contains(extension)) {
+            throw new IllegalArgumentException("El " + tipoVisible + " debe ser JPG, JPEG, PNG, WEBP o PDF.");
+        }
+
+        boolean mimeValido = contentType.startsWith("image/") || "application/pdf".equals(contentType);
+        if (!mimeValido) {
+            throw new IllegalArgumentException("El archivo seleccionado no tiene un formato permitido.");
+        }
+
+        if (archivo.getSize() > MAX_ADJUNTO_BYTES) {
+            throw new IllegalArgumentException("El archivo no puede superar 10 MB.");
         }
     }
 

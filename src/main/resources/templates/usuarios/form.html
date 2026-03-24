@@ -203,21 +203,11 @@
 
                             <div class="u-row" style="grid-column: 1 / -1;">
                                 <label class="u-label">Módulo inicial (al iniciar sesión)</label>
-                                <select class="u-select" th:field="*{moduloInicial}">
+                                <select class="u-select" th:field="*{moduloInicial}" id="moduloInicialSelect">
                                     <option value="">-- Inicio (por defecto) --</option>
                                     <option th:each="m : ${modulos}" th:value="${m}" th:text="${m.label}">Módulo</option>
                                 </select>
                                 <div class="u-help">Tip: Si no eliges ninguno, se irá a Inicio.</div>
-                            </div>
-
-                            <div class="u-row" style="grid-column: 1 / -1;">
-                                <div class="u-note-box">
-                                    <div class="u-note-title">Horarios movidos a acción independiente</div>
-                                    <div class="u-note-text">
-                                        Los días permitidos, horario base y turnos especiales de 24 horas ahora se configuran desde el botón
-                                        <b>Horarios</b> en la lista de usuarios.
-                                    </div>
-                                </div>
                             </div>
 
                         </div>
@@ -437,6 +427,7 @@
         (function(){
             const rolInput = document.getElementById('rolSelect');
             const tiles = document.getElementById('modulosTiles');
+            const moduloInicialSelect = document.getElementById('moduloInicialSelect');
             const btnCerrarUsuariosLimit = document.getElementById('btnCerrarUsuariosLimit');
             const usuariosLimitModal = document.getElementById('usuariosLimitModal');
 
@@ -453,6 +444,11 @@
                 if(!tiles) return;
                 const isAdmin = rolInput && (rolInput.value || '').trim().toUpperCase() === 'ADMIN';
                 tiles.classList.toggle('module-disabled', isAdmin);
+
+                if (moduloInicialSelect) {
+                    moduloInicialSelect.disabled = false;
+                }
+
                 syncModuleTiles();
             }
 

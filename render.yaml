@@ -1,4 +1,7 @@
 services:
+  # =========================
+  # PRODUCCION
+  # =========================
   - type: web
     name: medident
     runtime: docker
@@ -15,4 +18,33 @@ services:
       - key: DB_USER
         sync: false
       - key: DB_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+  # =========================
+  # DEMO (NUEVO)
+  # =========================
+  - type: web
+    name: medident-demo
+    runtime: docker
+    plan: free
+    branch: main
+    rootDir: .
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: DB_URL_DEMO
+        sync: false
+      - key: DB_USER_DEMO
+        sync: false
+      - key: DB_PASSWORD_DEMO
+        sync: false
+      - key: SUPABASE_URL_DEMO
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY_DEMO
         sync: false

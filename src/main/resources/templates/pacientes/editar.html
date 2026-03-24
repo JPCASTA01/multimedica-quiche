@@ -17,6 +17,8 @@
         </div>
 
         <form method="post" th:action="@{/pacientes/{id}/actualizar(id=${paciente.id})}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
             <div class="form-grid-2">
                 <div>
                     <label>Nombres</label>

@@ -2,7 +2,6 @@ package com.medident.medident.controller;
 
 import com.medident.medident.model.CalProcedimiento;
 import com.medident.medident.model.Cita;
-import com.medident.medident.model.GmHabitacion;
 import com.medident.medident.model.Paciente;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.CalProcedimientoRepository;
@@ -11,14 +10,18 @@ import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.GmHabitacionService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.GetMapping;
 
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Controller
 public class HomeController {
@@ -96,7 +99,9 @@ public class HomeController {
         );
 
         List<AgendaItem> out = new ArrayList<>();
-        for (Cita c : citas) out.add(toAgendaConsulta(c));
+        for (Cita c : citas) {
+            out.add(toAgendaConsulta(c));
+        }
         return out;
     }
 
@@ -108,7 +113,9 @@ public class HomeController {
         );
 
         List<AgendaItem> out = new ArrayList<>();
-        for (CalProcedimiento p : procedimientos) out.add(toAgendaProcedimiento(p));
+        for (CalProcedimiento p : procedimientos) {
+            out.add(toAgendaProcedimiento(p));
+        }
         return out;
     }
 
@@ -138,8 +145,11 @@ public class HomeController {
             Integer edad = null;
             try {
                 edad = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
-            } catch (Exception ignored) {}
-            paciente = (edad != null && edad > 0) ? (nombre + " · " + edad + "años") : (nombre.isBlank() ? "-" : nombre);
+            } catch (Exception ignored) {
+            }
+            paciente = (edad != null && edad > 0)
+                    ? (nombre + " · " + edad + "años")
+                    : (nombre.isBlank() ? "-" : nombre);
         }
 
         String motivoRaw = nz(c.getMotivo()).trim();
@@ -155,9 +165,21 @@ public class HomeController {
         }
 
         String resumen3 = firstWords(motivoSinPrefijo, 3);
-        String titulo = (resumen3.isBlank() ? "-" : resumen3);
+        String doctorAsignado = nombreDoctorAsignado(c);
 
-        String detalle = (motivoSinPrefijo.isBlank() ? "-" : motivoSinPrefijo);
+        String titulo = resumen3.isBlank() ? "-" : resumen3;
+        if (!doctorAsignado.isBlank()) {
+            titulo = titulo + " · Dr. " + doctorAsignado;
+        }
+
+        StringBuilder detalle = new StringBuilder();
+        detalle.append(motivoSinPrefijo.isBlank() ? "-" : motivoSinPrefijo);
+
+        if (!doctorAsignado.isBlank()) {
+            detalle.append("\nDr. asignado: ").append(doctorAsignado);
+        }
+
+        detalle.append("\nTipo: ").append(tipoHuman);
 
         String linkEditar = "/citas/" + c.getId() + "/editar?returnTo=/inicio";
 
@@ -168,7 +190,7 @@ public class HomeController {
                 paciente + " · " + tipoHuman,
                 "-",
                 "-",
-                detalle,
+                detalle.toString(),
                 fh,
                 linkEditar
         );
@@ -209,7 +231,8 @@ public class HomeController {
                         ? (snapNombre + " · " + snapEdad + "años")
                         : snapNombre;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         if (!quirofano.isBlank()) {
             pacienteLine = pacienteLine + " - Quirófano: " + quirofano;
@@ -245,6 +268,13 @@ public class HomeController {
                 fh,
                 linkEditar
         );
+    }
+
+    private String nombreDoctorAsignado(Cita cita) {
+        if (cita == null || cita.getDoctorAsignado() == null) {
+            return "";
+        }
+        return cita.getDoctorAsignado().trim();
     }
 
     private static String firstWords(String text, int maxWords) {

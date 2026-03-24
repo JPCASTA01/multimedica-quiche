@@ -3,9 +3,12 @@ package com.medident.medident.config;
 import com.medident.medident.model.ModuloSistema;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.LoginRateLimitService;
 import com.medident.medident.services.RegistroActividadService;
 import com.medident.medident.services.UserDetailsServiceImpl;
+import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -14,6 +17,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -22,33 +26,50 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final String LOGIN_ERROR_MSG = "Usuario o contraseña incorrectos.";
+    private static final String LOGIN_ACCESS_DENIED_MSG = "Acceso no permitido. Contacta a tu administrador.";
+    private static final String LOGIN_USER_INACTIVE_MSG = "Acceso denegado: usuario inactivo. Contacta al administrador.";
+    private static final String LOGIN_OUT_OF_HOURS_MSG = "Acceso denegado: fuera del horario permitido.";
+    private static final String LOGIN_DAY_NOT_ALLOWED_MSG = "Acceso denegado: día no permitido.";
+    private static final String LOGIN_TEMPORARY_LOCK_MSG = "Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.";
+    private static final String LOGIN_CSRF_MSG = "La página venció o cambió la sesión. Vuelve a intentarlo.";
+
     private final UserDetailsServiceImpl userDetailsService;
     private final UsuarioRepository usuarioRepository;
     private final RegistroActividadService registroActividadService;
+    private final LoginRateLimitService loginRateLimitService;
 
     public SecurityConfig(UserDetailsServiceImpl userDetailsService,
                           UsuarioRepository usuarioRepository,
-                          RegistroActividadService registroActividadService) {
+                          RegistroActividadService registroActividadService,
+                          LoginRateLimitService loginRateLimitService) {
         this.userDetailsService = userDetailsService;
         this.usuarioRepository = usuarioRepository;
         this.registroActividadService = registroActividadService;
+        this.loginRateLimitService = loginRateLimitService;
     }
 
     @Bean
@@ -75,9 +96,48 @@ public class SecurityConfig {
     }
 
     @Bean
+    public OncePerRequestFilter loginRateLimitPreAuthFilter() {
+        return new OncePerRequestFilter() {
+            @Override
+            protected boolean shouldNotFilter(HttpServletRequest request) {
+                return !esPostLogin(request);
+            }
+
+            @Override
+            protected void doFilterInternal(HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            FilterChain filterChain) throws ServletException, IOException {
+
+                String username = request.getParameter("username");
+                String ip = extraerIp(request);
+
+                LoginRateLimitService.EstadoLogin estado = loginRateLimitService.evaluarEstado(username, ip);
+                if (!estado.bloqueado()) {
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
+                registroActividadService.registrarLoginFallido(
+                        username,
+                        estado.motivoAuditoria(),
+                        ip
+                );
+
+                request.getSession(true).setAttribute(
+                        "LOGIN_ERROR_MSG",
+                        loginRateLimitService.mensajeVisibleBloqueo(estado)
+                );
+
+                response.sendRedirect(request.getContextPath() + "/login?error");
+            }
+        };
+    }
+
+    @Bean
     public AuthenticationSuccessHandler authenticationSuccessHandler() {
         return (request, response, authentication) -> {
             String username = authentication.getName();
+            String ip = extraerIp(request);
 
             Optional<Usuario> opt = usuarioRepository.findByUsername(username);
             if (opt.isEmpty()) {
@@ -96,27 +156,27 @@ public class SecurityConfig {
                 request.getSession(true).setAttribute(
                         "LOGIN_ERROR_MSG",
                         u.esAdmin()
-                                ? "Ya alcanzaste el máximo de 2 sesiones permitidas para este usuario ADMIN. Cierra una sesión antes de volver a ingresar."
-                                : "Ya alcanzaste el máximo de 1 sesión permitida para este usuario. Cierra la sesión activa antes de volver a ingresar."
+                                ? "Límite de sesiones alcanzado. Cierra una de tus 2 sesiones activas antes de volver a ingresar."
+                                : "Límite de sesiones alcanzado. Cierra tu sesión activa antes de volver a ingresar."
                 );
 
                 registroActividadService.registrarLoginFallido(
                         username,
                         "Límite de sesiones excedido.",
-                        extraerIp(request)
+                        ip
                 );
 
                 response.sendRedirect(request.getContextPath() + "/login?error");
                 return;
             }
 
+            loginRateLimitService.registrarLoginExitoso(username, ip);
+
             ModuloSistema moduloInicial = u.getModuloInicial();
 
             String target = "/inicio";
-            if (moduloInicial != null) {
-                if (u.esAdmin() || u.tieneModulo(moduloInicial)) {
-                    target = mapModuloToPath(moduloInicial);
-                }
+            if (moduloInicial != null && puedeEntrarAlModuloInicial(u, moduloInicial)) {
+                target = mapModuloToPath(moduloInicial);
             }
 
             HttpSession session = request.getSession(false);
@@ -124,7 +184,7 @@ public class SecurityConfig {
                 session.removeAttribute("LOGIN_ERROR_MSG");
             }
 
-            registroActividadService.registrarLoginExitoso(u, extraerIp(request));
+            registroActividadService.registrarLoginExitoso(u, ip);
 
             response.sendRedirect(request.getContextPath() + target);
         };
@@ -132,32 +192,33 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationFailureHandler authenticationFailureHandler() {
-        return new AuthenticationFailureHandler() {
-            @Override
-            public void onAuthenticationFailure(HttpServletRequest request,
-                                                HttpServletResponse response,
-                                                AuthenticationException exception) throws IOException, ServletException {
+        return (request, response, exception) -> {
+            String usernameIntentado = request.getParameter("username");
+            String ip = extraerIp(request);
 
-                String msg = "Usuario o contraseña incorrectos.";
+            String motivoReal = resolverMotivoRealDeFallo(exception);
+            String mensajeVisible = resolverMensajeVisibleDeFallo(exception);
 
-                if (exception instanceof DisabledException) {
-                    msg = exception.getMessage();
-                    if (msg == null || msg.isBlank()) {
-                        msg = "Acceso no permitido. Contacta a tu administrador.";
-                    }
-                }
+            LoginRateLimitService.EstadoLogin estado = loginRateLimitService.registrarIntentoFallido(
+                    usernameIntentado,
+                    ip
+            );
 
-                String usernameIntentado = request.getParameter("username");
+            String motivoAuditoria = motivoReal;
 
-                registroActividadService.registrarLoginFallido(
-                        usernameIntentado,
-                        msg,
-                        extraerIp(request)
-                );
-
-                request.getSession(true).setAttribute("LOGIN_ERROR_MSG", msg);
-                response.sendRedirect(request.getContextPath() + "/login?error");
+            if (estado.bloqueado()) {
+                motivoAuditoria = motivoReal + " | " + estado.motivoAuditoria();
+                mensajeVisible = loginRateLimitService.mensajeVisibleBloqueo(estado);
             }
+
+            registroActividadService.registrarLoginFallido(
+                    usernameIntentado,
+                    motivoAuditoria,
+                    ip
+            );
+
+            request.getSession(true).setAttribute("LOGIN_ERROR_MSG", mensajeVisible);
+            response.sendRedirect(request.getContextPath() + "/login?error");
         };
     }
 
@@ -165,15 +226,43 @@ public class SecurityConfig {
     public AccessDeniedHandler accessDeniedHandler() {
         return (request, response, accessDeniedException) -> {
             HttpSession session = request.getSession(true);
-            session.setAttribute("DENIED_PATH", request.getRequestURI());
+            String requestUri = request.getRequestURI();
 
             Usuario usuario = obtenerUsuarioAutenticado(
                     request.getUserPrincipal() != null ? request.getUserPrincipal().getName() : null
             );
 
+            if (accessDeniedException instanceof CsrfException) {
+                registroActividadService.registrarAccesoDenegado(
+                        usuario,
+                        requestUri + " [CSRF]",
+                        extraerIp(request)
+                );
+
+                String referer = request.getHeader("Referer");
+                String loginPath = request.getContextPath() + "/login";
+
+                if (requestUri != null && requestUri.equals(loginPath)) {
+                    session.setAttribute("LOGIN_ERROR_MSG", LOGIN_CSRF_MSG);
+                    response.sendRedirect(loginPath + "?error");
+                    return;
+                }
+
+                if (referer != null && !referer.isBlank()) {
+                    response.sendRedirect(referer);
+                    return;
+                }
+
+                session.setAttribute("LOGIN_ERROR_MSG", LOGIN_CSRF_MSG);
+                response.sendRedirect(loginPath + "?error");
+                return;
+            }
+
+            session.setAttribute("DENIED_PATH", requestUri);
+
             registroActividadService.registrarAccesoDenegado(
                     usuario,
-                    request.getRequestURI(),
+                    requestUri,
                     extraerIp(request)
             );
 
@@ -191,17 +280,21 @@ public class SecurityConfig {
             }
 
             registroActividadService.registrarLogout(usuario, extraerIp(request));
+            limpiarCookiesSesion(request, response);
             response.sendRedirect(request.getContextPath() + "/login?logout");
         };
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        HttpSessionCsrfTokenRepository csrfRepository = new HttpSessionCsrfTokenRepository();
+        csrfRepository.setSessionAttributeName("_csrf");
+
         http
                 .authenticationProvider(authenticationProvider())
+                .addFilterBefore(loginRateLimitPreAuthFilter(), UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session
-                        .invalidSessionUrl("/login?expired")
-                        .maximumSessions(2)
+                        .maximumSessions(-1)
                         .sessionRegistry(sessionRegistry())
                 )
                 .authorizeHttpRequests(auth -> auth
@@ -228,9 +321,7 @@ public class SecurityConfig {
                         .requestMatchers("/usuarios/**").hasAuthority("ROLE_ADMIN")
 
                         .requestMatchers("/pacientes/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PACIENTES")
-
                         .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
-
                         .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
                         .requestMatchers("/farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA")
 
@@ -267,26 +358,52 @@ public class SecurityConfig {
                         .logoutUrl("/logout")
                         .logoutSuccessHandler(logoutSuccessHandler())
                         .invalidateHttpSession(true)
-                        .deleteCookies("JSESSIONID")
+                        .deleteCookies("JSESSIONID", "XSRF-TOKEN")
                         .permitAll()
                 )
                 .csrf(csrf -> csrf
-                        .ignoringRequestMatchers("/imagenes-paciente/**")
-                        .ignoringRequestMatchers("/api/**")
-                        .ignoringRequestMatchers("/pacientes/*/laboratorios")
-                        .ignoringRequestMatchers("/pacientes/*/imagenes-varias")
+                        .csrfTokenRepository(csrfRepository)
                 );
 
         return http.build();
     }
 
+    private boolean esPostLogin(HttpServletRequest request) {
+        return "POST".equalsIgnoreCase(request.getMethod())
+                && "/login".equals(request.getServletPath());
+    }
+
     private boolean excedeLimiteSesiones(Authentication authentication, Usuario usuario) {
+        if (authentication == null || usuario == null) {
+            return false;
+        }
+
         int maxSesiones = usuario.esAdmin() ? 2 : 1;
 
         List<SessionInformation> sesionesActivas = sessionRegistry()
                 .getAllSessions(authentication.getPrincipal(), false);
 
-        return sesionesActivas.size() > maxSesiones;
+        long sesionesVigentes = sesionesActivas.stream()
+                .filter(sessionInfo -> sessionInfo != null && !sessionInfo.isExpired())
+                .count();
+
+        return sesionesVigentes > maxSesiones;
+    }
+
+    private boolean puedeEntrarAlModuloInicial(Usuario usuario, ModuloSistema moduloInicial) {
+        if (usuario == null || moduloInicial == null) {
+            return false;
+        }
+
+        if (usuario.esAdmin()) {
+            return true;
+        }
+
+        if (moduloInicial == ModuloSistema.USUARIOS) {
+            return false;
+        }
+
+        return usuario.tieneModulo(moduloInicial);
     }
 
     private String mapModuloToPath(ModuloSistema modulo) {
@@ -322,5 +439,89 @@ public class SecurityConfig {
             return forwarded.split(",")[0].trim();
         }
         return request.getRemoteAddr();
+    }
+
+    private void limpiarCookiesSesion(HttpServletRequest request, HttpServletResponse response) {
+        String contextPath = request.getContextPath();
+        String cookiePath = (contextPath == null || contextPath.isBlank()) ? "/" : contextPath;
+
+        Cookie jsession = new Cookie("JSESSIONID", "");
+        jsession.setPath(cookiePath);
+        jsession.setMaxAge(0);
+        response.addCookie(jsession);
+
+        Cookie xsrf = new Cookie("XSRF-TOKEN", "");
+        xsrf.setPath(cookiePath);
+        xsrf.setMaxAge(0);
+        response.addCookie(xsrf);
+    }
+
+    private String resolverMotivoRealDeFallo(AuthenticationException exception) {
+        if (exception == null) {
+            return "Fallo de autenticación sin detalle.";
+        }
+
+        if (exception instanceof DisabledException) {
+            String msg = exception.getMessage();
+            return (msg == null || msg.isBlank()) ? LOGIN_ACCESS_DENIED_MSG : msg;
+        }
+
+        if (exception instanceof LockedException) {
+            String msg = exception.getMessage();
+            return (msg == null || msg.isBlank()) ? LOGIN_TEMPORARY_LOCK_MSG : msg;
+        }
+
+        if (exception instanceof UsernameNotFoundException) {
+            return "Usuario no encontrado.";
+        }
+
+        String msg = exception.getMessage();
+        if (msg == null || msg.isBlank()) {
+            return LOGIN_ERROR_MSG;
+        }
+
+        return msg;
+    }
+
+    private String resolverMensajeVisibleDeFallo(AuthenticationException exception) {
+        if (exception == null) {
+            return LOGIN_ERROR_MSG;
+        }
+
+        if (exception instanceof LockedException) {
+            return LOGIN_TEMPORARY_LOCK_MSG;
+        }
+
+        if (exception instanceof DisabledException) {
+            String msg = normalizarTexto(exception.getMessage());
+
+            if (msg.contains("horario")) {
+                return LOGIN_OUT_OF_HOURS_MSG;
+            }
+
+            if (msg.contains("dia no permitido")
+                    || msg.contains("día no permitido")
+                    || msg.contains("dias no permitidos")
+                    || msg.contains("días no permitidos")) {
+                return LOGIN_DAY_NOT_ALLOWED_MSG;
+            }
+
+            if (msg.contains("inactivo")
+                    || msg.contains("desactivado")
+                    || msg.contains("deshabilitado")) {
+                return LOGIN_USER_INACTIVE_MSG;
+            }
+
+            return LOGIN_ACCESS_DENIED_MSG;
+        }
+
+        return LOGIN_ERROR_MSG;
+    }
+
+    private String normalizarTexto(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        return texto.trim().toLowerCase(Locale.ROOT);
     }
 }

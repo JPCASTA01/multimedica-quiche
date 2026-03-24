@@ -77,16 +77,21 @@
 
                 <td>
                     <div class="acc-wrap">
-            <span th:if="${u.accesoDesde != null and u.accesoHasta != null}" class="acc-chip">
-                <span th:text="${#temporals.format(u.accesoDesde, 'HH:mm')}">08:00</span>
-                -
-                <span th:text="${#temporals.format(u.accesoHasta, 'HH:mm')}">17:00</span>
-            </span>
 
-                        <span th:if="${u.accesoDesde == null or u.accesoHasta == null}"
+                        <span th:if="${u.usarSoloTurnos}" class="acc-chip acc-chip-turnos">
+                            Turnos asignados
+                        </span>
+
+                        <span th:if="${!u.usarSoloTurnos and u.accesoDesde != null and u.accesoHasta != null}" class="acc-chip">
+                            <span th:text="${#temporals.format(u.accesoDesde, 'HH:mm')}">08:00</span>
+                            -
+                            <span th:text="${#temporals.format(u.accesoHasta, 'HH:mm')}">17:00</span>
+                        </span>
+
+                        <span th:if="${!u.usarSoloTurnos and (u.accesoDesde == null or u.accesoHasta == null)}"
                               class="acc-chip acc-chip-muted">
-                Sin restricción
-            </span>
+                            Sin restricción
+                        </span>
                     </div>
                 </td>
 
@@ -164,6 +169,11 @@
             background:#f1f5f9;
             border-color:#e2e8f0;
             color:#64748b;
+        }
+        .acc-chip-turnos{
+            background:#ecfdf5;
+            border-color:#bbf7d0;
+            color:#166534;
         }
 
         .btn-horarios{

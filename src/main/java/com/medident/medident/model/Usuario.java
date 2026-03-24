@@ -80,6 +80,9 @@ public class Usuario {
     @Column(name = "dia_semana", nullable = false, length = 20)
     private Set<DayOfWeek> diasPermitidos = new LinkedHashSet<>();
 
+    @Column(name = "usar_solo_turnos", nullable = false)
+    private boolean usarSoloTurnos = false;
+
     @Column(nullable = false)
     private boolean activo = true;
 
@@ -221,6 +224,14 @@ public class Usuario {
         this.diasPermitidos = (diasPermitidos == null) ? new LinkedHashSet<>() : diasPermitidos;
     }
 
+    public boolean isUsarSoloTurnos() {
+        return usarSoloTurnos;
+    }
+
+    public void setUsarSoloTurnos(boolean usarSoloTurnos) {
+        this.usarSoloTurnos = usarSoloTurnos;
+    }
+
     public boolean isActivo() {
         return activo;
     }
@@ -247,6 +258,10 @@ public class Usuario {
 
     public boolean tieneRestriccionHorario() {
         return accesoDesde != null && accesoHasta != null;
+    }
+
+    public boolean tieneHorarioBaseCompleto() {
+        return accesoDesde != null && accesoHasta != null && tieneDiasPermitidos();
     }
 
     public boolean esAdmin() {

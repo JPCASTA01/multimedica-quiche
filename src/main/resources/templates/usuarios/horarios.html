@@ -7,7 +7,7 @@
 
   <div th:replace="~{layout/ui :: cardPage(
             'Horarios de usuario',
-            ${usuario.nombreCompleto} + ' · Configura días permitidos, horario base y turnos especiales de 24 horas.',
+            ${usuario.nombreCompleto} + ' · Configura días permitidos, horario base y turnos especiales. Ahora puedes decidir si el acceso será mixto o solo por turnos.',
             ~{::cardActions},
             ~{::cardBody}
     )}"></div>
@@ -24,12 +24,35 @@
       <div th:if="${ok != null}" class="alert alert-ok" th:text="${ok}"></div>
       <div th:if="${error != null}" class="alert alert-error" th:text="${error}"></div>
 
-      <form th:action="@{|/usuarios/${usuario.id}/horarios|}" method="post">
+      <form th:action="@{|/usuarios/${usuario.id}/horarios|}" method="post" id="horariosForm">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
         <div class="h-grid">
 
-          <section class="h-card">
+          <section class="h-card h-card-wide">
+            <div class="h-card-head">
+              <div class="h-card-title">Modo de acceso</div>
+              <div class="h-card-sub">El administrador puede decidir si este usuario usará horario base + turnos, o solamente turnos asignados.</div>
+            </div>
+
+            <div class="h-card-body">
+              <label class="h-switch-row">
+                <input type="checkbox"
+                       id="usarSoloTurnos"
+                       name="usarSoloTurnos"
+                       th:checked="${usuario.usarSoloTurnos}">
+                <span class="h-switch-ui" aria-hidden="true"></span>
+                <span class="h-switch-copy">
+                  <span class="h-switch-title">Usar solo turnos asignados</span>
+                  <span class="h-switch-sub">
+                    Si activas esta opción, el usuario ignorará días permitidos y horario base, y solo podrá ingresar cuando tenga un turno activo.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section class="h-card" id="diasCard">
             <div class="h-card-head">
               <div class="h-card-title">Días permitidos</div>
               <div class="h-card-sub">Selecciona los días regulares en los que el usuario puede ingresar.</div>
@@ -49,10 +72,10 @@
             </div>
           </section>
 
-          <section class="h-card">
+          <section class="h-card" id="horarioBaseCard">
             <div class="h-card-head">
               <div class="h-card-title">Horario base</div>
-              <div class="h-card-sub">Este horario aplicará en los días permitidos normales.</div>
+              <div class="h-card-sub">Este horario aplicará en los días permitidos normales cuando no existan turnos activos.</div>
             </div>
 
             <div class="h-card-body">
@@ -62,6 +85,7 @@
                   <input class="h-input"
                          type="time"
                          name="accesoDesde"
+                         id="accesoDesde"
                          th:value="${usuario.accesoDesde != null ? #temporals.format(usuario.accesoDesde, 'HH:mm') : ''}">
                 </div>
                 <div>
@@ -69,6 +93,7 @@
                   <input class="h-input"
                          type="time"
                          name="accesoHasta"
+                         id="accesoHasta"
                          th:value="${usuario.accesoHasta != null ? #temporals.format(usuario.accesoHasta, 'HH:mm') : ''}">
                 </div>
               </div>
@@ -77,8 +102,10 @@
 
           <section class="h-card h-card-wide">
             <div class="h-card-head">
-              <div class="h-card-title">Turnos especiales de 24 horas</div>
-              <div class="h-card-sub">Ahora puedes seleccionar múltiples fechas directamente en el calendario.</div>
+              <div class="h-card-title">Turnos especiales</div>
+              <div class="h-card-sub">
+                Selecciona múltiples fechas en el calendario y luego define la hora de inicio, la hora de fin y si termina el mismo día o al día siguiente.
+              </div>
             </div>
 
             <div class="h-card-body">
@@ -102,17 +129,60 @@
                 <div id="calendarGrid" class="h-calendar-grid"></div>
               </div>
 
-              <div class="h-help">
-                Haz clic en una fecha para agregarla o quitarla. Puedes dejar varias seleccionadas al mismo tiempo.
+              <div class="h-turno-config-grid">
+                <div>
+                  <label class="h-label">Hora de inicio</label>
+                  <input class="h-input" type="time" id="turnoHoraInicio">
+                </div>
+                <div>
+                  <label class="h-label">Hora de fin</label>
+                  <input class="h-input" type="time" id="turnoHoraFin">
+                </div>
+                <div>
+                  <label class="h-label">Finaliza</label>
+                  <select class="h-input" id="turnoFinModo">
+                    <option value="MISMO_DIA">El mismo día</option>
+                    <option value="DIA_SIGUIENTE">Al día siguiente</option>
+                  </select>
+                </div>
+                <div class="h-turno-config-action">
+                  <button type="button" class="btn btn-primary" id="btnAplicarTurno">Aplicar a fechas seleccionadas</button>
+                </div>
               </div>
 
-              <div id="turnos24hList" class="h-special-list">
-                <div class="h-special-chip"
-                     th:each="fecha : ${turnos24hFechas}"
-                     th:attr="data-fecha=${fecha}">
-                  <input type="hidden" name="turnos24hFechas" th:value="${fecha}">
-                  <span th:text="${#temporals.format(fecha, 'dd/MM/yyyy')}">01/01/2026</span>
-                  <button type="button" class="h-special-remove" title="Quitar fecha">×</button>
+              <div class="h-help" id="turnosHelp">
+                Si el modo "solo turnos" está desactivado, los turnos tienen prioridad sobre el horario base. Si está activado, los turnos serán la única forma de acceso.
+              </div>
+
+              <div id="selectedDatesList" class="h-special-list"></div>
+
+              <div class="h-divider"></div>
+
+              <div class="h-list-title">Turnos configurados</div>
+              <div id="turnosList" class="h-turnos-list">
+                <div class="h-turno-item"
+                     th:each="turno : ${turnosConfigurados}"
+                     th:attr="data-fecha=${turno.inicio != null ? #temporals.format(turno.inicio, 'yyyy-MM-dd') : ''}">
+
+                  <input type="hidden"
+                         name="turnosInicio"
+                         th:value="${turno.inicio != null ? #temporals.format(turno.inicio, 'yyyy-MM-dd''T''HH:mm') : ''}">
+
+                  <input type="hidden"
+                         name="turnosFin"
+                         th:value="${turno.fin != null ? #temporals.format(turno.fin, 'yyyy-MM-dd''T''HH:mm') : ''}">
+
+                  <div class="h-turno-main">
+                    <div class="h-turno-title"
+                         th:text="${turno.inicio != null ? #temporals.format(turno.inicio, 'dd/MM/yyyy') : 'Turno'}">23/03/2026</div>
+                    <div class="h-turno-range">
+                      <span th:text="${turno.inicio != null ? #temporals.format(turno.inicio, 'dd/MM/yyyy HH:mm') : '—'}">23/03/2026 07:00</span>
+                      <span class="h-turno-sep">→</span>
+                      <span th:text="${turno.fin != null ? #temporals.format(turno.fin, 'dd/MM/yyyy HH:mm') : '—'}">24/03/2026 15:00</span>
+                    </div>
+                  </div>
+
+                  <button type="button" class="h-turno-remove" title="Quitar turno">×</button>
                 </div>
               </div>
             </div>
@@ -162,6 +232,67 @@
       padding:18px;
     }
 
+    .h-mode-disabled{
+      opacity:.55;
+      transition:.18s ease;
+    }
+
+    .h-switch-row{
+      display:flex;
+      align-items:flex-start;
+      gap:14px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .h-switch-row input{
+      position:absolute;
+      opacity:0;
+      pointer-events:none;
+    }
+    .h-switch-ui{
+      position:relative;
+      width:56px;
+      min-width:56px;
+      height:32px;
+      border-radius:999px;
+      background:#cbd5e1;
+      transition:.18s ease;
+      margin-top:2px;
+    }
+    .h-switch-ui::after{
+      content:"";
+      position:absolute;
+      top:4px;
+      left:4px;
+      width:24px;
+      height:24px;
+      border-radius:999px;
+      background:#fff;
+      box-shadow:0 2px 8px rgba(15,23,42,.16);
+      transition:.18s ease;
+    }
+    .h-switch-row input:checked + .h-switch-ui{
+      background:#14532d;
+    }
+    .h-switch-row input:checked + .h-switch-ui::after{
+      transform:translateX(24px);
+    }
+    .h-switch-copy{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .h-switch-title{
+      font-size:1rem;
+      font-weight:900;
+      color:#0f172a;
+    }
+    .h-switch-sub{
+      color:#64748b;
+      font-size:.92rem;
+      line-height:1.45;
+    }
+
     .h-days-grid{
       display:grid;
       grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
@@ -198,11 +329,25 @@
       box-shadow:0 0 0 3px rgba(16,185,129,.10);
     }
 
-    .h-time-grid{
+    .h-time-grid,
+    .h-turno-config-grid{
       display:grid;
       grid-template-columns:repeat(2,minmax(220px,1fr));
       gap:14px 16px;
     }
+
+    .h-turno-config-grid{
+      margin-top:16px;
+      grid-template-columns:repeat(4,minmax(180px,1fr));
+      align-items:end;
+    }
+
+    .h-turno-config-action{
+      display:flex;
+      justify-content:flex-start;
+      align-items:end;
+    }
+
     .h-label{
       display:block;
       margin-bottom:7px;
@@ -320,9 +465,9 @@
       gap:10px;
       padding:10px 12px;
       border-radius:999px;
-      background:#ecfdf5;
-      border:1px solid #86efac;
-      color:#166534;
+      background:#eff6ff;
+      border:1px solid #bfdbfe;
+      color:#1d4ed8;
       font-weight:800;
     }
     .h-special-remove{
@@ -337,6 +482,68 @@
       cursor:pointer;
     }
 
+    .h-divider{
+      height:1px;
+      background:#e5e7eb;
+      margin:18px 0 14px;
+    }
+
+    .h-list-title{
+      font-size:.98rem;
+      font-weight:900;
+      color:#0f172a;
+      margin-bottom:10px;
+    }
+
+    .h-turnos-list{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .h-turno-item{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:14px 16px;
+      border:1px solid #dbe2ea;
+      border-radius:16px;
+      background:#f8fafc;
+    }
+    .h-turno-main{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .h-turno-title{
+      font-size:.90rem;
+      font-weight:900;
+      color:#14532d;
+    }
+    .h-turno-range{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:8px;
+      font-weight:800;
+      color:#0f172a;
+    }
+    .h-turno-sep{
+      color:#64748b;
+    }
+    .h-turno-remove{
+      width:30px;
+      height:30px;
+      border:none;
+      border-radius:999px;
+      background:#dc2626;
+      color:#fff;
+      font-size:18px;
+      line-height:1;
+      cursor:pointer;
+      flex:0 0 auto;
+    }
+
     .h-actions{
       display:flex;
       justify-content:flex-end;
@@ -344,29 +551,56 @@
       margin-top:18px;
     }
 
+    @media (max-width: 1100px){
+      .h-turno-config-grid{
+        grid-template-columns:repeat(2,minmax(220px,1fr));
+      }
+    }
+
     @media (max-width: 980px){
       .h-grid{ grid-template-columns:1fr; }
-      .h-time-grid{ grid-template-columns:1fr; }
+      .h-time-grid,
+      .h-turno-config-grid{ grid-template-columns:1fr; }
+      .h-switch-row{ align-items:flex-start; }
     }
   </style>
 
   <script>
     (function(){
+      const usarSoloTurnos = document.getElementById('usarSoloTurnos');
+      const diasCard = document.getElementById('diasCard');
+      const horarioBaseCard = document.getElementById('horarioBaseCard');
       const daysTiles = document.getElementById('daysTiles');
       const calendarGrid = document.getElementById('calendarGrid');
       const calendarTitle = document.getElementById('calendarTitle');
       const btnPrevMes = document.getElementById('btnPrevMes');
       const btnNextMes = document.getElementById('btnNextMes');
-      const turnos24hList = document.getElementById('turnos24hList');
+
+      const accesoDesde = document.getElementById('accesoDesde');
+      const accesoHasta = document.getElementById('accesoHasta');
+
+      const turnoHoraInicio = document.getElementById('turnoHoraInicio');
+      const turnoHoraFin = document.getElementById('turnoHoraFin');
+      const turnoFinModo = document.getElementById('turnoFinModo');
+      const btnAplicarTurno = document.getElementById('btnAplicarTurno');
+
+      const selectedDatesList = document.getElementById('selectedDatesList');
+      const turnosList = document.getElementById('turnosList');
 
       const monthNames = [
         'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
         'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
       ];
 
+      const selectedDates = new Set();
+
       const today = new Date();
       let currentYear = today.getFullYear();
       let currentMonth = today.getMonth();
+
+      function pad(n){
+        return String(n).padStart(2, '0');
+      }
 
       function syncDayTiles(){
         if(!daysTiles) return;
@@ -377,61 +611,96 @@
         });
       }
 
-      function formatDateEs(isoDate){
-        const [y, m, d] = isoDate.split('-');
-        return `${d}/${m}/${y}`;
-      }
+      function syncModoAccesoUI(){
+        const soloTurnos = !!(usarSoloTurnos && usarSoloTurnos.checked);
 
-      function pad(n){
-        return String(n).padStart(2, '0');
+        if (diasCard) {
+          diasCard.classList.toggle('h-mode-disabled', soloTurnos);
+        }
+
+        if (horarioBaseCard) {
+          horarioBaseCard.classList.toggle('h-mode-disabled', soloTurnos);
+        }
+
+        if (daysTiles) {
+          daysTiles.querySelectorAll('.h-day-check').forEach(cb => {
+            cb.disabled = soloTurnos;
+          });
+        }
+
+        if (accesoDesde) {
+          accesoDesde.disabled = soloTurnos;
+        }
+
+        if (accesoHasta) {
+          accesoHasta.disabled = soloTurnos;
+        }
       }
 
       function toIsoDate(year, monthIndex, day){
         return `${year}-${pad(monthIndex + 1)}-${pad(day)}`;
       }
 
-      function fechaYaExiste(isoDate){
-        return !!turnos24hList.querySelector(`[data-fecha="${isoDate}"]`);
+      function formatDateEs(isoDate){
+        const [y, m, d] = isoDate.split('-');
+        return `${d}/${m}/${y}`;
       }
 
-      function crearChipFecha(isoDate){
-        const chip = document.createElement('div');
-        chip.className = 'h-special-chip';
-        chip.setAttribute('data-fecha', isoDate);
+      function formatDateTimeEs(isoDateTime){
+        if (!isoDateTime) return '—';
+        const [datePart, timePart] = isoDateTime.split('T');
+        if (!datePart || !timePart) return isoDateTime;
+        return `${formatDateEs(datePart)} ${timePart}`;
+      }
 
-        const hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = 'turnos24hFechas';
-        hidden.value = isoDate;
+      function addDaysToIsoDate(isoDate, days){
+        const [y, m, d] = isoDate.split('-').map(Number);
+        const date = new Date(y, m - 1, d);
+        date.setDate(date.getDate() + days);
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+      }
 
-        const text = document.createElement('span');
-        text.textContent = formatDateEs(isoDate);
+      function clearSelectedDatesView(){
+        selectedDatesList.innerHTML = '';
+      }
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'h-special-remove';
-        btn.title = 'Quitar fecha';
-        btn.textContent = '×';
-        btn.addEventListener('click', () => {
-          chip.remove();
-          renderCalendar();
+      function renderSelectedDates(){
+        clearSelectedDatesView();
+
+        Array.from(selectedDates)
+                .sort()
+                .forEach(isoDate => {
+                  const chip = document.createElement('div');
+                  chip.className = 'h-special-chip';
+                  chip.setAttribute('data-fecha', isoDate);
+
+                  const text = document.createElement('span');
+                  text.textContent = formatDateEs(isoDate);
+
+                  const btn = document.createElement('button');
+                  btn.type = 'button';
+                  btn.className = 'h-special-remove';
+                  btn.title = 'Quitar fecha';
+                  btn.textContent = '×';
+                  btn.addEventListener('click', () => {
+                    selectedDates.delete(isoDate);
+                    renderSelectedDates();
+                    renderCalendar();
+                  });
+
+                  chip.appendChild(text);
+                  chip.appendChild(btn);
+                  selectedDatesList.appendChild(chip);
+                });
+      }
+
+      function turnosExistentesPorFecha(){
+        const fechas = new Set();
+        turnosList.querySelectorAll('.h-turno-item[data-fecha]').forEach(item => {
+          const fecha = item.getAttribute('data-fecha');
+          if (fecha) fechas.add(fecha);
         });
-
-        chip.appendChild(hidden);
-        chip.appendChild(text);
-        chip.appendChild(btn);
-
-        return chip;
-      }
-
-      function toggleFecha(isoDate){
-        const existing = turnos24hList.querySelector(`[data-fecha="${isoDate}"]`);
-        if (existing) {
-          existing.remove();
-        } else {
-          turnos24hList.appendChild(crearChipFecha(isoDate));
-        }
-        renderCalendar();
+        return fechas;
       }
 
       function renderCalendar(){
@@ -446,6 +715,8 @@
 
         let startDay = firstDay.getDay();
         startDay = startDay === 0 ? 7 : startDay;
+
+        const fechasConTurno = turnosExistentesPorFecha();
 
         for (let i = 1; i < startDay; i++) {
           const empty = document.createElement('div');
@@ -469,13 +740,120 @@
             btn.classList.add('is-today');
           }
 
-          if (fechaYaExiste(isoDate)) {
+          if (selectedDates.has(isoDate) || fechasConTurno.has(isoDate)) {
             btn.classList.add('is-selected');
           }
 
-          btn.addEventListener('click', () => toggleFecha(isoDate));
+          btn.addEventListener('click', () => {
+            if (selectedDates.has(isoDate)) {
+              selectedDates.delete(isoDate);
+            } else {
+              selectedDates.add(isoDate);
+            }
+            renderSelectedDates();
+            renderCalendar();
+          });
+
           calendarGrid.appendChild(btn);
         }
+      }
+
+      function buildHidden(name, value){
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        return input;
+      }
+
+      function removeExistingTurnoByFecha(isoDate){
+        turnosList.querySelectorAll(`.h-turno-item[data-fecha="${isoDate}"]`).forEach(item => item.remove());
+      }
+
+      function buildTurnoItem(fechaBase, inicioIso, finIso){
+        const item = document.createElement('div');
+        item.className = 'h-turno-item';
+        item.setAttribute('data-fecha', fechaBase);
+
+        item.appendChild(buildHidden('turnosInicio', inicioIso));
+        item.appendChild(buildHidden('turnosFin', finIso));
+
+        const main = document.createElement('div');
+        main.className = 'h-turno-main';
+
+        const title = document.createElement('div');
+        title.className = 'h-turno-title';
+        title.textContent = formatDateEs(fechaBase);
+
+        const range = document.createElement('div');
+        range.className = 'h-turno-range';
+
+        const from = document.createElement('span');
+        from.textContent = formatDateTimeEs(inicioIso);
+
+        const sep = document.createElement('span');
+        sep.className = 'h-turno-sep';
+        sep.textContent = '→';
+
+        const to = document.createElement('span');
+        to.textContent = formatDateTimeEs(finIso);
+
+        range.appendChild(from);
+        range.appendChild(sep);
+        range.appendChild(to);
+
+        main.appendChild(title);
+        main.appendChild(range);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'h-turno-remove';
+        remove.title = 'Quitar turno';
+        remove.textContent = '×';
+        remove.addEventListener('click', () => {
+          item.remove();
+          renderCalendar();
+        });
+
+        item.appendChild(main);
+        item.appendChild(remove);
+
+        return item;
+      }
+
+      function aplicarTurnoSeleccionado(){
+        const fechas = Array.from(selectedDates).sort();
+        const horaInicio = turnoHoraInicio.value;
+        const horaFin = turnoHoraFin.value;
+        const finModo = turnoFinModo.value;
+
+        if (!fechas.length) {
+          alert('Debes seleccionar al menos una fecha en el calendario.');
+          return;
+        }
+
+        if (!horaInicio || !horaFin) {
+          alert('Debes indicar la hora de inicio y la hora de fin del turno.');
+          return;
+        }
+
+        for (const fecha of fechas) {
+          const fechaFin = finModo === 'DIA_SIGUIENTE' ? addDaysToIsoDate(fecha, 1) : fecha;
+          const inicioIso = `${fecha}T${horaInicio}`;
+          const finIso = `${fechaFin}T${horaFin}`;
+
+          if (finIso <= inicioIso) {
+            alert(`El turno de la fecha ${formatDateEs(fecha)} no es válido. Revisa las horas o usa "al día siguiente".`);
+            return;
+          }
+
+          removeExistingTurnoByFecha(fecha);
+          turnosList.appendChild(buildTurnoItem(fecha, inicioIso, finIso));
+        }
+
+        selectedDates.clear();
+        renderSelectedDates();
+        renderCalendar();
       }
 
       if (daysTiles) {
@@ -490,6 +868,8 @@
           });
 
           tile.addEventListener('click', (e) => {
+            if (cb.disabled) return;
+            if (e.target.tagName === 'INPUT') return;
             e.preventDefault();
             cb.checked = !cb.checked;
             cb.dispatchEvent(new Event('change', { bubbles: true }));
@@ -497,11 +877,11 @@
         });
       }
 
-      if (turnos24hList) {
-        turnos24hList.querySelectorAll('.h-special-remove').forEach(btn => {
+      if (turnosList) {
+        turnosList.querySelectorAll('.h-turno-remove').forEach(btn => {
           btn.addEventListener('click', function () {
-            const chip = btn.closest('.h-special-chip');
-            if (chip) chip.remove();
+            const item = btn.closest('.h-turno-item');
+            if (item) item.remove();
             renderCalendar();
           });
         });
@@ -529,7 +909,17 @@
         });
       }
 
+      if (btnAplicarTurno) {
+        btnAplicarTurno.addEventListener('click', aplicarTurnoSeleccionado);
+      }
+
+      if (usarSoloTurnos) {
+        usarSoloTurnos.addEventListener('change', syncModoAccesoUI);
+      }
+
       syncDayTiles();
+      syncModoAccesoUI();
+      renderSelectedDates();
       renderCalendar();
     })();
   </script>

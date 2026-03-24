@@ -6,8 +6,19 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.time.LocalDateTime;
 
-public interface RegistroActividadRepository extends JpaRepository<RegistroActividad, Long>,
-        JpaSpecificationExecutor<RegistroActividad> {
+public interface RegistroActividadRepository extends JpaRepository<RegistroActividad, Long>, JpaSpecificationExecutor<RegistroActividad> {
 
     long deleteByFechaHoraBefore(LocalDateTime fechaHora);
+
+    long countByAccionAndFechaHoraGreaterThanEqualAndUsuarioNombreIgnoreCase(
+            String accion,
+            LocalDateTime fechaHora,
+            String usuarioNombre
+    );
+
+    long countByAccionAndFechaHoraGreaterThanEqualAndIp(
+            String accion,
+            LocalDateTime fechaHora,
+            String ip
+    );
 }

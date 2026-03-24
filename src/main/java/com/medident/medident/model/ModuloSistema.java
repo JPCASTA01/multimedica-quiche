@@ -22,7 +22,9 @@ public enum ModuloSistema {
     // Legacy: ya no se mostrará en permisos
     AGENDA("Agenda"),
 
+    // Solo ADMIN
     USUARIOS("Usuarios"),
+
     PROVEEDORES("Proveedores"),
     CLINICAS("Clínicas"),
     RECETAS("Recetas");
@@ -42,6 +44,7 @@ public enum ModuloSistema {
      * OJO:
      * - CITAS ahora se muestra como "Consultas"
      * - AGENDA queda solo como legacy y ya no aparece
+     * - USUARIOS queda solo para ADMIN y ya no aparece en permisos
      */
     public static List<ModuloSistema> selectables() {
         return List.of(
@@ -54,8 +57,7 @@ public enum ModuloSistema {
                 EMERGENCIA_247,
                 GASTOS_MEDICOS,
                 CERTIFICACIONES,
-                GENERAL,
-                USUARIOS
+                GENERAL
         );
     }
 }

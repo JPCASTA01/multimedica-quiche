@@ -15,11 +15,13 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.nio.file.*;
 import java.time.DayOfWeek;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -102,6 +104,8 @@ public class UsuarioController {
         }
 
         if (!"ADMIN".equalsIgnoreCase(usuario.getRol())) {
+            sanitizarModulosNoAdmin(usuario);
+
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
                 model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
@@ -210,6 +214,8 @@ public class UsuarioController {
         usuario.setModuloInicial(form.getModuloInicial());
 
         if (!"ADMIN".equalsIgnoreCase(rol)) {
+            sanitizarModulosNoAdmin(usuario);
+
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
                 model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
@@ -279,7 +285,7 @@ public class UsuarioController {
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
         model.addAttribute("usuario", usuario);
-        model.addAttribute("turnos24hFechas", obtenerFechasTurno24h(usuario.getId()));
+        model.addAttribute("turnosConfigurados", obtenerTurnos(usuario.getId()));
         model.addAttribute("diasSemana", diasSemanaOrdenados());
         model.addAttribute("diasSemanaLabels", diasSemanaLabels());
 
@@ -287,11 +293,14 @@ public class UsuarioController {
     }
 
     @PostMapping("/{id}/horarios")
+    @Transactional
     public String actualizarHorarios(@PathVariable Long id,
+                                     @RequestParam(name = "usarSoloTurnos", defaultValue = "false") boolean usarSoloTurnos,
                                      @RequestParam(name = "diasPermitidos", required = false) List<DayOfWeek> diasPermitidos,
                                      @RequestParam(name = "accesoDesde", required = false) String accesoDesde,
                                      @RequestParam(name = "accesoHasta", required = false) String accesoHasta,
-                                     @RequestParam(name = "turnos24hFechas", required = false) List<String> turnos24hFechas,
+                                     @RequestParam(name = "turnosInicio", required = false) List<String> turnosInicio,
+                                     @RequestParam(name = "turnosFin", required = false) List<String> turnosFin,
                                      RedirectAttributes ra,
                                      Model model,
                                      Authentication authentication) {
@@ -301,25 +310,40 @@ public class UsuarioController {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
+        usuario.setUsarSoloTurnos(usarSoloTurnos);
         usuario.setDiasPermitidos(new LinkedHashSet<>(diasPermitidos != null ? diasPermitidos : Collections.emptyList()));
         usuario.setAccesoDesde(parsearHora(accesoDesde));
         usuario.setAccesoHasta(parsearHora(accesoHasta));
 
-        String errorAcceso = validarRestriccionesAcceso(usuario);
+        List<UsuarioTurno24Horas> turnos = parsearTurnos(turnosInicio, turnosFin);
+
+        String errorAcceso = validarRestriccionesAcceso(usuario, turnos, turnosInicio, turnosFin);
         if (errorAcceso != null) {
             model.addAttribute("error", errorAcceso);
             model.addAttribute("usuario", usuario);
-            model.addAttribute("turnos24hFechas", parsearFechasTurno(turnos24hFechas));
+            model.addAttribute("turnosConfigurados", turnos);
+            model.addAttribute("diasSemana", diasSemanaOrdenados());
+            model.addAttribute("diasSemanaLabels", diasSemanaLabels());
+            return "usuarios/horarios";
+        }
+
+        if (esMismoUsuarioAutenticado(usuario, authentication)
+                && !puedeAccederAhoraConNuevaConfiguracion(usuario, turnos)) {
+            model.addAttribute("error",
+                    "No se guardaron los cambios porque esta configuración te dejaría sin acceso en este momento. " +
+                            "Agrega un turno vigente ahora, ajusta el horario base actual o realiza este cambio desde otro usuario administrador.");
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("turnosConfigurados", turnos);
             model.addAttribute("diasSemana", diasSemanaOrdenados());
             model.addAttribute("diasSemanaLabels", diasSemanaLabels());
             return "usuarios/horarios";
         }
 
         usuarioRepository.save(usuario);
-        sincronizarTurnos24h(usuario, turnos24hFechas);
+        sincronizarTurnos(usuario, turnos);
 
         ra.addFlashAttribute("ok", "Horarios actualizados correctamente.");
-        return "redirect:/usuarios";
+        return "redirect:/usuarios/" + usuario.getId() + "/horarios";
     }
 
     @PostMapping("/{id}/eliminar")
@@ -358,6 +382,27 @@ public class UsuarioController {
         return "redirect:/usuarios";
     }
 
+    private void sanitizarModulosNoAdmin(Usuario usuario) {
+        if (usuario == null) {
+            return;
+        }
+
+        Set<ModuloSistema> modsLimpios = new LinkedHashSet<>();
+        if (usuario.getModulosHabilitados() != null) {
+            for (ModuloSistema modulo : usuario.getModulosHabilitados()) {
+                if (modulo != null && modulo != ModuloSistema.USUARIOS) {
+                    modsLimpios.add(modulo);
+                }
+            }
+        }
+
+        usuario.setModulosHabilitados(modsLimpios);
+
+        if (usuario.getModuloInicial() == ModuloSistema.USUARIOS) {
+            usuario.setModuloInicial(null);
+        }
+    }
+
     private void cargarCatalogos(Model model) {
         model.addAttribute("modulos", ModuloSistema.selectables());
         model.addAttribute("clinicas", clinicaRepository.findAll());
@@ -389,74 +434,244 @@ public class UsuarioController {
         return labels;
     }
 
-    private String validarRestriccionesAcceso(Usuario usuario) {
+    private String validarRestriccionesAcceso(Usuario usuario,
+                                              List<UsuarioTurno24Horas> turnos,
+                                              List<String> turnosInicioRaw,
+                                              List<String> turnosFinRaw) {
+
+        boolean usarSoloTurnos = usuario.isUsarSoloTurnos();
         boolean tieneHoraDesde = usuario.getAccesoDesde() != null;
         boolean tieneHoraHasta = usuario.getAccesoHasta() != null;
+        boolean tieneTurnos = turnos != null && !turnos.isEmpty();
+        boolean hayIntentoTurnos = hayContenido(turnosInicioRaw) || hayContenido(turnosFinRaw);
+        boolean tieneDias = usuario.getDiasPermitidos() != null && !usuario.getDiasPermitidos().isEmpty();
 
-        if (usuario.getDiasPermitidos() == null || usuario.getDiasPermitidos().isEmpty()) {
-            return "Debes seleccionar al menos 1 día permitido.";
+        if (hayIntentoTurnos && !tieneTurnos) {
+            return "Cada turno debe tener fecha y hora de inicio y de fin válidas.";
+        }
+
+        if (tieneTurnos) {
+            for (UsuarioTurno24Horas turno : turnos) {
+                if (turno.getInicio() == null || turno.getFin() == null) {
+                    return "Todos los turnos deben tener inicio y fin.";
+                }
+                if (!turno.getFin().isAfter(turno.getInicio())) {
+                    return "La fecha/hora de fin de cada turno debe ser mayor que la fecha/hora de inicio.";
+                }
+            }
+
+            for (int i = 1; i < turnos.size(); i++) {
+                UsuarioTurno24Horas anterior = turnos.get(i - 1);
+                UsuarioTurno24Horas actual = turnos.get(i);
+
+                if (actual.getInicio().isBefore(anterior.getFin())) {
+                    return "Hay turnos traslapados. Revisa los rangos configurados.";
+                }
+            }
+        }
+
+        if (usarSoloTurnos) {
+            if (!tieneTurnos) {
+                return "Si activas 'Usar solo turnos asignados', debes configurar al menos 1 turno.";
+            }
+            return null;
+        }
+
+        if (tieneTurnos) {
+            if (tieneHoraDesde != tieneHoraHasta) {
+                return "Si configuras horario base, debes indicar 'Desde' y 'Hasta'.";
+            }
+            return null;
+        }
+
+        if (!tieneDias && !tieneHoraDesde && !tieneHoraHasta) {
+            return "Debes configurar al menos una de estas opciones: horario base o turnos.";
         }
 
         if (tieneHoraDesde != tieneHoraHasta) {
-            return "Debes indicar 'Desde' y 'Hasta' en el horario permitido.";
+            return "Debes indicar 'Desde' y 'Hasta' en el horario base.";
         }
 
-        if (!tieneHoraDesde) {
-            return "Debes configurar el horario permitido del usuario.";
+        if (tieneHoraDesde && !tieneDias) {
+            return "Si configuras horario base, debes seleccionar al menos 1 día permitido.";
+        }
+
+        if (!tieneHoraDesde && tieneDias) {
+            return "Si seleccionas días permitidos, también debes configurar la hora 'Desde' y 'Hasta'.";
         }
 
         return null;
     }
 
-    private java.time.LocalTime parsearHora(String valor) {
+    private LocalTime parsearHora(String valor) {
         if (!StringUtils.hasText(valor)) {
             return null;
         }
         try {
-            return java.time.LocalTime.parse(valor.trim());
+            return LocalTime.parse(valor.trim());
         } catch (Exception e) {
             return null;
         }
     }
 
-    private List<LocalDate> obtenerFechasTurno24h(Long usuarioId) {
-        return usuarioTurno24HorasRepository.findByUsuarioIdOrderByFechaAsc(usuarioId)
-                .stream()
-                .map(UsuarioTurno24Horas::getFecha)
-                .collect(Collectors.toList());
+    private LocalDateTime parsearFechaHora(String valor) {
+        if (!StringUtils.hasText(valor)) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(valor.trim());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
-    private List<LocalDate> parsearFechasTurno(List<String> turnos24hFechas) {
-        if (turnos24hFechas == null || turnos24hFechas.isEmpty()) {
-            return new ArrayList<>();
-        }
+    private List<UsuarioTurno24Horas> obtenerTurnos(Long usuarioId) {
+        return usuarioTurno24HorasRepository.findByUsuarioIdOrderByInicioAsc(usuarioId);
+    }
 
-        Set<LocalDate> unicas = new LinkedHashSet<>();
-        for (String v : turnos24hFechas) {
-            if (!StringUtils.hasText(v)) {
+    private List<UsuarioTurno24Horas> parsearTurnos(List<String> turnosInicio, List<String> turnosFin) {
+        Map<String, UsuarioTurno24Horas> unicos = new LinkedHashMap<>();
+
+        int total = Math.max(
+                turnosInicio != null ? turnosInicio.size() : 0,
+                turnosFin != null ? turnosFin.size() : 0
+        );
+
+        for (int i = 0; i < total; i++) {
+            String inicioRaw = obtenerValor(turnosInicio, i);
+            String finRaw = obtenerValor(turnosFin, i);
+
+            if (!StringUtils.hasText(inicioRaw) && !StringUtils.hasText(finRaw)) {
                 continue;
             }
-            try {
-                unicas.add(LocalDate.parse(v.trim()));
-            } catch (Exception ignored) {
+
+            LocalDateTime inicio = parsearFechaHora(inicioRaw);
+            LocalDateTime fin = parsearFechaHora(finRaw);
+
+            String llave = (inicio != null ? inicio.toString() : "null") + "|" + (fin != null ? fin.toString() : "null");
+
+            if (unicos.containsKey(llave)) {
+                continue;
             }
+
+            UsuarioTurno24Horas turno = new UsuarioTurno24Horas();
+            turno.setInicio(inicio);
+            turno.setFin(fin);
+            unicos.put(llave, turno);
         }
 
-        List<LocalDate> fechas = new ArrayList<>(unicas);
-        fechas.sort(Comparator.naturalOrder());
-        return fechas;
+        List<UsuarioTurno24Horas> turnos = new ArrayList<>(unicos.values());
+        turnos.sort(Comparator.comparing(
+                UsuarioTurno24Horas::getInicio,
+                Comparator.nullsLast(Comparator.naturalOrder())
+        ));
+        return turnos;
     }
 
-    private void sincronizarTurnos24h(Usuario usuario, List<String> turnos24hFechas) {
-        usuarioTurno24HorasRepository.deleteByUsuarioId(usuario.getId());
-
-        List<LocalDate> fechas = parsearFechasTurno(turnos24hFechas);
-        for (LocalDate fecha : fechas) {
-            UsuarioTurno24Horas turno = new UsuarioTurno24Horas();
-            turno.setUsuario(usuario);
-            turno.setFecha(fecha);
-            usuarioTurno24HorasRepository.save(turno);
+    private void sincronizarTurnos(Usuario usuario, List<UsuarioTurno24Horas> turnos) {
+        List<UsuarioTurno24Horas> existentes = usuarioTurno24HorasRepository.findByUsuarioIdOrderByInicioAsc(usuario.getId());
+        if (!existentes.isEmpty()) {
+            usuarioTurno24HorasRepository.deleteAllInBatch(existentes);
+            usuarioTurno24HorasRepository.flush();
         }
+
+        if (turnos == null || turnos.isEmpty()) {
+            return;
+        }
+
+        List<UsuarioTurno24Horas> limpios = turnos.stream()
+                .filter(t -> t.getInicio() != null && t.getFin() != null)
+                .collect(Collectors.toMap(
+                        t -> t.getInicio().toString() + "|" + t.getFin().toString(),
+                        t -> {
+                            t.setUsuario(usuario);
+                            return t;
+                        },
+                        (a, b) -> a,
+                        LinkedHashMap::new
+                ))
+                .values()
+                .stream()
+                .toList();
+
+        usuarioTurno24HorasRepository.saveAll(limpios);
+        usuarioTurno24HorasRepository.flush();
+    }
+
+    private boolean puedeAccederAhoraConNuevaConfiguracion(Usuario usuario, List<UsuarioTurno24Horas> turnos) {
+        LocalDateTime ahora = LocalDateTime.now();
+
+        boolean tieneTurnoActivo = turnos != null && turnos.stream().anyMatch(t ->
+                t.getInicio() != null
+                        && t.getFin() != null
+                        && !ahora.isBefore(t.getInicio())
+                        && !ahora.isAfter(t.getFin())
+        );
+
+        if (usuario.isUsarSoloTurnos()) {
+            return tieneTurnoActivo;
+        }
+
+        if (tieneTurnoActivo) {
+            return true;
+        }
+
+        if (usuario.getDiasPermitidos() == null || usuario.getDiasPermitidos().isEmpty()) {
+            return false;
+        }
+
+        if (!usuario.getDiasPermitidos().contains(ahora.getDayOfWeek())) {
+            return false;
+        }
+
+        LocalTime desde = usuario.getAccesoDesde();
+        LocalTime hasta = usuario.getAccesoHasta();
+        LocalTime horaActual = ahora.toLocalTime();
+
+        if (desde == null || hasta == null) {
+            return false;
+        }
+
+        return estaDentroDelHorario(horaActual, desde, hasta);
+    }
+
+    private boolean estaDentroDelHorario(LocalTime ahora, LocalTime desde, LocalTime hasta) {
+        if (desde.equals(hasta)) {
+            return true;
+        }
+
+        if (desde.isBefore(hasta) || desde.equals(hasta)) {
+            return !ahora.isBefore(desde) && !ahora.isAfter(hasta);
+        }
+
+        return !ahora.isBefore(desde) || !ahora.isAfter(hasta);
+    }
+
+    private boolean esMismoUsuarioAutenticado(Usuario usuario, Authentication authentication) {
+        return authentication != null
+                && authentication.getName() != null
+                && usuario != null
+                && StringUtils.hasText(usuario.getUsername())
+                && authentication.getName().equalsIgnoreCase(usuario.getUsername());
+    }
+
+    private boolean hayContenido(List<String> valores) {
+        if (valores == null || valores.isEmpty()) {
+            return false;
+        }
+        for (String valor : valores) {
+            if (StringUtils.hasText(valor)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String obtenerValor(List<String> valores, int index) {
+        if (valores == null || index < 0 || index >= valores.size()) {
+            return null;
+        }
+        return valores.get(index);
     }
 
     private String guardarFotoSiAplica(MultipartFile fotoPerfil) throws IOException {

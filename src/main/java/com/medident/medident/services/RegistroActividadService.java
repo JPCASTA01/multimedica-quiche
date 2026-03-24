@@ -26,6 +26,7 @@ public class RegistroActividadService {
     public static final String ACCION_LOGIN_FALLIDO = "LOGIN_FALLIDO";
     public static final String ACCION_LOGOUT = "LOGOUT";
     public static final String ACCION_ACCESO_DENEGADO = "ACCESO_DENEGADO";
+    public static final String ACCION_SESION_INVALIDA = "SESION_INVALIDA";
 
     public static final String ACCION_CREAR = "CREAR";
     public static final String ACCION_EDITAR = "EDITAR";
@@ -122,6 +123,19 @@ public class RegistroActividadService {
         );
     }
 
+    public void registrarSesionInvalida(String path, String ip) {
+        registrar(
+                null,
+                MODULO_SEGURIDAD,
+                ACCION_SESION_INVALIDA,
+                "SESION",
+                null,
+                "Sesión inválida detectada al acceder a la ruta: " + valorO(path, "desconocida"),
+                RESULTADO_ERROR,
+                ip
+        );
+    }
+
     public List<RegistroActividad> buscar(Long usuarioId,
                                           String modulo,
                                           String accion,
@@ -187,6 +201,7 @@ public class RegistroActividadService {
                 ACCION_LOGIN_FALLIDO,
                 ACCION_LOGOUT,
                 ACCION_ACCESO_DENEGADO,
+                ACCION_SESION_INVALIDA,
                 ACCION_CREAR,
                 ACCION_EDITAR,
                 ACCION_ELIMINAR
