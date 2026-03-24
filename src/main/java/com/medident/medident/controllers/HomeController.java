@@ -8,10 +8,12 @@ import com.medident.medident.repositories.CalProcedimientoRepository;
 import com.medident.medident.repositories.CitaRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.GmHabitacionService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.security.Principal;
 import java.time.LocalDate;
@@ -21,7 +23,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 @Controller
 public class HomeController {
@@ -44,13 +45,26 @@ public class HomeController {
     }
 
     @GetMapping({"/", "/inicio"})
-    public String inicio(Model model, Principal principal) {
+    public String inicio(
+            @RequestParam(value = "fechaCirugias", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fechaCirugias,
+
+            @RequestParam(value = "fechaConsultas", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fechaConsultas,
+
+            Model model,
+            Principal principal
+    ) {
 
         model.addAttribute("activeKey", "inicio");
 
         model.addAttribute("dashboardTitle", "Multimedica Quiche");
-        model.addAttribute("dashboardSubtitle",
-                "Sistema de gestión para sanatorios y clínicas.\nRevisa cirugías, consultas y accesos rápidos.");
+        model.addAttribute(
+                "dashboardSubtitle",
+                "Sistema de gestión para sanatorios y clínicas.\nRevisa cirugías, consultas y accesos rápidos."
+        );
 
         model.addAttribute("esAdmin", true);
         model.addAttribute("modulosPermitidos", new HashSet<String>());
@@ -61,21 +75,28 @@ public class HomeController {
         model.addAttribute("usuarioNombreTopbar", nombreMostrableUsuario(usuario, principal));
 
         LocalDate hoy = LocalDate.now();
-        LocalDate manana = hoy.plusDays(1);
+        LocalDate fechaCirugiasSeleccionada = (fechaCirugias != null) ? fechaCirugias : hoy.plusDays(1);
+        LocalDate fechaConsultasSeleccionada = (fechaConsultas != null) ? fechaConsultas : hoy.plusDays(1);
 
         List<AgendaItem> cirugiasHoy = loadCirugias(clinicaId, hoy);
-        List<AgendaItem> cirugiasManana = loadCirugias(clinicaId, manana);
+        List<AgendaItem> cirugiasFiltradas = loadCirugias(clinicaId, fechaCirugiasSeleccionada);
 
         List<AgendaItem> consultasHoy = loadConsultas(clinicaId, hoy);
-        List<AgendaItem> consultasManana = loadConsultas(clinicaId, manana);
+        List<AgendaItem> consultasFiltradas = loadConsultas(clinicaId, fechaConsultasSeleccionada);
 
         model.addAttribute("cirugiasHoy", cirugiasHoy);
-        model.addAttribute("cirugiasManana", cirugiasManana);
+        model.addAttribute("cirugiasFiltro", cirugiasFiltradas);
+
         model.addAttribute("consultasHoy", consultasHoy);
-        model.addAttribute("consultasManana", consultasManana);
+        model.addAttribute("consultasFiltro", consultasFiltradas);
 
         model.addAttribute("hoy", hoy);
-        model.addAttribute("manana", manana);
+        model.addAttribute("fechaCirugiasSeleccionada", fechaCirugiasSeleccionada);
+        model.addAttribute("fechaConsultasSeleccionada", fechaConsultasSeleccionada);
+
+        model.addAttribute("cirugiasHoyCount", cirugiasHoy.size());
+        model.addAttribute("consultasHoyCount", consultasHoy.size());
+        model.addAttribute("agendaHoyCount", cirugiasHoy.size() + consultasHoy.size());
 
         return "index";
     }

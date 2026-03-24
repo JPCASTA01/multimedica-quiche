@@ -5,6 +5,7 @@ import com.medident.medident.model.Paciente;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.CitaRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,8 +14,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.security.Principal;
 import java.text.Normalizer;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/citas")
@@ -31,6 +37,8 @@ public class ConsultasController {
     @GetMapping("/consultas")
     public String consultas(
             @RequestParam(required = false) String q,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             Model model,
             Principal principal
     ) {
@@ -45,6 +53,12 @@ public class ConsultasController {
         Map<String, String> doctorOptionsMap = new LinkedHashMap<>();
 
         for (Cita c : citas) {
+            if (fecha != null) {
+                if (c.getFechaHora() == null || !fecha.equals(c.getFechaHora().toLocalDate())) {
+                    continue;
+                }
+            }
+
             ConsultaRow row = toRow(c);
             rows.add(row);
 
@@ -63,6 +77,7 @@ public class ConsultasController {
 
         model.addAttribute("activeKey", "citas");
         model.addAttribute("q", query);
+        model.addAttribute("fecha", fecha);
         model.addAttribute("rows", rows);
         model.addAttribute("doctorOptions", doctorOptions);
 

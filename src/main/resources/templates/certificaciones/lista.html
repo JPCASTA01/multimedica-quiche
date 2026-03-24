@@ -9,131 +9,115 @@
 <section>
 
     <style>
-        .sel-wrap{ max-width:1000px; margin:0 auto; }
-        .sel-header h1{ margin:0; }
-        .sel-sub{ color:var(--muted); margin-top:6px; }
+        .certificaciones-page{
+            max-width: 1100px;
+            margin: 0 auto;
+        }
 
-        .sel-grid{
-            margin-top:16px;
+        .certificaciones-header{
+            margin-bottom: 16px;
+        }
+
+        .certificaciones-header h1{
+            margin: 0 0 6px 0;
+        }
+
+        .certificaciones-subtitle{
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .certificaciones-grid{
             display:grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap:14px;
+            margin-top:18px;
         }
 
-        .sel-card{
-            background:#fff;
+        .certificaciones-item{
             border:1px solid var(--border);
             border-radius:14px;
-            padding:16px 16px;
-            box-shadow:0 2px 10px rgba(0,0,0,0.06);
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            gap:14px;
-            transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
-        }
-        .sel-card:hover{
-            transform: translateY(-1px);
-            box-shadow:0 6px 18px rgba(0,0,0,0.10);
-            border-color: rgba(59,130,246,0.35);
-        }
-
-        .sel-title{
-            font-size:1.15rem;
-            font-weight:800;
-            margin:0;
-        }
-        .sel-desc{
-            margin-top:6px;
-            color:var(--muted);
-            line-height:1.25rem;
-        }
-
-        /* Boton grande y "cuadrado" */
-        .sel-btn{
-            display:inline-flex;
-            align-items:center;
-            justify-content:center;
-            min-width:140px;
-            height:44px;
-            border-radius:12px;
-            font-weight:700;
-            text-decoration:none;
-            border:1px solid var(--border);
+            padding:18px;
             background:#fff;
-            color:var(--text);
-            white-space:nowrap;
+            box-shadow: var(--shadow);
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:14px;
         }
-        .sel-btn.primary{
-            background: var(--primary);
-            border-color: var(--primary);
-            color:#fff;
-        }
-        .sel-btn:active{ transform: translateY(1px); }
 
-        /* ✅ full width card (ocupa las 2 columnas) */
-        .sel-card.span-2{
-            grid-column: 1 / -1;
+        .certificaciones-item.span-2{
+            grid-column:1 / -1;
+        }
+
+        .certificaciones-copy h3{
+            margin:0 0 6px 0;
+        }
+
+        .certificaciones-copy p{
+            margin:0;
+            color:var(--muted);
+            line-height:1.45;
+        }
+
+        .certificaciones-action{
+            min-width:140px;
+            justify-content:center;
         }
 
         @media (max-width: 860px){
-            .sel-grid{ grid-template-columns: 1fr; }
-            .sel-btn{ width: 140px; }
-            .sel-card.span-2{ grid-column: auto; }
+            .certificaciones-grid{
+                grid-template-columns:1fr;
+            }
+
+            .certificaciones-item,
+            .certificaciones-item.span-2{
+                grid-column:auto;
+                align-items:flex-start;
+                flex-direction:column;
+            }
         }
     </style>
 
-    <div class="sel-wrap">
+    <div class="certificaciones-page">
         <div class="card">
-            <div class="sel-header">
+            <div class="certificaciones-header">
                 <h1>Certificaciones</h1>
-                <div class="sel-sub">
-                    Accesos rapidos para generar e imprimir certificados medicos.
-                </div>
+                <p class="certificaciones-subtitle">
+                    Accesos rápidos para generar, consultar e imprimir documentos médicos.
+                </p>
             </div>
 
-            <div class="sel-grid">
-
-                <div class="sel-card">
-                    <div>
-                        <p class="sel-title">Certificado de buena salud</p>
-                        <div class="sel-desc">
-                            Documento para constatar estado de salud general del paciente.
-                        </div>
+            <div class="certificaciones-grid">
+                <div class="certificaciones-item">
+                    <div class="certificaciones-copy">
+                        <h3>Certificado de buena salud</h3>
+                        <p>Documento para constatar el estado de salud general del paciente.</p>
                     </div>
-
-                    <a class="sel-btn primary" th:href="@{/certificaciones/buena-salud}">
+                    <a class="btn btn-primary certificaciones-action" th:href="@{/certificaciones/buena-salud}">
                         Entrar
                     </a>
                 </div>
 
-                <div class="sel-card">
-                    <div>
-                        <p class="sel-title">Constancia de visita medica</p>
-                        <div class="sel-desc">
-                            Justificacion de asistencia a consulta, con fecha y firma.
-                        </div>
+                <div class="certificaciones-item">
+                    <div class="certificaciones-copy">
+                        <h3>Constancia de visita médica</h3>
+                        <p>Justificación de asistencia a consulta, con fecha y firma.</p>
                     </div>
-
-                    <a class="sel-btn primary" th:href="@{/certificaciones/visita-medica}">
+                    <a class="btn btn-primary certificaciones-action" th:href="@{/certificaciones/visita-medica}">
                         Entrar
                     </a>
                 </div>
 
-                <!-- ✅ NUEVO: Consentimientos Informados (full row) -->
-                <div class="sel-card span-2">
-                    <div>
-                        <p class="sel-title">Consentimientos Informados</p>
-                        <div class="sel-desc">
-                            Banco de documentos listos para descargar cuando sea necesario.
-                        </div>
+                <div class="certificaciones-item span-2">
+                    <div class="certificaciones-copy">
+                        <h3>Consentimientos informados</h3>
+                        <p>Banco de documentos listos para descargar cuando sea necesario.</p>
                     </div>
-
-                    <a class="sel-btn primary" th:href="@{/certificaciones/consentimientos}">
+                    <a class="btn btn-primary certificaciones-action" th:href="@{/certificaciones/consentimientos}">
                         Entrar
                     </a>
                 </div>
-
             </div>
         </div>
     </div>

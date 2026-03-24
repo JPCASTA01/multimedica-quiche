@@ -122,7 +122,7 @@ public class InventarioEnfermeriaController {
 
             Row subtitleRow = sheet.createRow(1);
             subtitleRow.setHeightInPoints(20);
-            subtitleRow.createCell(0).setCellValue("Basada en farmacia interna. Edita la columna 'Stock Actual' con la cantidad a trasladar a enfermería.");
+            subtitleRow.createCell(0).setCellValue("Basada en farmacia interna. Edita la columna 'Stock Actual' con la cantidad a trasladar o sustituir en enfermería.");
             subtitleRow.getCell(0).setCellStyle(subtitleStyle);
 
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
@@ -369,6 +369,7 @@ public class InventarioEnfermeriaController {
 
     @PostMapping("/import-excel")
     public String importarExcel(@RequestParam("file") MultipartFile file,
+                                @RequestParam(name = "modoImportacion", defaultValue = "SUMAR") String modoImportacion,
                                 @AuthenticationPrincipal UserDetails userDetails,
                                 RedirectAttributes ra,
                                 HttpSession session) {
@@ -386,6 +387,14 @@ public class InventarioEnfermeriaController {
 
         if (!originalName.equalsIgnoreCase(FILE_IMPORT_ENFERMERIA)) {
             ra.addFlashAttribute("msgError", "Archivo incorrecto. Debes usar exactamente: " + FILE_IMPORT_ENFERMERIA);
+            return "redirect:/medicamentos/enfermeria";
+        }
+
+        ModoImportacion modo;
+        try {
+            modo = ModoImportacion.from(modoImportacion);
+        } catch (Exception e) {
+            ra.addFlashAttribute("msgError", "Modo de importación inválido.");
             return "redirect:/medicamentos/enfermeria";
         }
 
@@ -413,10 +422,18 @@ public class InventarioEnfermeriaController {
                     continue;
                 }
 
-                Integer cantidadMover = dto.stockActual;
-                if (cantidadMover == null || cantidadMover <= 0) {
-                    ignorados++;
-                    continue;
+                Integer cantidadSolicitada = dto.stockActual;
+
+                if (modo == ModoImportacion.SUMAR) {
+                    if (cantidadSolicitada == null || cantidadSolicitada <= 0) {
+                        ignorados++;
+                        continue;
+                    }
+                } else {
+                    if (cantidadSolicitada == null || cantidadSolicitada < 0) {
+                        ignorados++;
+                        continue;
+                    }
                 }
 
                 String nombre = normalize(nombreRaw);
@@ -430,7 +447,7 @@ public class InventarioEnfermeriaController {
                 );
 
                 if (opt.isEmpty()) {
-                    noImportados.add(new NoImportadoDto(dto.rowNumber, dto.nombre, dto.presentacion, cantidadMover,
+                    noImportados.add(new NoImportadoDto(dto.rowNumber, dto.nombre, dto.presentacion, cantidadSolicitada,
                             "No se encontró el medicamento en farmacia interna."));
                     continue;
                 }
@@ -438,29 +455,64 @@ public class InventarioEnfermeriaController {
                 Medicamento medicamento = opt.get();
                 int stockInterna = medicamento.getStockActual() != null ? medicamento.getStockActual() : 0;
 
-                if (cantidadMover > stockInterna) {
-                    noImportados.add(new NoImportadoDto(dto.rowNumber, dto.nombre, dto.presentacion, cantidadMover,
-                            "Stock insuficiente en farmacia interna. Disponible: " + stockInterna));
-                    continue;
-                }
-
                 InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository.findByMedicamento_Id(medicamento.getId())
                         .orElse(null);
 
+                if (modo == ModoImportacion.SUMAR) {
+                    int cantidadMover = cantidadSolicitada;
+
+                    if (cantidadMover > stockInterna) {
+                        noImportados.add(new NoImportadoDto(dto.rowNumber, dto.nombre, dto.presentacion, cantidadMover,
+                                "Stock insuficiente en farmacia interna. Disponible: " + stockInterna));
+                        continue;
+                    }
+
+                    if (item == null) {
+                        item = new InventarioEnfermeriaItem(medicamento, cantidadMover);
+                        creados++;
+                    } else {
+                        int stockEnfermeriaActual = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+                        item.setStockEnfermeria(stockEnfermeriaActual + cantidadMover);
+                        actualizados++;
+                    }
+
+                    if (item.getId() == null) {
+                        item.setStockEnfermeria(cantidadMover);
+                    }
+
+                    medicamento.setStockActual(stockInterna - cantidadMover);
+
+                    inventarioEnfermeriaItemRepository.save(item);
+                    medicamentoRepository.save(medicamento);
+                    continue;
+                }
+
+                int nuevoStockEnfermeria = cantidadSolicitada;
+                int stockActualEnfermeria = item != null && item.getStockEnfermeria() != null
+                        ? item.getStockEnfermeria()
+                        : 0;
+
+                int diferencia = nuevoStockEnfermeria - stockActualEnfermeria;
+
+                if (diferencia > 0 && diferencia > stockInterna) {
+                    noImportados.add(new NoImportadoDto(dto.rowNumber, dto.nombre, dto.presentacion, cantidadSolicitada,
+                            "Stock insuficiente en farmacia interna para sustituir. Disponible: " + stockInterna));
+                    continue;
+                }
+
                 if (item == null) {
-                    item = new InventarioEnfermeriaItem(medicamento, cantidadMover);
+                    item = new InventarioEnfermeriaItem(medicamento, nuevoStockEnfermeria);
                     creados++;
                 } else {
-                    int stockEnfermeriaActual = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
-                    item.setStockEnfermeria(stockEnfermeriaActual + cantidadMover);
+                    item.setStockEnfermeria(nuevoStockEnfermeria);
                     actualizados++;
                 }
 
-                if (item.getId() == null) {
-                    item.setStockEnfermeria(cantidadMover);
+                if (diferencia > 0) {
+                    medicamento.setStockActual(stockInterna - diferencia);
+                } else if (diferencia < 0) {
+                    medicamento.setStockActual(stockInterna + Math.abs(diferencia));
                 }
-
-                medicamento.setStockActual(stockInterna - cantidadMover);
 
                 inventarioEnfermeriaItemRepository.save(item);
                 medicamentoRepository.save(medicamento);
@@ -468,7 +520,9 @@ public class InventarioEnfermeriaController {
 
             session.setAttribute(SESSION_NO_IMPORTADOS, noImportados);
 
-            String mensaje = "Importación completada. Creados: " + creados
+            String mensaje = "Importación completada en modo "
+                    + (modo == ModoImportacion.SUMAR ? "Agregar stock" : "Sustituir stock")
+                    + ". Creados: " + creados
                     + " | Actualizados: " + actualizados
                     + " | Ignorados: " + ignorados
                     + " | No importados: " + noImportados.size();
@@ -723,7 +777,7 @@ public class InventarioEnfermeriaController {
         Map<String, Integer> index = mapHeaderIndexes(headerRow);
 
         String[] requiredHeaders = {
-                "nombre", "presentación", "stock actual", "stock mínimo", "costo", "precio venta",
+                "nombre", "presentacion", "stock actual", "stock minimo", "costo", "precio venta",
                 "% ganancia", "lote", "fecha vencimiento", "activo", "proveedor id", "proveedor nombre"
         };
 
@@ -743,9 +797,9 @@ public class InventarioEnfermeriaController {
             MedicamentoImportDto dto = new MedicamentoImportDto();
             dto.rowNumber = r + 1;
             dto.nombre = readString(row, index.get("nombre"), fmt);
-            dto.presentacion = readString(row, index.get("presentación"), fmt);
+            dto.presentacion = readString(row, index.get("presentacion"), fmt);
             dto.stockActual = readInteger(row, index.get("stock actual"), fmt);
-            dto.stockMinimo = readInteger(row, index.get("stock mínimo"), fmt);
+            dto.stockMinimo = readInteger(row, index.get("stock minimo"), fmt);
             dto.costo = readBigDecimal(row, index.get("costo"), fmt);
             dto.precioVenta = readBigDecimal(row, index.get("precio venta"), fmt);
             dto.porcentajeGanancia = readBigDecimal(row, index.get("% ganancia"), fmt);
@@ -1000,6 +1054,18 @@ public class InventarioEnfermeriaController {
 
         public Integer getStockActual() {
             return stockActual;
+        }
+    }
+
+    private enum ModoImportacion {
+        SUMAR,
+        SUSTITUIR;
+
+        public static ModoImportacion from(String value) {
+            if (value == null || value.isBlank()) {
+                return SUMAR;
+            }
+            return ModoImportacion.valueOf(value.trim().toUpperCase(Locale.ROOT));
         }
     }
 

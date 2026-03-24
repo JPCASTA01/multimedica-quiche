@@ -318,7 +318,8 @@
             font-size:13px;
         }
 
-        .field input{
+        .field input,
+        .field select{
             height:42px;
             border:1px solid var(--border);
             border-radius:12px;
@@ -389,6 +390,61 @@
 
         .selected-box.open{
             display:block;
+        }
+
+        .import-mode-box{
+            margin-top:14px;
+            padding:14px;
+            border:1px solid var(--border);
+            border-radius:14px;
+            background:#fff;
+        }
+
+        .import-mode-title{
+            font-size:13px;
+            font-weight:900;
+            margin-bottom:10px;
+        }
+
+        .import-mode-grid{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(0,1fr));
+            gap:12px;
+        }
+
+        @media (max-width: 760px){
+            .import-mode-grid{
+                grid-template-columns:1fr;
+            }
+        }
+
+        .import-mode-option{
+            border:1px solid var(--border);
+            border-radius:14px;
+            padding:12px;
+            background:#fafafa;
+        }
+
+        .import-mode-option label{
+            display:flex;
+            gap:10px;
+            align-items:flex-start;
+            cursor:pointer;
+        }
+
+        .import-mode-option input[type="radio"]{
+            margin-top:2px;
+        }
+
+        .import-mode-option strong{
+            display:block;
+            margin-bottom:4px;
+        }
+
+        .import-mode-option span{
+            color:var(--muted);
+            font-size:13px;
+            line-height:1.35;
         }
     </style>
 
@@ -511,7 +567,7 @@
                     <h3 class="m-title">Importar plantilla de enfermería</h3>
                     <div class="m-sub">
                         Sube únicamente el archivo <b>import_enfermeria.xlsx</b>.
-                        El sistema comparará cada fila contra farmacia interna, moverá el stock disponible y generará Excel de incidencias si algo no coincide o no alcanza.
+                        El sistema comparará cada fila contra farmacia interna y podrás elegir si deseas <b>agregar stock</b> o <b>sustituir stock</b> en enfermería.
                     </div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Enf.closeImport()">Cerrar</button>
@@ -529,9 +585,37 @@
                     </div>
                 </div>
 
+                <div class="import-mode-box">
+                    <div class="import-mode-title">Modo de importación</div>
+
+                    <div class="import-mode-grid">
+                        <div class="import-mode-option">
+                            <label for="modoSumar">
+                                <input type="radio" id="modoSumar" name="modoImportacion" value="SUMAR" checked>
+                                <div>
+                                    <strong>Agregar stock</strong>
+                                    <span>Suma la cantidad del Excel al stock actual de enfermería y descuenta esa diferencia de farmacia interna.</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="import-mode-option">
+                            <label for="modoSustituir">
+                                <input type="radio" id="modoSustituir" name="modoImportacion" value="SUSTITUIR">
+                                <div>
+                                    <strong>Sustituir stock</strong>
+                                    <span>Deja el stock de enfermería exactamente como viene en el Excel. Si baja, devuelve unidades a interna; si sube, las descuenta de interna.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
                 <div style="margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:14px; background:#fafafa; font-size:13px; color:#475569;">
                     <b>Uso recomendado:</b><br>
-                    Descarga la plantilla, edita la columna <b>Stock Actual</b> con la cantidad que deseas trasladar a enfermería y vuelve a importarla.
+                    Descarga la plantilla, edita la columna <b>Stock Actual</b> y luego elige el modo:
+                    <b>Agregar stock</b> para sumar,
+                    o <b>Sustituir stock</b> para dejar enfermería exactamente igual al Excel.
                 </div>
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">

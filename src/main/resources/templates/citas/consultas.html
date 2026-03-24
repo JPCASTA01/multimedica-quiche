@@ -36,6 +36,12 @@
                            th:value="${q}"
                            placeholder="Buscar por paciente o doctor" />
 
+                    <input class="input input-fecha"
+                           id="fechaInput"
+                           type="date"
+                           name="fecha"
+                           th:value="${fecha != null ? #temporals.format(fecha, 'yyyy-MM-dd') : ''}" />
+
                     <button class="btn btn-search" type="submit">Buscar</button>
                     <a class="btn btn-ghost" th:href="@{/citas/consultas}">Limpiar</a>
                 </form>
@@ -44,6 +50,7 @@
                     <table class="table consultas-table" id="tblConsultas">
                         <thead>
                         <tr>
+                            <th>Fecha</th>
                             <th>Nombre</th>
                             <th>Edad</th>
                             <th>Teléfono</th>
@@ -57,21 +64,29 @@
 
                         <tbody id="tblBody">
                         <tr th:if="${#lists.isEmpty(rows)}" id="rowEmptyServer">
-                            <td colspan="8" style="padding:18px;">
+                            <td colspan="9" style="padding:18px;">
                                 <div class="empty-state">No hay consultas para mostrar.</div>
                             </td>
                         </tr>
 
                         <tr th:each="r : ${rows}"
                             class="consulta-row"
-                            th:attr="data-search=${#strings.toLowerCase(
+                            th:attr="data-fecha=${r.fechaHora != null ? #temporals.format(r.fechaHora, 'yyyy-MM-dd') : ''},
+                                     data-search=${#strings.toLowerCase(
                               (r.pacienteNombre != null ? r.pacienteNombre : '') + ' ' +
                               (r.motivo3 != null ? r.motivo3 : '') + ' ' +
                               (r.tipo != null ? r.tipo : '') + ' ' +
                               (r.telefono != null ? r.telefono : '') + ' ' +
                               (r.doctorAsignado != null ? r.doctorAsignado : '') + ' ' +
-                              (r.doctorSuplente != null ? r.doctorSuplente : '')
+                              (r.doctorSuplente != null ? r.doctorSuplente : '') + ' ' +
+                              (r.fechaHora != null ? #temporals.format(r.fechaHora, 'dd/MM/yyyy') : '')
                             )}">
+                            <td class="td-center td-fecha">
+                                <div class="fecha-main"
+                                     th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'dd/MM/yyyy') : '-'}">24/03/2026</div>
+                                <div class="fecha-sub"
+                                     th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'h:mma') : ''}">9:00AM</div>
+                            </td>
                             <td class="td-center td-nombre" th:text="${r.pacienteNombre}">Paciente</td>
                             <td class="td-center td-edad" th:text="${r.edad != null ? r.edad : '-'}">-</td>
                             <td class="td-center td-telefono" th:text="${r.telefono != null && !r.telefono.isBlank() ? r.telefono : '-'}">-</td>
@@ -86,7 +101,7 @@
                                     <a class="action-link action-link-green"
                                        th:if="${r.pacienteId != null}"
                                        th:href="@{/pacientes/{id}/atencion(id=${r.pacienteId})}">
-                                        Ver Paciente
+                                        Paciente
                                     </a>
 
                                     <span class="action-sep"
@@ -196,8 +211,13 @@
                 }
 
                 .search-live .input{
-                    flex:1 1 420px;
-                    min-width:280px;
+                    flex:1 1 320px;
+                    min-width:240px;
+                }
+
+                .search-live .input-fecha{
+                    flex:0 0 190px;
+                    min-width:190px;
                 }
 
                 .consultas-table-wrap{
@@ -219,12 +239,12 @@
                     vertical-align:middle;
                     white-space:nowrap;
                     font-weight:900;
-                    padding:14px 10px;
+                    padding:14px 8px;
                 }
 
                 .consultas-table tbody td{
                     vertical-align:middle;
-                    padding:14px 10px;
+                    padding:14px 8px;
                     text-align:center;
                 }
 
@@ -256,21 +276,36 @@
                     text-align:center;
                 }
 
-                .td-nombre{ width:15%; }
-                .td-edad{ width:7%; }
-                .td-telefono{ width:10%; }
-                .td-motivo{ width:11%; }
-                .td-tipo{ width:10%; }
+                .td-fecha{ width:10%; }
+                .td-nombre{ width:14%; }
+                .td-edad{ width:4%; }
+                .td-telefono{ width:8%; }
+                .td-motivo{ width:10%; }
+                .td-tipo{ width:9%; }
                 .td-doctor{ width:13%; }
                 .th-acciones,
-                .td-acciones{ width:21%; }
+                .td-acciones{ width:19%; }
+
+                .fecha-main{
+                    font-weight:900;
+                    color:#1f2937;
+                    line-height:1.1;
+                }
+
+                .fecha-sub{
+                    margin-top:4px;
+                    font-size:.8rem;
+                    font-weight:700;
+                    color:#64748b;
+                    line-height:1.1;
+                }
 
                 .row-actions{
                     display:flex;
                     align-items:center;
                     justify-content:center;
                     flex-wrap:nowrap;
-                    gap:8px;
+                    gap:6px;
                     white-space:nowrap;
                 }
 
@@ -284,8 +319,8 @@
                     display:inline-flex;
                     align-items:center;
                     justify-content:center;
-                    min-height:34px;
-                    padding:0 10px;
+                    min-height:32px;
+                    padding:0 8px;
                     border-radius:10px;
                     border:1px solid transparent;
                     font-size:12px;
@@ -318,9 +353,9 @@
                 }
 
                 .action-delete-circle{
-                    width:36px;
-                    height:36px;
-                    min-width:36px;
+                    width:34px;
+                    height:34px;
+                    min-width:34px;
                     border-radius:999px;
                     border:2px solid #dc2626;
                     background:#fff1f2;
@@ -342,7 +377,7 @@
 
                 .delete-x{
                     color:#dc2626;
-                    font-size:18px;
+                    font-size:17px;
                     font-weight:900;
                     line-height:1;
                     transform:translateY(-1px);
@@ -405,9 +440,12 @@
                     }
 
                     .search-live .input,
+                    .search-live .input-fecha,
                     .search-live .btn,
                     .search-live a.btn{
                         width:100%;
+                        min-width:100%;
+                        flex:1 1 100%;
                     }
                 }
             </style>
@@ -449,6 +487,7 @@
                     });
 
                     const input = document.getElementById('qInput');
+                    const fechaInput = document.getElementById('fechaInput');
                     const rows = Array.from(document.querySelectorAll('.consulta-row'));
                     const emptyClient = document.getElementById('emptyClient');
                     const emptyServer = document.getElementById('rowEmptyServer');
@@ -466,6 +505,7 @@
 
                     function applyFilter() {
                         const q = normalizeText(input ? input.value : '');
+                        const fecha = (fechaInput ? fechaInput.value : '').trim();
                         let visible = 0;
 
                         if (rows.length === 0) return;
@@ -473,7 +513,11 @@
                         rows.forEach(tr => {
                             const raw = tr.getAttribute('data-search') || '';
                             const hay = normalizeText(raw);
-                            const match = q === '' || hay.includes(q);
+                            const rowFecha = (tr.getAttribute('data-fecha') || '').trim();
+
+                            const matchText = q === '' || hay.includes(q);
+                            const matchFecha = fecha === '' || rowFecha === fecha;
+                            const match = matchText && matchFecha;
 
                             tr.style.display = match ? '' : 'none';
                             if (match) visible++;
@@ -484,6 +528,7 @@
                     }
 
                     input && input.addEventListener('input', applyFilter);
+                    fechaInput && fechaInput.addEventListener('input', applyFilter);
                     applyFilter();
                 })();
             </script>

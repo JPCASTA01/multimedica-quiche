@@ -209,7 +209,7 @@ public class CitaController {
             @RequestParam String motivo,
             @RequestParam String fecha,
             @RequestParam String hora,
-            @RequestParam Double duracionHoras,
+            @RequestParam Integer duracionMinutos,
             @RequestParam(required = false) String doctorAsignado,
             @RequestParam(required = false) String doctorSuplente,
             @RequestParam(required = false) String returnTo,
@@ -249,7 +249,7 @@ public class CitaController {
         }
 
         LocalDateTime fh = LocalDateTime.of(LocalDate.parse(fecha), LocalTime.parse(hora));
-        int minutos = (int) Math.round(duracionHoras * 60);
+        int minutos = normalizarDuracionConsulta(duracionMinutos);
 
         if (tieneChoqueConsulta(clinica.getId(), fh, minutos, null)) {
             ra.addFlashAttribute("error", "Choque de horario: ya existe una cita/procedimiento en ese rango.");
@@ -303,10 +303,7 @@ public class CitaController {
         String fecha = (fh != null) ? fh.toLocalDate().format(ISO_DATE) : "";
         String hora = (fh != null) ? fh.toLocalTime().format(HHMM) : "";
 
-        double duracionHoras = 1;
-        if (cita.getDuracionMinutos() != null && cita.getDuracionMinutos() > 0) {
-            duracionHoras = Math.max(1, Math.round((cita.getDuracionMinutos() / 60.0)));
-        }
+        int duracionMinutosSel = normalizarDuracionConsulta(cita.getDuracionMinutos());
 
         String tipoSel = "";
         String motivoSel = nz(cita.getMotivo()).trim();
@@ -348,7 +345,7 @@ public class CitaController {
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
         model.addAttribute("fecha", fecha);
         model.addAttribute("hora", hora);
-        model.addAttribute("duracionHoras", (int) duracionHoras);
+        model.addAttribute("duracionMinutos", duracionMinutosSel);
         model.addAttribute("tipoConsultaSel", tipoSel);
         model.addAttribute("motivoSel", motivoSel);
 
@@ -381,7 +378,7 @@ public class CitaController {
             @RequestParam String motivo,
             @RequestParam String fecha,
             @RequestParam String hora,
-            @RequestParam Double duracionHoras,
+            @RequestParam Integer duracionMinutos,
             @RequestParam(required = false) String doctorAsignado,
             @RequestParam(required = false) String doctorSuplente,
             @RequestParam(required = false) String returnTo,
@@ -426,7 +423,7 @@ public class CitaController {
         }
 
         LocalDateTime fh = LocalDateTime.of(LocalDate.parse(fecha), LocalTime.parse(hora));
-        int minutos = (int) Math.round(duracionHoras * 60);
+        int minutos = normalizarDuracionConsulta(duracionMinutos);
 
         if (tieneChoqueConsulta(clinica.getId(), fh, minutos, id)) {
             ra.addFlashAttribute("error", "Choque de horario: ya existe una cita/procedimiento en ese rango.");
@@ -1264,6 +1261,17 @@ public class CitaController {
     private String redirectTo(String returnTo, String fallback) {
         String target = safeReturnTo(returnTo, fallback);
         return "redirect:" + target;
+    }
+
+    private int normalizarDuracionConsulta(Integer value) {
+        if (value == null) {
+            return 60;
+        }
+
+        return switch (value) {
+            case 15, 30, 45, 60 -> value;
+            default -> 60;
+        };
     }
 
     private record Range(LocalDateTime start, LocalDateTime endInclusive) {}
