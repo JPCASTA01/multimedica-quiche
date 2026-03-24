@@ -57,6 +57,9 @@ public class SecurityConfig {
     private static final String LOGIN_TEMPORARY_LOCK_MSG = "Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.";
     private static final String LOGIN_CSRF_MSG = "La página venció o cambió la sesión. Vuelve a intentarlo.";
 
+    private static final int MAX_SESIONES_ADMIN = 5;
+    private static final int MAX_SESIONES_USUARIO = 3;
+
     private final UserDetailsServiceImpl userDetailsService;
     private final UsuarioRepository usuarioRepository;
     private final RegistroActividadService registroActividadService;
@@ -156,8 +159,8 @@ public class SecurityConfig {
                 request.getSession(true).setAttribute(
                         "LOGIN_ERROR_MSG",
                         u.esAdmin()
-                                ? "Límite de sesiones alcanzado. Cierra una de tus 2 sesiones activas antes de volver a ingresar."
-                                : "Límite de sesiones alcanzado. Cierra tu sesión activa antes de volver a ingresar."
+                                ? "Límite de sesiones alcanzado. Cierra una de tus 5 sesiones activas antes de volver a ingresar."
+                                : "Límite de sesiones alcanzado. Cierra una de tus 3 sesiones activas antes de volver a ingresar."
                 );
 
                 registroActividadService.registrarLoginFallido(
@@ -378,7 +381,7 @@ public class SecurityConfig {
             return false;
         }
 
-        int maxSesiones = usuario.esAdmin() ? 2 : 1;
+        int maxSesiones = usuario.esAdmin() ? MAX_SESIONES_ADMIN : MAX_SESIONES_USUARIO;
 
         List<SessionInformation> sesionesActivas = sessionRegistry()
                 .getAllSessions(authentication.getPrincipal(), false);

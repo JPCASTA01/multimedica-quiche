@@ -5,41 +5,98 @@
 <th:block th:fragment="content">
 
     <style>
-        .prov-wrap { max-width: 1100px; margin: 0 auto; }
-        .prov-header{
-            display:flex; justify-content:space-between; gap:12px;
-            flex-wrap:wrap; align-items:center;
+        .prov-wrap{
+            width:100%;
+            max-width:1320px;
+            margin:0 auto;
         }
-        .prov-sub{ color:var(--muted); margin-top:6px; }
-        .prov-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+        .prov-header{
+            display:flex;
+            justify-content:space-between;
+            gap:12px;
+            flex-wrap:wrap;
+            align-items:center;
+        }
+
+        .prov-sub{
+            color:var(--muted);
+            margin-top:6px;
+        }
+
+        .prov-actions{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            align-items:center;
+        }
 
         .searchbar{
             margin-top:14px;
-            display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            align-items:center;
         }
+
         .searchbar input{
-            flex:1; min-width:240px;
-            padding:10px; border-radius:10px;
+            flex:1;
+            min-width:240px;
+            padding:10px;
+            border-radius:10px;
             border:1px solid var(--border);
         }
 
-        table.prov-table{ width:100%; border-collapse:collapse; }
-        .prov-table th, .prov-table td{ padding:10px; vertical-align:top; }
-        .prov-table thead tr{ text-align:left; border-bottom:1px solid var(--border); }
-        .prov-table tbody tr{ border-bottom:1px solid var(--border); }
+        table.prov-table{
+            width:100%;
+            border-collapse:collapse;
+        }
 
-        .muted{ color:var(--muted); }
-        .nowrap{ white-space:nowrap; }
-        .cell-actions{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+        .prov-table th,
+        .prov-table td{
+            padding:10px;
+            vertical-align:top;
+        }
 
-        /* Por si no existiera en tu app.css (no molesta si ya existe) */
+        .prov-table thead tr{
+            text-align:left;
+            border-bottom:1px solid var(--border);
+        }
+
+        .prov-table tbody tr{
+            border-bottom:1px solid var(--border);
+        }
+
+        .muted{
+            color:var(--muted);
+        }
+
+        .nowrap{
+            white-space:nowrap;
+        }
+
+        .cell-actions{
+            display:flex;
+            gap:8px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+
         .btn-danger{
             border:none;
             background:#c62828;
             color:#fff;
         }
-        .btn-danger:hover{ filter: brightness(0.92); }
-        .btn-sm{ padding:6px 10px; border-radius:10px; font-size:0.92rem; }
+
+        .btn-danger:hover{
+            filter:brightness(0.92);
+        }
+
+        .btn-sm{
+            padding:6px 10px;
+            border-radius:10px;
+            font-size:0.92rem;
+        }
     </style>
 
     <div class="card prov-wrap">
@@ -47,20 +104,23 @@
         <div class="prov-header">
             <div>
                 <h1 style="margin:0;">Proveedores</h1>
-                <div class="prov-sub">Gestiona empresas proveedoras, contactos y datos de facturacion.</div>
+                <div class="prov-sub">Gestiona empresas proveedoras, contactos y datos de facturación.</div>
             </div>
 
             <div class="prov-actions">
-                <a class="btn btn-primary" th:href="@{/proveedores/nuevo}">Nuevo</a>
+                <a class="btn btn-primary" th:href="@{/proveedores}">Nuevo</a>
             </div>
         </div>
 
-        <!-- Busqueda (si tu controlador no usa el parametro, no pasa nada) -->
         <form class="searchbar" method="get" th:action="@{/proveedores}">
-            <input type="text" name="buscar" th:value="${buscar}"
-                   placeholder="Buscar por nombre, contacto, telefono o email">
+            <input type="text"
+                   name="buscar"
+                   th:value="${buscar}"
+                   placeholder="Buscar por nombre, contacto, teléfono o email">
             <button type="submit" class="btn btn-primary">Buscar</button>
-            <a class="btn" th:href="@{/proveedores}" style="border:1px solid var(--border); background:#fff;">
+            <a class="btn"
+               th:href="@{/proveedores}"
+               style="border:1px solid var(--border); background:#fff;">
                 Limpiar
             </a>
         </form>
@@ -71,9 +131,9 @@
                 <tr>
                     <th>Nombre</th>
                     <th>Contacto</th>
-                    <th class="nowrap">Telefono</th>
+                    <th class="nowrap">Teléfono</th>
                     <th>Email</th>
-                    <th>Direccion</th>
+                    <th>Dirección</th>
                     <th>Notas</th>
                     <th class="nowrap">Acciones</th>
                 </tr>
@@ -85,7 +145,7 @@
                     <td th:text="${p.contacto}">Contacto</td>
                     <td class="nowrap" th:text="${p.telefono}">5555-0000</td>
                     <td th:text="${p.email}">correo@ejemplo.com</td>
-                    <td th:text="${p.direccion}">Direccion</td>
+                    <td th:text="${p.direccion}">Dirección</td>
                     <td th:text="${p.notas}">Notas</td>
 
                     <td class="nowrap">
@@ -98,10 +158,16 @@
 
                             <form th:action="@{'/proveedores/' + ${p.id} + '/eliminar'}"
                                   method="post"
-                                  style="display:inline;"
-                                  onsubmit="return confirm('¿Seguro que desea eliminar este proveedor?');">
+                                  style="display:inline;">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                                <button type="submit"
+                                        class="btn btn-sm btn-danger"
+                                        data-confirm="true"
+                                        data-confirm-message="¿Seguro que deseas eliminar este proveedor?"
+                                        data-confirm-confirmtext="Eliminar"
+                                        data-confirm-confirmclass="btn-danger">
+                                    Eliminar
+                                </button>
                             </form>
                         </div>
                     </td>

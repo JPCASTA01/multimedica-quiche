@@ -33,6 +33,20 @@ public class InventarioSalaOperacionesController {
     private static final String SHEET_IMPORT = "medicamentos_import";
     private static final String FILE_SALA_OPERACIONES = "plantilla_sala_operaciones.xlsx";
 
+    /**
+     * Se ignoran las primeras 5 filas del Excel:
+     * Fila 1: Título
+     * Fila 2: Subtítulo
+     * Fila 3: Nota/instrucciones
+     * Fila 4: Encabezados
+     * Fila 5: Ejemplo
+     * Fila 6 en adelante: datos reales
+     */
+    private static final int FILAS_A_IGNORAR_IMPORTACION = 5;
+    private static final int FILA_HEADER = 3;
+    private static final int FILA_EJEMPLO = 4;
+    private static final int FILA_INICIO_DATOS = 5;
+
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
     private final ProveedorRepository proveedorRepository;
 
@@ -300,10 +314,16 @@ public class InventarioSalaOperacionesController {
             subtitleRow.createCell(0).setCellValue("Usa exactamente este archivo y esta estructura para importar datos.");
             subtitleRow.getCell(0).setCellStyle(subtitleStyle);
 
+            Row noteRow = sheet.createRow(2);
+            noteRow.setHeightInPoints(20);
+            noteRow.createCell(0).setCellValue("Las primeras 5 filas se ignoran en la importación. Ingresa los datos reales a partir de la fila 6.");
+            noteRow.getCell(0).setCellStyle(subtitleStyle);
+
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
             sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 11));
 
-            Row header = sheet.createRow(3);
+            Row header = sheet.createRow(FILA_HEADER);
             String[] headers = {
                     "Nombre",
                     "Presentación",
@@ -325,7 +345,7 @@ public class InventarioSalaOperacionesController {
                 cell.setCellStyle(headerStyle);
             }
 
-            Row sample = sheet.createRow(4);
+            Row sample = sheet.createRow(FILA_EJEMPLO);
             createCell(sample, 0, "Ejemplo producto", textStyle);
             createCell(sample, 1, "Unidad", textStyle);
             createCell(sample, 2, 15, numberStyle);
@@ -384,10 +404,16 @@ public class InventarioSalaOperacionesController {
             subtitleRow.createCell(0).setCellValue("Fecha de exportación: " + LocalDate.now());
             subtitleRow.getCell(0).setCellStyle(subtitleStyle);
 
+            Row noteRow = sheet.createRow(2);
+            noteRow.setHeightInPoints(20);
+            noteRow.createCell(0).setCellValue("Las primeras 5 filas se ignoran en la importación. Puedes dejar encabezados y ejemplo sin que se carguen.");
+            noteRow.getCell(0).setCellStyle(subtitleStyle);
+
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
             sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 11));
 
-            Row header = sheet.createRow(3);
+            Row header = sheet.createRow(FILA_HEADER);
             String[] headers = {
                     "Nombre",
                     "Presentación",
@@ -409,12 +435,30 @@ public class InventarioSalaOperacionesController {
                 cell.setCellStyle(headerStyle);
             }
 
+            Row sample = sheet.createRow(FILA_EJEMPLO);
+            createCell(sample, 0, "Ejemplo producto", textStyle);
+            createCell(sample, 1, "Unidad", textStyle);
+            createCell(sample, 2, 15, numberStyle);
+            createCell(sample, 3, 5, numberStyle);
+            createCell(sample, 4, 25.00, numberStyle);
+            createCell(sample, 5, 35.00, numberStyle);
+            createCell(sample, 6, 40.00, numberStyle);
+            createCell(sample, 7, "SO-2026-001", textStyle);
+
+            Cell dateCellSample = sample.createCell(8);
+            dateCellSample.setCellValue(java.sql.Date.valueOf(LocalDate.now().plusMonths(12)));
+            dateCellSample.setCellStyle(dateStyle);
+
+            createCell(sample, 9, "SI", textStyle);
+            createCell(sample, 10, "", textStyle);
+            createCell(sample, 11, "", textStyle);
+
             List<InventarioSalaOperaciones> items = inventarioSalaOperacionesRepository.findAll()
                     .stream()
                     .sorted((a, b) -> safe(a.getNombre()).compareToIgnoreCase(safe(b.getNombre())))
                     .toList();
 
-            int rowIndex = 4;
+            int rowIndex = FILA_INICIO_DATOS;
             for (InventarioSalaOperaciones item : items) {
                 Row row = sheet.createRow(rowIndex++);
 
@@ -484,8 +528,7 @@ public class InventarioSalaOperacionesController {
         DataFormatter formatter = new DataFormatter();
         List<InventarioSalaOperacionesImportDto> items = new ArrayList<>();
 
-        int firstRow = sheet.getFirstRowNum();
-        for (int rowIndex = firstRow + 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+        for (int rowIndex = FILA_INICIO_DATOS; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
             Row row = sheet.getRow(rowIndex);
             if (row == null || filaVacia(row, formatter)) {
                 continue;
@@ -747,8 +790,6 @@ public class InventarioSalaOperacionesController {
     private static String cleanNumeric(String value) {
         return value.replace(",", "").trim();
     }
-
-
 
     private static class InventarioSalaOperacionesImportDto {
         public String nombre;

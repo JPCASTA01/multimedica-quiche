@@ -5,20 +5,53 @@
 <th:block th:fragment="content">
 
     <style>
-        .wrap{ max-width: 900px; margin:0 auto; }
-        .muted{ color:var(--muted); }
-        .grid-row{ display:flex; gap:12px; flex-wrap:wrap; }
-        .grid-row > div{ flex:1; min-width:260px; }
-        label{ display:block; margin-top:10px; }
-        .input, textarea.input{
+        .wrap{
+            width:100%;
+            max-width:1320px;
+            margin:0 auto;
+        }
+
+        .muted{
+            color:var(--muted);
+        }
+
+        .grid-row{
+            display:flex;
+            gap:12px;
+            flex-wrap:wrap;
+        }
+
+        .grid-row > div{
+            flex:1;
+            min-width:260px;
+        }
+
+        label{
+            display:block;
+            margin-top:10px;
+        }
+
+        .input,
+        textarea.input{
             width:100%;
             padding:10px;
             border-radius:10px;
             border:1px solid var(--border);
             box-sizing:border-box;
         }
-        textarea.input{ min-height: 90px; resize: vertical; }
-        .actions{ margin-top:16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+
+        textarea.input{
+            min-height:90px;
+            resize:vertical;
+        }
+
+        .actions{
+            margin-top:16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+        }
     </style>
 
     <div class="card wrap">
@@ -26,7 +59,7 @@
         <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
             <div>
                 <h1 style="margin:0;">Editar proveedor</h1>
-                <div class="muted" style="margin-top:6px;">Actualiza la informacion del proveedor.</div>
+                <div class="muted" style="margin-top:6px;">Actualiza la información del proveedor.</div>
             </div>
 
             <a class="btn" th:href="@{/proveedores}" style="border:1px solid var(--border); background:#fff;">
@@ -50,7 +83,7 @@
 
             <div class="grid-row" style="margin-top:2px;">
                 <div>
-                    <label>Telefono</label>
+                    <label>Teléfono</label>
                     <input class="input" name="telefono" type="text" th:value="${proveedor.telefono}">
                 </div>
                 <div>
@@ -60,7 +93,7 @@
             </div>
 
             <div style="margin-top:2px;">
-                <label>Direccion</label>
+                <label>Dirección</label>
                 <input class="input" name="direccion" type="text" th:value="${proveedor.direccion}">
             </div>
 

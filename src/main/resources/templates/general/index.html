@@ -5,7 +5,7 @@
 <th:block th:fragment="content">
 
     <style>
-        .general-wrap{ max-width:980px; margin:0 auto; }
+        .general-wrap{ max-width:1180px; margin:0 auto; }
 
         .general-hero{
             display:flex;
@@ -116,6 +116,14 @@
                 <div class="choice-left">
                     <p class="choice-title">Proveedores</p>
                     <p class="choice-sub">Gestión: alta, edición y control de proveedores.</p>
+                </div>
+                <div class="choice-pill">Entrar</div>
+            </a>
+
+            <a class="choice-card" th:href="@{/doctores}">
+                <div class="choice-left">
+                    <p class="choice-title">Doctores</p>
+                    <p class="choice-sub">Administración: crear, editar y gestionar doctores.</p>
                 </div>
                 <div class="choice-pill">Entrar</div>
             </a>

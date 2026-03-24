@@ -5,22 +5,58 @@
 <th:block th:fragment="content">
 
     <style>
-        .wrap{ max-width: 900px; margin:0 auto; }
-        .muted{ color:var(--muted); }
-        .grid-row{ display:flex; gap:12px; flex-wrap:wrap; }
-        .grid-row > div{ flex:1; min-width:260px; }
-        label{ display:block; margin-top:10px; }
-        .input, textarea.input{
+        .wrap{
+            width:100%;
+            max-width:1320px;
+            margin:0 auto;
+        }
+
+        .muted{
+            color:var(--muted);
+        }
+
+        .grid-row{
+            display:flex;
+            gap:12px;
+            flex-wrap:wrap;
+        }
+
+        .grid-row > div{
+            flex:1;
+            min-width:260px;
+        }
+
+        label{
+            display:block;
+            margin-top:10px;
+        }
+
+        .input,
+        textarea.input{
             width:100%;
             padding:10px;
             border-radius:10px;
             border:1px solid var(--border);
             box-sizing:border-box;
         }
-        textarea.input{ min-height: 90px; resize: vertical; }
-        .actions{ margin-top:16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+
+        textarea.input{
+            min-height:90px;
+            resize:vertical;
+        }
+
+        .actions{
+            margin-top:16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+
         .btn-danger{
-            border:none; background:#c62828; color:#fff;
+            border:none;
+            background:#c62828;
+            color:#fff;
         }
     </style>
 
@@ -53,7 +89,7 @@
 
             <div class="grid-row" style="margin-top:2px;">
                 <div>
-                    <label>Telefono</label>
+                    <label>Teléfono</label>
                     <input class="input" name="telefono" type="text">
                 </div>
                 <div>
@@ -63,14 +99,15 @@
             </div>
 
             <div style="margin-top:2px;">
-                <label>Direccion</label>
+                <label>Dirección</label>
                 <input class="input" name="direccion" type="text">
             </div>
 
             <div style="margin-top:2px;">
                 <label>Notas</label>
-                <textarea class="input" name="notas"
-                          placeholder="Observaciones, horarios de atencion, condiciones de credito, etc."></textarea>
+                <textarea class="input"
+                          name="notas"
+                          placeholder="Observaciones, horarios de atención, condiciones de crédito, etc."></textarea>
             </div>
 
             <div class="actions">
