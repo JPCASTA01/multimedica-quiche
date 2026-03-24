@@ -87,6 +87,7 @@ public class LaboratorioApiController {
                 .<ResponseEntity<?>>map(item -> {
                     try {
                         item.setNombre(trimOrNull(input.getNombre()));
+                        item.setCategoria(trimOrNull(input.getCategoria()));
                         item.setDescripcion(trimOrNull(input.getDescripcion()));
                         item.setCosto(nvl(input.getCosto()));
                         item.setPrecioVenta(nvl(input.getPrecioVenta()));
@@ -149,6 +150,7 @@ public class LaboratorioApiController {
     public record LaboratorioDto(
             Long id,
             String nombre,
+            String categoria,
             String descripcion,
             BigDecimal costo,
             BigDecimal precioVenta,
@@ -158,6 +160,7 @@ public class LaboratorioApiController {
             return new LaboratorioDto(
                     item.getId(),
                     item.getNombre(),
+                    item.getCategoria(),
                     item.getDescripcion(),
                     item.getCosto(),
                     item.getPrecioVenta(),
@@ -168,6 +171,7 @@ public class LaboratorioApiController {
 
     private void normalizarItem(Laboratorio item) {
         item.setNombre(trimOrNull(item.getNombre()));
+        item.setCategoria(trimOrNull(item.getCategoria()));
         item.setDescripcion(trimOrNull(item.getDescripcion()));
         item.setCosto(nvl(item.getCosto()));
         item.setPrecioVenta(nvl(item.getPrecioVenta()));

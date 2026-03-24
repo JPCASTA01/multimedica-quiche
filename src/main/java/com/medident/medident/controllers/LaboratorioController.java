@@ -57,7 +57,7 @@ public class LaboratorioController {
         if (q != null && !q.trim().isEmpty()) {
             items = laboratorioRepository.buscarEnLaboratorios(clinicaId, q.trim());
         } else {
-            items = laboratorioRepository.findByClinica_IdOrderByNombreAsc(clinicaId);
+            items = laboratorioRepository.findListado(clinicaId);
         }
 
         model.addAttribute("items", items);
@@ -140,11 +140,13 @@ public class LaboratorioController {
                 .map(item -> {
                     try {
                         item.setNombre(trimOrNull(form.getNombre()));
+                        item.setCategoria(trimOrNull(form.getCategoria()));
                         item.setDescripcion(trimOrNull(form.getDescripcion()));
                         item.setCosto(nvl(form.getCosto()));
                         item.setPrecioVenta(nvl(form.getPrecioVenta()));
                         item.setActivo(form.isActivo());
 
+                        normalizarItem(item);
                         laboratorioRepository.save(item);
 
                         ra.addFlashAttribute("ok", "Registro actualizado correctamente.");
@@ -223,7 +225,11 @@ public class LaboratorioController {
                     continue;
                 }
 
-                Optional<Laboratorio> opt = laboratorioRepository.findForImport(clinicaId, nombreRaw);
+                Optional<Laboratorio> opt = laboratorioRepository.findForImport(
+                        clinicaId,
+                        nombreRaw,
+                        dto.categoria
+                );
 
                 Laboratorio item;
                 if (opt.isPresent()) {
@@ -236,6 +242,7 @@ public class LaboratorioController {
                 }
 
                 item.setNombre(nombreRaw.trim());
+                item.setCategoria(trimOrNull(dto.categoria));
                 item.setDescripcion(trimOrNull(dto.descripcion));
                 item.setActivo(dto.activo == null || dto.activo);
 
@@ -295,12 +302,13 @@ public class LaboratorioController {
             subtitleRow.createCell(0).setCellValue("Usa exactamente este archivo y esta estructura para importar datos.");
             subtitleRow.getCell(0).setCellStyle(subtitleStyle);
 
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 3));
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 3));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 4));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 4));
 
             Row header = sheet.createRow(3);
             String[] headers = {
                     "Nombre",
+                    "Categoría",
                     "Descripción",
                     "Costo",
                     "Precio Venta"
@@ -314,11 +322,12 @@ public class LaboratorioController {
 
             Row sample = sheet.createRow(4);
             createCell(sample, 0, "Hemograma completo", textStyle);
-            createCell(sample, 1, "Estudio básico de sangre", textStyle);
-            createCell(sample, 2, 45.00, moneyStyle);
-            createCell(sample, 3, 90.00, moneyStyle);
+            createCell(sample, 1, "01 HEMATOLOGIA", textStyle);
+            createCell(sample, 2, "Estudio básico de sangre", textStyle);
+            createCell(sample, 3, 45.00, moneyStyle);
+            createCell(sample, 4, 90.00, moneyStyle);
 
-            for (int i = 0; i <= 3; i++) {
+            for (int i = 0; i <= 4; i++) {
                 sheet.autoSizeColumn(i);
                 sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 900, 18000));
             }
@@ -356,12 +365,13 @@ public class LaboratorioController {
             subtitleRow.createCell(0).setCellValue("Inventario de costos de laboratorios.");
             subtitleRow.getCell(0).setCellStyle(subtitleStyle);
 
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 4));
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 4));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 5));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 5));
 
             Row header = sheet.createRow(3);
             String[] headers = {
                     "Nombre",
+                    "Categoría",
                     "Descripción",
                     "Costo",
                     "Precio Venta",
@@ -377,20 +387,21 @@ public class LaboratorioController {
             Usuario u = usuario(userDetails);
             Long clinicaId = clinicaId(u);
 
-            List<Laboratorio> items = laboratorioRepository.findByClinica_IdOrderByNombreAsc(clinicaId);
+            List<Laboratorio> items = laboratorioRepository.findListado(clinicaId);
 
             int rowIndex = 4;
             for (Laboratorio item : items) {
                 Row row = sheet.createRow(rowIndex++);
 
                 createCell(row, 0, safe(item.getNombre()), textStyle);
-                createCell(row, 1, safe(item.getDescripcion()), textStyle);
-                createCell(row, 2, item.getCosto() != null ? item.getCosto().doubleValue() : 0d, moneyStyle);
-                createCell(row, 3, item.getPrecioVenta() != null ? item.getPrecioVenta().doubleValue() : 0d, moneyStyle);
-                createCell(row, 4, item.isActivo() ? "SI" : "NO", textStyle);
+                createCell(row, 1, safe(item.getCategoria()), textStyle);
+                createCell(row, 2, safe(item.getDescripcion()), textStyle);
+                createCell(row, 3, item.getCosto() != null ? item.getCosto().doubleValue() : 0d, moneyStyle);
+                createCell(row, 4, item.getPrecioVenta() != null ? item.getPrecioVenta().doubleValue() : 0d, moneyStyle);
+                createCell(row, 5, item.isActivo() ? "SI" : "NO", textStyle);
             }
 
-            for (int i = 0; i <= 4; i++) {
+            for (int i = 0; i <= 5; i++) {
                 sheet.autoSizeColumn(i);
                 sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 900, 18000));
             }
@@ -437,6 +448,7 @@ public class LaboratorioController {
 
         DataFormatter formatter = new DataFormatter();
         List<LaboratorioImportDto> items = new ArrayList<>();
+        String categoriaActual = null;
 
         for (int rowIndex = 4; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
             Row row = sheet.getRow(rowIndex);
@@ -445,9 +457,25 @@ public class LaboratorioController {
             }
 
             try {
+                String colNombre = getString(row, 0, formatter);
+                String colDescripcion = getString(row, 1, formatter);
+                String colCosto = getString(row, 2, formatter);
+                String colPrecio = getString(row, 3, formatter);
+
+                boolean esFilaCategoria = !safe(colNombre).isBlank()
+                        && safe(colDescripcion).isBlank()
+                        && safe(colCosto).isBlank()
+                        && safe(colPrecio).isBlank();
+
+                if (esFilaCategoria) {
+                    categoriaActual = trimOrNull(colNombre);
+                    continue;
+                }
+
                 LaboratorioImportDto dto = new LaboratorioImportDto();
-                dto.nombre = getString(row, 0, formatter);
-                dto.descripcion = getString(row, 1, formatter);
+                dto.nombre = colNombre;
+                dto.categoria = categoriaActual;
+                dto.descripcion = colDescripcion;
                 dto.costo = getBigDecimal(row, 2, formatter);
                 dto.precioVenta = getBigDecimal(row, 3, formatter);
                 dto.activo = true;
@@ -489,6 +517,7 @@ public class LaboratorioController {
 
     private void normalizarItem(Laboratorio item) {
         item.setNombre(trimOrNull(item.getNombre()));
+        item.setCategoria(trimOrNull(item.getCategoria()));
         item.setDescripcion(trimOrNull(item.getDescripcion()));
         item.setCosto(nvl(item.getCosto()));
         item.setPrecioVenta(nvl(item.getPrecioVenta()));
@@ -613,6 +642,7 @@ public class LaboratorioController {
 
     private static class LaboratorioImportDto {
         public String nombre;
+        public String categoria;
         public String descripcion;
         public BigDecimal costo;
         public BigDecimal precioVenta;

@@ -6,7 +6,7 @@
 
   <style>
     .inv-wrap{
-      max-width:1280px;
+      max-width:1380px;
       margin:0 auto;
     }
 
@@ -88,7 +88,7 @@
 
     .inv-search-left .input{
       flex:1;
-      min-width:280px;
+      min-width:300px;
       margin-top:0;
     }
 
@@ -107,7 +107,7 @@
     .inv-table{
       width:100%;
       border-collapse:collapse;
-      min-width:980px;
+      min-width:1180px;
     }
 
     .inv-table th,
@@ -131,6 +131,30 @@
       font-weight:800;
       font-size:16px;
       white-space:normal;
+      min-width:280px;
+    }
+
+    .td-category{
+      min-width:220px;
+    }
+
+    .category-badge{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px 10px;
+      border-radius:999px;
+      background:#f3e8ff;
+      color:#6b21a8;
+      border:1px solid #ddd6fe;
+      font-size:12px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+
+    .category-empty{
+      color:#94a3b8;
+      font-style:italic;
     }
 
     .badge-off{
@@ -319,7 +343,7 @@
 
     @media (max-width: 1100px){
       .inv-table{
-        min-width:900px;
+        min-width:1080px;
       }
     }
   </style>
@@ -347,7 +371,7 @@
     <form class="inv-search" method="get" th:action="@{/inventario/laboratorios}">
       <div class="inv-search-left">
         <input class="input" type="text" name="q" th:value="${q}"
-               placeholder="Buscar por nombre o descripción...">
+               placeholder="Buscar por nombre, categoría o descripción...">
         <button type="submit" class="btn btn-primary">Buscar</button>
         <a class="btn btn-outline" th:href="@{/inventario/laboratorios}">Limpiar</a>
       </div>
@@ -361,6 +385,7 @@
       <table class="inv-table">
         <thead>
         <tr>
+          <th>Categoría</th>
           <th>Nombre</th>
           <th>Descripción</th>
           <th>Costo</th>
@@ -372,6 +397,14 @@
 
         <tbody>
         <tr th:each="item : ${items}">
+          <td class="td-category">
+            <span th:if="${item.categoria != null and !#strings.isEmpty(item.categoria)}"
+                  class="category-badge"
+                  th:text="${item.categoria}">Categoría</span>
+            <span th:if="${item.categoria == null or #strings.isEmpty(item.categoria)}"
+                  class="category-empty">Sin categoría</span>
+          </td>
+
           <td class="td-name" th:text="${item.nombre}">Nombre</td>
 
           <td th:text="${item.descripcion != null && !#strings.isEmpty(item.descripcion) ? item.descripcion : '—'}">—</td>
@@ -418,7 +451,8 @@
           <h3 class="m-title">Importar laboratorios (Excel)</h3>
           <div class="m-sub">
             Sube únicamente el archivo <b>plantilla_laboratorios.xlsx</b>.
-            La hoja requerida es <b>laboratorios_import</b> y puedes <b>sustituir</b> o <b>sumar</b> a costos/precios.
+            La hoja requerida es <b>laboratorios_import</b>.
+            Ahora el importador también detecta filas de categoría como encabezados de grupo.
           </div>
         </div>
         <button type="button" class="btn btn-outline" onclick="InvLab.closeImport()">Cerrar</button>

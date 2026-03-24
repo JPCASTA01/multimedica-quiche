@@ -53,6 +53,29 @@
                 </div>
             </div>
 
+            <div id="closeSessionsModal" class="md-modal" aria-hidden="true">
+                <div class="md-modal-backdrop" data-close="true"></div>
+                <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="closeSessionsTitle">
+                    <div class="md-modal-head">
+                        <div>
+                            <div id="closeSessionsTitle" class="md-modal-title">Cerrar sesiones activas</div>
+                            <div class="md-modal-subtitle">Esto obligará al usuario a volver a iniciar sesión.</div>
+                        </div>
+                    </div>
+
+                    <div class="md-modal-body">
+                        Vas a cerrar las sesiones activas de:
+                        <b id="closeSessionsUserName">---</b>
+                    </div>
+
+                    <form id="closeSessionsForm" method="post" class="md-modal-actions">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <button type="button" class="btn btn-back" data-close="true">Cancelar</button>
+                        <button type="submit" class="btn btn-warning-action">Cerrar sesiones</button>
+                    </form>
+                </div>
+            </div>
+
         </div>
 
         <table th:fragment="tablaUsuarios" class="table">
@@ -64,7 +87,7 @@
                 <th>Rol</th>
                 <th>Clínica</th>
                 <th>Acceso</th>
-                <th style="width:250px;">Acciones</th>
+                <th style="width:360px;">Acciones</th>
             </tr>
             </thead>
             <tbody>
@@ -108,6 +131,14 @@
                     </a>
 
                     <button type="button"
+                            class="btn btn-close-sessions"
+                            th:attr="data-id=${u.id},data-name=${u.nombreCompleto}"
+                            title="Cerrar sesiones activas"
+                            aria-label="Cerrar sesiones activas">
+                        Sesiones
+                    </button>
+
+                    <button type="button"
                             class="btn-delete-icon"
                             th:attr="data-id=${u.id},data-name=${u.nombreCompleto}"
                             title="Eliminar usuario"
@@ -139,7 +170,8 @@
         }
 
         .btn-edit,
-        .btn-horarios{
+        .btn-horarios,
+        .btn-close-sessions{
             display:inline-flex;
             align-items:center;
             justify-content:center;
@@ -182,6 +214,24 @@
             color:#fff;
         }
         .btn-horarios:hover{
+            filter:brightness(.95);
+        }
+
+        .btn-close-sessions{
+            background:#1d4ed8;
+            border:1px solid #1d4ed8;
+            color:#fff;
+        }
+        .btn-close-sessions:hover{
+            filter:brightness(.95);
+        }
+
+        .btn-warning-action{
+            background:#1d4ed8;
+            border:1px solid #1d4ed8;
+            color:#fff;
+        }
+        .btn-warning-action:hover{
             filter:brightness(.95);
         }
 
@@ -272,35 +322,68 @@
 
     <script>
         (function () {
-            const modal = document.getElementById('deleteModal');
-            const form = document.getElementById('deleteForm');
-            const nameEl = document.getElementById('deleteUserName');
+            const deleteModal = document.getElementById('deleteModal');
+            const deleteForm = document.getElementById('deleteForm');
+            const deleteNameEl = document.getElementById('deleteUserName');
 
-            function openModal(userId, userName) {
-                nameEl.textContent = userName || '---';
-                form.action = '/usuarios/' + userId + '/eliminar';
-                modal.classList.add('is-open');
-                modal.setAttribute('aria-hidden', 'false');
+            const closeSessionsModal = document.getElementById('closeSessionsModal');
+            const closeSessionsForm = document.getElementById('closeSessionsForm');
+            const closeSessionsNameEl = document.getElementById('closeSessionsUserName');
+
+            function openDeleteModal(userId, userName) {
+                deleteNameEl.textContent = userName || '---';
+                deleteForm.action = '/usuarios/' + userId + '/eliminar';
+                deleteModal.classList.add('is-open');
+                deleteModal.setAttribute('aria-hidden', 'false');
             }
 
-            function closeModal() {
-                modal.classList.remove('is-open');
-                modal.setAttribute('aria-hidden', 'true');
+            function closeDeleteModal() {
+                deleteModal.classList.remove('is-open');
+                deleteModal.setAttribute('aria-hidden', 'true');
+            }
+
+            function openCloseSessionsModal(userId, userName) {
+                closeSessionsNameEl.textContent = userName || '---';
+                closeSessionsForm.action = '/usuarios/' + userId + '/cerrar-sesiones';
+                closeSessionsModal.classList.add('is-open');
+                closeSessionsModal.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeCloseSessionsModal() {
+                closeSessionsModal.classList.remove('is-open');
+                closeSessionsModal.setAttribute('aria-hidden', 'true');
+            }
+
+            function closeAllModals() {
+                closeDeleteModal();
+                closeCloseSessionsModal();
             }
 
             document.addEventListener('click', function (e) {
-                const btn = e.target.closest('.btn-delete-icon');
-                if (btn) {
-                    openModal(btn.getAttribute('data-id'), btn.getAttribute('data-name'));
+                const deleteBtn = e.target.closest('.btn-delete-icon');
+                if (deleteBtn) {
+                    openDeleteModal(deleteBtn.getAttribute('data-id'), deleteBtn.getAttribute('data-name'));
                     return;
                 }
+
+                const closeSessionsBtn = e.target.closest('.btn-close-sessions');
+                if (closeSessionsBtn) {
+                    openCloseSessionsModal(
+                        closeSessionsBtn.getAttribute('data-id'),
+                        closeSessionsBtn.getAttribute('data-name')
+                    );
+                    return;
+                }
+
                 if (e.target && e.target.getAttribute('data-close') === 'true') {
-                    closeModal();
+                    closeAllModals();
                 }
             });
 
             document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') closeModal();
+                if (e.key === 'Escape') {
+                    closeAllModals();
+                }
             });
         })();
     </script>

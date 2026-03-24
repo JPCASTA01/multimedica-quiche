@@ -10,9 +10,26 @@ import java.util.Optional;
 
 public interface LaboratorioRepository extends JpaRepository<Laboratorio, Long> {
 
-    List<Laboratorio> findByClinica_IdOrderByNombreAsc(Long clinicaId);
+    @Query("""
+           select l
+           from Laboratorio l
+           where l.clinica.id = :clinicaId
+           order by lower(coalesce(l.categoria, '')) asc,
+                    lower(coalesce(l.nombre, '')) asc
+           """)
+    List<Laboratorio> findListado(@Param("clinicaId") Long clinicaId);
 
     Optional<Laboratorio> findByIdAndClinica_Id(Long id, Long clinicaId);
+
+    @Query("""
+           select l
+           from Laboratorio l
+           where l.clinica.id = :clinicaId
+             and l.activo = true
+           order by lower(coalesce(l.categoria, '')) asc,
+                    lower(coalesce(l.nombre, '')) asc
+           """)
+    List<Laboratorio> findActivosListado(@Param("clinicaId") Long clinicaId);
 
     List<Laboratorio> findTop5ByClinica_IdAndActivoTrueOrderByNombreAsc(Long clinicaId);
 
@@ -22,12 +39,13 @@ public interface LaboratorioRepository extends JpaRepository<Laboratorio, Long> 
            select l
            from Laboratorio l
            where l.clinica.id = :clinicaId
-             and l.activo = true
              and (
                   lower(coalesce(l.nombre, '')) like lower(concat('%', :q, '%'))
                   or lower(coalesce(l.descripcion, '')) like lower(concat('%', :q, '%'))
+                  or lower(coalesce(l.categoria, '')) like lower(concat('%', :q, '%'))
              )
-           order by lower(coalesce(l.nombre, '')) asc
+           order by lower(coalesce(l.categoria, '')) asc,
+                    lower(coalesce(l.nombre, '')) asc
            """)
     List<Laboratorio> buscarEnLaboratorios(@Param("clinicaId") Long clinicaId,
                                            @Param("q") String q);
@@ -37,7 +55,9 @@ public interface LaboratorioRepository extends JpaRepository<Laboratorio, Long> 
            from Laboratorio l
            where l.clinica.id = :clinicaId
              and lower(trim(l.nombre)) = lower(trim(:nombre))
+             and lower(trim(coalesce(l.categoria, ''))) = lower(trim(coalesce(:categoria, '')))
            """)
     Optional<Laboratorio> findForImport(@Param("clinicaId") Long clinicaId,
-                                        @Param("nombre") String nombre);
+                                        @Param("nombre") String nombre,
+                                        @Param("categoria") String categoria);
 }

@@ -8,14 +8,17 @@ import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.repositories.UsuarioTurno24HorasRepository;
 import com.medident.medident.services.RegistroActividadService;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.session.SessionInformation;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -37,17 +40,20 @@ public class UsuarioController {
     private final UsuarioTurno24HorasRepository usuarioTurno24HorasRepository;
     private final PasswordEncoder passwordEncoder;
     private final RegistroActividadService registroActividadService;
+    private final SessionRegistry sessionRegistry;
 
     public UsuarioController(UsuarioRepository usuarioRepository,
                              ClinicaRepository clinicaRepository,
                              UsuarioTurno24HorasRepository usuarioTurno24HorasRepository,
                              PasswordEncoder passwordEncoder,
-                             RegistroActividadService registroActividadService) {
+                             RegistroActividadService registroActividadService,
+                             SessionRegistry sessionRegistry) {
         this.usuarioRepository = usuarioRepository;
         this.clinicaRepository = clinicaRepository;
         this.usuarioTurno24HorasRepository = usuarioTurno24HorasRepository;
         this.passwordEncoder = passwordEncoder;
         this.registroActividadService = registroActividadService;
+        this.sessionRegistry = sessionRegistry;
     }
 
     @GetMapping
@@ -346,6 +352,43 @@ public class UsuarioController {
         return "redirect:/usuarios/" + usuario.getId() + "/horarios";
     }
 
+    @PostMapping("/{id}/cerrar-sesiones")
+    public String cerrarSesiones(@PathVariable Long id,
+                                 Authentication authentication,
+                                 RedirectAttributes ra) {
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        if (esMismoUsuarioAutenticado(usuario, authentication)) {
+            ra.addFlashAttribute("ok", "No puedes cerrar tus propias sesiones desde esta opción.");
+            return "redirect:/usuarios";
+        }
+
+        int sesionesCerradas = cerrarSesionesActivasDeUsuario(usuario.getUsername());
+
+        Usuario actor = obtenerUsuarioActual(authentication);
+        registroActividadService.registrar(
+                actor,
+                RegistroActividadService.MODULO_USUARIOS,
+                RegistroActividadService.ACCION_EDITAR,
+                "USUARIO",
+                usuario.getId(),
+                "Se cerraron " + sesionesCerradas + " sesiones activas del usuario: "
+                        + valorSeguro(usuario.getNombreCompleto()) + " (" + valorSeguro(usuario.getUsername()) + ")",
+                RegistroActividadService.RESULTADO_OK,
+                null
+        );
+
+        if (sesionesCerradas > 0) {
+            ra.addFlashAttribute("ok", "Se cerraron " + sesionesCerradas + " sesiones activas de " + valorSeguro(usuario.getNombreCompleto()) + ".");
+        } else {
+            ra.addFlashAttribute("ok", "El usuario " + valorSeguro(usuario.getNombreCompleto()) + " no tenía sesiones activas.");
+        }
+
+        return "redirect:/usuarios";
+    }
+
     @PostMapping("/{id}/eliminar")
     public String eliminar(@PathVariable Long id,
                            Authentication authentication,
@@ -359,6 +402,8 @@ public class UsuarioController {
             ra.addFlashAttribute("ok", "No puedes eliminar tu propio usuario.");
             return "redirect:/usuarios";
         }
+
+        cerrarSesionesActivasDeUsuario(usuario.getUsername());
 
         String nombre = valorSeguro(usuario.getNombreCompleto());
         String username = valorSeguro(usuario.getUsername());
@@ -712,6 +757,49 @@ public class UsuarioController {
             return null;
         }
         return usuarioRepository.findByUsername(authentication.getName()).orElse(null);
+    }
+
+
+    private int cerrarSesionesActivasDeUsuario(String username) {
+        if (!StringUtils.hasText(username)) {
+            return 0;
+        }
+
+        int total = 0;
+
+        for (Object principal : sessionRegistry.getAllPrincipals()) {
+            String principalUsername = extraerUsernamePrincipal(principal);
+
+            if (!username.equalsIgnoreCase(principalUsername)) {
+                continue;
+            }
+
+            List<SessionInformation> sesiones = sessionRegistry.getAllSessions(principal, false);
+            for (SessionInformation sessionInformation : sesiones) {
+                if (sessionInformation != null && !sessionInformation.isExpired()) {
+                    sessionInformation.expireNow();
+                    total++;
+                }
+            }
+        }
+
+        return total;
+    }
+
+    private String extraerUsernamePrincipal(Object principal) {
+        if (principal == null) {
+            return "";
+        }
+
+        if (principal instanceof UserDetails userDetails) {
+            return userDetails.getUsername();
+        }
+
+        if (principal instanceof String value) {
+            return value;
+        }
+
+        return principal.toString();
     }
 
     private String valorSeguro(String valor) {

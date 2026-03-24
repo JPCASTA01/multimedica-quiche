@@ -19,6 +19,9 @@ public class Laboratorio {
     @Column(nullable = false, length = 150)
     private String nombre;
 
+    @Column(length = 150)
+    private String categoria;
+
     @Column(length = 400)
     private String descripcion;
 
@@ -49,6 +52,14 @@ public class Laboratorio {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public String getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
     }
 
     public String getDescripcion() {
