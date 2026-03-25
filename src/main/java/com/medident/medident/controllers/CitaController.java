@@ -471,11 +471,29 @@ public class CitaController {
     // Nuevo Procedimiento
     // =========================================================
     @GetMapping("/nuevo-procedimiento")
-    public String nuevoProcedimiento(@RequestParam(required = false) String returnTo, Model model) {
+    public String nuevoProcedimiento(
+            @RequestParam(required = false) String returnTo,
+            @RequestParam(required = false) Long habitacionId,
+            Model model
+    ) {
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
 
-        model.addAttribute("habitaciones", gmHabitacionService.listar());
+        Long habitacionSeleccionadaId = habitacionId;
+        GmHabitacion habitacionSeleccionada = null;
+
+        if (habitacionSeleccionadaId != null) {
+            try {
+                habitacionSeleccionada = gmHabitacionService.getOrThrow(habitacionSeleccionadaId);
+            } catch (Exception ignored) {
+                habitacionSeleccionadaId = null;
+            }
+        }
+
+        model.addAttribute("habitaciones", buildHabitacionesProcedimientoOptions(habitacionSeleccionadaId));
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
+        model.addAttribute("habitacionSeleccionadaId", habitacionSeleccionadaId);
+        model.addAttribute("pacienteHabitacionNombre", habitacionSeleccionada != null ? safeTrim(habitacionSeleccionada.getPacienteNombre()) : "");
+        model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", "");
 
         return "citas/nuevo-procedimiento";
@@ -561,13 +579,23 @@ public class CitaController {
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId).orElseThrow();
 
+        GmHabitacion habitacionSeleccionada = null;
+        if (p.getHabitacionId() != null) {
+            try {
+                habitacionSeleccionada = gmHabitacionService.getOrThrow(p.getHabitacionId());
+            } catch (Exception ignored) {
+            }
+        }
+
         model.addAttribute("p", p);
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
 
-        model.addAttribute("habitaciones", gmHabitacionService.listar());
+        model.addAttribute("habitaciones", buildHabitacionesProcedimientoOptions(p.getHabitacionId()));
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
 
         model.addAttribute("habitacionSeleccionadaId", p.getHabitacionId());
+        model.addAttribute("pacienteHabitacionNombre", habitacionSeleccionada != null ? safeTrim(habitacionSeleccionada.getPacienteNombre()) : "");
+        model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", nz(p.getTituloCirugiaSnapshot()));
 
         return "citas/nuevo-procedimiento";
@@ -817,6 +845,111 @@ public class CitaController {
                 p.setPacienteDpiSnapshot(dpi);
             }
         }
+    }
+
+    private List<HabitacionProcedimientoOption> buildHabitacionesProcedimientoOptions(Long selectedHabitacionId) {
+        List<HabitacionProcedimientoOption> out = new ArrayList<>();
+
+        for (GmHabitacion h : gmHabitacionService.listar()) {
+            if (h == null || h.getId() == null) {
+                continue;
+            }
+
+            String nombre = safeTrim(h.getNombre());
+            if (nombre == null) {
+                nombre = "Habitación";
+            }
+
+            String pacienteNombre = safeTrim(h.getPacienteNombre());
+            String estadoTexto = (h.getEstado() != null) ? h.getEstado().name() : "";
+            boolean disponible = "DISPONIBLE".equalsIgnoreCase(estadoTexto);
+
+            String label;
+            if (disponible) {
+                label = nombre + " (#" + h.getId() + ") — 🟥 Sin Paciente";
+            } else if (pacienteNombre != null) {
+                label = nombre + " (#" + h.getId() + ") — 🟩 Ocupada por: " + pacienteNombre;
+            } else if (!estadoTexto.isBlank()) {
+                label = nombre + " (#" + h.getId() + ") — " + capitalizeWords(estadoTexto.replace('_', ' '));
+            } else {
+                label = nombre + " (#" + h.getId() + ")";
+            }
+
+            out.add(new HabitacionProcedimientoOption(
+                    h.getId(),
+                    nombre,
+                    label,
+                    estadoTexto,
+                    pacienteNombre,
+                    disponible
+            ));
+        }
+
+        out.sort(Comparator
+                .comparingInt((HabitacionProcedimientoOption x) -> extractHabitacionOrder(x.getNombre(), x.getId()))
+                .thenComparing(x -> x.getNombre(), String.CASE_INSENSITIVE_ORDER));
+
+        return out;
+    }
+
+    private String buildPacienteHabitacionMeta(GmHabitacion habitacion) {
+        if (habitacion == null) {
+            return "Selecciona una habitación para ver a quién pertenece.";
+        }
+
+        String estadoTexto = (habitacion.getEstado() != null) ? habitacion.getEstado().name() : "";
+        String pacienteNombre = safeTrim(habitacion.getPacienteNombre());
+
+        if ("DISPONIBLE".equalsIgnoreCase(estadoTexto)) {
+            return "Esta habitación está disponible en este momento.";
+        }
+
+        if (pacienteNombre != null) {
+            return "Paciente actualmente asignado a esta habitación.";
+        }
+
+        if (!estadoTexto.isBlank()) {
+            return "Estado actual de la habitación: " + capitalizeWords(estadoTexto.replace('_', ' ')) + ".";
+        }
+
+        return "No hay información adicional de la habitación seleccionada.";
+    }
+
+    private String capitalizeWords(String value) {
+        String s = safeTrim(value);
+        if (s == null) {
+            return "";
+        }
+
+        String[] parts = s.toLowerCase(Locale.ROOT).split("\\s+");
+        StringBuilder out = new StringBuilder();
+
+        for (String part : parts) {
+            if (part.isBlank()) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append(' ');
+            }
+            out.append(Character.toUpperCase(part.charAt(0)))
+                    .append(part.substring(1));
+        }
+
+        return out.toString();
+    }
+
+    private int extractHabitacionOrder(String nombre, Long id) {
+        String base = safeTrim(nombre);
+        if (base != null) {
+            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(\\d+)").matcher(base);
+            if (matcher.find()) {
+                try {
+                    return Integer.parseInt(matcher.group(1));
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return id != null ? id.intValue() : Integer.MAX_VALUE;
     }
 
     private Integer tryGetInteger(Object target, String method) {
@@ -1294,6 +1427,55 @@ public class CitaController {
     // =========================================================
     // ViewModel
     // =========================================================
+    public static class HabitacionProcedimientoOption {
+        private final Long id;
+        private final String nombre;
+        private final String label;
+        private final String estadoTexto;
+        private final String pacienteNombre;
+        private final boolean disponible;
+
+        public HabitacionProcedimientoOption(
+                Long id,
+                String nombre,
+                String label,
+                String estadoTexto,
+                String pacienteNombre,
+                boolean disponible
+        ) {
+            this.id = id;
+            this.nombre = nombre;
+            this.label = label;
+            this.estadoTexto = estadoTexto;
+            this.pacienteNombre = pacienteNombre;
+            this.disponible = disponible;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public String getNombre() {
+            return nombre;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public String getEstadoTexto() {
+            return estadoTexto;
+        }
+
+        public String getPacienteNombre() {
+            return pacienteNombre;
+        }
+
+        public boolean isDisponible() {
+            return disponible;
+        }
+    }
+
     public static class CalendarItem {
         private final Long id;
         private final String tipo;
