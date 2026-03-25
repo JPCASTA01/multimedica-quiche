@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nuevo doctor - Multimedica Quiche', 'Doctores', 'general', ~{::content})}">
+
+<th:block th:fragment="content">
+
+    <style>
+        .wrap{
+            width:100%;
+            max-width:1320px;
+            margin:0 auto;
+        }
+
+        .muted{
+            color:var(--muted);
+        }
+
+        .grid-row{
+            display:flex;
+            gap:12px;
+            flex-wrap:wrap;
+        }
+
+        .grid-row > div{
+            flex:1;
+            min-width:260px;
+        }
+
+        label{
+            display:block;
+            margin-top:10px;
+            font-weight:700;
+            color:var(--text);
+        }
+
+        .input,
+        select.input{
+            width:100%;
+            padding:10px;
+            border-radius:10px;
+            border:1px solid var(--border);
+            box-sizing:border-box;
+            background:#fff;
+        }
+
+        .actions{
+            margin-top:18px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+
+        .switch-row{
+            margin-top:18px;
+            padding:14px 16px;
+            border:1px solid var(--border);
+            border-radius:14px;
+            background:#fff;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:14px;
+            flex-wrap:wrap;
+        }
+
+        .switch-copy{
+            display:flex;
+            flex-direction:column;
+            gap:4px;
+        }
+
+        .switch-title{
+            font-weight:800;
+            color:var(--text);
+        }
+
+        .switch-sub{
+            color:var(--muted);
+            font-size:.93rem;
+        }
+
+        .switch{
+            position:relative;
+            display:inline-block;
+            width:58px;
+            height:32px;
+            flex:0 0 auto;
+        }
+
+        .switch input{
+            opacity:0;
+            width:0;
+            height:0;
+        }
+
+        .slider{
+            position:absolute;
+            inset:0;
+            cursor:pointer;
+            background:#cfd8e3;
+            transition:.2s ease;
+            border-radius:999px;
+            box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);
+        }
+
+        .slider:before{
+            content:"";
+            position:absolute;
+            height:24px;
+            width:24px;
+            left:4px;
+            top:4px;
+            background:#fff;
+            transition:.2s ease;
+            border-radius:50%;
+            box-shadow:0 2px 6px rgba(0,0,0,.18);
+        }
+
+        .switch input:checked + .slider{
+            background:var(--success);
+        }
+
+        .switch input:checked + .slider:before{
+            transform:translateX(26px);
+        }
+
+        .color-help{
+            margin-top:8px;
+            color:var(--muted);
+            font-size:.92rem;
+        }
+    </style>
+
+    <div class="card wrap">
+
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
+            <div>
+                <h1 style="margin:0;">Nuevo doctor</h1>
+                <div class="muted" style="margin-top:6px;">Registro de doctor para base de datos del sistema.</div>
+            </div>
+
+            <a class="btn" th:href="@{/doctores}" style="border:1px solid var(--border); background:#fff;">
+                Volver
+            </a>
+        </div>
+
+        <form th:action="@{/doctores}" method="post" style="margin-top:16px;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+            <div class="grid-row">
+                <div>
+                    <label for="nombre">Nombre</label>
+                    <input id="nombre" class="input" name="nombre" type="text" required th:value="${doctor.nombre}">
+                </div>
+                <div>
+                    <label for="telefono">Telefono</label>
+                    <input id="telefono" class="input" name="telefono" type="text" th:value="${doctor.telefono}">
+                </div>
+            </div>
+
+            <div class="grid-row" style="margin-top:2px;">
+                <div>
+                    <label for="correo">Correo</label>
+                    <input id="correo" class="input" name="correo" type="email" th:value="${doctor.correo}">
+                </div>
+                <div>
+                    <label for="especialidad">Especialidad</label>
+                    <input id="especialidad" class="input" name="especialidad" type="text" th:value="${doctor.especialidad}">
+                </div>
+            </div>
+
+            <div style="margin-top:2px;">
+                <label for="colorAgenda">Color Agenda</label>
+                <select id="colorAgenda" class="input" name="colorAgenda" required>
+                    <option th:each="color : ${coloresAgenda}"
+                            th:value="${color}"
+                            th:selected="${doctor.colorAgenda == color}"
+                            th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(color.name(), '_', ' ')))}">
+                        Azul Oscuro
+                    </option>
+                </select>
+                <div class="color-help">Usaremos esta paleta oscura despues para filtros y visualizacion de agenda.</div>
+            </div>
+
+            <div class="switch-row">
+                <div class="switch-copy">
+                    <div class="switch-title">Activo</div>
+                    <div class="switch-sub">Si esta activo, el doctor queda disponible en la base de datos del sistema.</div>
+                </div>
+
+                <label class="switch" for="activo">
+                    <input id="activo" name="activo" type="checkbox" th:checked="${doctor.activo}">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="actions">
+                <a class="btn" th:href="@{/doctores}" style="border:1px solid var(--border); background:#fff;">
+                    Cancelar
+                </a>
+                <button type="submit" class="btn btn-primary">Guardar doctor</button>
+            </div>
+        </form>
+
+    </div>
+
+</th:block>
+</html>

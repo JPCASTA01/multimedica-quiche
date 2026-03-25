@@ -674,7 +674,8 @@ public class CitaController {
                 edad = (c.getPaciente().getEdadCalculada() != null)
                         ? c.getPaciente().getEdadCalculada()
                         : c.getPaciente().getEdad();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
 
             paciente = (edad != null && edad > 0)
                     ? (nombre + " · " + edad + "a")
@@ -683,6 +684,11 @@ public class CitaController {
 
         String motivo = (c.getMotivo() != null && !c.getMotivo().isBlank()) ? c.getMotivo() : "Consulta";
         Long pacienteId = c.getPaciente() != null ? c.getPaciente().getId() : null;
+
+        String doctorAgenda = nz(c.getDoctorAsignado()).trim();
+        if (doctorAgenda.isBlank() && c.getDoctor() != null) {
+            doctorAgenda = nz(c.getDoctor().getNombreCompleto()).trim();
+        }
 
         String colorClass = computeColorClass("consulta", fh);
 
@@ -699,6 +705,7 @@ public class CitaController {
                 "-",
                 "-",
                 null,
+                doctorAgenda,
                 pacienteId,
                 null,
                 colorClass,
@@ -730,6 +737,7 @@ public class CitaController {
 
         String habitacion = "#" + p.getHabitacionId();
         String quirofano = nz(p.getQuirofano());
+        String cirujanoAgenda = safeTrim(p.getCirujano());
 
         try {
             GmHabitacion h = gmHabitacionService.getOrThrow(p.getHabitacionId());
@@ -748,13 +756,15 @@ public class CitaController {
                     Object v = invokeGetter(h, "getPacienteEdad");
                     if (v instanceof Integer) edad = (Integer) v;
                     else if (v != null) edad = Integer.parseInt(String.valueOf(v));
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
 
                 paciente = (edad != null && edad > 0)
                         ? (nombre + " · " + edad + "a")
                         : nombre;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         String colorClass = computeColorClass("procedimiento", fh);
 
@@ -770,7 +780,8 @@ public class CitaController {
                 diagnostico,
                 habitacion,
                 quirofano,
-                safeTrim(p.getCirujano()),
+                cirujanoAgenda,
+                cirujanoAgenda,
                 null,
                 p.getHabitacionId(),
                 colorClass,
@@ -973,7 +984,8 @@ public class CitaController {
 
             if (sameQuirofano(q, p.getQuirofano())) return true;
 
-            if (habitacionId != null && p.getHabitacionId() != null && habitacionId.equals(p.getHabitacionId())) return true;
+            if (habitacionId != null && p.getHabitacionId() != null && habitacionId.equals(p.getHabitacionId()))
+                return true;
         }
 
         return false;
@@ -1215,7 +1227,9 @@ public class CitaController {
         return new Range(base.atStartOfDay(), base.atTime(LocalTime.MAX));
     }
 
-    private static String nz(String s) { return s == null ? "" : s; }
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
 
     private static String safeTrim(String s) {
         if (s == null) return null;
@@ -1274,7 +1288,8 @@ public class CitaController {
         };
     }
 
-    private record Range(LocalDateTime start, LocalDateTime endInclusive) {}
+    private record Range(LocalDateTime start, LocalDateTime endInclusive) {
+    }
 
     // =========================================================
     // ViewModel
@@ -1289,6 +1304,7 @@ public class CitaController {
         private final String habitacion;
         private final String quirofano;
         private final String cirujano;
+        private final String doctor;
 
         private final Long pacienteId;
         private final Long habitacionId;
@@ -1315,6 +1331,7 @@ public class CitaController {
                 String habitacion,
                 String quirofano,
                 String cirujano,
+                String doctor,
                 Long pacienteId,
                 Long habitacionId,
                 String colorClass,
@@ -1334,6 +1351,8 @@ public class CitaController {
             this.diagnostico = diagnostico;
             this.habitacion = habitacion;
             this.quirofano = quirofano;
+            this.cirujano = cirujano;
+            this.doctor = doctor;
             this.pacienteId = pacienteId;
             this.habitacionId = habitacionId;
             this.colorClass = colorClass;
@@ -1345,7 +1364,6 @@ public class CitaController {
             this.leftPct = leftPct;
             this.widthPct = widthPct;
             this.conflict = conflict;
-            this.cirujano = cirujano;
         }
 
         public CalendarItem withPositionForDay(int startHour, int pxPerMin) {
@@ -1361,7 +1379,7 @@ public class CitaController {
 
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, doctor, pacienteId, habitacionId,
                     colorClass, newTop, newHeight,
                     durationMin,
                     laneIndex, laneCount, leftPct, widthPct, conflict
@@ -1371,7 +1389,7 @@ public class CitaController {
         public CalendarItem withLane(int laneIdx) {
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, doctor, pacienteId, habitacionId,
                     colorClass, top, height,
                     duracionMinutos,
                     laneIdx, laneCount, leftPct, widthPct, conflict
@@ -1381,38 +1399,92 @@ public class CitaController {
         public CalendarItem withLaneMeta(int laneCount, int leftPct, int widthPct, boolean conflict) {
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, doctor, pacienteId, habitacionId,
                     colorClass, top, height,
                     duracionMinutos,
                     laneIndex, laneCount, leftPct, widthPct, conflict
             );
         }
 
-        public Long getId() { return id; }
-        public String getTipo() { return tipo; }
-        public LocalDateTime getFechaHora() { return fechaHora; }
+        public Long getId() {
+            return id;
+        }
 
-        public String getPaciente() { return paciente; }
-        public String getDiagnostico() { return diagnostico; }
-        public String getHabitacion() { return habitacion; }
-        public String getQuirofano() { return quirofano; }
-        public String getCirujano() { return cirujano; }
+        public String getTipo() {
+            return tipo;
+        }
 
-        public Long getPacienteId() { return pacienteId; }
-        public Long getHabitacionId() { return habitacionId; }
+        public LocalDateTime getFechaHora() {
+            return fechaHora;
+        }
 
-        public String getColorClass() { return colorClass; }
+        public String getPaciente() {
+            return paciente;
+        }
 
-        public int getTop() { return top; }
-        public int getHeight() { return height; }
+        public String getDiagnostico() {
+            return diagnostico;
+        }
 
-        public Integer getDuracionMinutos() { return duracionMinutos; }
+        public String getHabitacion() {
+            return habitacion;
+        }
 
-        public int getLaneIndex() { return laneIndex; }
-        public int getLaneCount() { return laneCount; }
-        public int getLeftPct() { return leftPct; }
-        public int getWidthPct() { return widthPct; }
-        public boolean isConflict() { return conflict; }
+        public String getQuirofano() {
+            return quirofano;
+        }
+
+        public String getCirujano() {
+            return cirujano;
+        }
+
+        public String getDoctor() {
+            return doctor;
+        }
+
+        public Long getPacienteId() {
+            return pacienteId;
+        }
+
+        public Long getHabitacionId() {
+            return habitacionId;
+        }
+
+        public String getColorClass() {
+            return colorClass;
+        }
+
+        public int getTop() {
+            return top;
+        }
+
+        public int getHeight() {
+            return height;
+        }
+
+        public Integer getDuracionMinutos() {
+            return duracionMinutos;
+        }
+
+        public int getLaneIndex() {
+            return laneIndex;
+        }
+
+        public int getLaneCount() {
+            return laneCount;
+        }
+
+        public int getLeftPct() {
+            return leftPct;
+        }
+
+        public int getWidthPct() {
+            return widthPct;
+        }
+
+        public boolean isConflict() {
+            return conflict;
+        }
 
         public String getHoraLabel() {
             return fechaHora != null ? fechaHora.toLocalTime().format(HHMM) : "";

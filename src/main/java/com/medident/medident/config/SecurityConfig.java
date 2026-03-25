@@ -345,6 +345,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/proveedores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PROVEEDORES")
                         .requestMatchers("/clinicas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CLINICAS")
+                        .requestMatchers("/doctores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
                         .requestMatchers("/recetas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_RECETAS")
 
                         .anyRequest().authenticated()

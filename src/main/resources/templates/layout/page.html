@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport"
-        content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
+        content="width=1280, initial-scale=1, viewport-fit=cover">
 
   <title th:text="${pageTitle} ?: 'Multimedica Quiche'">Multimedica Quiche</title>
 
@@ -15,21 +15,19 @@
     html,
     body{
       max-width:none;
-      overflow-x:auto;
+      overflow-x:hidden;
       overflow-y:auto;
     }
 
     body{
       margin:0;
-      --desktop-base-width:1280;
-      --desktop-stage-width:100%;
-      --desktop-stage-height:100dvh;
+      min-width:1280px;
     }
 
     .desktop-stage{
-      width:var(--desktop-stage-width);
-      min-width:var(--desktop-stage-width);
-      min-height:var(--desktop-stage-height);
+      width:100%;
+      min-width:1280px;
+      min-height:100dvh;
     }
 
     .layout{
@@ -51,51 +49,6 @@
       min-width:0;
       max-width:none;
       min-height:0;
-      overflow:visible;
-    }
-
-    body.app-desktop-only.desktop-touch-pan{
-      overflow-x:auto;
-      overflow-y:auto;
-      -webkit-overflow-scrolling:touch;
-      overscroll-behavior:auto;
-      scrollbar-width:none;
-      -ms-overflow-style:none;
-    }
-
-    body.app-desktop-only.desktop-touch-pan::-webkit-scrollbar{
-      width:0;
-      height:0;
-      display:none;
-    }
-
-    body.app-desktop-only.desktop-touch-pan .desktop-stage{
-      width:calc(var(--desktop-base-width) * 1px);
-      min-width:calc(var(--desktop-base-width) * 1px);
-      max-width:none;
-      min-height:100%;
-      height:auto;
-    }
-
-    body.app-desktop-only.desktop-touch-pan .layout{
-      width:calc(var(--desktop-base-width) * 1px);
-      min-width:calc(var(--desktop-base-width) * 1px);
-      max-width:none;
-      min-height:100%;
-      height:auto;
-      overflow:visible;
-      align-items:stretch;
-    }
-
-    body.app-desktop-only.desktop-touch-pan .main{
-      min-height:100%;
-      height:auto;
-      overflow:visible;
-      align-self:stretch;
-    }
-
-    body.app-desktop-only.desktop-touch-pan .page{
-      min-height:calc(100% - 90px);
       overflow:visible;
     }
   </style>

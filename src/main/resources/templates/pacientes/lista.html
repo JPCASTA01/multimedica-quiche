@@ -20,7 +20,6 @@
                 </div>
             </div>
 
-            <!-- Buscador (en vivo + mantiene submit opcional) -->
             <form class="search-row" th:action="@{/pacientes}" method="get" autocomplete="off">
                 <input class="search-input" id="liveSearch" type="text" name="buscar"
                        th:value="${buscar}"
@@ -37,51 +36,64 @@
             </form>
 
             <div style="overflow:auto;">
-                <table class="table" id="patientsTable">
+                <table class="table table-pacientes" id="patientsTable">
                     <thead>
                     <tr>
-                        <th style="width:70px;">ID</th>
+                        <th style="width:70px; text-align:center;">ID</th>
+                        <th class="col-sep">|</th>
 
-                        <th style="width:220px;">Nombre</th>
+                        <th style="width:220px; text-align:center;">Nombre</th>
+                        <th class="col-sep">|</th>
 
-                        <!-- Edad mas corta -->
-                        <th style="width:60px; text-align:center;">Edad</th>
+                        <th style="width:70px; text-align:center;">Edad</th>
+                        <th class="col-sep">|</th>
 
-                        <!-- Mas espacio para datos largos -->
-                        <th style="width:180px;">DPI</th>
-                        <th style="width:140px;">Telefono</th>
-                        <th style="width:220px;">Email</th>
+                        <th style="width:180px; text-align:center;">DPI</th>
+                        <th class="col-sep">|</th>
+
+                        <th style="width:140px; text-align:center;">Telefono</th>
+                        <th class="col-sep">|</th>
+
+                        <th style="width:220px; text-align:center;">Email</th>
+                        <th class="col-sep">|</th>
 
                         <th class="th-actions" style="width:260px; text-align:center;">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="p : ${pacientes}">
-                        <!-- ID a la izquierda -->
-                        <td th:text="${p.id}">0</td>
+                        <td class="td-center" th:text="${p.id}">0</td>
+                        <td class="col-sep">|</td>
 
-                        <td th:text="${p.nombres + ' ' + p.apellidos}">Paciente</td>
+                        <td class="td-center" th:text="${p.nombres + ' ' + p.apellidos}">Paciente</td>
+                        <td class="col-sep">|</td>
 
-                        <td style="text-align:center;"th:text="${
+                        <td class="td-center" th:text="${
                             p.edad != null ? p.edad :
                             (p.fechaNacimiento != null ?
                                 T(java.time.Period).between(p.fechaNacimiento, T(java.time.LocalDate).now()).getYears()
                                 : '-')
                         }">-</td>
+                        <td class="col-sep">|</td>
 
-                        <td th:text="${p.dpi != null ? p.dpi : '-'}">-</td>
-                        <td th:text="${p.telefono != null ? p.telefono : '-'}">-</td>
-                        <td th:text="${p.email != null ? p.email : '-'}">-</td>
+                        <td class="td-center" th:text="${p.dpi != null ? p.dpi : '-'}">-</td>
+                        <td class="col-sep">|</td>
+
+                        <td class="td-center" th:text="${p.telefono != null ? p.telefono : '-'}">-</td>
+                        <td class="col-sep">|</td>
+
+                        <td class="td-center" th:text="${p.email != null ? p.email : '-'}">-</td>
+                        <td class="col-sep">|</td>
 
                         <td class="td-actions" style="text-align:center;">
                             <div style="
-        display:flex;
-        flex-wrap:nowrap;
-        justify-content:center;
-        align-items:center;
-        gap:10px;
-        white-space:nowrap;
-    ">
+                                display:flex;
+                                flex-wrap:nowrap;
+                                justify-content:center;
+                                align-items:center;
+                                gap:10px;
+                                white-space:nowrap;
+                            ">
                                 <a class="btn btn-primary" th:href="@{|/pacientes/${p.id}/atencion|}">Atencion</a>
 
                                 <a class="btn btn-navy" th:href="@{|/pacientes/${p.id}/historial|}">
@@ -100,7 +112,7 @@
                     </tr>
 
                     <tr th:if="${#lists.isEmpty(pacientes)}">
-                        <td colspan="7" style="text-align:center; color:#64748b; padding:22px;">
+                        <td colspan="13" style="text-align:center; color:#64748b; padding:22px;">
                             No hay pacientes registrados.
                         </td>
                     </tr>
@@ -111,7 +123,6 @@
         </div>
     </div>
 
-    <!-- Modal confirm (homogeneo + blur) -->
     <div id="md-confirm" class="md-modal" aria-hidden="true">
         <div class="md-backdrop"></div>
         <div class="md-dialog" role="dialog" aria-modal="true" aria-labelledby="md-title">
@@ -137,13 +148,36 @@
         }
         .btn.btn-danger:hover{ filter:brightness(.95); }
 
-        /* ✅ Azul marino */
         .btn.btn-navy{
             background:#0b1f3a;
             border:1px solid #0b1f3a;
             color:#fff;
         }
         .btn.btn-navy:hover{ filter:brightness(.95); }
+
+        .table-pacientes th,
+        .table-pacientes td{
+            vertical-align:middle;
+        }
+
+        .table-pacientes thead th{
+            text-align:center !important;
+        }
+
+        .td-center{
+            text-align:center;
+        }
+
+        .col-sep{
+            width:18px;
+            min-width:18px;
+            max-width:18px;
+            text-align:center !important;
+            color:#94a3b8;
+            font-weight:700;
+            padding-left:4px !important;
+            padding-right:4px !important;
+        }
 
         .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
         .md-modal.show{ display:block; }
@@ -219,7 +253,6 @@
             }
         });
 
-        // ✅ Buscador en vivo: ID + Nombre + DPI
         (function(){
             const input = document.getElementById('liveSearch');
             const table = document.getElementById('patientsTable');
@@ -232,14 +265,13 @@
                 const rows = table.querySelectorAll('tbody tr');
 
                 rows.forEach(tr => {
-                    // Ignora fila "No hay pacientes"
                     if(tr.querySelector('td[colspan]')) return;
 
                     const tds = tr.querySelectorAll('td');
-                    // Orden: 0=ID, 1=Nombre, 3=DPI (por como quedo la tabla)
+
                     const id = getText(tds[0]);
-                    const nombre = getText(tds[1]);
-                    const dpi = getText(tds[3]);
+                    const nombre = getText(tds[2]);
+                    const dpi = getText(tds[6]);
 
                     const match = !q || id.includes(q) || nombre.includes(q) || dpi.includes(q);
                     tr.style.display = match ? '' : 'none';
