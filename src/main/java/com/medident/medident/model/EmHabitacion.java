@@ -81,6 +81,7 @@ public class EmHabitacion {
 
     private Long id;
     private String nombre;
+    private Integer orden;
     private Estado estado;
 
     /**
@@ -295,6 +296,11 @@ public class EmHabitacion {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public Integer getOrden() { return orden; }
+    public void setOrden(Integer orden) {
+        this.orden = (orden == null || orden < 0) ? null : orden;
+    }
 
     public Estado getEstado() { return estado; }
     public void setEstado(Estado estado) { this.estado = estado; }

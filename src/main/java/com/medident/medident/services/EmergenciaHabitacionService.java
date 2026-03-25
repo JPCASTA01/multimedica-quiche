@@ -340,7 +340,10 @@ public class EmergenciaHabitacionService {
             if (h.getId() >= CREDIT_BASE_ID) continue;
             out.add(h);
         }
-        out.sort(Comparator.comparing(EmHabitacion::getId));
+        out.sort(
+                Comparator.comparingInt(this::ordenVisualHabitacion)
+                        .thenComparing(EmHabitacion::getId)
+        );
         return out;
     }
 
@@ -359,16 +362,22 @@ public class EmergenciaHabitacionService {
     public EmHabitacion nuevaHabitacionVacia() {
         EmHabitacion h = new EmHabitacion();
         h.setEstado(EmHabitacion.Estado.DISPONIBLE);
+        h.setOrden(siguienteOrdenHabitacion());
         ensureCollections(h);
         safeRecalcular(h, "nuevaHabitacionVacia");
         return h;
     }
 
     public void crear(String nombre) {
+        crear(nombre, null);
+    }
+
+    public void crear(String nombre, Integer orden) {
         long id = habitacionSeq.incrementAndGet();
         EmHabitacion h = new EmHabitacion();
         h.setId(id);
         h.setNombre(defaultNombre(nombre, id));
+        h.setOrden(normalizarOrden(orden) != null ? normalizarOrden(orden) : siguienteOrdenHabitacion());
         h.setEstado(EmHabitacion.Estado.DISPONIBLE);
         ensureCollections(h);
         safeRecalcular(h, "crear");
@@ -388,6 +397,20 @@ public class EmergenciaHabitacionService {
     public void actualizarNombre(Long id, String nombre) {
         EmHabitacion h = getOrThrow(id);
         h.setNombre(defaultNombre(nombre, h.getId()));
+        persist(h);
+    }
+
+    public void actualizarBase(Long id, String nombre, Integer orden) {
+        EmHabitacion h = getOrThrow(id);
+        h.setNombre(defaultNombre(nombre, h.getId()));
+
+        Integer ordenNormalizado = normalizarOrden(orden);
+        if (ordenNormalizado != null) {
+            h.setOrden(ordenNormalizado);
+        } else if (h.getOrden() == null) {
+            h.setOrden(ordenVisualHabitacion(h));
+        }
+
         persist(h);
     }
 
@@ -771,6 +794,38 @@ public class EmergenciaHabitacionService {
     // =========================
     // Helpers
     // =========================
+    private int ordenVisualHabitacion(EmHabitacion h) {
+        if (h == null) return Integer.MAX_VALUE;
+
+        Integer orden = h.getOrden();
+        if (orden != null && orden >= 0) {
+            return orden;
+        }
+
+        Long id = h.getId();
+        if (id == null) return Integer.MAX_VALUE;
+
+        if (id > Integer.MAX_VALUE) return Integer.MAX_VALUE;
+        return id.intValue();
+    }
+
+    private Integer normalizarOrden(Integer orden) {
+        if (orden == null) return null;
+        return orden < 0 ? 0 : orden;
+    }
+
+    private int siguienteOrdenHabitacion() {
+        int max = 0;
+
+        for (EmHabitacion h : db.values()) {
+            if (h == null || h.getId() == null) continue;
+            if (h.getId() >= CREDIT_BASE_ID) continue;
+            max = Math.max(max, ordenVisualHabitacion(h));
+        }
+
+        return max + 1;
+    }
+
     private String trimOrNull(String value) {
         if (value == null) return null;
         String v = value.trim();

@@ -14,7 +14,7 @@
                         Nueva área de emergencia
                     </h1>
                     <p class="page-subtitle">
-                        Define el nombre del área o cubículo de emergencia.
+                        Define el nombre del área o cubículo de emergencia y el orden en que debe aparecer.
                     </p>
                 </div>
 
@@ -27,10 +27,11 @@
 
             <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-            <form th:action="${modo}=='editar'
-                        ? @{|/emergencia/habitaciones/${habitacion.id}|}
-                        : @{/emergencia/habitaciones}"
-                  method="post">
+            <form th:action="@{/emergencia/habitaciones}" method="post">
+                <input type="hidden"
+                       name="id"
+                       th:if="${modo} == 'editar' and habitacion != null and habitacion.id != null"
+                       th:value="${habitacion.id}">
 
                 <div class="section-box">
                     <div class="section-head">
@@ -46,6 +47,17 @@
                                    maxlength="80"
                                    placeholder="Ej: Emergencia 1 / Cubículo A"
                                    th:value="${habitacion.nombre}"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label>Orden visual</label>
+                            <input type="number"
+                                   name="orden"
+                                   min="0"
+                                   step="1"
+                                   placeholder="Ej: 1"
+                                   th:value="${habitacion.orden != null ? habitacion.orden : habitacion.id}"
                                    required>
                         </div>
                     </div>

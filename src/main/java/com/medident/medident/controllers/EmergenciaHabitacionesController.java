@@ -90,14 +90,17 @@ public class EmergenciaHabitacionesController {
     // =========================
     @GetMapping("/nueva")
     public String nueva(Model model) {
+        model.addAttribute("modo", "nuevo");
         model.addAttribute("habitacion", habitacionService.nuevaHabitacionVacia());
         return VIEWS_BASE + "/form";
     }
 
     @PostMapping("/nueva")
-    public String crear(@RequestParam(required = false) String nombre, RedirectAttributes ra) {
+    public String crear(@RequestParam(required = false) String nombre,
+                        @RequestParam(required = false) Integer orden,
+                        RedirectAttributes ra) {
         try {
-            habitacionService.crear(trimOrNull(nombre));
+            habitacionService.crear(trimOrNull(nombre), orden);
             ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/emergencia";
         } catch (Exception ex) {
@@ -107,11 +110,12 @@ public class EmergenciaHabitacionesController {
     }
 
     // =========================
-    // EDITAR
-    // =========================
+// EDITAR
+// =========================
     @GetMapping("/{id}/editar")
     public String editar(@PathVariable Long id, Model model, RedirectAttributes ra) {
         try {
+            model.addAttribute("modo", "editar");
             model.addAttribute("habitacion", habitacionService.getOrThrow(id));
             return VIEWS_BASE + "/form";
         } catch (Exception ex) {
@@ -121,24 +125,25 @@ public class EmergenciaHabitacionesController {
     }
 
     // =========================
-    // GUARDAR BASE (crear/editar)
-    // =========================
+// GUARDAR BASE (crear/editar)
+// =========================
     @PostMapping({"", "/habitaciones"})
     public String guardarBase(
             @RequestParam(required = false) Long id,
             @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) Integer orden,
             RedirectAttributes ra
     ) {
         try {
             String n = trimOrNull(nombre);
 
             if (id != null) {
-                habitacionService.actualizarNombre(id, n);
+                habitacionService.actualizarBase(id, n, orden);
                 ra.addFlashAttribute("success", "Habitación actualizada.");
                 return "redirect:/emergencia/" + id;
             }
 
-            habitacionService.crear(n);
+            habitacionService.crear(n, orden);
             ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/emergencia";
 
