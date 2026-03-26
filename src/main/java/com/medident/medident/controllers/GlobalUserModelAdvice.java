@@ -15,6 +15,7 @@ import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.StringUtils;
@@ -33,6 +34,9 @@ import java.util.stream.Collectors;
 
 @ControllerAdvice
 public class GlobalUserModelAdvice {
+
+    private static final String REQ_CURRENT_USER = "__globalAdviceCurrentUser";
+    private static final String REQ_ALERTAS_STOCK = "__globalAdviceAlertasStock";
 
     private final UsuarioRepository usuarioRepository;
     private final MedicamentoRepository medicamentoRepository;
@@ -59,14 +63,13 @@ public class GlobalUserModelAdvice {
     }
 
     @ModelAttribute("currentUser")
-    public Usuario currentUser(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) return null;
-        return usuarioRepository.findByUsername(authentication.getName()).orElse(null);
+    public Usuario currentUser(Authentication authentication, HttpServletRequest request) {
+        return resolveCurrentUser(authentication, request);
     }
 
     @ModelAttribute("usuarioNombreTopbar")
-    public String usuarioNombreTopbar(Authentication authentication) {
-        Usuario usuario = currentUser(authentication);
+    public String usuarioNombreTopbar(Authentication authentication, HttpServletRequest request) {
+        Usuario usuario = resolveCurrentUser(authentication, request);
 
         if (usuario != null && StringUtils.hasText(usuario.getNombreCompleto())) {
             return usuario.getNombreCompleto().trim();
@@ -80,8 +83,8 @@ public class GlobalUserModelAdvice {
     }
 
     @ModelAttribute("consultasHoyCount")
-    public int consultasHoyCount(Authentication authentication) {
-        Usuario usuario = currentUser(authentication);
+    public int consultasHoyCount(Authentication authentication, HttpServletRequest request) {
+        Usuario usuario = resolveCurrentUser(authentication, request);
         if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
             return 0;
         }
@@ -99,8 +102,8 @@ public class GlobalUserModelAdvice {
     }
 
     @ModelAttribute("cirugiasHoyCount")
-    public int cirugiasHoyCount(Authentication authentication) {
-        Usuario usuario = currentUser(authentication);
+    public int cirugiasHoyCount(Authentication authentication, HttpServletRequest request) {
+        Usuario usuario = resolveCurrentUser(authentication, request);
         if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
             return 0;
         }
@@ -119,8 +122,8 @@ public class GlobalUserModelAdvice {
     }
 
     @ModelAttribute("agendaHoyCount")
-    public int agendaHoyCount(Authentication authentication) {
-        return consultasHoyCount(authentication) + cirugiasHoyCount(authentication);
+    public int agendaHoyCount(Authentication authentication, HttpServletRequest request) {
+        return consultasHoyCount(authentication, request) + cirugiasHoyCount(authentication, request);
     }
 
     private Range dayRange(LocalDate date) {
@@ -133,36 +136,19 @@ public class GlobalUserModelAdvice {
     }
 
     @ModelAttribute("alertasStock")
-    public List<AlertaStockItemVm> alertasStock(Authentication authentication) {
-        Usuario usuario = currentUser(authentication);
-        if (usuario == null) {
-            return List.of();
-        }
-
-        List<AlertaStockItemVm> items = construirAlertasBase(usuario);
-        if (items.isEmpty()) {
-            return List.of();
-        }
-
-        Set<String> alertasDescartadas = obtenerAlertasDescartadas(items);
-
-        return items.stream()
-                .filter(item -> item.getAlertaKey() != null)
-                .filter(item -> !alertasDescartadas.contains(item.getAlertaKey()))
-                .sorted(Comparator
-                        .comparingInt(AlertaStockItemVm::getStockActual)
-                        .thenComparing(AlertaStockItemVm::getNombre, String.CASE_INSENSITIVE_ORDER))
-                .toList();
+    public List<AlertaStockItemVm> alertasStock(Authentication authentication, HttpServletRequest request) {
+        return resolveAlertasStock(authentication, request);
     }
 
     @ModelAttribute("alertasStockCount")
-    public int alertasStockCount(Authentication authentication) {
-        return alertasStock(authentication).size();
+    public int alertasStockCount(Authentication authentication, HttpServletRequest request) {
+        return resolveAlertasStock(authentication, request).size();
     }
 
     @ModelAttribute("alertasStockAccionesMasivas")
-    public List<AlertaStockBulkActionVm> alertasStockAccionesMasivas(Authentication authentication) {
-        List<AlertaStockItemVm> visibles = alertasStock(authentication);
+    public List<AlertaStockBulkActionVm> alertasStockAccionesMasivas(Authentication authentication,
+                                                                     HttpServletRequest request) {
+        List<AlertaStockItemVm> visibles = resolveAlertasStock(authentication, request);
         if (visibles.isEmpty()) {
             return List.of();
         }
@@ -198,6 +184,55 @@ public class GlobalUserModelAdvice {
         );
 
         return acciones;
+    }
+
+    private Usuario resolveCurrentUser(Authentication authentication, HttpServletRequest request) {
+        Object cached = request.getAttribute(REQ_CURRENT_USER);
+        if (cached instanceof Usuario usuario) {
+            return usuario;
+        }
+
+        if (authentication == null || authentication.getName() == null) {
+            return null;
+        }
+
+        Usuario usuario = usuarioRepository.findByUsername(authentication.getName()).orElse(null);
+        if (usuario != null) {
+            request.setAttribute(REQ_CURRENT_USER, usuario);
+        }
+        return usuario;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<AlertaStockItemVm> resolveAlertasStock(Authentication authentication, HttpServletRequest request) {
+        Object cached = request.getAttribute(REQ_ALERTAS_STOCK);
+        if (cached instanceof List<?>) {
+            return (List<AlertaStockItemVm>) cached;
+        }
+
+        Usuario usuario = resolveCurrentUser(authentication, request);
+        if (usuario == null) {
+            return List.of();
+        }
+
+        List<AlertaStockItemVm> items = construirAlertasBase(usuario);
+        if (items.isEmpty()) {
+            request.setAttribute(REQ_ALERTAS_STOCK, List.of());
+            return List.of();
+        }
+
+        Set<String> alertasDescartadas = obtenerAlertasDescartadas(items);
+
+        List<AlertaStockItemVm> visibles = items.stream()
+                .filter(item -> item.getAlertaKey() != null)
+                .filter(item -> !alertasDescartadas.contains(item.getAlertaKey()))
+                .sorted(Comparator
+                        .comparingInt(AlertaStockItemVm::getStockActual)
+                        .thenComparing(AlertaStockItemVm::getNombre, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        request.setAttribute(REQ_ALERTAS_STOCK, visibles);
+        return visibles;
     }
 
     private List<AlertaStockItemVm> construirAlertasBase(Usuario usuario) {

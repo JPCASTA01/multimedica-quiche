@@ -1,6 +1,7 @@
 package com.medident.medident.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public class EmGastoFarmaciaItem {
 
@@ -15,6 +16,9 @@ public class EmGastoFarmaciaItem {
     // ENFERMERIA = vino del inventario de enfermeria
     // INTERNA    = agregado ya dentro de gastos medicos / flujo interno
     private String origen;
+
+    // NUEVO: fecha/hora real en que se agrego a la cuenta
+    private LocalDateTime fechaAgregado;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -36,6 +40,9 @@ public class EmGastoFarmaciaItem {
 
     public String getOrigen() { return origen; }
     public void setOrigen(String origen) { this.origen = origen; }
+
+    public LocalDateTime getFechaAgregado() { return fechaAgregado; }
+    public void setFechaAgregado(LocalDateTime fechaAgregado) { this.fechaAgregado = fechaAgregado; }
 
     public boolean isOrigenEnfermeria() {
         return "ENFERMERIA".equalsIgnoreCase(origen);

@@ -186,6 +186,7 @@ public class EmergenciaHabitacionService {
         it.setId(nextItemId());
         it.setCantidad(qty);
         it.setOrigen(origenNormalizado);
+        it.setFechaAgregado(LocalDateTime.now());
 
         switch (origenNormalizado) {
             case ORIGEN_ENFERMERIA -> {
@@ -490,6 +491,31 @@ public class EmergenciaHabitacionService {
         eliminarHonorarioItem(habitacionId, itemId);
     }
 
+    public void actualizarMontoHonorario(Long habitacionId, Long itemId, BigDecimal monto) {
+        EmHabitacion h = getOrThrow(habitacionId);
+
+        BigDecimal nuevoMonto = nz(monto);
+        if (nuevoMonto.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Monto inválido.");
+        }
+
+        EmHonorarioMedicoItem found = null;
+        for (EmHonorarioMedicoItem it : safeList(h.getHonorariosMedicos())) {
+            if (it != null && Objects.equals(it.getId(), itemId)) {
+                found = it;
+                break;
+            }
+        }
+
+        if (found == null) {
+            throw new IllegalArgumentException("No se encontró el honorario seleccionado.");
+        }
+
+        found.setMonto(nuevoMonto);
+        safeRecalcular(h, "actualizarMontoHonorario");
+        persist(h);
+    }
+
     // =========================
     // CARGOS EXTRA PERSISTIDOS
     // =========================
@@ -629,6 +655,7 @@ public class EmergenciaHabitacionService {
             c.setPrecioUnitario(x.getPrecioUnitario());
             c.setCantidad(x.getCantidad());
             c.setOrigen(x.getOrigen());
+            c.setFechaAgregado(x.getFechaAgregado());
             out.add(c);
         }
         return out;

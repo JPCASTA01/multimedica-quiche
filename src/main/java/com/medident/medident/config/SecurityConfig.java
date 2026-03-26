@@ -65,6 +65,8 @@ public class SecurityConfig {
     private final RegistroActividadService registroActividadService;
     private final LoginRateLimitService loginRateLimitService;
 
+    private final SessionRegistry sessionRegistry = new SessionRegistryImpl();
+
     public SecurityConfig(UserDetailsServiceImpl userDetailsService,
                           UsuarioRepository usuarioRepository,
                           RegistroActividadService registroActividadService,
@@ -90,7 +92,7 @@ public class SecurityConfig {
 
     @Bean
     public SessionRegistry sessionRegistry() {
-        return new SessionRegistryImpl();
+        return sessionRegistry;
     }
 
     @Bean
@@ -148,17 +150,14 @@ public class SecurityConfig {
                 return;
             }
 
-            Usuario u = opt.get();
+            Usuario usuario = opt.get();
 
-            if (excedeLimiteSesiones(authentication, u)) {
-                HttpSession session = request.getSession(false);
-                if (session != null) {
-                    session.invalidate();
-                }
+            if (excedeLimiteSesiones(authentication, usuario)) {
+                invalidarSesionActual(request, response);
 
                 request.getSession(true).setAttribute(
                         "LOGIN_ERROR_MSG",
-                        u.esAdmin()
+                        usuario.esAdmin()
                                 ? "Límite de sesiones alcanzado. Cierra una de tus 5 sesiones activas antes de volver a ingresar."
                                 : "Límite de sesiones alcanzado. Cierra una de tus 3 sesiones activas antes de volver a ingresar."
                 );
@@ -175,10 +174,10 @@ public class SecurityConfig {
 
             loginRateLimitService.registrarLoginExitoso(username, ip);
 
-            ModuloSistema moduloInicial = u.getModuloInicial();
+            ModuloSistema moduloInicial = usuario.getModuloInicial();
 
             String target = "/inicio";
-            if (moduloInicial != null && puedeEntrarAlModuloInicial(u, moduloInicial)) {
+            if (moduloInicial != null && puedeEntrarAlModuloInicial(usuario, moduloInicial)) {
                 target = mapModuloToPath(moduloInicial);
             }
 
@@ -187,8 +186,7 @@ public class SecurityConfig {
                 session.removeAttribute("LOGIN_ERROR_MSG");
             }
 
-            registroActividadService.registrarLoginExitoso(u, ip);
-
+            registroActividadService.registrarLoginExitoso(usuario, ip);
             response.sendRedirect(request.getContextPath() + target);
         };
     }
@@ -297,8 +295,11 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(loginRateLimitPreAuthFilter(), UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session
+                        .sessionFixation(sessionFixation -> sessionFixation.migrateSession())
                         .maximumSessions(-1)
-                        .sessionRegistry(sessionRegistry())
+                        .maxSessionsPreventsLogin(false)
+                        .expiredUrl("/login")
+                        .sessionRegistry(sessionRegistry)
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
@@ -427,15 +428,26 @@ public class SecurityConfig {
         }
 
         int maxSesiones = usuario.esAdmin() ? MAX_SESIONES_ADMIN : MAX_SESIONES_USUARIO;
-
-        List<SessionInformation> sesionesActivas = sessionRegistry()
-                .getAllSessions(authentication.getPrincipal(), false);
-
-        long sesionesVigentes = sesionesActivas.stream()
-                .filter(sessionInfo -> sessionInfo != null && !sessionInfo.isExpired())
-                .count();
+        long sesionesVigentes = contarSesionesVigentes(authentication);
 
         return sesionesVigentes > maxSesiones;
+    }
+
+    private long contarSesionesVigentes(Authentication authentication) {
+        List<SessionInformation> sesionesActivas = sessionRegistry
+                .getAllSessions(authentication.getPrincipal(), false);
+
+        return sesionesActivas.stream()
+                .filter(sessionInfo -> sessionInfo != null && !sessionInfo.isExpired())
+                .count();
+    }
+
+    private void invalidarSesionActual(HttpServletRequest request, HttpServletResponse response) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        limpiarCookiesSesion(request, response);
     }
 
     private boolean puedeEntrarAlModuloInicial(Usuario usuario, ModuloSistema moduloInicial) {

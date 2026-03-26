@@ -336,4 +336,77 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     scrollToHashWithOffset();
+
+    const inlineMoneyEditors = document.querySelectorAll('.js-inline-money-editor');
+
+    inlineMoneyEditors.forEach((editor) => {
+        const editBtn = editor.querySelector('.js-inline-money-edit');
+        const form = editor.querySelector('.gm-money-form');
+        const input = editor.querySelector('.gm-money-input');
+
+        if (!editBtn || !form || !input) return;
+
+        const openEditor = () => {
+            editor.classList.add('is-editing');
+            input.dataset.originalValue = input.value || '';
+            requestAnimationFrame(() => {
+                input.focus();
+                input.select();
+            });
+        };
+
+        const closeEditor = (restoreOriginal) => {
+            if (restoreOriginal) {
+                input.value = input.dataset.originalValue || input.value || '';
+            }
+            editor.classList.remove('is-editing');
+        };
+
+        const submitIfNeeded = () => {
+            const current = (input.value || '').trim();
+            const original = (input.dataset.originalValue || '').trim();
+
+            if (!current) {
+                closeEditor(true);
+                return;
+            }
+
+            if (current === original) {
+                closeEditor(false);
+                return;
+            }
+
+            form.requestSubmit();
+        };
+
+        editBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openEditor();
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitIfNeeded();
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeEditor(true);
+            }
+        });
+
+        input.addEventListener('blur', () => {
+            setTimeout(() => {
+                if (editor.contains(document.activeElement)) return;
+                submitIfNeeded();
+            }, 120);
+        });
+
+        form.addEventListener('submit', () => {
+            editor.classList.remove('is-editing');
+        });
+    });
 });

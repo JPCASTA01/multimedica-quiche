@@ -162,6 +162,7 @@ public class GmHabitacionService {
                 dst.setPrecioUnitario(nz(src.getPrecioUnitario()));
                 dst.setCantidad(src.getCantidad() == null ? 0 : src.getCantidad());
                 dst.setOrigen(normalizarOrigen(src.getOrigen(), ORIGEN_ENFERMERIA));
+                dst.setFechaAgregado(src.getFechaAgregado());
 
                 gm.getGastosFarmacia().add(dst);
             }
@@ -590,6 +591,7 @@ public class GmHabitacionService {
         item.setId(farmaciaItemSeq.getAndIncrement());
         item.setCantidad(cantidad);
         item.setOrigen(origenNormalizado);
+        item.setFechaAgregado(java.time.LocalDateTime.now());
 
         switch (origenNormalizado) {
             case ORIGEN_ENFERMERIA -> {
@@ -815,6 +817,34 @@ public class GmHabitacionService {
         h.setDiasHabitacion(0);
 
         safeRecalcular(h, "eliminarHonorarioMedico");
+        persist(h);
+    }
+
+    public void actualizarMontoHonorario(Long habitacionId, Long itemId, BigDecimal monto) {
+        if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
+        if (itemId == null) throw new IllegalArgumentException("Item invalido.");
+
+        GmHabitacion h = getOrThrow(habitacionId);
+        ensureCollections(h);
+
+        GmHonorarioMedicoItem found = null;
+        for (GmHonorarioMedicoItem it : h.getHonorariosMedicos()) {
+            if (it != null && Objects.equals(it.getId(), itemId)) {
+                found = it;
+                break;
+            }
+        }
+
+        if (found == null) {
+            throw new NoSuchElementException("No se encontro el honorario.");
+        }
+
+        found.setMonto(nz(monto));
+
+        h.setCostoHabitacion(BigDecimal.ZERO);
+        h.setDiasHabitacion(0);
+
+        safeRecalcular(h, "actualizarMontoHonorario");
         persist(h);
     }
 

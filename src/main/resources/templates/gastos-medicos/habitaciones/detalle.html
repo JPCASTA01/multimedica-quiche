@@ -346,6 +346,110 @@
                 font-size:34px;
             }
         }
+
+        .gm-farma-item-row{
+            display:flex;
+            align-items:flex-start;
+            gap:10px;
+            min-width:0;
+        }
+        .gm-farma-hour{
+            flex:0 0 56px;
+            min-width:56px;
+            text-align:left;
+            font-size:12px;
+            font-weight:900;
+            color:#0f172a;
+            line-height:1.2;
+            padding-top:2px;
+        }
+        .gm-farma-divider{
+            flex:0 0 auto;
+            color:#94a3b8;
+            font-weight:900;
+            line-height:1.2;
+            padding-top:1px;
+        }
+        .gm-farma-main{
+            min-width:0;
+            flex:1 1 auto;
+        }
+        .gm-farma-top{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            flex-wrap:wrap;
+            min-width:0;
+        }
+
+        .gm-money-inline{
+            display:flex;
+            align-items:center;
+            justify-content:flex-end;
+            gap:8px;
+            min-height:38px;
+        }
+        .gm-money-display{
+            font-weight:900;
+            color:#0f172a;
+            white-space:nowrap;
+        }
+        .gm-money-form{
+            display:none;
+            align-items:center;
+            justify-content:flex-end;
+            gap:8px;
+            margin:0;
+        }
+        .gm-money-inline.is-editing .gm-money-display,
+        .gm-money-inline.is-editing .gm-icon-btn-edit{
+            display:none;
+        }
+        .gm-money-inline.is-editing .gm-money-form{
+            display:flex;
+        }
+        .gm-money-input{
+            width:130px;
+            min-width:130px;
+            text-align:right;
+            margin-top:0;
+        }
+        .gm-icon-btn{
+            width:34px;
+            height:34px;
+            min-width:34px;
+            border-radius:999px;
+            border:1px solid rgba(15,23,42,.12);
+            background:#fff;
+            color:#1d4ed8;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            font-size:14px;
+            font-weight:900;
+            box-shadow:0 4px 12px rgba(15,23,42,.08);
+        }
+        .gm-icon-btn:hover{
+            background:rgba(37,99,235,.06);
+            border-color:rgba(37,99,235,.22);
+        }
+        .gm-money-save{
+            width:34px;
+            height:34px;
+            min-width:34px;
+            border-radius:999px;
+            border:1px solid rgba(16,185,129,.24);
+            background:#065f46;
+            color:#fff;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            font-size:16px;
+            font-weight:900;
+            padding:0;
+        }
     </style>
 
     <div class="page-container" style="overflow-x:hidden;">
@@ -581,33 +685,40 @@
                     </thead>
                     <tbody>
                     <tr th:each="it : ${habitacion.gastosFarmacia}"
-                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}">
+                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}, hora=${farmaciaHoras != null ? farmaciaHoras[it.id] : null}">
                         <td>
-                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+                            <div class="gm-farma-item-row">
+                                <div class="gm-farma-hour" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                <div class="gm-farma-divider">|</div>
 
-                                <span th:if="${it.origen == 'INTERNA' or it.origen == null}"
-                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(16,185,129,.12); color:#065f46; border:1px solid rgba(16,185,129,.22);">
-                        Farmacia interna
-                    </span>
+                                <div class="gm-farma-main">
+                                    <div class="gm-farma-top">
+                                        <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
 
-                                <span th:if="${it.origen == 'ENFERMERIA'}"
-                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(59,130,246,.12); color:#1e40af; border:1px solid rgba(59,130,246,.22);">
-                        Enfermería
-                    </span>
+                                        <span th:if="${it.origen == 'INTERNA' or it.origen == null}"
+                                              style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(16,185,129,.12); color:#065f46; border:1px solid rgba(16,185,129,.22);">
+                                            Farmacia interna
+                                        </span>
 
-                                <span th:if="${it.origen == 'EXTERNA'}"
-                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(245,158,11,.12); color:#92400e; border:1px solid rgba(245,158,11,.22);">
-                        Farmacia externa
-                    </span>
+                                        <span th:if="${it.origen == 'ENFERMERIA'}"
+                                              style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(59,130,246,.12); color:#1e40af; border:1px solid rgba(59,130,246,.22);">
+                                            Enfermería
+                                        </span>
 
-                                <span th:if="${it.origen == 'SALA_OPERACIONES'}"
-                                      style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(139,92,246,.12); color:#5b21b6; border:1px solid rgba(139,92,246,.22);">
-                        Sala de operaciones
-                    </span>
+                                        <span th:if="${it.origen == 'EXTERNA'}"
+                                              style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(245,158,11,.12); color:#92400e; border:1px solid rgba(245,158,11,.22);">
+                                            Farmacia externa
+                                        </span>
+
+                                        <span th:if="${it.origen == 'SALA_OPERACIONES'}"
+                                              style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(139,92,246,.12); color:#5b21b6; border:1px solid rgba(139,92,246,.22);">
+                                            Sala de operaciones
+                                        </span>
+                                    </div>
+
+                                    <div class="gm-muted" style="font-size:12px;" th:text="${it.presentacion}">Presentación</div>
+                                </div>
                             </div>
-
-                            <div class="gm-muted" style="font-size:12px;" th:text="${it.presentacion}">Presentacion</div>
                         </td>
                         <td class="gm-right" th:text="${qty}">1</td>
                         <td class="gm-right">
@@ -825,7 +936,30 @@
                     <tr th:each="h : ${habitacion.honorariosMedicos}">
                         <td th:text="${h.doctorNombre}">Doctor</td>
                         <td th:text="${h.cargo}">Rol</td>
-                        <td class="gm-right" th:text="${#numbers.formatDecimal(h.monto, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                        <td class="gm-right">
+                            <div class="gm-money-inline js-inline-money-editor">
+                                <span class="gm-money-display">
+                                    Q. <span th:text="${#numbers.formatDecimal(h.monto, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                                </span>
+
+                                <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/honorarios/${h.id}/actualizar|}"
+                                      method="post"
+                                      class="gm-money-form"
+                                      data-keep-hash="#honorarios">
+                                    <input class="input gm-money-input"
+                                           type="number"
+                                           step="0.01"
+                                           min="0"
+                                           name="monto"
+                                           th:value="${h.monto}">
+                                    <button class="gm-money-save" type="submit" aria-label="Guardar monto">↵</button>
+                                </form>
+
+                                <button type="button"
+                                        class="gm-icon-btn gm-icon-btn-edit js-inline-money-edit"
+                                        aria-label="Editar monto">✎</button>
+                            </div>
+                        </td>
                         <td class="gm-right">
                             <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/honorarios/${h.id}/eliminar|}"
                                   method="post" style="margin:0" data-keep-hash="#honorarios">

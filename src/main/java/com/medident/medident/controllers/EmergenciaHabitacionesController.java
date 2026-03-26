@@ -195,6 +195,7 @@ public class EmergenciaHabitacionesController {
             model.addAttribute("habitacionesGmDisponibles", gmHabitacionService.listarDisponibles());
 
             model.addAttribute("habitacion", habitacion);
+            model.addAttribute("farmaciaHoras", buildFarmaciaHorasMap(habitacion.getGastosFarmacia()));
             model.addAttribute("insumosAgregados", insumosAgregados);
             model.addAttribute("laboratoriosAgregados", laboratoriosAgregados);
             model.addAttribute("totalInsumos", nz(habitacion.getTotalInsumos()));
@@ -591,6 +592,22 @@ public class EmergenciaHabitacionesController {
                     nz(monto)
             );
             ra.addFlashAttribute("success", "Honorario agregado.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectDetalle(id, "honorarios");
+    }
+
+    @PostMapping("/{id}/honorarios/{itemId}/actualizar")
+    public String actualizarHonorario(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestParam(required = false) BigDecimal monto,
+            RedirectAttributes ra
+    ) {
+        try {
+            habitacionService.actualizarMontoHonorario(id, itemId, nz(monto));
+            ra.addFlashAttribute("success", "Honorario actualizado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1360,6 +1377,204 @@ public class EmergenciaHabitacionesController {
         } catch (Exception ignored) {
         }
 
+        return null;
+    }
+
+    private Map<Long, String> buildFarmaciaHorasMap(List<?> items) {
+        Map<Long, String> out = new LinkedHashMap<>();
+        if (items == null) return out;
+
+        for (Object item : items) {
+            Long itemId = readLongField(item, "id");
+            if (itemId == null) continue;
+
+            String hora = resolveHoraMedicamento(item);
+            if (hora != null) {
+                out.put(itemId, hora);
+            }
+        }
+        return out;
+    }
+
+    private String resolveHoraMedicamento(Object item) {
+        if (item == null) return null;
+
+        Object raw = readObjectField(item, "fechaHora");
+        if (raw == null) raw = readObjectField(item, "fechaAgregado");
+        if (raw == null) raw = readObjectField(item, "creadoEn");
+        if (raw == null) raw = readObjectField(item, "createdAt");
+        if (raw == null) raw = readObjectField(item, "fechaRegistro");
+        if (raw == null) raw = readObjectField(item, "horaAgregado");
+        if (raw == null) raw = readObjectField(item, "hora");
+
+        return formatHourMinute(raw);
+    }
+
+    private void actualizarMontoHonorarioEm(EmHabitacion habitacion, Long itemId, BigDecimal monto) {
+        if (habitacion == null || itemId == null) {
+            throw new IllegalArgumentException("No se encontró el honorario a actualizar.");
+        }
+
+        List<EmHonorarioMedicoItem> honorarios = habitacion.getHonorariosMedicos();
+        if (honorarios == null || honorarios.isEmpty()) {
+            throw new IllegalArgumentException("La habitación no tiene honorarios registrados.");
+        }
+
+        EmHonorarioMedicoItem target = null;
+        for (EmHonorarioMedicoItem item : honorarios) {
+            if (item == null) continue;
+            Long currentId = readLongField(item, "id");
+            if (itemId.equals(currentId)) {
+                target = item;
+                break;
+            }
+        }
+
+        if (target == null) {
+            throw new IllegalArgumentException("No se encontró el honorario seleccionado.");
+        }
+
+        setBigDecimalField(target, "monto", nz(monto).setScale(2, RoundingMode.HALF_UP));
+        invokeNoArgsIfExists(habitacion, "recalcularTotales");
+        persistEntityUsingServiceRepository(habitacionService, habitacion);
+    }
+
+    private static Object readObjectField(Object obj, String field) {
+        if (obj == null || field == null) return null;
+
+        try {
+            String getter = "get" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+            return obj.getClass().getMethod(getter).invoke(obj);
+        } catch (Exception ignored) {
+        }
+
+        try {
+            Field f = findField(obj.getClass(), field);
+            if (f == null) return null;
+            f.setAccessible(true);
+            return f.get(obj);
+        } catch (Exception ignored) {
+        }
+
+        return null;
+    }
+
+    private static String formatHourMinute(Object raw) {
+        if (raw == null) return null;
+
+        try {
+            if (raw instanceof java.time.LocalTime lt) {
+                return lt.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            }
+            if (raw instanceof java.time.LocalDateTime ldt) {
+                return ldt.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            }
+            if (raw instanceof java.time.OffsetDateTime odt) {
+                return odt.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            }
+            if (raw instanceof java.time.ZonedDateTime zdt) {
+                return zdt.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            }
+            if (raw instanceof java.util.Date date) {
+                return new java.text.SimpleDateFormat("HH:mm").format(date);
+            }
+
+            String text = String.valueOf(raw).trim();
+            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(\\d{2}:\\d{2})").matcher(text);
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+        } catch (Exception ignored) {
+        }
+
+        return null;
+    }
+
+    private static void setBigDecimalField(Object obj, String field, BigDecimal value) {
+        if (obj == null || field == null) return;
+
+        String setter = "set" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+
+        try {
+            java.lang.reflect.Method m = obj.getClass().getMethod(setter, BigDecimal.class);
+            m.invoke(obj, value);
+            return;
+        } catch (Exception ignored) {
+        }
+
+        try {
+            Field f = findField(obj.getClass(), field);
+            if (f == null) return;
+            f.setAccessible(true);
+            f.set(obj, value);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void invokeNoArgsIfExists(Object target, String methodName) {
+        if (target == null || methodName == null) return;
+
+        try {
+            java.lang.reflect.Method m = target.getClass().getMethod(methodName);
+            m.invoke(target);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void persistEntityUsingServiceRepository(Object service, Object entity) {
+        if (service == null || entity == null) {
+            throw new IllegalStateException("No se pudo guardar el cambio.");
+        }
+
+        if (tryInvokeSave(service, entity)) return;
+
+        Class<?> type = service.getClass();
+        while (type != null) {
+            for (Field field : type.getDeclaredFields()) {
+                try {
+                    field.setAccessible(true);
+                    Object repo = field.get(service);
+                    if (repo != null && tryInvokeSave(repo, entity)) {
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+
+        throw new IllegalStateException("No se pudo persistir el honorario actualizado.");
+    }
+
+    private static boolean tryInvokeSave(Object target, Object entity) {
+        if (target == null || entity == null) return false;
+
+        for (java.lang.reflect.Method method : target.getClass().getMethods()) {
+            if (!"save".equals(method.getName())) continue;
+            if (method.getParameterCount() != 1) continue;
+
+            Class<?> paramType = method.getParameterTypes()[0];
+            if (!paramType.isAssignableFrom(entity.getClass())) continue;
+
+            try {
+                method.invoke(target, entity);
+                return true;
+            } catch (Exception ignored) {
+            }
+        }
+
+        return false;
+    }
+
+    private static Field findField(Class<?> type, String name) {
+        Class<?> current = type;
+        while (current != null) {
+            try {
+                return current.getDeclaredField(name);
+            } catch (NoSuchFieldException ignored) {
+                current = current.getSuperclass();
+            }
+        }
         return null;
     }
 

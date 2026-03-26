@@ -1,6 +1,7 @@
 package com.medident.medident.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class GmGastoFarmaciaItem {
@@ -17,6 +18,9 @@ public class GmGastoFarmaciaItem {
 
     // NUEVO
     private String origen;
+
+    // NUEVO: fecha/hora real en que se agrego a la cuenta
+    private LocalDateTime fechaAgregado;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -38,6 +42,9 @@ public class GmGastoFarmaciaItem {
 
     public String getOrigen() { return origen; }
     public void setOrigen(String origen) { this.origen = origen; }
+
+    public LocalDateTime getFechaAgregado() { return fechaAgregado; }
+    public void setFechaAgregado(LocalDateTime fechaAgregado) { this.fechaAgregado = fechaAgregado; }
 
     public boolean isOrigenEnfermeria() {
         return "ENFERMERIA".equalsIgnoreCase(origen);
