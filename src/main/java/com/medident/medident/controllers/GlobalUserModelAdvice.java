@@ -1,5 +1,6 @@
 package com.medident.medident.controllers;
 
+import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.CalProcedimiento;
 import com.medident.medident.model.Cita;
 import com.medident.medident.model.InventarioEnfermeriaItem;
@@ -7,6 +8,7 @@ import com.medident.medident.model.InventarioSalaOperaciones;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.CalProcedimientoRepository;
 import com.medident.medident.repositories.CitaRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
@@ -24,7 +26,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @ControllerAdvice
 public class GlobalUserModelAdvice {
@@ -35,19 +40,22 @@ public class GlobalUserModelAdvice {
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
     private final CitaRepository citaRepository;
     private final CalProcedimientoRepository calProcedimientoRepository;
+    private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
 
     public GlobalUserModelAdvice(UsuarioRepository usuarioRepository,
                                  MedicamentoRepository medicamentoRepository,
                                  InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
                                  InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
                                  CitaRepository citaRepository,
-                                 CalProcedimientoRepository calProcedimientoRepository) {
+                                 CalProcedimientoRepository calProcedimientoRepository,
+                                 AlertaStockDescartadaRepository alertaStockDescartadaRepository) {
         this.usuarioRepository = usuarioRepository;
         this.medicamentoRepository = medicamentoRepository;
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
         this.citaRepository = citaRepository;
         this.calProcedimientoRepository = calProcedimientoRepository;
+        this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
     }
 
     @ModelAttribute("currentUser")
@@ -131,22 +139,90 @@ public class GlobalUserModelAdvice {
             return List.of();
         }
 
+        List<AlertaStockItemVm> items = construirAlertasBase(usuario);
+        if (items.isEmpty()) {
+            return List.of();
+        }
+
+        Set<String> alertasDescartadas = obtenerAlertasDescartadas(items);
+
+        return items.stream()
+                .filter(item -> item.getAlertaKey() != null)
+                .filter(item -> !alertasDescartadas.contains(item.getAlertaKey()))
+                .sorted(Comparator
+                        .comparingInt(AlertaStockItemVm::getStockActual)
+                        .thenComparing(AlertaStockItemVm::getNombre, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    @ModelAttribute("alertasStockCount")
+    public int alertasStockCount(Authentication authentication) {
+        return alertasStock(authentication).size();
+    }
+
+    @ModelAttribute("alertasStockAccionesMasivas")
+    public List<AlertaStockBulkActionVm> alertasStockAccionesMasivas(Authentication authentication) {
+        List<AlertaStockItemVm> visibles = alertasStock(authentication);
+        if (visibles.isEmpty()) {
+            return List.of();
+        }
+
+        List<AlertaStockBulkActionVm> acciones = new ArrayList<>();
+        agregarAccionMasiva(
+                acciones,
+                visibles,
+                AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA,
+                "Farmacia Interna",
+                "/medicamentos/alertas/FARMACIA_INTERNA/descartar-todas"
+        );
+        agregarAccionMasiva(
+                acciones,
+                visibles,
+                AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO,
+                "Farmacia al Público",
+                "/medicamentos/alertas/FARMACIA_PUBLICO/descartar-todas"
+        );
+        agregarAccionMasiva(
+                acciones,
+                visibles,
+                AlertaStockDescartada.InventarioOrigen.ENFERMERIA,
+                "Enfermería",
+                "/inventario/enfermeria/alertas/descartar-todas"
+        );
+        agregarAccionMasiva(
+                acciones,
+                visibles,
+                AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES,
+                "Sala de Operaciones",
+                "/inventario/sala-operaciones/alertas/descartar-todas"
+        );
+
+        return acciones;
+    }
+
+    private List<AlertaStockItemVm> construirAlertasBase(Usuario usuario) {
         List<AlertaStockItemVm> items = new ArrayList<>();
 
-        // Farmacia Interna + Público
         if (usuario.getClinica() != null && usuario.getClinica().getId() != null) {
             Long clinicaId = usuario.getClinica().getId();
 
             for (Medicamento m : medicamentoRepository.findAlertasStockActivas(clinicaId, TipoFarmacia.INTERNA)) {
-                items.add(AlertaStockItemVm.fromMedicamento(m, "Farmacia Interna"));
+                items.add(AlertaStockItemVm.fromMedicamento(
+                        m,
+                        "Farmacia Interna",
+                        AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA
+                ));
             }
 
             for (Medicamento m : medicamentoRepository.findAlertasStockActivas(clinicaId, TipoFarmacia.PUBLICO)) {
-                items.add(AlertaStockItemVm.fromMedicamento(m, "Farmacia al Público"));
+                items.add(AlertaStockItemVm.fromMedicamento(
+                        m,
+                        "Farmacia al Público",
+                        AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO
+                ));
             }
         }
 
-        // Enfermería
         for (InventarioEnfermeriaItem ie : inventarioEnfermeriaItemRepository.findAllConMedicamento()) {
             Medicamento m = ie.getMedicamento();
             if (m == null) {
@@ -161,25 +237,102 @@ public class GlobalUserModelAdvice {
             }
         }
 
-        // Sala de Operaciones
         for (InventarioSalaOperaciones so : inventarioSalaOperacionesRepository.findAlertasStockActivas()) {
             items.add(AlertaStockItemVm.fromSalaOperaciones(so));
         }
 
-        items.sort(Comparator
-                .comparingInt(AlertaStockItemVm::getStockActual)
-                .thenComparing(AlertaStockItemVm::getNombre, String.CASE_INSENSITIVE_ORDER));
-
         return items;
     }
 
-    @ModelAttribute("alertasStockCount")
-    public int alertasStockCount(Authentication authentication) {
-        return alertasStock(authentication).size();
+    private void agregarAccionMasiva(List<AlertaStockBulkActionVm> acciones,
+                                     List<AlertaStockItemVm> visibles,
+                                     AlertaStockDescartada.InventarioOrigen origen,
+                                     String label,
+                                     String actionUrl) {
+
+        long total = visibles.stream()
+                .filter(item -> item.getInventarioOrigen() == origen)
+                .count();
+
+        if (total <= 0) {
+            return;
+        }
+
+        acciones.add(new AlertaStockBulkActionVm(label, actionUrl, (int) total));
+    }
+
+    private Set<String> obtenerAlertasDescartadas(List<AlertaStockItemVm> items) {
+        Set<String> keys = new HashSet<>();
+
+        keys.addAll(obtenerKeysDescartadasPorOrigen(
+                items,
+                AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA
+        ));
+        keys.addAll(obtenerKeysDescartadasPorOrigen(
+                items,
+                AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO
+        ));
+        keys.addAll(obtenerKeysDescartadasPorOrigen(
+                items,
+                AlertaStockDescartada.InventarioOrigen.ENFERMERIA
+        ));
+        keys.addAll(obtenerKeysDescartadasPorOrigen(
+                items,
+                AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES
+        ));
+
+        return keys;
+    }
+
+    private Set<String> obtenerKeysDescartadasPorOrigen(List<AlertaStockItemVm> items,
+                                                        AlertaStockDescartada.InventarioOrigen origen) {
+        List<Long> referencias = items.stream()
+                .filter(item -> item.getInventarioOrigen() == origen)
+                .map(AlertaStockItemVm::getReferenciaId)
+                .filter(id -> id != null)
+                .distinct()
+                .toList();
+
+        if (referencias.isEmpty()) {
+            return Set.of();
+        }
+
+        return alertaStockDescartadaRepository
+                .findAllByInventarioOrigenAndReferenciaIdIn(origen, referencias)
+                .stream()
+                .map(AlertaStockDescartada::getAlertaKey)
+                .collect(Collectors.toSet());
+    }
+
+    public static class AlertaStockBulkActionVm {
+        private final String label;
+        private final String actionUrl;
+        private final int total;
+
+        public AlertaStockBulkActionVm(String label, String actionUrl, int total) {
+            this.label = label;
+            this.actionUrl = actionUrl;
+            this.total = total;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public String getActionUrl() {
+            return actionUrl;
+        }
+
+        public int getTotal() {
+            return total;
+        }
     }
 
     public static class AlertaStockItemVm {
         private Long itemId;
+        private Long referenciaId;
+        private String alertaKey;
+        private AlertaStockDescartada.InventarioOrigen inventarioOrigen;
         private String nombre;
         private String presentacion;
         private String tipoOrigen;
@@ -189,9 +342,14 @@ public class GlobalUserModelAdvice {
         private String editarUrl;
         private String descartarUrl;
 
-        public static AlertaStockItemVm fromMedicamento(Medicamento m, String tipoLabel) {
+        public static AlertaStockItemVm fromMedicamento(Medicamento m,
+                                                        String tipoLabel,
+                                                        AlertaStockDescartada.InventarioOrigen inventarioOrigen) {
             AlertaStockItemVm vm = new AlertaStockItemVm();
             vm.itemId = m.getId();
+            vm.referenciaId = m.getId();
+            vm.inventarioOrigen = inventarioOrigen;
+            vm.alertaKey = AlertaStockDescartada.buildAlertaKey(inventarioOrigen, m.getId());
             vm.nombre = m.getNombre();
             vm.presentacion = m.getPresentacion();
             vm.tipoOrigen = m.getTipoFarmacia() != null ? m.getTipoFarmacia().name() : "MEDICAMENTO";
@@ -199,7 +357,7 @@ public class GlobalUserModelAdvice {
             vm.stockActual = m.getStockActual() != null ? m.getStockActual() : 0;
             vm.stockMinimo = m.getStockMinimo() != null ? m.getStockMinimo() : 0;
             vm.editarUrl = "/medicamentos/" + m.getId() + "/editar?tipoFarmacia=" + m.getTipoFarmacia().name();
-            vm.descartarUrl = "/medicamentos/alertas/" + m.getId() + "/descartar";
+            vm.descartarUrl = "/medicamentos/alertas/" + inventarioOrigen.name() + "/" + m.getId() + "/descartar";
             return vm;
         }
 
@@ -208,6 +366,11 @@ public class GlobalUserModelAdvice {
             Medicamento m = ie.getMedicamento();
 
             vm.itemId = ie.getId();
+            vm.referenciaId = m != null ? m.getId() : null;
+            vm.inventarioOrigen = AlertaStockDescartada.InventarioOrigen.ENFERMERIA;
+            vm.alertaKey = (m != null)
+                    ? AlertaStockDescartada.buildAlertaKey(AlertaStockDescartada.InventarioOrigen.ENFERMERIA, m.getId())
+                    : null;
             vm.nombre = m != null ? m.getNombre() : "Item de enfermería";
             vm.presentacion = m != null ? m.getPresentacion() : null;
             vm.tipoOrigen = "ENFERMERIA";
@@ -215,13 +378,18 @@ public class GlobalUserModelAdvice {
             vm.stockActual = ie.getStockEnfermeria() != null ? ie.getStockEnfermeria() : 0;
             vm.stockMinimo = (m != null && m.getStockMinimo() != null) ? m.getStockMinimo() : 0;
             vm.editarUrl = "/medicamentos/enfermeria";
-            vm.descartarUrl = null;
+            vm.descartarUrl = (vm.referenciaId != null)
+                    ? "/inventario/enfermeria/alertas/" + vm.referenciaId + "/descartar"
+                    : null;
             return vm;
         }
 
         public static AlertaStockItemVm fromSalaOperaciones(InventarioSalaOperaciones so) {
             AlertaStockItemVm vm = new AlertaStockItemVm();
             vm.itemId = so.getId();
+            vm.referenciaId = so.getId();
+            vm.inventarioOrigen = AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES;
+            vm.alertaKey = AlertaStockDescartada.buildAlertaKey(AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES, so.getId());
             vm.nombre = so.getNombre();
             vm.presentacion = so.getPresentacion();
             vm.tipoOrigen = "SALA_OPERACIONES";
@@ -229,12 +397,24 @@ public class GlobalUserModelAdvice {
             vm.stockActual = so.getStockActual() != null ? so.getStockActual() : 0;
             vm.stockMinimo = so.getStockMinimo() != null ? so.getStockMinimo() : 0;
             vm.editarUrl = "/inventario/sala-operaciones/editar/" + so.getId();
-            vm.descartarUrl = null;
+            vm.descartarUrl = "/inventario/sala-operaciones/alertas/" + so.getId() + "/descartar";
             return vm;
         }
 
         public Long getItemId() {
             return itemId;
+        }
+
+        public Long getReferenciaId() {
+            return referenciaId;
+        }
+
+        public String getAlertaKey() {
+            return alertaKey;
+        }
+
+        public AlertaStockDescartada.InventarioOrigen getInventarioOrigen() {
+            return inventarioOrigen;
         }
 
         public String getNombre() {
@@ -254,7 +434,7 @@ public class GlobalUserModelAdvice {
         }
 
         public Integer getStockActual() {
-            return stockActual;
+            return stockActual != null ? stockActual : 0;
         }
 
         public Integer getStockMinimo() {

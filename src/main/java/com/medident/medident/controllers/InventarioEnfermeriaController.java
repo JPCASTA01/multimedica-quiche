@@ -1,15 +1,18 @@
 package com.medident.medident.controllers;
 
+import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.Clinica;
 import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.Proveedor;
 import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.ProveedorRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -20,8 +23,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -35,7 +38,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Controller
-@RequestMapping("/medicamentos/enfermeria")
+@RequestMapping({"/medicamentos/enfermeria", "/inventario/enfermeria"})
 public class InventarioEnfermeriaController {
 
     private static final String SHEET_IMPORT = "medicamentos_import";
@@ -48,15 +51,18 @@ public class InventarioEnfermeriaController {
     private final MedicamentoRepository medicamentoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ProveedorRepository proveedorRepository;
+    private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
 
     public InventarioEnfermeriaController(InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
                                           MedicamentoRepository medicamentoRepository,
                                           UsuarioRepository usuarioRepository,
-                                          ProveedorRepository proveedorRepository) {
+                                          ProveedorRepository proveedorRepository,
+                                          AlertaStockDescartadaRepository alertaStockDescartadaRepository) {
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.medicamentoRepository = medicamentoRepository;
         this.usuarioRepository = usuarioRepository;
         this.proveedorRepository = proveedorRepository;
+        this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
     }
 
     @GetMapping
@@ -376,18 +382,18 @@ public class InventarioEnfermeriaController {
 
         if (file == null || file.isEmpty()) {
             ra.addFlashAttribute("msgError", "Selecciona un archivo Excel válido.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         String originalName = safe(file.getOriginalFilename());
         if (!originalName.toLowerCase().endsWith(".xlsx")) {
             ra.addFlashAttribute("msgError", "El archivo debe ser .xlsx");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         if (!originalName.equalsIgnoreCase(FILE_IMPORT_ENFERMERIA)) {
             ra.addFlashAttribute("msgError", "Archivo incorrecto. Debes usar exactamente: " + FILE_IMPORT_ENFERMERIA);
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         ModoImportacion modo;
@@ -395,7 +401,7 @@ public class InventarioEnfermeriaController {
             modo = ModoImportacion.from(modoImportacion);
         } catch (Exception e) {
             ra.addFlashAttribute("msgError", "Modo de importación inválido.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
@@ -403,7 +409,7 @@ public class InventarioEnfermeriaController {
 
         if (clinica == null || clinica.getId() == null) {
             ra.addFlashAttribute("msgError", "El usuario autenticado no tiene clínica asignada.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
@@ -484,6 +490,8 @@ public class InventarioEnfermeriaController {
 
                     inventarioEnfermeriaItemRepository.save(item);
                     medicamentoRepository.save(medicamento);
+                    limpiarDescarteEnfermeriaSiYaNoHayAlerta(medicamento, item);
+                    limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
                     continue;
                 }
 
@@ -516,6 +524,8 @@ public class InventarioEnfermeriaController {
 
                 inventarioEnfermeriaItemRepository.save(item);
                 medicamentoRepository.save(medicamento);
+                limpiarDescarteEnfermeriaSiYaNoHayAlerta(medicamento, item);
+                limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
             }
 
             session.setAttribute(SESSION_NO_IMPORTADOS, noImportados);
@@ -532,11 +542,11 @@ public class InventarioEnfermeriaController {
             }
 
             ra.addFlashAttribute("msgOk", mensaje);
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
 
         } catch (Exception e) {
             ra.addFlashAttribute("msgError", "No se pudo importar el Excel de enfermería: " + e.getMessage());
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
     }
 
@@ -568,7 +578,7 @@ public class InventarioEnfermeriaController {
 
         if (medicamento == null || medicamento.getClinica() == null || !Objects.equals(medicamento.getClinica().getId(), clinicaId)) {
             ra.addFlashAttribute("msgError", "El medicamento seleccionado no pertenece a farmacia interna.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         int cantidad = cantidadMover != null ? cantidadMover : 0;
@@ -576,12 +586,12 @@ public class InventarioEnfermeriaController {
 
         if (cantidad <= 0) {
             ra.addFlashAttribute("msgError", "La cantidad a mover debe ser mayor a 0.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         if (cantidad > stockInterna) {
             ra.addFlashAttribute("msgError", "No hay suficiente stock en farmacia interna para realizar el traslado.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository.findByMedicamento_Id(medicamentoId).orElse(null);
@@ -597,8 +607,11 @@ public class InventarioEnfermeriaController {
         medicamentoRepository.save(medicamento);
         inventarioEnfermeriaItemRepository.save(item);
 
+        limpiarDescarteEnfermeriaSiYaNoHayAlerta(medicamento, item);
+        limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
+
         ra.addFlashAttribute("msgOk", "Item agregado a enfermería y stock trasladado correctamente.");
-        return "redirect:/medicamentos/enfermeria";
+        return redirectEnfermeria();
     }
 
     @PostMapping("/{id}/sumar")
@@ -615,13 +628,13 @@ public class InventarioEnfermeriaController {
         if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null ||
                 !Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
             ra.addFlashAttribute("msgError", "No se encontró el item de enfermería.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         int cantidad = cantidadAgregar != null ? cantidadAgregar : 0;
         if (cantidad <= 0) {
             ra.addFlashAttribute("msgError", "La cantidad a agregar debe ser mayor a 0.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         Medicamento medicamento = item.getMedicamento();
@@ -630,7 +643,7 @@ public class InventarioEnfermeriaController {
 
         if (cantidad > stockInterna) {
             ra.addFlashAttribute("msgError", "No hay suficiente stock en farmacia interna para trasladar esa cantidad.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         medicamento.setStockActual(stockInterna - cantidad);
@@ -639,8 +652,11 @@ public class InventarioEnfermeriaController {
         medicamentoRepository.save(medicamento);
         inventarioEnfermeriaItemRepository.save(item);
 
+        limpiarDescarteEnfermeriaSiYaNoHayAlerta(medicamento, item);
+        limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
+
         ra.addFlashAttribute("msgOk", "Se agregaron unidades al inventario de enfermería.");
-        return "redirect:/medicamentos/enfermeria";
+        return redirectEnfermeria();
     }
 
     @PostMapping("/{id}/actualizar")
@@ -657,13 +673,13 @@ public class InventarioEnfermeriaController {
         if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null ||
                 !Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
             ra.addFlashAttribute("msgError", "No se encontró el item de enfermería.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         int nuevoStockEnfermeria = stockEnfermeria != null ? stockEnfermeria : 0;
         if (nuevoStockEnfermeria < 0) {
             ra.addFlashAttribute("msgError", "La cantidad de enfermería no puede ser negativa.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         Medicamento medicamento = item.getMedicamento();
@@ -676,7 +692,7 @@ public class InventarioEnfermeriaController {
         if (diferencia > 0) {
             if (diferencia > stockInterna) {
                 ra.addFlashAttribute("msgError", "No hay suficiente stock en farmacia interna para aumentar esa cantidad en enfermería.");
-                return "redirect:/medicamentos/enfermeria";
+                return redirectEnfermeria();
             }
             medicamento.setStockActual(stockInterna - diferencia);
         } else if (diferencia < 0) {
@@ -688,8 +704,11 @@ public class InventarioEnfermeriaController {
         medicamentoRepository.save(medicamento);
         inventarioEnfermeriaItemRepository.save(item);
 
+        limpiarDescarteEnfermeriaSiYaNoHayAlerta(medicamento, item);
+        limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
+
         ra.addFlashAttribute("msgOk", "Inventario de enfermería actualizado correctamente.");
-        return "redirect:/medicamentos/enfermeria";
+        return redirectEnfermeria();
     }
 
     @PostMapping("/{id}/eliminar")
@@ -705,7 +724,7 @@ public class InventarioEnfermeriaController {
         if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null ||
                 !Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
             ra.addFlashAttribute("msgError", "No se encontró el item para eliminar.");
-            return "redirect:/medicamentos/enfermeria";
+            return redirectEnfermeria();
         }
 
         Medicamento medicamento = item.getMedicamento();
@@ -717,8 +736,113 @@ public class InventarioEnfermeriaController {
         medicamentoRepository.save(medicamento);
         inventarioEnfermeriaItemRepository.delete(item);
 
+        limpiarDescarteEnfermeria(medicamento.getId());
+        limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
+
         ra.addFlashAttribute("msgOk", "Item eliminado de enfermería y stock devuelto a farmacia interna.");
-        return "redirect:/medicamentos/enfermeria";
+        return redirectEnfermeria();
+    }
+
+    @PostMapping("/alertas/{medicamentoId}/descartar")
+    public String descartarAlerta(@PathVariable Long medicamentoId,
+                                  @AuthenticationPrincipal UserDetails userDetails,
+                                  HttpServletRequest request,
+                                  RedirectAttributes ra) {
+
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = obtenerClinicaId(usuario);
+
+        Medicamento medicamento = medicamentoRepository.findByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.INTERNA)
+                .orElse(null);
+
+        if (medicamento == null || medicamento.getClinica() == null || !Objects.equals(medicamento.getClinica().getId(), clinicaId)) {
+            ra.addFlashAttribute("msgError", "No se encontró el medicamento de enfermería.");
+            return redirectBackOrEnfermeria(request);
+        }
+
+        InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository.findByMedicamento_Id(medicamentoId).orElse(null);
+        if (item == null) {
+            limpiarDescarteEnfermeria(medicamentoId);
+            ra.addFlashAttribute("msgError", "Ese medicamento ya no existe en el inventario de enfermería.");
+            return redirectBackOrEnfermeria(request);
+        }
+
+        if (!tieneAlertaEnfermeria(medicamento, item)) {
+            limpiarDescarteEnfermeria(medicamentoId);
+            ra.addFlashAttribute("msgError", "Ese item ya no tiene una alerta activa.");
+            return redirectBackOrEnfermeria(request);
+        }
+
+        String alertaKey = AlertaStockDescartada.buildAlertaKey(
+                AlertaStockDescartada.InventarioOrigen.ENFERMERIA,
+                medicamentoId
+        );
+
+        AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByAlertaKey(alertaKey)
+                .orElseGet(AlertaStockDescartada::new);
+
+        alerta.setAlertaKey(alertaKey);
+        alerta.setInventarioOrigen(AlertaStockDescartada.InventarioOrigen.ENFERMERIA);
+        alerta.setReferenciaId(medicamentoId);
+        alerta.setUsuario(usuario);
+        alerta.setNombreItemSnapshot(medicamento.getNombre());
+        alerta.setPresentacionSnapshot(medicamento.getPresentacion());
+        alerta.setStockActualSnapshot(item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0);
+        alerta.setStockMinimoSnapshot(medicamento.getStockMinimo() != null ? medicamento.getStockMinimo() : 0);
+
+        alertaStockDescartadaRepository.save(alerta);
+
+        ra.addFlashAttribute("msgOk", "Alerta de enfermería descartada correctamente.");
+        return redirectBackOrEnfermeria(request);
+    }
+
+    @PostMapping("/alertas/descartar-todas")
+    public String descartarTodasLasAlertas(@AuthenticationPrincipal UserDetails userDetails,
+                                           HttpServletRequest request,
+                                           RedirectAttributes ra) {
+
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = obtenerClinicaId(usuario);
+
+        List<InventarioEnfermeriaItem> items = inventarioEnfermeriaItemRepository.findAllConMedicamento().stream()
+                .filter(Objects::nonNull)
+                .filter(it -> it.getMedicamento() != null)
+                .filter(it -> it.getMedicamento().getClinica() != null)
+                .filter(it -> Objects.equals(it.getMedicamento().getClinica().getId(), clinicaId))
+                .filter(it -> tieneAlertaEnfermeria(it.getMedicamento(), it))
+                .toList();
+
+        int descartadas = 0;
+
+        for (InventarioEnfermeriaItem item : items) {
+            Medicamento medicamento = item.getMedicamento();
+            if (medicamento == null || medicamento.getId() == null) {
+                continue;
+            }
+
+            String alertaKey = AlertaStockDescartada.buildAlertaKey(
+                    AlertaStockDescartada.InventarioOrigen.ENFERMERIA,
+                    medicamento.getId()
+            );
+
+            AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByAlertaKey(alertaKey)
+                    .orElseGet(AlertaStockDescartada::new);
+
+            alerta.setAlertaKey(alertaKey);
+            alerta.setInventarioOrigen(AlertaStockDescartada.InventarioOrigen.ENFERMERIA);
+            alerta.setReferenciaId(medicamento.getId());
+            alerta.setUsuario(usuario);
+            alerta.setNombreItemSnapshot(medicamento.getNombre());
+            alerta.setPresentacionSnapshot(medicamento.getPresentacion());
+            alerta.setStockActualSnapshot(item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0);
+            alerta.setStockMinimoSnapshot(medicamento.getStockMinimo() != null ? medicamento.getStockMinimo() : 0);
+
+            alertaStockDescartadaRepository.save(alerta);
+            descartadas++;
+        }
+
+        ra.addFlashAttribute("msgOk", "Se descartaron " + descartadas + " alertas de enfermería.");
+        return redirectBackOrEnfermeria(request);
     }
 
     @GetMapping("/suggest")
@@ -760,6 +884,66 @@ public class InventarioEnfermeriaController {
             throw new RuntimeException("El usuario autenticado no tiene clínica asignada.");
         }
         return usuario.getClinica().getId();
+    }
+
+    private boolean tieneAlertaEnfermeria(Medicamento medicamento, InventarioEnfermeriaItem item) {
+        if (medicamento == null || item == null) {
+            return false;
+        }
+
+        int stockMinimo = medicamento.getStockMinimo() != null ? medicamento.getStockMinimo() : 0;
+        int stockEnfermeria = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+
+        return stockMinimo > 0 && stockEnfermeria <= stockMinimo;
+    }
+
+    private void limpiarDescarteEnfermeriaSiYaNoHayAlerta(Medicamento medicamento, InventarioEnfermeriaItem item) {
+        if (medicamento == null || medicamento.getId() == null || item == null) {
+            return;
+        }
+
+        if (!tieneAlertaEnfermeria(medicamento, item)) {
+            limpiarDescarteEnfermeria(medicamento.getId());
+        }
+    }
+
+    private void limpiarDescarteEnfermeria(Long medicamentoId) {
+        String alertaKey = AlertaStockDescartada.buildAlertaKey(
+                AlertaStockDescartada.InventarioOrigen.ENFERMERIA,
+                medicamentoId
+        );
+        alertaStockDescartadaRepository.deleteByAlertaKey(alertaKey);
+    }
+
+    private void limpiarDescarteFarmaciaSiYaNoHayAlerta(Medicamento medicamento) {
+        if (medicamento == null || medicamento.getId() == null || medicamento.getTipoFarmacia() == null) {
+            return;
+        }
+
+        int stockActual = medicamento.getStockActual() != null ? medicamento.getStockActual() : 0;
+        int stockMinimo = medicamento.getStockMinimo() != null ? medicamento.getStockMinimo() : 0;
+
+        if (stockActual > stockMinimo || stockMinimo <= 0 || !medicamento.isActivo()) {
+            AlertaStockDescartada.InventarioOrigen origen =
+                    medicamento.getTipoFarmacia() == TipoFarmacia.INTERNA
+                            ? AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA
+                            : AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO;
+
+            String alertaKey = AlertaStockDescartada.buildAlertaKey(origen, medicamento.getId());
+            alertaStockDescartadaRepository.deleteByAlertaKey(alertaKey);
+        }
+    }
+
+    private String redirectEnfermeria() {
+        return "redirect:/medicamentos/enfermeria";
+    }
+
+    private String redirectBackOrEnfermeria(HttpServletRequest request) {
+        String referer = request.getHeader("Referer");
+        if (referer != null && !referer.isBlank()) {
+            return "redirect:" + referer;
+        }
+        return redirectEnfermeria();
     }
 
     private List<MedicamentoImportDto> leerExcel(Workbook workbook) {

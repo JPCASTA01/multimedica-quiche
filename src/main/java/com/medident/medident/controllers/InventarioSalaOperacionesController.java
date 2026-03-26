@@ -1,15 +1,22 @@
 package com.medident.medident.controllers;
 
+import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.InventarioSalaOperaciones;
 import com.medident.medident.model.Proveedor;
+import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.ProveedorRepository;
+import com.medident.medident.repositories.UsuarioRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -33,29 +40,25 @@ public class InventarioSalaOperacionesController {
     private static final String SHEET_IMPORT = "medicamentos_import";
     private static final String FILE_SALA_OPERACIONES = "plantilla_sala_operaciones.xlsx";
 
-    /**
-     * Se ignoran las primeras 5 filas del Excel:
-     * Fila 1: Título
-     * Fila 2: Subtítulo
-     * Fila 3: Nota/instrucciones
-     * Fila 4: Encabezados
-     * Fila 5: Ejemplo
-     * Fila 6 en adelante: datos reales
-     */
-    private static final int FILAS_A_IGNORAR_IMPORTACION = 5;
     private static final int FILA_HEADER = 3;
     private static final int FILA_EJEMPLO = 4;
     private static final int FILA_INICIO_DATOS = 5;
 
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
     private final ProveedorRepository proveedorRepository;
+    private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public InventarioSalaOperacionesController(
             InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
-            ProveedorRepository proveedorRepository
+            ProveedorRepository proveedorRepository,
+            AlertaStockDescartadaRepository alertaStockDescartadaRepository,
+            UsuarioRepository usuarioRepository
     ) {
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
         this.proveedorRepository = proveedorRepository;
+        this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     public enum ImportMode { REPLACE, ADD }
@@ -109,6 +112,7 @@ public class InventarioSalaOperacionesController {
             item.setProveedor(obtenerProveedorSiExiste(proveedorId));
 
             inventarioSalaOperacionesRepository.save(item);
+            limpiarDescarteSalaSiYaNoHayAlerta(item);
 
             ra.addFlashAttribute("ok", "Producto de Sala de Operaciones guardado correctamente.");
             return "redirect:/inventario/sala-operaciones";
@@ -157,6 +161,7 @@ public class InventarioSalaOperacionesController {
                         item.setProveedor(obtenerProveedorSiExiste(proveedorId));
 
                         inventarioSalaOperacionesRepository.save(item);
+                        limpiarDescarteSalaSiYaNoHayAlerta(item);
 
                         ra.addFlashAttribute("ok", "Registro actualizado correctamente.");
                         return "redirect:/inventario/sala-operaciones";
@@ -181,6 +186,7 @@ public class InventarioSalaOperacionesController {
                 return "redirect:/inventario/sala-operaciones";
             }
 
+            limpiarDescarteSala(id);
             inventarioSalaOperacionesRepository.deleteById(id);
             ra.addFlashAttribute("ok", "Registro eliminado correctamente.");
         } catch (Exception e) {
@@ -274,6 +280,7 @@ public class InventarioSalaOperacionesController {
                 }
 
                 inventarioSalaOperacionesRepository.save(item);
+                limpiarDescarteSalaSiYaNoHayAlerta(item);
             }
 
             ra.addFlashAttribute(
@@ -289,6 +296,90 @@ public class InventarioSalaOperacionesController {
         }
 
         return "redirect:/inventario/sala-operaciones";
+    }
+
+    @PostMapping("/alertas/{id}/descartar")
+    public String descartarAlerta(@PathVariable Long id,
+                                  @AuthenticationPrincipal UserDetails userDetails,
+                                  HttpServletRequest request,
+                                  RedirectAttributes ra) {
+
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
+        if (item == null) {
+            limpiarDescarteSala(id);
+            ra.addFlashAttribute("error", "Ese item ya no existe en Sala de Operaciones.");
+            return redirectBackOrSala(request);
+        }
+
+        if (!tieneAlertaSala(item)) {
+            limpiarDescarteSala(id);
+            ra.addFlashAttribute("error", "Ese item ya no tiene una alerta activa.");
+            return redirectBackOrSala(request);
+        }
+
+        String alertaKey = AlertaStockDescartada.buildAlertaKey(
+                AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES,
+                id
+        );
+
+        AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByAlertaKey(alertaKey)
+                .orElseGet(AlertaStockDescartada::new);
+
+        alerta.setAlertaKey(alertaKey);
+        alerta.setInventarioOrigen(AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES);
+        alerta.setReferenciaId(id);
+        alerta.setUsuario(usuario);
+        alerta.setNombreItemSnapshot(item.getNombre());
+        alerta.setPresentacionSnapshot(item.getPresentacion());
+        alerta.setStockActualSnapshot(item.getStockActual() != null ? item.getStockActual() : 0);
+        alerta.setStockMinimoSnapshot(item.getStockMinimo() != null ? item.getStockMinimo() : 0);
+
+        alertaStockDescartadaRepository.save(alerta);
+
+        ra.addFlashAttribute("ok", "Alerta de Sala de Operaciones descartada correctamente.");
+        return redirectBackOrSala(request);
+    }
+
+    @PostMapping("/alertas/descartar-todas")
+    public String descartarTodasLasAlertas(@AuthenticationPrincipal UserDetails userDetails,
+                                           HttpServletRequest request,
+                                           RedirectAttributes ra) {
+
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+
+        List<InventarioSalaOperaciones> items = inventarioSalaOperacionesRepository.findAlertasStockActivas();
+        int descartadas = 0;
+
+        for (InventarioSalaOperaciones item : items) {
+            if (item == null || item.getId() == null || !tieneAlertaSala(item)) {
+                continue;
+            }
+
+            String alertaKey = AlertaStockDescartada.buildAlertaKey(
+                    AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES,
+                    item.getId()
+            );
+
+            AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByAlertaKey(alertaKey)
+                    .orElseGet(AlertaStockDescartada::new);
+
+            alerta.setAlertaKey(alertaKey);
+            alerta.setInventarioOrigen(AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES);
+            alerta.setReferenciaId(item.getId());
+            alerta.setUsuario(usuario);
+            alerta.setNombreItemSnapshot(item.getNombre());
+            alerta.setPresentacionSnapshot(item.getPresentacion());
+            alerta.setStockActualSnapshot(item.getStockActual() != null ? item.getStockActual() : 0);
+            alerta.setStockMinimoSnapshot(item.getStockMinimo() != null ? item.getStockMinimo() : 0);
+
+            alertaStockDescartadaRepository.save(alerta);
+            descartadas++;
+        }
+
+        ra.addFlashAttribute("ok", "Se descartaron " + descartadas + " alertas de Sala de Operaciones.");
+        return redirectBackOrSala(request);
     }
 
     @GetMapping("/template-excel")
@@ -514,6 +605,51 @@ public class InventarioSalaOperacionesController {
                 .map(InventarioSalaOperaciones::getNombre)
                 .distinct()
                 .toList();
+    }
+
+    private Usuario obtenerUsuarioAutenticado(UserDetails userDetails) {
+        if (userDetails == null || userDetails.getUsername() == null) {
+            throw new RuntimeException("No autenticado.");
+        }
+        return usuarioRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("Usuario autenticado no encontrado."));
+    }
+
+    private boolean tieneAlertaSala(InventarioSalaOperaciones item) {
+        if (item == null) {
+            return false;
+        }
+
+        int stockActual = item.getStockActual() != null ? item.getStockActual() : 0;
+        int stockMinimo = item.getStockMinimo() != null ? item.getStockMinimo() : 0;
+
+        return item.isActivo() && stockMinimo > 0 && stockActual <= stockMinimo;
+    }
+
+    private void limpiarDescarteSalaSiYaNoHayAlerta(InventarioSalaOperaciones item) {
+        if (item == null || item.getId() == null) {
+            return;
+        }
+
+        if (!tieneAlertaSala(item)) {
+            limpiarDescarteSala(item.getId());
+        }
+    }
+
+    private void limpiarDescarteSala(Long itemId) {
+        String alertaKey = AlertaStockDescartada.buildAlertaKey(
+                AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES,
+                itemId
+        );
+        alertaStockDescartadaRepository.deleteByAlertaKey(alertaKey);
+    }
+
+    private String redirectBackOrSala(HttpServletRequest request) {
+        String referer = request.getHeader("Referer");
+        if (referer != null && !referer.isBlank()) {
+            return "redirect:" + referer;
+        }
+        return "redirect:/inventario/sala-operaciones";
     }
 
     private List<InventarioSalaOperacionesImportDto> leerExcel(Workbook workbook) {

@@ -389,6 +389,15 @@
       display:block;
     }
 
+    .stock-alerts-head,
+    .agenda-head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
     .stock-alerts-title,
     .agenda-title{
       font-weight:900;
@@ -401,6 +410,39 @@
       color:#6b7280;
       font-size:13px;
       margin-top:4px;
+    }
+
+    .stock-alerts-bulk{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+      gap:10px;
+    }
+
+    .btn-stock-bulk{
+      width:100%;
+      min-height:44px;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid #1f4d3a;
+      background:#1f4d3a;
+      color:#ffffff;
+      font-weight:800;
+      font-size:13px;
+      text-align:center;
+      justify-content:center;
+      box-shadow:0 4px 12px rgba(31,77,58,.18);
+    }
+
+    .btn-stock-bulk:hover{
+      background:#183b2d;
+      border-color:#183b2d;
+    }
+
+    @media (max-width: 760px){
+      .stock-alerts-bulk{
+        grid-template-columns:1fr;
+      }
     }
 
     .agenda-stats{
@@ -914,6 +956,19 @@
           </div>
         </div>
 
+        <div class="stock-alerts-bulk" th:if="${alertasStockAccionesMasivas != null and !#lists.isEmpty(alertasStockAccionesMasivas)}">
+          <form th:each="accion : ${alertasStockAccionesMasivas}"
+                th:action="${accion.actionUrl}"
+                method="post"
+                class="js-alert-dismiss-form"
+                th:attr="data-alert-name=${'todas las alertas de ' + accion.label}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <button type="submit" class="btn btn-sm btn-stock-bulk">
+              <span th:text="${accion.label + ' (' + accion.total + ')'}">Inventario</span>
+            </button>
+          </form>
+        </div>
+
         <div class="stock-alerts-list" th:if="${alertasStockCount > 0}">
           <div class="stock-alert-item" th:each="a : ${alertasStock}">
             <div class="stock-alert-item-main">
@@ -943,7 +998,7 @@
                     th:action="${a.descartarUrl}"
                     method="post"
                     class="js-alert-dismiss-form"
-                    data-alert-name="esta alerta">
+                    th:attr="data-alert-name=${'la alerta de ' + a.nombre}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <button type="submit" class="btn btn-sm btn-danger-soft">Descartar</button>
               </form>

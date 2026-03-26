@@ -50,13 +50,6 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
               and m.activo = true
               and coalesce(m.stockActual, 0) <= coalesce(m.stockMinimo, 0)
               and coalesce(m.stockMinimo, 0) > 0
-              and not exists (
-                    select 1
-                    from AlertaStockDescartada a
-                    where a.medicamento = m
-                      and a.stockActualSnapshot = coalesce(m.stockActual, 0)
-                      and a.stockMinimoSnapshot = coalesce(m.stockMinimo, 0)
-              )
             order by
               case when m.stockActual is null then 0 else m.stockActual end asc,
               m.nombre asc

@@ -22,7 +22,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -68,21 +67,21 @@ public class MedicamentoController {
     }
 
     @GetMapping
-    public String selectorFarmacia(Model model) {
+    public String selectorFarmacia(org.springframework.ui.Model model) {
         model.addAttribute("pageTitle", "Farmacia");
         return "medicamentos/selector";
     }
 
     @GetMapping("/interna")
     public String listarInterna(@RequestParam(required = false) String buscar,
-                                Model model,
+                                org.springframework.ui.Model model,
                                 @AuthenticationPrincipal UserDetails userDetails) {
         return renderListaPorTipo(model, userDetails, TipoFarmacia.INTERNA, buscar);
     }
 
     @GetMapping("/publico")
     public String listarPublico(@RequestParam(required = false) String buscar,
-                                Model model,
+                                org.springframework.ui.Model model,
                                 @AuthenticationPrincipal UserDetails userDetails) {
         return renderListaPorTipo(model, userDetails, TipoFarmacia.PUBLICO, buscar);
     }
@@ -198,10 +197,7 @@ public class MedicamentoController {
                 }
 
                 medicamentoRepository.save(m);
-
-                if (m.getStockActual() != null && m.getStockMinimo() != null && m.getStockActual() > m.getStockMinimo()) {
-                    alertaStockDescartadaRepository.deleteByMedicamento_Id(m.getId());
-                }
+                limpiarDescarteSiYaNoHayAlerta(m);
             }
 
             log.info("Importación completada. Usuario={}, ClinicaId={}, TipoFarmacia={}, Modo={}, Creados={}, Actualizados={}, Ignorados={}",
@@ -246,7 +242,7 @@ public class MedicamentoController {
                 .orElseThrow(() -> new RuntimeException("Medicamento no encontrado o no pertenece a tu clínica."));
 
         try {
-            alertaStockDescartadaRepository.deleteByMedicamento_Id(medicamento.getId());
+            limpiarTodasLasAlertasDelMedicamento(medicamento);
             medicamentoRepository.delete(medicamento);
             ra.addFlashAttribute("msgOk", "Medicamento eliminado correctamente.");
         } catch (Exception e) {
@@ -257,8 +253,9 @@ public class MedicamentoController {
         return redirectPorTipo(tipoFarmacia);
     }
 
-    @PostMapping("/alertas/{medicamentoId}/descartar")
-    public String descartarAlerta(@PathVariable Long medicamentoId,
+    @PostMapping("/alertas/{inventarioOrigen}/{referenciaId}/descartar")
+    public String descartarAlerta(@PathVariable String inventarioOrigen,
+                                  @PathVariable Long referenciaId,
                                   @AuthenticationPrincipal UserDetails userDetails,
                                   HttpServletRequest request,
                                   RedirectAttributes ra) {
@@ -266,22 +263,42 @@ public class MedicamentoController {
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = usuario.getClinica().getId();
 
-        Medicamento medicamento = medicamentoRepository.findByIdAndClinica_Id(medicamentoId, clinicaId)
+        AlertaStockDescartada.InventarioOrigen origen = parseInventarioOrigen(inventarioOrigen);
+
+        if (origen != AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA
+                && origen != AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO) {
+            ra.addFlashAttribute("msgError", "Este descarte no corresponde al módulo de farmacia.");
+            return redirectBackOrTipo(request, TipoFarmacia.INTERNA);
+        }
+
+        Medicamento medicamento = medicamentoRepository.findByIdAndClinica_Id(referenciaId, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Medicamento no encontrado o no pertenece a tu clínica."));
+
+        if (!coincideOrigenConTipoFarmacia(origen, medicamento.getTipoFarmacia())) {
+            ra.addFlashAttribute("msgError", "La alerta no coincide con el inventario del medicamento.");
+            return redirectBackOrTipo(request, medicamento.getTipoFarmacia());
+        }
 
         int stockActual = (medicamento.getStockActual() != null) ? medicamento.getStockActual() : 0;
         int stockMinimo = (medicamento.getStockMinimo() != null) ? medicamento.getStockMinimo() : 0;
 
         if (stockActual > stockMinimo || stockMinimo <= 0 || !medicamento.isActivo()) {
+            limpiarDescarte(origen, medicamento.getId());
             ra.addFlashAttribute("msgError", "Ese medicamento ya no tiene una alerta activa.");
             return redirectBackOrTipo(request, medicamento.getTipoFarmacia());
         }
 
-        AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByMedicamento_Id(medicamentoId)
+        String alertaKey = AlertaStockDescartada.buildAlertaKey(origen, medicamento.getId());
+
+        AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByAlertaKey(alertaKey)
                 .orElseGet(AlertaStockDescartada::new);
 
-        alerta.setMedicamento(medicamento);
+        alerta.setAlertaKey(alertaKey);
+        alerta.setInventarioOrigen(origen);
+        alerta.setReferenciaId(medicamento.getId());
         alerta.setUsuario(usuario);
+        alerta.setNombreItemSnapshot(medicamento.getNombre());
+        alerta.setPresentacionSnapshot(medicamento.getPresentacion());
         alerta.setStockActualSnapshot(stockActual);
         alerta.setStockMinimoSnapshot(stockMinimo);
 
@@ -484,7 +501,7 @@ public class MedicamentoController {
 
     @GetMapping("/{tipo}/pdf")
     public String pdfInventario(@PathVariable("tipo") String tipo,
-                                Model model,
+                                org.springframework.ui.Model model,
                                 @AuthenticationPrincipal UserDetails userDetails) {
 
         TipoFarmacia tf = "publico".equalsIgnoreCase(tipo) ? TipoFarmacia.PUBLICO : TipoFarmacia.INTERNA;
@@ -505,7 +522,7 @@ public class MedicamentoController {
 
     @GetMapping("/nuevo")
     public String nuevo(@RequestParam(required = false) TipoFarmacia tipoFarmacia,
-                        Model model,
+                        org.springframework.ui.Model model,
                         @AuthenticationPrincipal UserDetails userDetails) {
 
         if (tipoFarmacia == null) return "redirect:/medicamentos";
@@ -545,7 +562,7 @@ public class MedicamentoController {
         }
 
         medicamentoRepository.save(medicamento);
-        alertaStockDescartadaRepository.deleteByMedicamento_Id(medicamento.getId());
+        limpiarTodasLasAlertasDelMedicamento(medicamento);
 
         return redirectPorTipo(tipoFarmacia);
     }
@@ -553,7 +570,7 @@ public class MedicamentoController {
     @GetMapping("/{id}/editar")
     public String editar(@PathVariable Long id,
                          @RequestParam(required = false) TipoFarmacia tipoFarmacia,
-                         Model model,
+                         org.springframework.ui.Model model,
                          @AuthenticationPrincipal UserDetails userDetails) {
 
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
@@ -583,6 +600,8 @@ public class MedicamentoController {
         Medicamento actual = medicamentoRepository.findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Medicamento no encontrado o no pertenece a tu clinica."));
 
+        TipoFarmacia tipoAnterior = actual.getTipoFarmacia();
+
         actual.setNombre(form.getNombre());
         actual.setPresentacion(form.getPresentacion());
         actual.setStockActual(form.getStockActual());
@@ -604,11 +623,10 @@ public class MedicamentoController {
 
         medicamentoRepository.save(actual);
 
-        int stockActual = (actual.getStockActual() != null) ? actual.getStockActual() : 0;
-        int stockMinimo = (actual.getStockMinimo() != null) ? actual.getStockMinimo() : 0;
-        if (stockActual > stockMinimo) {
-            alertaStockDescartadaRepository.deleteByMedicamento_Id(actual.getId());
+        if (tipoAnterior != tipoFarmacia) {
+            limpiarDescarte(convertirOrigen(tipoAnterior), actual.getId());
         }
+        limpiarDescarteSiYaNoHayAlerta(actual);
 
         return redirectPorTipo(tipoFarmacia);
     }
@@ -643,7 +661,10 @@ public class MedicamentoController {
         }
     }
 
-    private String renderListaPorTipo(Model model, UserDetails userDetails, TipoFarmacia tipoFarmacia, String buscar) {
+    private String renderListaPorTipo(org.springframework.ui.Model model,
+                                      UserDetails userDetails,
+                                      TipoFarmacia tipoFarmacia,
+                                      String buscar) {
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
 
         List<Medicamento> medicamentos;
@@ -813,6 +834,45 @@ public class MedicamentoController {
             return "redirect:" + referer;
         }
         return redirectPorTipo(tipoFarmacia);
+    }
+
+    private AlertaStockDescartada.InventarioOrigen convertirOrigen(TipoFarmacia tipoFarmacia) {
+        return (tipoFarmacia == TipoFarmacia.INTERNA)
+                ? AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA
+                : AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO;
+    }
+
+    private boolean coincideOrigenConTipoFarmacia(AlertaStockDescartada.InventarioOrigen origen,
+                                                  TipoFarmacia tipoFarmacia) {
+        return convertirOrigen(tipoFarmacia) == origen;
+    }
+
+    private AlertaStockDescartada.InventarioOrigen parseInventarioOrigen(String inventarioOrigen) {
+        try {
+            return AlertaStockDescartada.InventarioOrigen.valueOf(inventarioOrigen.toUpperCase());
+        } catch (Exception e) {
+            throw new RuntimeException("Origen de inventario inválido: " + inventarioOrigen);
+        }
+    }
+
+    private void limpiarDescarteSiYaNoHayAlerta(Medicamento medicamento) {
+        int stockActual = (medicamento.getStockActual() != null) ? medicamento.getStockActual() : 0;
+        int stockMinimo = (medicamento.getStockMinimo() != null) ? medicamento.getStockMinimo() : 0;
+
+        if (stockActual > stockMinimo || stockMinimo <= 0 || !medicamento.isActivo()) {
+            limpiarDescarte(convertirOrigen(medicamento.getTipoFarmacia()), medicamento.getId());
+        }
+    }
+
+    private void limpiarTodasLasAlertasDelMedicamento(Medicamento medicamento) {
+        limpiarDescarte(AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA, medicamento.getId());
+        limpiarDescarte(AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO, medicamento.getId());
+        limpiarDescarte(AlertaStockDescartada.InventarioOrigen.ENFERMERIA, medicamento.getId());
+    }
+
+    private void limpiarDescarte(AlertaStockDescartada.InventarioOrigen origen, Long referenciaId) {
+        String alertaKey = AlertaStockDescartada.buildAlertaKey(origen, referenciaId);
+        alertaStockDescartadaRepository.deleteByAlertaKey(alertaKey);
     }
 
     private static String safe(String s) {
