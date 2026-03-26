@@ -18,6 +18,17 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.itextpdf.text.BaseColor;
+import com.itextpdf.text.DocumentException;
+import com.itextpdf.text.Element;
+import com.itextpdf.text.FontFactory;
+import com.itextpdf.text.PageSize;
+import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.Phrase;
+import com.itextpdf.text.pdf.PdfPCell;
+import com.itextpdf.text.pdf.PdfPTable;
+import com.itextpdf.text.pdf.PdfWriter;
+
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -53,9 +64,10 @@ public class GastosMedicosHistorialController {
             @RequestParam(value = "desde", required = false) String desdeStr,
             @RequestParam(value = "hasta", required = false) String hastaStr,
             @RequestParam(value = "habitacionId", required = false) Long habitacionId,
+            @RequestParam(value = "modulo", required = false) String modulo,
             Model model
     ) {
-        HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId);
+        HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId, modulo);
         bindModel(model, vm);
         return "gastos-medicos/habitaciones/historial/lista";
     }
@@ -67,11 +79,173 @@ public class GastosMedicosHistorialController {
             @RequestParam(value = "desde", required = false) String desdeStr,
             @RequestParam(value = "hasta", required = false) String hastaStr,
             @RequestParam(value = "habitacionId", required = false) Long habitacionId,
+            @RequestParam(value = "modulo", required = false) String modulo,
             Model model
     ) {
-        HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId);
+        HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId, modulo);
         bindModel(model, vm);
         return "gastos-medicos/habitaciones/historial/historial-pdf";
+    }
+
+    @GetMapping("/gastos-medicos/historial/pdf-todos")
+    public ResponseEntity<byte[]> descargarTodosLosPdf(
+            @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "modulo", required = false) String modulo
+    ) {
+        try {
+            String periodoNorm = normalizePeriodo(periodo);
+            String moduloNorm = normalizeModulo(modulo);
+
+            LocalDate hoy = LocalDate.now();
+            LocalDate desde;
+            LocalDate hasta;
+
+            if ("rango".equalsIgnoreCase(periodoNorm)) {
+                desde = parseDateOrDefault(desdeStr, hoy);
+                hasta = parseDateOrDefault(hastaStr, hoy);
+                if (hasta.isBefore(desde)) {
+                    LocalDate tmp = desde;
+                    desde = hasta;
+                    hasta = tmp;
+                }
+            } else {
+                LocalDate d = parseDateOrDefault(desdeStr, hoy);
+                desde = d;
+                hasta = d;
+            }
+
+            LocalDateTime desdeDT = desde.atStartOfDay();
+            LocalDateTime hastaDT = hasta.plusDays(1).atStartOfDay().minusNanos(1);
+
+            List<Fila> filas = buildFilasDetallePeriodo(desdeDT, hastaDT, periodoNorm, desde, hasta, moduloNorm);
+
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            com.itextpdf.text.Document document = new com.itextpdf.text.Document(PageSize.A4, 28, 28, 30, 30);
+            PdfWriter.getInstance(document, out);
+            document.open();
+
+            com.itextpdf.text.Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, BaseColor.BLACK);
+            com.itextpdf.text.Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 10, BaseColor.DARK_GRAY);
+            com.itextpdf.text.Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, BaseColor.WHITE);
+            com.itextpdf.text.Font labelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, BaseColor.BLACK);
+            com.itextpdf.text.Font valueFont = FontFactory.getFont(FontFactory.HELVETICA, 10, BaseColor.BLACK);
+            com.itextpdf.text.Font valueBoldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, BaseColor.BLACK);
+
+            String tituloPdf = switch (moduloNorm) {
+                case "emergencia" -> "Historial de Emergencia - PDFs del período";
+                case "gastos-medicos" -> "Historial de Gastos Médicos - PDFs del período";
+                default -> "Historial Financiero - PDFs del período";
+            };
+            Paragraph title = new Paragraph(tituloPdf, titleFont);
+            title.setAlignment(Element.ALIGN_CENTER);
+            document.add(title);
+
+            Paragraph subtitle = new Paragraph(
+                    "Período: " + ("rango".equals(periodoNorm) ? "Rango" : "Día")
+                            + " | Desde: " + desde
+                            + " | Hasta: " + hasta,
+                    subFont
+            );
+            subtitle.setSpacingAfter(14f);
+            subtitle.setAlignment(Element.ALIGN_CENTER);
+            document.add(subtitle);
+
+            if (filas.isEmpty()) {
+                Paragraph empty = new Paragraph("No hay registros para generar PDFs en el período seleccionado.", valueFont);
+                empty.setSpacingBefore(20f);
+                document.add(empty);
+            } else {
+                BigDecimal totalPeriodo = BigDecimal.ZERO;
+
+                for (Fila fila : filas) {
+                    totalPeriodo = totalPeriodo.add(zeroIfNull(fila.totalGeneral));
+
+                    PdfPTable section = new PdfPTable(1);
+                    section.setWidthPercentage(100f);
+                    PdfPCell sectionCell = new PdfPCell(new Phrase(fallbackHabitacionNombre(fila.habitacionId, fila.habitacionNombre), sectionFont));
+                    sectionCell.setBackgroundColor(new BaseColor(15, 23, 42));
+                    sectionCell.setBorderColor(new BaseColor(226, 232, 240));
+                    sectionCell.setPadding(8f);
+                    section.addCell(sectionCell);
+                    section.setSpacingBefore(8f);
+                    section.setSpacingAfter(6f);
+                    document.add(section);
+
+                    PdfPTable info = new PdfPTable(new float[]{1.3f, 2.7f});
+                    info.setWidthPercentage(100f);
+
+                    addInfoCell(info, "Habitación", fallbackHabitacionNombre(fila.habitacionId, fila.habitacionNombre), labelFont, valueFont);
+                    addInfoCell(info, "Paciente", isBlank(fila.pacienteNombre) ? "—" : fila.pacienteNombre, labelFont, valueFont);
+                    addInfoCell(info, "Edad", fila.pacienteEdad == null ? "—" : String.valueOf(fila.pacienteEdad), labelFont, valueFont);
+                    addInfoCell(info, "Diagnóstico", isBlank(fila.diagnostico) ? "—" : fila.diagnostico, labelFont, valueFont);
+                    document.add(info);
+
+                    PdfPTable totals = new PdfPTable(new float[]{1f, 1f, 1f, 1f, 1f});
+                    totals.setWidthPercentage(100f);
+                    totals.setSpacingBefore(8f);
+
+                    addMoneyHeader(totals, "Farmacia", labelFont);
+                    addMoneyHeader(totals, "Hosp. + Insumos", labelFont);
+                    addMoneyHeader(totals, "Laboratorios", labelFont);
+                    addMoneyHeader(totals, "Honorarios", labelFont);
+                    addMoneyHeader(totals, "Total", labelFont);
+
+                    addMoneyValue(totals, fila.totalFarmacia, valueFont);
+                    addMoneyValue(totals, fila.totalHospInsumos, valueFont);
+                    addMoneyValue(totals, fila.totalLaboratorios, valueFont);
+                    addMoneyValue(totals, fila.totalHonorarios, valueFont);
+                    addMoneyValue(totals, fila.totalGeneral, valueBoldFont);
+
+                    document.add(totals);
+                }
+
+                PdfPTable finalTotal = new PdfPTable(new float[]{3f, 1f});
+                finalTotal.setWidthPercentage(100f);
+                finalTotal.setSpacingBefore(14f);
+
+                PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL GENERAL DEL PERÍODO", valueBoldFont));
+                totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                totalLabel.setPadding(8f);
+                totalLabel.setBackgroundColor(new BaseColor(230, 244, 235));
+                totalLabel.setBorderColor(new BaseColor(180, 210, 188));
+                finalTotal.addCell(totalLabel);
+
+                PdfPCell totalValue = new PdfPCell(new Phrase(formatMoney(totalPeriodo), valueBoldFont));
+                totalValue.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                totalValue.setPadding(8f);
+                totalValue.setBackgroundColor(new BaseColor(230, 244, 235));
+                totalValue.setBorderColor(new BaseColor(180, 210, 188));
+                finalTotal.addCell(totalValue);
+
+                document.add(finalTotal);
+            }
+
+            document.close();
+
+            String prefijoArchivo = switch (moduloNorm) {
+                case "emergencia" -> "historial_emergencia_todos_";
+                case "gastos-medicos" -> "historial_gastos_medicos_todos_";
+                default -> "historial_financiero_todos_";
+            };
+
+            String nombreArchivo = prefijoArchivo +
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) +
+                    ".pdf";
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDispositionFormData("attachment", nombreArchivo);
+
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .body(out.toByteArray());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @GetMapping("/gastos-medicos/historial/excel")
@@ -80,11 +254,13 @@ public class GastosMedicosHistorialController {
             @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
             @RequestParam(value = "desde", required = false) String desdeStr,
             @RequestParam(value = "hasta", required = false) String hastaStr,
-            @RequestParam(value = "habitacionId", required = false) Long habitacionId
+            @RequestParam(value = "habitacionId", required = false) Long habitacionId,
+            @RequestParam(value = "modulo", required = false) String modulo
     ) {
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-            HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId);
+            String moduloNorm = normalizeModulo(modulo);
+            HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId, moduloNorm);
 
             Sheet sheet = workbook.createSheet("Historial GM");
             DataFormat dataFormat = workbook.createDataFormat();
@@ -153,9 +329,15 @@ public class GastosMedicosHistorialController {
             Row rowTitulo = sheet.createRow(0);
             rowTitulo.setHeightInPoints(24);
             Cell tituloCell = rowTitulo.createCell(0);
+            String tituloExcelBase = switch (moduloNorm) {
+                case "emergencia" -> "Historial de Emergencia";
+                case "gastos-medicos" -> "Historial de Gastos Médicos";
+                default -> "Historial Financiero";
+            };
+
             tituloCell.setCellValue(vistaHabitaciones
-                    ? "Historial de Gastos Médicos - Habitación"
-                    : "Historial de Gastos Médicos - General");
+                    ? tituloExcelBase + " - Habitación"
+                    : tituloExcelBase + " - General");
             tituloCell.setCellStyle(titleStyle);
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, lastColumn));
 
@@ -351,7 +533,13 @@ public class GastosMedicosHistorialController {
 
             workbook.write(out);
 
-            String nombreArchivo = "historial_gastos_medicos_" +
+            String prefijoExcel = switch (moduloNorm) {
+                case "emergencia" -> "historial_emergencia_";
+                case "gastos-medicos" -> "historial_gastos_medicos_";
+                default -> "historial_financiero_";
+            };
+
+            String nombreArchivo = prefijoExcel +
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) +
                     ".xlsx";
 
@@ -381,19 +569,29 @@ public class GastosMedicosHistorialController {
         model.addAttribute("habitacionId", vm.habitacionId);
         model.addAttribute("habitacionLabel", vm.habitacionLabel);
         model.addAttribute("habitacionesDisponibles", vm.habitacionesDisponibles);
+        model.addAttribute("habitacionesEmergencia", vm.habitacionesEmergencia);
+        model.addAttribute("habitacionesGastosMedicos", vm.habitacionesGastosMedicos);
 
         model.addAttribute("filas", vm.filas);
+        model.addAttribute("filasEmergencia", vm.filasEmergencia);
+        model.addAttribute("filasGastosMedicos", vm.filasGastosMedicos);
 
         model.addAttribute("totalFarmacia", vm.totalFarmacia);
         model.addAttribute("totalHospInsumos", vm.totalHospInsumos);
         model.addAttribute("totalLaboratorios", vm.totalLaboratorios);
         model.addAttribute("totalHonorarios", vm.totalHonorarios);
         model.addAttribute("totalGeneral", vm.totalGeneral);
+
+        model.addAttribute("subtotalEmergencia", vm.subtotalEmergencia);
+        model.addAttribute("subtotalGastosMedicos", vm.subtotalGastosMedicos);
     }
 
-    private HistorialVM buildViewModel(String vista, String periodo, String desdeStr, String hastaStr, Long habitacionId) {
+
+
+    private HistorialVM buildViewModel(String vista, String periodo, String desdeStr, String hastaStr, Long habitacionId, String modulo) {
         String vistaNorm = normalizeVista(vista);
         String periodoNorm = normalizePeriodo(periodo);
+        String moduloNorm = normalizeModulo(modulo);
 
         LocalDate hoy = LocalDate.now();
         LocalDate desde;
@@ -417,7 +615,12 @@ public class GastosMedicosHistorialController {
         LocalDateTime hastaDT = hasta.plusDays(1).atStartOfDay().minusNanos(1);
 
         List<GmMovimientoCuenta> movsRango = movimientoRepo.listarPorRango(desdeDT, hastaDT, null);
-        List<HabitacionOpt> opts = buildHabitacionOptionsUnion(movsRango);
+        List<GmMovimientoCuenta> movsRangoFiltrados = filtrarMovimientosPorModulo(movsRango, moduloNorm);
+        List<HabitacionOpt> opts = buildHabitacionOptionsUnion(movsRangoFiltrados);
+
+        List<HabitacionOpt> habitacionesEmergencia = new ArrayList<>();
+        List<HabitacionOpt> habitacionesGastosMedicos = new ArrayList<>();
+        splitHabitacionOptions(opts, habitacionesEmergencia, habitacionesGastosMedicos);
 
         if ("habitaciones".equals(vistaNorm) && habitacionId == null) {
             HistorialVM vm = new HistorialVM();
@@ -428,18 +631,25 @@ public class GastosMedicosHistorialController {
             vm.habitacionId = null;
             vm.habitacionLabel = null;
             vm.habitacionesDisponibles = opts;
+            vm.habitacionesEmergencia = habitacionesEmergencia;
+            vm.habitacionesGastosMedicos = habitacionesGastosMedicos;
 
             vm.totalFarmacia = BigDecimal.ZERO;
             vm.totalHospInsumos = BigDecimal.ZERO;
             vm.totalLaboratorios = BigDecimal.ZERO;
             vm.totalHonorarios = BigDecimal.ZERO;
             vm.totalGeneral = BigDecimal.ZERO;
+            vm.subtotalEmergencia = BigDecimal.ZERO;
+            vm.subtotalGastosMedicos = BigDecimal.ZERO;
             vm.filas = Collections.emptyList();
+            vm.filasEmergencia = Collections.emptyList();
+            vm.filasGastosMedicos = Collections.emptyList();
             return vm;
         }
 
         Long filtroHabitacion = "habitaciones".equals(vistaNorm) ? habitacionId : null;
         List<GmMovimientoCuenta> movs = movimientoRepo.listarPorRango(desdeDT, hastaDT, filtroHabitacion);
+        movs = filtrarMovimientosPorModulo(movs, moduloNorm);
 
         BigDecimal totalFarmacia = BigDecimal.ZERO;
         BigDecimal totalHospInsumos = BigDecimal.ZERO;
@@ -448,40 +658,27 @@ public class GastosMedicosHistorialController {
         BigDecimal totalGeneral = BigDecimal.ZERO;
 
         List<Fila> filas;
+        List<Fila> filasEmergencia = Collections.emptyList();
+        List<Fila> filasGastosMedicos = Collections.emptyList();
+        BigDecimal subtotalEmergencia = BigDecimal.ZERO;
+        BigDecimal subtotalGastosMedicos = BigDecimal.ZERO;
 
         if ("general".equals(vistaNorm)) {
-            LinkedHashMap<String, Fila> byName = new LinkedHashMap<>();
+            LinkedHashMap<Long, Fila> byId = new LinkedHashMap<>();
 
             for (HabitacionOpt o : safeList(opts)) {
                 if (o == null || o.id == null) {
                     continue;
                 }
 
-                String nombre = safe(o.nombre);
-                if (nombre.isBlank()) {
-                    nombre = "Habitación " + o.id;
-                }
-
-                String key = normalizeNameKey(nombre);
-                Fila existing = byName.get(key);
-
-                if (existing == null) {
-                    Fila f = new Fila();
-                    f.habitacionId = o.id;
-                    f.habitacionNombre = nombre;
-                    byName.put(key, f);
-                } else {
-                    boolean exIsEm = isEmergenciaId(existing.habitacionId) || startsWithEmergencia(existing.habitacionNombre);
-                    boolean newIsEm = isEmergenciaId(o.id) || startsWithEmergencia(nombre);
-                    if (newIsEm && !exIsEm) {
-                        existing.habitacionId = o.id;
-                        existing.habitacionNombre = nombre;
-                    }
-                }
+                Fila fila = new Fila();
+                fila.habitacionId = o.id;
+                fila.habitacionNombre = fallbackHabitacionNombre(o.id, o.nombre);
+                byId.putIfAbsent(o.id, fila);
             }
 
             for (GmMovimientoCuenta m : safeList(movs)) {
-                if (m == null || m.getMonto() == null || m.getTipo() == null) {
+                if (m == null || m.getMonto() == null || m.getTipo() == null || m.getHabitacionId() == null) {
                     continue;
                 }
 
@@ -503,61 +700,51 @@ public class GastosMedicosHistorialController {
                     totalLaboratorios = totalLaboratorios.add(monto);
                 }
 
-                String nombre = normalizeHabitacionDisplayName(safe(m.getHabitacionNombre()), m.getHabitacionId());
-                if (nombre == null || nombre.isBlank()) {
-                    if (m.getHabitacionId() != null) {
-                        nombre = "Habitación " + m.getHabitacionId();
-                    } else {
-                        nombre = "—";
-                    }
+                Fila f = byId.computeIfAbsent(m.getHabitacionId(), id -> {
+                    Fila nueva = new Fila();
+                    nueva.habitacionId = id;
+                    nueva.habitacionNombre = fallbackHabitacionNombre(id, normalizeHabitacionDisplayName(m.getHabitacionNombre(), id));
+                    return nueva;
+                });
+
+                if (isBlank(f.habitacionNombre)) {
+                    f.habitacionNombre = fallbackHabitacionNombre(
+                            m.getHabitacionId(),
+                            normalizeHabitacionDisplayName(m.getHabitacionNombre(), m.getHabitacionId())
+                    );
                 }
 
-                String key = normalizeNameKey(nombre);
-
-                Fila f = byName.get(key);
-                if (f == null) {
-                    f = new Fila();
-                    f.habitacionId = m.getHabitacionId();
-                    f.habitacionNombre = nombre;
-                    byName.put(key, f);
-                }
-
-                if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
-                    f.totalFarmacia = f.totalFarmacia.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
-                    f.totalHonorarios = f.totalHonorarios.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
-                    f.totalHospInsumos = f.totalHospInsumos.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
-                    f.totalLaboratorios = f.totalLaboratorios.add(monto);
-                }
-
-                f.totalGeneral = f.totalGeneral.add(monto);
+                acumularMonto(f, tipoMov, monto);
             }
 
             List<Fila> em = new ArrayList<>();
-            List<Fila> rest = new ArrayList<>();
+            List<Fila> gm = new ArrayList<>();
 
-            for (Fila f : byName.values()) {
+            for (Fila f : byId.values()) {
                 if (f == null) {
                     continue;
                 }
-                if (isEmergenciaId(f.habitacionId) || startsWithEmergencia(f.habitacionNombre)) {
+
+                f.habitacionNombre = fallbackHabitacionNombre(f.habitacionId, f.habitacionNombre);
+
+                if (isEmergenciaId(f.habitacionId)) {
                     em.add(f);
+                    subtotalEmergencia = subtotalEmergencia.add(zeroIfNull(f.totalGeneral));
                 } else {
-                    rest.add(f);
+                    gm.add(f);
+                    subtotalGastosMedicos = subtotalGastosMedicos.add(zeroIfNull(f.totalGeneral));
                 }
             }
 
-            em.sort(Comparator.comparing(x -> x.habitacionNombre == null ? "" : x.habitacionNombre, String.CASE_INSENSITIVE_ORDER));
-            rest.sort(Comparator.comparing(x -> x.habitacionNombre == null ? "" : x.habitacionNombre, String.CASE_INSENSITIVE_ORDER));
+            em.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
+            gm.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
 
             filas = new ArrayList<>();
             filas.addAll(em);
-            filas.addAll(rest);
+            filas.addAll(gm);
+
+            filasEmergencia = em;
+            filasGastosMedicos = gm;
 
         } else {
             Map<String, Fila> rows = new LinkedHashMap<>();
@@ -594,9 +781,11 @@ public class GastosMedicosHistorialController {
                 if (r == null) {
                     r = new Fila();
                     r.habitacionId = m.getHabitacionId();
-                    r.habitacionNombre = normalizeHabitacionDisplayName(safe(m.getHabitacionNombre()), m.getHabitacionId());
-                    r.pdfUrl = buildFilaPdfUrl(periodoNorm, desde, hasta, m.getHabitacionId());
-
+                    r.habitacionNombre = fallbackHabitacionNombre(
+                            m.getHabitacionId(),
+                            normalizeHabitacionDisplayName(m.getHabitacionNombre(), m.getHabitacionId())
+                    );
+                    r.pdfUrl = buildFilaPdfUrl(periodoNorm, desde, hasta, m.getHabitacionId(), moduloNorm);
                     r.pacienteNombre = safe(m.getPacienteNombre());
                     r.pacienteEdad = m.getPacienteEdad();
                     r.diagnostico = safe(m.getDiagnostico());
@@ -604,27 +793,11 @@ public class GastosMedicosHistorialController {
                     rows.put(key, r);
                 }
 
-                if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
-                    r.totalFarmacia = r.totalFarmacia.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
-                    r.totalHonorarios = r.totalHonorarios.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
-                    r.totalHospInsumos = r.totalHospInsumos.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
-                    r.totalLaboratorios = r.totalLaboratorios.add(monto);
-                }
-
-                r.totalGeneral = r.totalGeneral.add(monto);
+                acumularMonto(r, tipoMov, monto);
             }
 
             filas = new ArrayList<>(rows.values());
-            filas.sort(Comparator.comparing(
-                    (Fila f) -> (f.habitacionNombre == null ? "" : f.habitacionNombre),
-                    String.CASE_INSENSITIVE_ORDER
-            ));
+            filas.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
         }
 
         HistorialVM vm = new HistorialVM();
@@ -636,16 +809,52 @@ public class GastosMedicosHistorialController {
         vm.habitacionId = filtroHabitacion;
         vm.habitacionLabel = buildHabitacionLabel(filtroHabitacion, opts);
         vm.habitacionesDisponibles = opts;
+        vm.habitacionesEmergencia = habitacionesEmergencia;
+        vm.habitacionesGastosMedicos = habitacionesGastosMedicos;
 
         vm.filas = filas;
+        vm.filasEmergencia = filasEmergencia;
+        vm.filasGastosMedicos = filasGastosMedicos;
 
         vm.totalFarmacia = totalFarmacia;
         vm.totalHospInsumos = totalHospInsumos;
         vm.totalLaboratorios = totalLaboratorios;
         vm.totalHonorarios = totalHonorarios;
         vm.totalGeneral = totalGeneral;
+        vm.subtotalEmergencia = subtotalEmergencia;
+        vm.subtotalGastosMedicos = subtotalGastosMedicos;
 
         return vm;
+    }
+
+    private List<GmMovimientoCuenta> filtrarMovimientosPorModulo(List<GmMovimientoCuenta> source, String modulo) {
+        String moduloNorm = normalizeModulo(modulo);
+        List<GmMovimientoCuenta> base = safeList(source);
+
+        if ("todos".equals(moduloNorm)) {
+            return base;
+        }
+
+        List<GmMovimientoCuenta> out = new ArrayList<>();
+        for (GmMovimientoCuenta mov : base) {
+            if (mov == null) {
+                continue;
+            }
+
+            Long habitacionId = mov.getHabitacionId();
+            if (habitacionId == null) {
+                continue;
+            }
+
+            boolean esEmergencia = perteneceAEmergencia(mov);
+
+            if ("emergencia".equals(moduloNorm) && esEmergencia) {
+                out.add(mov);
+            } else if ("gastos-medicos".equals(moduloNorm) && !esEmergencia) {
+                out.add(mov);
+            }
+        }
+        return out;
     }
 
     private List<HabitacionOpt> buildHabitacionOptionsUnion(List<GmMovimientoCuenta> movsRango) {
@@ -655,22 +864,20 @@ public class GastosMedicosHistorialController {
             if (h == null || h.getId() == null) {
                 continue;
             }
+
             Long movId = emHabitacionService.toMovimientoHabitacionId(h.getId());
             if (movId == null) {
                 continue;
             }
-            map.putIfAbsent(movId, emergenciaLabel(h.getNombre(), h.getId()));
+
+            map.putIfAbsent(movId, fallbackHabitacionNombre(movId, h.getNombre()));
         }
 
         for (GmHabitacion h : safeList(gmHabitacionService.listar())) {
             if (h == null || h.getId() == null) {
                 continue;
             }
-            String nombre = safe(h.getNombre());
-            if (nombre.isBlank()) {
-                nombre = "Habitación " + h.getId();
-            }
-            map.putIfAbsent(h.getId(), nombre);
+            map.putIfAbsent(h.getId(), fallbackHabitacionNombre(h.getId(), h.getNombre()));
         }
 
         for (GmMovimientoCuenta m : safeList(movsRango)) {
@@ -679,79 +886,71 @@ public class GastosMedicosHistorialController {
             }
 
             Long id = m.getHabitacionId();
-            String nombreNorm = normalizeHabitacionDisplayName(safe(m.getHabitacionNombre()), id);
-            if (nombreNorm == null || nombreNorm.isBlank()) {
-                nombreNorm = "Habitación " + id;
-            }
-
-            map.putIfAbsent(id, nombreNorm);
+            String nombre = fallbackHabitacionNombre(id, normalizeHabitacionDisplayName(m.getHabitacionNombre(), id));
+            map.putIfAbsent(id, nombre);
         }
-
-        List<HabitacionOpt> raw = new ArrayList<>();
-        for (Map.Entry<Long, String> e : map.entrySet()) {
-            String nombre = safe(e.getValue());
-            if (nombre.isBlank()) {
-                nombre = "Habitación " + e.getKey();
-            }
-            raw.add(new HabitacionOpt(e.getKey(), nombre));
-        }
-
-        LinkedHashMap<String, HabitacionOpt> byName = new LinkedHashMap<>();
-        for (HabitacionOpt opt : raw) {
-            if (opt == null || opt.id == null) {
-                continue;
-            }
-
-            String nombre = safe(opt.nombre);
-            if (nombre.isBlank()) {
-                nombre = "Habitación " + opt.id;
-            }
-
-            String key = normalizeNameKey(nombre);
-            HabitacionOpt existing = byName.get(key);
-
-            if (existing == null) {
-                byName.put(key, new HabitacionOpt(opt.id, nombre));
-                continue;
-            }
-
-            boolean exIsEm = isEmergenciaId(existing.id) || startsWithEmergencia(existing.nombre);
-            boolean newIsEm = isEmergenciaId(opt.id) || startsWithEmergencia(nombre);
-
-            if (newIsEm && !exIsEm) {
-                byName.put(key, new HabitacionOpt(opt.id, nombre));
-            }
-        }
-
-        List<HabitacionOpt> emPart = new ArrayList<>();
-        List<HabitacionOpt> rest = new ArrayList<>();
-
-        for (HabitacionOpt opt : byName.values()) {
-            if (opt == null) {
-                continue;
-            }
-            if (isEmergenciaId(opt.id) || startsWithEmergencia(opt.nombre)) {
-                emPart.add(opt);
-            } else {
-                rest.add(opt);
-            }
-        }
-
-        emPart.sort(Comparator.comparing(o -> o.nombre == null ? "" : o.nombre, String.CASE_INSENSITIVE_ORDER));
-        rest.sort(Comparator.comparing(o -> o.nombre == null ? "" : o.nombre, String.CASE_INSENSITIVE_ORDER));
 
         List<HabitacionOpt> out = new ArrayList<>();
-        out.addAll(emPart);
-        out.addAll(rest);
+        for (Map.Entry<Long, String> entry : map.entrySet()) {
+            out.add(new HabitacionOpt(entry.getKey(), fallbackHabitacionNombre(entry.getKey(), entry.getValue())));
+        }
+
+        out.sort((a, b) -> {
+            boolean aEmergencia = a != null && isEmergenciaId(a.id);
+            boolean bEmergencia = b != null && isEmergenciaId(b.id);
+
+            if (aEmergencia != bEmergencia) {
+                return aEmergencia ? -1 : 1;
+            }
+
+            String aKey = a == null ? "" : sortKeyText(a.nombre);
+            String bKey = b == null ? "" : sortKeyText(b.nombre);
+            return String.CASE_INSENSITIVE_ORDER.compare(aKey, bKey);
+        });
+
         return out;
     }
 
-    private String normalizeNameKey(String s) {
-        if (s == null) {
-            return "";
+    private void splitHabitacionOptions(List<HabitacionOpt> source,
+                                        List<HabitacionOpt> emergencias,
+                                        List<HabitacionOpt> gastosMedicos) {
+        for (HabitacionOpt opt : safeList(source)) {
+            if (opt == null) {
+                continue;
+            }
+            if (isEmergenciaId(opt.id)) {
+                emergencias.add(opt);
+            } else {
+                gastosMedicos.add(opt);
+            }
         }
-        String x = s.trim().replaceAll("\\s{2,}", " ");
-        return x.toLowerCase(Locale.ROOT);
+    }
+
+
+
+    private void acumularMonto(Fila fila, TipoMovimientoCuenta tipoMov, BigDecimal monto) {
+        if (fila == null || tipoMov == null || monto == null) {
+            return;
+        }
+
+        if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
+            fila.totalFarmacia = fila.totalFarmacia.add(monto);
+        }
+        if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
+            fila.totalHonorarios = fila.totalHonorarios.add(monto);
+        }
+        if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
+            fila.totalHospInsumos = fila.totalHospInsumos.add(monto);
+        }
+        if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
+            fila.totalLaboratorios = fila.totalLaboratorios.add(monto);
+        }
+
+        fila.totalGeneral = fila.totalGeneral.add(monto);
+    }
+
+    private String normalizeNameKey(String s) {
+        return sortKeyText(s);
     }
 
     private String buildHabitacionLabel(Long habitacionId, List<HabitacionOpt> opts) {
@@ -761,13 +960,18 @@ public class GastosMedicosHistorialController {
         if (opts != null) {
             for (HabitacionOpt o : opts) {
                 if (o != null && Objects.equals(o.id, habitacionId)) {
-                    if (o.nombre != null && !o.nombre.isBlank()) {
-                        return o.nombre;
-                    }
+                    return fallbackHabitacionNombre(o.id, o.nombre);
                 }
             }
         }
-        return "Habitación " + habitacionId;
+        return fallbackHabitacionNombre(habitacionId, null);
+    }
+
+    private String normalizeModulo(String modulo) {
+        String x = (modulo == null) ? "todos" : modulo.trim().toLowerCase(Locale.ROOT);
+        if ("emergencia".equals(x)) return "emergencia";
+        if ("gastos-medicos".equals(x) || "gastos_medicos".equals(x) || "gm".equals(x)) return "gastos-medicos";
+        return "todos";
     }
 
     private String normalizeVista(String v) {
@@ -791,7 +995,7 @@ public class GastosMedicosHistorialController {
         }
     }
 
-    private String buildFilaPdfUrl(String periodoNorm, LocalDate desde, LocalDate hasta, Long habitacionId) {
+    private String buildFilaPdfUrl(String periodoNorm, LocalDate desde, LocalDate hasta, Long habitacionId, String modulo) {
         if (habitacionId == null) {
             return null;
         }
@@ -802,7 +1006,107 @@ public class GastosMedicosHistorialController {
         sb.append("&desde=").append(desde == null ? "" : desde);
         sb.append("&hasta=").append(hasta == null ? "" : hasta);
         sb.append("&habitacionId=").append(habitacionId);
+
+        String moduloNorm = normalizeModulo(modulo);
+        if (!"todos".equals(moduloNorm)) {
+            sb.append("&modulo=").append(moduloNorm);
+        }
+
         return sb.toString();
+    }
+
+    private List<Fila> buildFilasDetallePeriodo(LocalDateTime desdeDT, LocalDateTime hastaDT, String periodoNorm, LocalDate desde, LocalDate hasta, String modulo) {
+        List<GmMovimientoCuenta> movs = movimientoRepo.listarPorRango(desdeDT, hastaDT, null);
+        movs = filtrarMovimientosPorModulo(movs, normalizeModulo(modulo));
+        Map<String, Fila> rows = new LinkedHashMap<>();
+
+        for (GmMovimientoCuenta m : safeList(movs)) {
+            if (m == null || m.getMonto() == null || m.getTipo() == null || m.getHabitacionId() == null) {
+                continue;
+            }
+
+            String key = m.getHabitacionId()
+                    + "|" + safe(m.getPacienteNombre())
+                    + "|" + safe(m.getDiagnostico())
+                    + "|" + (m.getPacienteEdad() == null ? "" : m.getPacienteEdad());
+
+            Fila r = rows.get(key);
+            if (r == null) {
+                r = new Fila();
+                r.habitacionId = m.getHabitacionId();
+                r.habitacionNombre = fallbackHabitacionNombre(
+                        m.getHabitacionId(),
+                        normalizeHabitacionDisplayName(m.getHabitacionNombre(), m.getHabitacionId())
+                );
+                r.pdfUrl = buildFilaPdfUrl(periodoNorm, desde, hasta, m.getHabitacionId(), modulo);
+                r.pacienteNombre = safe(m.getPacienteNombre());
+                r.pacienteEdad = m.getPacienteEdad();
+                r.diagnostico = safe(m.getDiagnostico());
+                rows.put(key, r);
+            }
+
+            acumularMonto(r, m.getTipo(), m.getMonto());
+        }
+
+        List<Fila> out = new ArrayList<>(rows.values());
+        out.sort((a, b) -> {
+            boolean aEmergencia = a != null && isEmergenciaId(a.habitacionId);
+            boolean bEmergencia = b != null && isEmergenciaId(b.habitacionId);
+
+            if (aEmergencia != bEmergencia) {
+                return aEmergencia ? -1 : 1;
+            }
+
+            int byRoom = String.CASE_INSENSITIVE_ORDER.compare(sortKeyFila(a), sortKeyFila(b));
+            if (byRoom != 0) {
+                return byRoom;
+            }
+
+            return String.CASE_INSENSITIVE_ORDER.compare(
+                    safe(a == null ? null : a.pacienteNombre),
+                    safe(b == null ? null : b.pacienteNombre)
+            );
+        });
+
+        return out;
+    }
+
+    private void addInfoCell(PdfPTable table,
+                             String label,
+                             String value,
+                             com.itextpdf.text.Font labelFont,
+                             com.itextpdf.text.Font valueFont) {
+        PdfPCell labelCell = new PdfPCell(new Phrase(label, labelFont));
+        labelCell.setPadding(7f);
+        labelCell.setBackgroundColor(new BaseColor(248, 250, 252));
+        labelCell.setBorderColor(new BaseColor(226, 232, 240));
+        table.addCell(labelCell);
+
+        PdfPCell valueCell = new PdfPCell(new Phrase(value, valueFont));
+        valueCell.setPadding(7f);
+        valueCell.setBorderColor(new BaseColor(226, 232, 240));
+        table.addCell(valueCell);
+    }
+
+    private void addMoneyHeader(PdfPTable table, String label, com.itextpdf.text.Font font) {
+        PdfPCell cell = new PdfPCell(new Phrase(label, font));
+        cell.setPadding(7f);
+        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        cell.setBackgroundColor(new BaseColor(248, 250, 252));
+        cell.setBorderColor(new BaseColor(226, 232, 240));
+        table.addCell(cell);
+    }
+
+    private void addMoneyValue(PdfPTable table, BigDecimal amount, com.itextpdf.text.Font font) {
+        PdfPCell cell = new PdfPCell(new Phrase(formatMoney(amount), font));
+        cell.setPadding(7f);
+        cell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        cell.setBorderColor(new BaseColor(226, 232, 240));
+        table.addCell(cell);
+    }
+
+    private String formatMoney(BigDecimal amount) {
+        return "Q. " + zeroIfNull(amount).setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
     private String safe(String s) {
@@ -817,6 +1121,25 @@ public class GastosMedicosHistorialController {
         return (x == null) ? Collections.emptyList() : x;
     }
 
+    private boolean perteneceAEmergencia(GmMovimientoCuenta mov) {
+        if (mov == null) {
+            return false;
+        }
+
+        Long habitacionId = mov.getHabitacionId();
+        if (habitacionId != null && isEmergenciaId(habitacionId)) {
+            return true;
+        }
+
+        String nombre = cleanDisplayName(mov.getHabitacionNombre());
+        if (!isBlank(nombre) && startsWithEmergencia(nombre)) {
+            return true;
+        }
+
+        String catalogo = cleanDisplayName(findCatalogHabitacionNombre(habitacionId));
+        return !isBlank(catalogo) && startsWithEmergencia(catalogo);
+    }
+
     private boolean isEmergenciaId(Long habitacionId) {
         return habitacionId != null && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET;
     }
@@ -829,6 +1152,11 @@ public class GastosMedicosHistorialController {
     }
 
     private String emergenciaLabel(String nombre, Long emId) {
+        String limpio = cleanDisplayName(nombre);
+        if (!isBlank(limpio)) {
+            return limpio;
+        }
+
         Integer num = extractFirstNumber(nombre);
         if (num == null && emId != null) {
             try {
@@ -839,7 +1167,7 @@ public class GastosMedicosHistorialController {
         if (num == null) {
             return "Emergencia";
         }
-        return "Emergencia (Habitación " + num + ")";
+        return "Emergencia " + num;
     }
 
     private Integer extractFirstNumber(String s) {
@@ -858,34 +1186,113 @@ public class GastosMedicosHistorialController {
     }
 
     private String normalizeHabitacionDisplayName(String raw, Long habitacionId) {
-        if (raw == null) {
-            return null;
+        String fromCatalog = findCatalogHabitacionNombre(habitacionId);
+        if (!isBlank(fromCatalog)) {
+            return cleanDisplayName(fromCatalog);
         }
-        String s = raw.trim();
-        if (s.isEmpty()) {
+
+        String limpio = cleanDisplayName(raw);
+        if (!isBlank(limpio)) {
+            return limpio;
+        }
+
+        if (habitacionId != null && isEmergenciaId(habitacionId)) {
+            Long emId = emHabitacionService.fromMovimientoHabitacionId(habitacionId);
+            if (emId != null) {
+                return "Emergencia " + emId;
+            }
+            return "Emergencia";
+        }
+
+        if (habitacionId != null) {
+            return "Habitación " + habitacionId;
+        }
+
+        return "—";
+    }
+
+    private String findCatalogHabitacionNombre(Long habitacionId) {
+        if (habitacionId == null) {
             return null;
         }
 
-        boolean isEm = isEmergenciaId(habitacionId) || s.toLowerCase(Locale.ROOT).contains("emergencia");
-        if (isEm) {
-            Integer num = extractFirstNumber(s);
-            if (num == null && habitacionId != null && isEmergenciaId(habitacionId)) {
-                Long emId = emHabitacionService.fromMovimientoHabitacionId(habitacionId);
-                if (emId != null) {
-                    try {
-                        num = Math.toIntExact(emId);
-                    } catch (Exception ignored) {
-                    }
+        if (isEmergenciaId(habitacionId)) {
+            for (EmHabitacion h : safeList(emHabitacionService.listar())) {
+                if (h == null || h.getId() == null) {
+                    continue;
+                }
+                Long movId = emHabitacionService.toMovimientoHabitacionId(h.getId());
+                if (Objects.equals(movId, habitacionId)) {
+                    return h.getNombre();
                 }
             }
-            if (num == null) {
-                return "Emergencia";
-            }
-            return "Emergencia (Habitación " + num + ")";
+            return null;
         }
 
-        s = s.replaceAll("\\s{2,}", " ").trim();
-        return s.isEmpty() ? raw.trim() : s;
+        for (GmHabitacion h : safeList(gmHabitacionService.listar())) {
+            if (h == null || h.getId() == null) {
+                continue;
+            }
+            if (Objects.equals(h.getId(), habitacionId)) {
+                return h.getNombre();
+            }
+        }
+
+        return null;
+    }
+
+    private String fallbackHabitacionNombre(Long habitacionId, String nombre) {
+        String limpio = cleanDisplayName(nombre);
+        if (!isBlank(limpio)) {
+            return limpio;
+        }
+
+        String catalogo = cleanDisplayName(findCatalogHabitacionNombre(habitacionId));
+        if (!isBlank(catalogo)) {
+            return catalogo;
+        }
+
+        if (habitacionId != null && isEmergenciaId(habitacionId)) {
+            Long emId = emHabitacionService.fromMovimientoHabitacionId(habitacionId);
+            if (emId != null) {
+                return "Emergencia " + emId;
+            }
+            return "Emergencia";
+        }
+
+        if (habitacionId != null) {
+            return "Habitación " + habitacionId;
+        }
+
+        return "—";
+    }
+
+    private String cleanDisplayName(String value) {
+        if (value == null) {
+            return null;
+        }
+        String limpio = value.replaceAll("\\s{2,}", " ").trim();
+        return limpio.isEmpty() ? null : limpio;
+    }
+
+    private String sortKeyFila(Fila fila) {
+        if (fila == null) {
+            return "";
+        }
+        return sortKeyText(fila.habitacionNombre);
+    }
+
+    private String sortKeyText(String value) {
+        String limpio = cleanDisplayName(value);
+        return limpio == null ? "" : limpio.toLowerCase(Locale.ROOT);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    private BigDecimal zeroIfNull(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 
     private static class HistorialVM {
@@ -897,14 +1304,21 @@ public class GastosMedicosHistorialController {
         Long habitacionId;
         String habitacionLabel;
         List<HabitacionOpt> habitacionesDisponibles;
+        List<HabitacionOpt> habitacionesEmergencia;
+        List<HabitacionOpt> habitacionesGastosMedicos;
 
         List<Fila> filas;
+        List<Fila> filasEmergencia;
+        List<Fila> filasGastosMedicos;
 
         BigDecimal totalFarmacia;
         BigDecimal totalHospInsumos;
         BigDecimal totalLaboratorios;
         BigDecimal totalHonorarios;
         BigDecimal totalGeneral;
+
+        BigDecimal subtotalEmergencia;
+        BigDecimal subtotalGastosMedicos;
     }
 
     public static class HabitacionOpt {

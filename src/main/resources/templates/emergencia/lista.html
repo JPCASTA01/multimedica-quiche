@@ -6,18 +6,12 @@
 <div th:fragment="content">
 
     <style>
-        /* =========================
-           Layout (Habitaciones arriba + Créditos abajo)
-        ========================= */
         .em-wrap{
             display: grid;
             gap: 18px;
             align-items: start;
         }
 
-        /* =========================
-           Grid estilo GM, pero más grande
-        ========================= */
         .gm-room-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -159,9 +153,181 @@
             .gm-room-actions .btn{ flex: 1 1 100%; }
         }
 
-        /* =========================
-           Sección créditos (debajo) + tarjeta contenedora con sombra
-        ========================= */
+        /* resumen financiero */
+        .rf-wrap{
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:16px;
+            padding:14px;
+            background:#fff;
+            box-shadow: var(--shadow);
+        }
+
+        .rf-grid{
+            display:grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap:10px;
+            align-items:end;
+        }
+
+        @media(max-width: 980px){
+            .rf-grid{ grid-template-columns: 1fr; }
+        }
+
+        .rf-actions{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            justify-content:flex-end;
+            align-items:center;
+        }
+
+        .rf-btn-excel{
+            background:#0b3b2e !important;
+            border-color:#0b3b2e !important;
+            color:#fff !important;
+        }
+
+        .rf-btn-excel:hover,
+        .rf-btn-excel:focus{
+            background:#0a3328 !important;
+            border-color:#0a3328 !important;
+            color:#fff !important;
+        }
+
+        .rf-status{
+            margin-top:10px;
+            padding-top:10px;
+            border-top:1px solid rgba(15,23,42,.06);
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+            color:#64748b;
+            font-size:12px;
+            line-height:1.35;
+        }
+
+        .rf-status b{
+            color:#0f172a;
+            font-weight:900;
+        }
+
+        .rf-day-nav{
+            display:flex;
+            gap:8px;
+        }
+
+        .rf-day-nav .btn{
+            padding:8px 12px;
+            border-radius:12px;
+            font-weight:900;
+        }
+
+        .rf-toolbar-left{
+            display:flex;
+            align-items:end;
+            gap:10px;
+        }
+
+        .rf-date-box{
+            width: 250px;
+            flex: 0 0 250px;
+        }
+
+        .rf-date-box input[type="date"]{
+            width:100%;
+        }
+
+        .rf-grid{
+            display:grid;
+            grid-template-columns: auto 1fr;
+            gap:10px;
+            align-items:end;
+        }
+
+        .rf-actions{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            justify-content:flex-end;
+            align-items:center;
+        }
+
+        @media(max-width: 980px){
+            .rf-grid{
+                grid-template-columns:1fr;
+            }
+
+            .rf-toolbar-left{
+                width:100%;
+                justify-content:flex-start;
+                flex-wrap:wrap;
+            }
+
+            .rf-date-box{
+                width:100%;
+                flex: 1 1 100%;
+            }
+
+            .rf-actions{
+                justify-content:flex-start;
+            }
+        }
+
+        .rf-tiles{
+            display:grid;
+            grid-template-columns: repeat(4, minmax(0,1fr));
+            gap:14px;
+            margin-top: 14px;
+        }
+
+        @media(max-width: 1100px){
+            .rf-tiles{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+        }
+
+        @media(max-width: 700px){
+            .rf-tiles{ grid-template-columns:1fr; }
+        }
+
+        .rf-tile{
+            background:#fff;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:16px;
+            box-shadow: var(--shadow);
+            padding:14px;
+            text-align:center;
+        }
+
+        .rf-k{
+            font-size:12px;
+            color:#64748b;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+
+        .rf-v{
+            margin-top:8px;
+            font-size:22px;
+            color:#0f172a;
+            font-weight:900;
+        }
+
+        .rf-tile-total{
+            grid-column: 1 / -1;
+            background:#0b3b2e;
+            border-color: rgba(11,59,46,.35);
+        }
+
+        .rf-tile-total .rf-k{
+            color: rgba(255,255,255,.85);
+        }
+
+        .rf-tile-total .rf-v{
+            color:#fff;
+            font-size:26px;
+        }
+
         .em-credit-section{
             background:#fff;
             border-radius: 18px;
@@ -210,7 +376,6 @@
             .em-credit-grid{ grid-template-columns: 1fr; }
         }
 
-        /* Tarjeta individual de crédito */
         .em-credit-item{
             background:#fff;
             border-radius: 16px;
@@ -282,9 +447,6 @@
             <div class="card-body">
                 <div class="em-wrap">
 
-                    <!-- =========================
-                         HABITACIONES
-                    ========================= -->
                     <div th:if="${#lists.isEmpty(habitaciones)}" class="empty-state">
                         <p class="empty-title">Aún no hay habitaciones creadas.</p>
                         <p class="empty-subtitle">Crea una habitación para empezar.</p>
@@ -355,9 +517,66 @@
                         </div>
                     </div>
 
-                    <!-- =========================
-                         CUENTAS POR COBRAR (debajo)
-                    ========================= -->
+                    <!-- RESUMEN FINANCIERO DEL DIA -->
+                    <form class="rf-wrap" th:action="@{/emergencia}" method="get">
+                        <div class="rf-grid">
+                            <div class="rf-toolbar-left">
+                                <div class="rf-date-box">
+                                    <label>Fecha</label>
+                                    <input type="date" name="fecha" th:value="${rfFecha}" />
+                                </div>
+
+                                <div class="rf-day-nav">
+                                    <a class="btn btn-secondary"
+                                       th:href="@{/emergencia(fecha=${rfFechaAnterior})}">◀</a>
+                                    <a class="btn btn-secondary"
+                                       th:href="@{/emergencia(fecha=${rfFechaSiguiente})}">▶</a>
+                                </div>
+                            </div>
+
+                            <div class="rf-actions">
+                                <button class="btn btn-primary" type="submit">Aplicar</button>
+
+                                <a class="btn btn-secondary"
+                                   th:href="@{/emergencia}">
+                                    Hoy
+                                </a>
+
+                                <a class="btn rf-btn-excel"
+                                   th:href="@{${rfExcelUrl}}">
+                                    Excel
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="rf-tiles">
+                            <div class="rf-tile">
+                                <div class="rf-k">Total farmacia</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Hosp. + Insumos</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Laboratorios</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Honorarios</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile rf-tile-total">
+                                <div class="rf-k">Total general</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalGeneral,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+                        </div>
+                    </form>
+
                     <div class="em-credit-section">
                         <div class="em-credit-head">
                             <div>
@@ -404,13 +623,11 @@
                                 </div>
 
                                 <div class="em-credit-actions">
-                                    <!-- ✅ Ver resumen -->
                                     <a class="btn btn-secondary"
                                        th:href="@{|/emergencia/${c.id}/resumen|}">
                                         Ver resumen
                                     </a>
 
-                                    <!-- ✅ Finalizar (de crédito) -->
                                     <form th:action="@{|/emergencia/${c.id}/finalizar|}"
                                           method="post" style="margin:0; flex:1 1 0;">
                                         <button type="submit" class="btn btn-primary" style="width:100%;">

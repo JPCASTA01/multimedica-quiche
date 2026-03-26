@@ -14,6 +14,12 @@ import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.services.GmFarmaciaInternaService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
+import com.medident.medident.services.EmergenciaHabitacionService;
+import com.medident.medident.model.GmMovimientoCuenta;
+import com.medident.medident.repositories.GmMovimientoCuentaRepository;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -38,6 +44,7 @@ public class GastosMedicosHabitacionesController {
     private final InsumoRepository insumoRepository;
     private final LaboratorioRepository laboratorioRepository;
     private final GmMovimientoCuentaService movimientoCuentaService;
+    private final GmMovimientoCuentaRepository movimientoRepo;
     private final PacienteRepository pacienteRepository;
 
     private static final String VIEWS_BASE = "gastos-medicos/habitaciones";
@@ -50,6 +57,7 @@ public class GastosMedicosHabitacionesController {
             InsumoRepository insumoRepository,
             LaboratorioRepository laboratorioRepository,
             GmMovimientoCuentaService movimientoCuentaService,
+            GmMovimientoCuentaRepository movimientoRepo,
             PacienteRepository pacienteRepository
     ) {
         this.habitacionService = habitacionService;
@@ -57,6 +65,7 @@ public class GastosMedicosHabitacionesController {
         this.insumoRepository = insumoRepository;
         this.laboratorioRepository = laboratorioRepository;
         this.movimientoCuentaService = movimientoCuentaService;
+        this.movimientoRepo = movimientoRepo;
         this.pacienteRepository = pacienteRepository;
     }
 
@@ -64,8 +73,9 @@ public class GastosMedicosHabitacionesController {
     // LISTA
     // =========================
     @GetMapping
-    public String lista(Model model) {
+    public String lista(@RequestParam(value = "fecha", required = false) String fechaStr, Model model) {
         model.addAttribute("habitaciones", habitacionService.listar());
+        bindResumenGeneralDia(model, fechaStr);
         return VIEWS_BASE + "/lista";
     }
 
@@ -1300,6 +1310,77 @@ public class GastosMedicosHabitacionesController {
 
         public Long getFechaEpoch() {
             return fechaEpoch;
+        }
+    }
+
+    private void bindResumenGeneralDia(Model model, String fechaStr) {
+        LocalDate fecha = parseFechaOrHoy(fechaStr);
+        LocalDateTime desde = fecha.atStartOfDay();
+        LocalDateTime hasta = fecha.plusDays(1).atStartOfDay().minusNanos(1);
+
+        BigDecimal totalFarmacia = BigDecimal.ZERO;
+        BigDecimal totalHospInsumos = BigDecimal.ZERO;
+        BigDecimal totalLaboratorios = BigDecimal.ZERO;
+        BigDecimal totalHonorarios = BigDecimal.ZERO;
+        BigDecimal totalGeneral = BigDecimal.ZERO;
+
+        for (GmMovimientoCuenta mov : movimientoRepo.listarPorRango(desde, hasta, null)) {
+            if (mov == null || mov.getMonto() == null || mov.getTipo() == null) {
+                continue;
+            }
+
+            Long habitacionId = mov.getHabitacionId();
+            String nombre = mov.getHabitacionNombre() == null ? "" : mov.getHabitacionNombre().trim().toLowerCase(Locale.ROOT);
+
+            boolean esEmergencia = habitacionId != null
+                    && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET;
+
+            if (esEmergencia || nombre.startsWith("emergencia")) {
+                continue;
+            }
+
+            BigDecimal monto = mov.getMonto();
+            totalGeneral = totalGeneral.add(monto);
+
+            if (mov.getTipo() == TipoMovimientoCuenta.FARMACIA) {
+                totalFarmacia = totalFarmacia.add(monto);
+            }
+            if (mov.getTipo() == TipoMovimientoCuenta.HOSPITALIZACION || mov.getTipo() == TipoMovimientoCuenta.INSUMO) {
+                totalHospInsumos = totalHospInsumos.add(monto);
+            }
+            if (mov.getTipo() == TipoMovimientoCuenta.LABORATORIO) {
+                totalLaboratorios = totalLaboratorios.add(monto);
+            }
+            if (mov.getTipo() == TipoMovimientoCuenta.HONORARIO) {
+                totalHonorarios = totalHonorarios.add(monto);
+            }
+        }
+
+        model.addAttribute("rfFecha", fecha);
+        model.addAttribute("rfFechaAnterior", fecha.minusDays(1));
+        model.addAttribute("rfFechaSiguiente", fecha.plusDays(1));
+
+        model.addAttribute("rfTotalFarmacia", totalFarmacia);
+        model.addAttribute("rfTotalHospInsumos", totalHospInsumos);
+        model.addAttribute("rfTotalLaboratorios", totalLaboratorios);
+        model.addAttribute("rfTotalHonorarios", totalHonorarios);
+        model.addAttribute("rfTotalGeneral", totalGeneral);
+
+        model.addAttribute("rfExcelUrl",
+                "/gastos-medicos/historial/excel?vista=general&modulo=gastos-medicos&periodo=dia&desde=" + fecha + "&hasta=" + fecha);
+
+        model.addAttribute("rfPdfUrl",
+                "/gastos-medicos/historial/pdf-todos?modulo=gastos-medicos&periodo=dia&desde=" + fecha + "&hasta=" + fecha);
+    }
+
+    private LocalDate parseFechaOrHoy(String fechaStr) {
+        try {
+            if (fechaStr == null || fechaStr.trim().isEmpty()) {
+                return LocalDate.now();
+            }
+            return LocalDate.parse(fechaStr.trim());
+        } catch (Exception ex) {
+            return LocalDate.now();
         }
     }
 }

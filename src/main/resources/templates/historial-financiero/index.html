@@ -5,58 +5,135 @@
 
 <div th:fragment="content">
     <style>
-        .hf-wrap{ max-width:1100px; margin:0 auto; }
-        .hf-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
-        .hf-title{ margin:0; font-size:32px; font-weight:900; color:#0f172a; line-height:1.05; }
-        .hf-sub{ margin:6px 0 0; color:#64748b; }
+        .hf-wrap{
+            max-width: 1380px;
+            margin: 0 auto;
+        }
 
-        .hf-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
-        @media(max-width: 980px){ .hf-grid{ grid-template-columns:1fr; } }
+        .hf-title{
+            margin: 0;
+            font-size: 38px;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1.05;
+        }
+
+        .hf-sub{
+            margin: 8px 0 0;
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        .hf-grid{
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        @media (max-width: 980px){
+            .hf-grid{
+                grid-template-columns: 1fr;
+            }
+        }
 
         .hf-tile{
-            background:#fff;
-            border:1px solid rgba(15,23,42,.08);
-            border-radius:16px;
+            background: #ffffff;
+            border: 1px solid rgba(15,23,42,.08);
+            border-radius: 22px;
             box-shadow: var(--shadow);
-            padding:16px;
-            display:flex;
-            flex-direction:column;
-            gap:10px;
-            min-height: 190px;
-            position:relative;
-        }
-        .hf-tile.clickable{ cursor:pointer; }
-        .hf-tile.clickable:hover{
-            border-color: rgba(15,23,42,.16);
-            transform: translateY(-1px);
-            transition: .12s ease;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-height: 255px;
         }
 
-        .hf-k{ font-size:12px; color:#64748b; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
-        .hf-v{ font-size:22px; font-weight:900; color:#0f172a; margin-top:-2px; }
-        .hf-muted{ color:#64748b; font-size:13px; line-height:1.4; }
-
-        /* ✅ Botones un poco más grandes / más estéticos */
-        .hf-actions{
-            display:flex;
-            gap:12px;
-            flex-wrap:wrap;
-            margin-top:auto;
+        .hf-k{
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: .08em;
         }
-        .hf-actions .btn{
-            min-width: 240px;
-            padding: 12px 16px;
+
+        .hf-v{
+            font-size: 30px;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1.08;
+            margin-top: -2px;
+        }
+
+        .hf-muted{
+            color: #64748b;
             font-size: 14px;
-            border-radius: 12px;
+            line-height: 1.5;
+            max-width: 90%;
         }
 
-        .hf-tile-link{
-            position:absolute;
-            inset:0;
-            border-radius:16px;
-            z-index:1;
+        .hf-actions{
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: auto;
+            padding-top: 8px;
         }
-        .hf-actions, .hf-k, .hf-v, .hf-muted{ position:relative; z-index:2; }
+
+        .hf-actions-row{
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 980px){
+            .hf-actions-row{
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hf-btn{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 92px;
+            padding: 16px 20px;
+            border-radius: 28px;
+            text-decoration: none;
+            font-size: 22px;
+            font-weight: 900;
+            line-height: 1.1;
+            text-align: center;
+            transition: all .18s ease;
+            border: 4px solid transparent;
+            box-shadow: none;
+        }
+
+        .hf-btn:hover{
+            text-decoration: none;
+            transform: translateY(-1px);
+        }
+
+        .hf-btn-outline{
+            background: #ffffff;
+            color: #0f172a;
+            border-color: #1e2235;
+        }
+
+        .hf-btn-outline:hover{
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .hf-btn-solid{
+            background: linear-gradient(135deg, #214c3c 0%, #1d4637 100%);
+            color: #ffffff;
+            border-color: #214c3c;
+        }
+
+        .hf-btn-solid:hover{
+            background: linear-gradient(135deg, #1d4637 0%, #17392d 100%);
+            color: #ffffff;
+        }
     </style>
 
     <div class="hf-wrap">
@@ -65,37 +142,60 @@
                 <div class="header-left">
                     <div>
                         <h1 class="hf-title">Historial Financiero</h1>
-                        <p class="hf-sub">Consulta tipo estado de cuenta: totales, filtros por período y exportación a PDF.</p>
+                        <p class="hf-sub">
+                            Consulta los movimientos financieros por módulo, con vistas generales,
+                            filtros por período y acceso rápido a cada área.
+                        </p>
                     </div>
                 </div>
             </div>
 
             <div class="card-body">
                 <div class="hf-grid">
+
                     <div class="hf-tile">
                         <div class="hf-k">Módulo</div>
                         <div class="hf-v">Historial de Gastos Médicos</div>
                         <div class="hf-muted">
-                            Vista general (todas las habitaciones) y vista por habitación.
-                            En “Por habitación” se muestra paciente + diagnóstico.
+                            Consulta el historial general de habitaciones y emergencias,
+                            o revisa el detalle específico por habitación con paciente y diagnóstico.
                         </div>
+
                         <div class="hf-actions">
-                            <a class="btn btn-primary" th:href="@{/gastos-medicos/historial(vista='general', periodo='dia')}">Historial General</a>
-                            <a class="btn btn-secondary" th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo='dia')}">Historial por Habitación</a>
+                            <div class="hf-actions-row">
+                                <a class="hf-btn hf-btn-outline"
+                                   th:href="@{/gastos-medicos/historial(vista='general', periodo='dia')}">
+                                    Historial General
+                                </a>
+
+                                <a class="hf-btn hf-btn-solid"
+                                   th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo='dia')}">
+                                    Historial Habitación
+                                </a>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- ✅ Farmacia: mismo estilo que el otro (2 botones) -->
                     <div class="hf-tile">
                         <div class="hf-k">Módulo</div>
-                        <div class="hf-v">Historial de Farmacia (Ventas Externas)</div>
+                        <div class="hf-v">Historial de Farmacia</div>
                         <div class="hf-muted">
-                            Estado de cuenta por período: ventas, método de pago, totales y PDF por venta.
+                            Revisa el historial general de ventas y movimientos de farmacia,
+                            o entra directamente al módulo de atención para trabajar en caja.
                         </div>
 
                         <div class="hf-actions">
-                            <a class="btn btn-primary" th:href="@{/historial-financiero/farmacia(periodo='dia')}">Historial de Farmacia</a>
-                            <a class="btn btn-secondary" th:href="@{/farmacia/atencion}">Ir a Atención</a>
+                            <div class="hf-actions-row">
+                                <a class="hf-btn hf-btn-outline"
+                                   th:href="@{/historial-financiero/farmacia(periodo='dia')}">
+                                    Historial General
+                                </a>
+
+                                <a class="hf-btn hf-btn-solid"
+                                   th:href="@{/farmacia/atencion}">
+                                    Atención Farmacia
+                                </a>
+                            </div>
                         </div>
                     </div>
 
