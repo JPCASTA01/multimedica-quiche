@@ -40,17 +40,26 @@ body{
     height:100%;
     overflow-x:hidden;
     overflow-y:auto;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar{
+    width:0;
+    height:0;
+    display:none;
 }
 
 body{
-    min-height:100dvh;
+    min-height:100vh;
     -webkit-overflow-scrolling:touch;
     touch-action:auto;
 }
 
 .layout{
     display:flex;
-    min-height:100dvh;
+    min-height:100vh;
     height:auto;
     align-items:stretch;
     overflow:visible;
@@ -60,22 +69,28 @@ body{
     background: var(--navy);
     color: var(--text-light);
     width:72px;
-    transition: width 180ms ease, transform 180ms ease;
-    position:relative;
-    top:auto;
-    left:auto;
-    z-index:60;
-    min-height:100%;
-    height:auto;
+    transition: width 180ms ease, transform 180ms ease, background 180ms ease;
+    position:fixed;
+    top:0;
+    left:0;
+    bottom:0;
+    z-index:220;
     align-self:stretch;
-    overflow:hidden;
-    -webkit-overflow-scrolling:auto;
+    overflow-x:hidden;
+    overflow-y:hidden;
     box-shadow: 2px 0 10px rgba(0,0,0,0.12);
+    display:flex;
+    flex-direction:column;
 }
 
 .sidebar::after{
     display:none;
     content:none;
+}
+
+.sidebar{
+    scrollbar-width:none;
+    -ms-overflow-style:none;
 }
 
 .sidebar::-webkit-scrollbar{
@@ -84,17 +99,37 @@ body{
     display:none;
 }
 
+.sidebar-nav{
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+}
+
+.sidebar-nav::-webkit-scrollbar{
+    width:0;
+    height:0;
+    display:none;
+}
+
 body.app-desktop-only .sidebar{
-    position:relative;
-    top:auto;
-    left:auto;
-    bottom:auto;
-    min-height:100%;
-    height:auto;
+    position:fixed;
+    top:0;
+    left:0;
+    bottom:0;
+    width:72px;
     flex:0 0 auto;
     align-self:stretch;
-    overflow:hidden;
-    -webkit-overflow-scrolling:auto;
+    overflow-x:hidden;
+    overflow-y:hidden;
+}
+
+body.app-desktop-only .sidebar.expanded{
+    width:236px;
+}
+
+@media (hover:hover) and (pointer:fine){
+    body.app-desktop-only .sidebar:hover{
+        width:236px;
+    }
 }
 
 body.app-desktop-only .sidebar,
@@ -110,6 +145,8 @@ body.app-desktop-only .backdrop{
 @media (hover:hover) and (pointer:fine){
     .sidebar:hover{
         width:236px;
+        overflow-x:hidden;
+        overflow-y:auto;
     }
 
     .sidebar:hover .sidebar-text{
@@ -117,14 +154,27 @@ body.app-desktop-only .backdrop{
         transform:none;
     }
 
+    body.app-desktop-only .sidebar:hover{
+        width:236px;
+    }
+
     .layout:has(.sidebar:hover) .main{
-        margin-left:0;
+        margin-left:236px;
+    }
+
+    .layout:has(.sidebar:hover) .topbar{
+        left:236px;
+        right:0;
+        width:auto;
     }
 }
 
 /* Toggle por click */
 .sidebar.expanded{
     width:236px;
+    overflow-x:hidden;
+    overflow-y:auto;
+    z-index:220;
 }
 
 .sidebar.expanded .sidebar-text{
@@ -140,6 +190,14 @@ body.app-desktop-only .backdrop{
     min-height:90px;
     padding:10px 12px;
     border-bottom:1px solid rgba(255,255,255,0.10);
+}
+
+.sidebar-header{
+    flex:0 0 90px;
+}
+
+.sidebar-nav{
+    min-height:0;
 }
 
 .burger{
@@ -164,6 +222,7 @@ body.app-desktop-only .backdrop{
     gap:2px;
     padding:10px 8px 16px;
     min-width:0;
+    flex:1 1 auto;
 }
 
 .nav-item{
@@ -217,13 +276,13 @@ body.app-desktop-only .backdrop{
 .main{
     flex:1 1 auto;
     min-width:0;
-    margin-left:0;
-    min-height:100dvh;
+    margin-left:72px;
+    min-height:100vh;
     height:auto;
     display:flex;
     flex-direction:column;
     overflow:visible;
-    transition:none;
+    transition:margin-left 180ms ease;
     align-self:stretch;
 }
 
@@ -231,7 +290,7 @@ body.app-desktop-only .backdrop{
     flex:1 1 auto;
     min-height:0;
     overflow:visible;
-    padding:24px;
+    padding:114px 24px 24px !important;
     scrollbar-gutter:stable;
 }
 
@@ -240,7 +299,7 @@ body.app-desktop-only .backdrop{
 }
 
 .layout.sidebar-expanded .main{
-    margin-left:0;
+    margin-left:236px;
 }
 
 body.app-desktop-only .layout{
@@ -252,8 +311,13 @@ body.app-desktop-only .sidebar{
     flex:0 0 auto;
 }
 
+body.app-desktop-only .layout.sidebar-expanded .sidebar{
+    width:236px;
+}
+
 body.app-desktop-only .main{
     min-width:0;
+    margin-left:72px;
 }
 
 body.app-desktop-only .page{
@@ -270,6 +334,13 @@ body.app-desktop-only .page{
     flex:0 0 90px;
     min-width:0;
     overflow:visible;
+    position:fixed;
+    top:0;
+    left:72px;
+    right:0;
+    width:auto;
+    z-index:210;
+    transition:left 180ms ease, width 180ms ease;
 }
 
 .burger-topbar{
@@ -286,16 +357,47 @@ body.app-desktop-only .page{
     }
 }
 
+body.app-desktop-only .burger-topbar{
+    display:none !important;
+}
+
 /* =========================
    Modo unificado desktop
    ========================= */
 
-.app-desktop-only .burger-topbar{
-    display:none !important;
+body.app-desktop-only .layout.sidebar-expanded .topbar{
+    left:236px;
+    right:0;
+    width:auto;
 }
 
-.backdrop{
-    display:none !important;
+body.desktop-touch-pan .sidebar,
+body.desktop-touch-pan .main,
+body.desktop-touch-pan .topbar{
+    transition:none !important;
+}
+
+body.desktop-touch-pan .sidebar:hover{
+    width:72px !important;
+}
+
+body.desktop-touch-pan .layout:has(.sidebar:hover) .main{
+    margin-left:72px !important;
+}
+
+body.desktop-touch-pan .layout:has(.sidebar:hover) .topbar{
+    left:72px !important;
+    right:0 !important;
+    width:auto !important;
+}
+
+body.desktop-touch-pan .sidebar.expanded{
+    width:236px !important;
+}
+
+body.desktop-touch-pan .sidebar.expanded .sidebar-text{
+    opacity:1;
+    transform:none;
 }
 
 /* Navbar legacy (si se usa en alguna vista vieja) */
@@ -323,12 +425,11 @@ body.app-desktop-only .page{
    Page container / Cards
    ========================= */
 
-.page, .page-container{ padding:24px; }
-
 .page-container{
     width:100%;
-    max-width: 1320px;
-    margin: 0 auto;
+    max-width:1320px;
+    margin:0 auto;
+    padding:0;
 }
 
 .card{

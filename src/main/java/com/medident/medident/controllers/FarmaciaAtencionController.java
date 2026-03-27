@@ -13,7 +13,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -489,6 +494,268 @@ public class FarmaciaAtencionController {
         cajaFarmaciaRepository.save(caja);
 
         return cajaToResponse(caja);
+    }
+
+    // =========================
+    // EXPORTAR TOTALES DEL DÍA (EXCEL)
+    // =========================
+    @GetMapping("/atencion/exportar-totales")
+    @Transactional(Transactional.TxType.REQUIRED)
+    public ResponseEntity<byte[]> exportarTotalesDelDia(@AuthenticationPrincipal UserDetails userDetails) {
+        usuario(userDetails);
+
+        LocalDate hoy = LocalDate.now();
+        CajaFarmacia caja = findCajaHoy();
+
+        List<VentaFarmacia> ventasDelDia = ventaFarmaciaRepository.findAll().stream()
+                .filter(Objects::nonNull)
+                .filter(v -> v.getFechaHora() != null)
+                .filter(v -> hoy.equals(v.getFechaHora().toLocalDate()))
+                .sorted(Comparator.comparing(VentaFarmacia::getFechaHora))
+                .toList();
+
+        BigDecimal totalEfectivo = BigDecimal.ZERO;
+        BigDecimal totalTarjeta = BigDecimal.ZERO;
+        BigDecimal totalTransferencia = BigDecimal.ZERO;
+
+        for (VentaFarmacia venta : ventasDelDia) {
+            BigDecimal totalVenta = nz(venta.getTotal());
+            MetodoPagoFarmacia metodo = venta.getMetodoPago() == null
+                    ? MetodoPagoFarmacia.EFECTIVO
+                    : venta.getMetodoPago();
+
+            if (metodo == MetodoPagoFarmacia.EFECTIVO) {
+                totalEfectivo = totalEfectivo.add(totalVenta);
+            } else if (metodo == MetodoPagoFarmacia.TARJETA) {
+                totalTarjeta = totalTarjeta.add(totalVenta);
+            } else if (metodo == MetodoPagoFarmacia.TRANSFERENCIA) {
+                totalTransferencia = totalTransferencia.add(totalVenta);
+            }
+        }
+
+        BigDecimal efectivoInicial = caja != null ? nz(caja.getEfectivoInicial()) : BigDecimal.ZERO;
+        BigDecimal efectivoEsperado = efectivoInicial.add(totalEfectivo);
+        BigDecimal totalGeneral = totalEfectivo.add(totalTarjeta).add(totalTransferencia);
+
+        String nombreClinica = "MEDIDENT";
+        if (caja != null && caja.getClinica() != null && !safe(caja.getClinica().getNombre()).isEmpty()) {
+            nombreClinica = safe(caja.getClinica().getNombre());
+        } else {
+            nombreClinica = usuarioRepository.findAll().stream()
+                    .filter(Objects::nonNull)
+                    .filter(Usuario::isActivo)
+                    .map(Usuario::getClinica)
+                    .filter(Objects::nonNull)
+                    .map(Clinica::getNombre)
+                    .map(FarmaciaAtencionController::safe)
+                    .filter(s -> !s.isEmpty())
+                    .findFirst()
+                    .orElse("MEDIDENT");
+        }
+
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("Totales del día");
+
+            DataFormat dataFormat = wb.createDataFormat();
+
+            Font titleFont = wb.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 16);
+            titleFont.setColor(IndexedColors.WHITE.getIndex());
+
+            Font subtitleFont = wb.createFont();
+            subtitleFont.setBold(true);
+            subtitleFont.setFontHeightInPoints((short) 11);
+
+            Font headerFont = wb.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+
+            Font valueFont = wb.createFont();
+            valueFont.setBold(true);
+
+            Font totalFont = wb.createFont();
+            totalFont.setBold(true);
+            totalFont.setFontHeightInPoints((short) 12);
+            totalFont.setColor(IndexedColors.WHITE.getIndex());
+
+            CellStyle titleStyle = wb.createCellStyle();
+            titleStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            titleStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            titleStyle.setFont(titleFont);
+
+            CellStyle subtitleStyle = wb.createCellStyle();
+            subtitleStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            subtitleStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            subtitleStyle.setAlignment(HorizontalAlignment.LEFT);
+            subtitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            subtitleStyle.setFont(subtitleFont);
+
+            CellStyle sectionHeaderStyle = wb.createCellStyle();
+            sectionHeaderStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            sectionHeaderStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            sectionHeaderStyle.setAlignment(HorizontalAlignment.CENTER);
+            sectionHeaderStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            sectionHeaderStyle.setFont(headerFont);
+            sectionHeaderStyle.setBorderTop(BorderStyle.THIN);
+            sectionHeaderStyle.setBorderBottom(BorderStyle.THIN);
+            sectionHeaderStyle.setBorderLeft(BorderStyle.THIN);
+            sectionHeaderStyle.setBorderRight(BorderStyle.THIN);
+
+            CellStyle labelStyle = wb.createCellStyle();
+            labelStyle.setAlignment(HorizontalAlignment.LEFT);
+            labelStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            labelStyle.setBorderTop(BorderStyle.THIN);
+            labelStyle.setBorderBottom(BorderStyle.THIN);
+            labelStyle.setBorderLeft(BorderStyle.THIN);
+            labelStyle.setBorderRight(BorderStyle.THIN);
+
+            CellStyle moneyStyle = wb.createCellStyle();
+            moneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            moneyStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            moneyStyle.setDataFormat(dataFormat.getFormat("\"Q.\" #,##0.00"));
+            moneyStyle.setBorderTop(BorderStyle.THIN);
+            moneyStyle.setBorderBottom(BorderStyle.THIN);
+            moneyStyle.setBorderLeft(BorderStyle.THIN);
+            moneyStyle.setBorderRight(BorderStyle.THIN);
+
+            CellStyle moneyStrongStyle = wb.createCellStyle();
+            moneyStrongStyle.cloneStyleFrom(moneyStyle);
+            moneyStrongStyle.setFont(valueFont);
+
+            CellStyle totalLabelStyle = wb.createCellStyle();
+            totalLabelStyle.setFillForegroundColor(IndexedColors.DARK_GREEN.getIndex());
+            totalLabelStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            totalLabelStyle.setAlignment(HorizontalAlignment.LEFT);
+            totalLabelStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            totalLabelStyle.setFont(totalFont);
+            totalLabelStyle.setBorderTop(BorderStyle.THIN);
+            totalLabelStyle.setBorderBottom(BorderStyle.THIN);
+            totalLabelStyle.setBorderLeft(BorderStyle.THIN);
+            totalLabelStyle.setBorderRight(BorderStyle.THIN);
+
+            CellStyle totalMoneyStyle = wb.createCellStyle();
+            totalMoneyStyle.cloneStyleFrom(totalLabelStyle);
+            totalMoneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            totalMoneyStyle.setDataFormat(dataFormat.getFormat("\"Q.\" #,##0.00"));
+
+            int rowIdx = 0;
+
+            Row titleRow = sheet.createRow(rowIdx++);
+            titleRow.setHeightInPoints(26);
+            Cell titleCell = titleRow.createCell(0);
+            titleCell.setCellValue("RESUMEN DE TOTALES - FARMACIA AL PÚBLICO");
+            titleCell.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 1));
+
+            Row subRow1 = sheet.createRow(rowIdx++);
+            Cell subCell1 = subRow1.createCell(0);
+            subCell1.setCellValue("Clínica: " + nombreClinica);
+            subCell1.setCellStyle(subtitleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 1));
+
+            Row subRow2 = sheet.createRow(rowIdx++);
+            Cell subCell2 = subRow2.createCell(0);
+            subCell2.setCellValue("Fecha: " + hoy);
+            subCell2.setCellStyle(subtitleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 1));
+
+            rowIdx++;
+
+            Row sec1 = sheet.createRow(rowIdx++);
+            Cell sec1c1 = sec1.createCell(0);
+            sec1c1.setCellValue("RESUMEN DE INGRESOS");
+            sec1c1.setCellStyle(sectionHeaderStyle);
+            Cell sec1c2 = sec1.createCell(1);
+            sec1c2.setCellStyle(sectionHeaderStyle);
+
+            Row r1 = sheet.createRow(rowIdx++);
+            Cell r1c1 = r1.createCell(0);
+            r1c1.setCellValue("Ventas en efectivo");
+            r1c1.setCellStyle(labelStyle);
+            Cell r1c2 = r1.createCell(1);
+            r1c2.setCellValue(totalEfectivo.doubleValue());
+            r1c2.setCellStyle(moneyStrongStyle);
+
+            Row r2 = sheet.createRow(rowIdx++);
+            Cell r2c1 = r2.createCell(0);
+            r2c1.setCellValue("Ventas con tarjeta");
+            r2c1.setCellStyle(labelStyle);
+            Cell r2c2 = r2.createCell(1);
+            r2c2.setCellValue(totalTarjeta.doubleValue());
+            r2c2.setCellStyle(moneyStrongStyle);
+
+            Row r3 = sheet.createRow(rowIdx++);
+            Cell r3c1 = r3.createCell(0);
+            r3c1.setCellValue("Ventas por transferencia");
+            r3c1.setCellStyle(labelStyle);
+            Cell r3c2 = r3.createCell(1);
+            r3c2.setCellValue(totalTransferencia.doubleValue());
+            r3c2.setCellStyle(moneyStrongStyle);
+
+            Row r4 = sheet.createRow(rowIdx++);
+            Cell r4c1 = r4.createCell(0);
+            r4c1.setCellValue("Cantidad de ventas del día");
+            r4c1.setCellStyle(labelStyle);
+            Cell r4c2 = r4.createCell(1);
+            r4c2.setCellValue(ventasDelDia.size());
+            r4c2.setCellStyle(labelStyle);
+
+            rowIdx++;
+
+            Row sec2 = sheet.createRow(rowIdx++);
+            Cell sec2c1 = sec2.createCell(0);
+            sec2c1.setCellValue("DATOS DE CAJA");
+            sec2c1.setCellStyle(sectionHeaderStyle);
+            Cell sec2c2 = sec2.createCell(1);
+            sec2c2.setCellStyle(sectionHeaderStyle);
+
+            Row r5 = sheet.createRow(rowIdx++);
+            Cell r5c1 = r5.createCell(0);
+            r5c1.setCellValue("Efectivo inicial");
+            r5c1.setCellStyle(labelStyle);
+            Cell r5c2 = r5.createCell(1);
+            r5c2.setCellValue(efectivoInicial.doubleValue());
+            r5c2.setCellStyle(moneyStyle);
+
+            Row r6 = sheet.createRow(rowIdx++);
+            Cell r6c1 = r6.createCell(0);
+            r6c1.setCellValue("Efectivo esperado en caja");
+            r6c1.setCellStyle(labelStyle);
+            Cell r6c2 = r6.createCell(1);
+            r6c2.setCellValue(efectivoEsperado.doubleValue());
+            r6c2.setCellStyle(moneyStrongStyle);
+
+            rowIdx++;
+
+            Row totalRow = sheet.createRow(rowIdx++);
+            totalRow.setHeightInPoints(22);
+
+            Cell totalLabelCell = totalRow.createCell(0);
+            totalLabelCell.setCellValue("TOTAL GENERAL DEL DÍA");
+            totalLabelCell.setCellStyle(totalLabelStyle);
+
+            Cell totalValueCell = totalRow.createCell(1);
+            totalValueCell.setCellValue(totalGeneral.doubleValue());
+            totalValueCell.setCellStyle(totalMoneyStyle);
+
+            sheet.setColumnWidth(0, 9000);
+            sheet.setColumnWidth(1, 5000);
+
+            wb.write(out);
+
+            String filename = "farmacia_totales_" + hoy + ".xlsx";
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(out.toByteArray());
+
+        } catch (IOException e) {
+            throw new RuntimeException("No se pudo generar el Excel de totales del día.", e);
+        }
     }
 
     // =========================

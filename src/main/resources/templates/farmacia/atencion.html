@@ -18,6 +18,43 @@
         .page-subtitle{ margin:6px 0 0; color:#64748b; }
         .module-actions{ display:flex; gap:10px; flex-wrap:wrap; }
 
+        .fx-head-actions{
+            display:flex;
+            flex-direction:column;
+            align-items:flex-end;
+            gap:10px;
+        }
+
+        .fx-head-top-row{
+            display:flex;
+            gap:10px;
+            justify-content:flex-end;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+
+        .fx-head-bottom-row{
+            display:flex;
+            justify-content:flex-end;
+            width:100%;
+        }
+
+        .fx-head-btn{
+            min-width:190px;
+            justify-content:center;
+        }
+
+        .fx-btn-exportar{
+            background:#0b1f3a !important;
+            border:1px solid #0b1f3a !important;
+            color:#fff !important;
+            font-weight:700;
+        }
+
+        .fx-btn-exportar:hover{
+            filter:brightness(.95);
+        }
+
         .fx-bar{
             display:flex; gap:10px; justify-content:space-between; align-items:center;
             padding:12px; border:1px solid rgba(15,23,42,.08); border-radius:14px;
@@ -356,9 +393,22 @@
                 <h1 class="page-title">Farmacia - Atención al Cliente</h1>
                 <p class="page-subtitle">Ventas del día, caja y atención directa al cliente.</p>
             </div>
-            <div class="module-actions">
-                <button type="button" class="btn btn-secondary" onclick="Fx.openModal('modalAbrir')">Abrir cuenta</button>
-                <button type="button" class="btn btn-pdf" onclick="Fx.openCerrarCuenta()">Finalizar cuenta</button>
+            <div class="module-actions fx-head-actions">
+                <div class="fx-head-top-row">
+                    <button type="button" class="btn btn-secondary fx-head-btn" onclick="Fx.openModal('modalAbrir')">
+                        Abrir cuenta
+                    </button>
+
+                    <button type="button" class="btn btn-pdf fx-head-btn" onclick="Fx.openCerrarCuenta()">
+                        Finalizar cuenta
+                    </button>
+                </div>
+
+                <div class="fx-head-bottom-row">
+                    <button type="button" class="btn fx-btn-exportar fx-head-btn" onclick="Fx.exportarTotales()">
+                        Exportar Totales
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -890,6 +940,10 @@
                 if (t) t.textContent = title || 'Mensaje';
                 if (b) b.textContent = msg || '';
                 openModal('modalMsg');
+            };
+
+            const exportarTotales = () => {
+                window.location.href = '/farmacia/atencion/exportar-totales';
             };
 
             const setCajaUI = () => {
@@ -1872,6 +1926,7 @@
                 openConfirmCobro, confirmarCobro,
                 abrirCuenta, openCerrarCuenta, continuarCierre, volverCierre, cerrarCuenta,
                 cerrarResumen, abrirPdfVenta,
+                exportarTotales,
                 resetSearch,
                 toggleInsumos, addInsumo,
                 init,

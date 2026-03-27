@@ -29,9 +29,26 @@
     }
 
     body.app-desktop-only .topbar{
-      position:relative;
-      top:auto;
-      z-index:40;
+      position:fixed;
+      top:0;
+      left:72px;
+      right:0;
+      width:calc(100% - 72px);
+      z-index:210;
+      overflow:visible;
+      transition:left 180ms ease, width 180ms ease;
+    }
+
+    body.app-desktop-only .layout.sidebar-expanded .topbar{
+      left:236px;
+      width:calc(100% - 236px);
+    }
+
+    @media (hover:hover) and (pointer:fine){
+      body.app-desktop-only .layout:has(.sidebar:hover) .topbar{
+        left:236px;
+        width:calc(100% - 236px);
+      }
     }
 
     .tb-left{
