@@ -149,6 +149,8 @@ public class GmHabitacionService {
         gm.setPacienteCorreo(trimOrNull(em.getPacienteCorreo()));
         gm.setTituloProcedimiento(trimOrNull(em.getDiagnostico()));
         gm.setPlanTratamiento(trimOrNull(em.getPlanTratamiento()));
+        gm.setFechaHoraIngreso(em.getFechaHoraIngreso());
+        gm.setFechaHoraEgreso(em.getFechaHoraEgreso());
 
         if (em.getGastosFarmacia() != null) {
             for (EmGastoFarmaciaItem src : em.getGastosFarmacia()) {
@@ -320,6 +322,42 @@ public class GmHabitacionService {
         storeRepo.deleteById(id);
     }
 
+    public void limpiarHabitacion(Long id) {
+        if (id == null) throw new IllegalArgumentException("Habitación inválida.");
+
+        GmHabitacion h = getOrThrow(id);
+        ensureCollections(h);
+
+        devolverStockFarmaciaHabitacion(h);
+        h.limpiarCuentaCompleta();
+
+        safeRecalcular(h, "limpiarHabitacion");
+        persist(h);
+    }
+
+    private void devolverStockFarmaciaHabitacion(GmHabitacion h) {
+        if (h == null || h.getGastosFarmacia() == null) return;
+
+        for (GmGastoFarmaciaItem it : new ArrayList<>(h.getGastosFarmacia())) {
+            if (it == null) continue;
+
+            String origen = normalizarOrigen(it.getOrigen(), ORIGEN_INTERNA);
+            int cantidad = (it.getCantidad() == null) ? 0 : it.getCantidad();
+
+            if (it.getMedicamentoId() == null || cantidad <= 0) {
+                continue;
+            }
+
+            switch (origen) {
+                case ORIGEN_ENFERMERIA -> devolverEnfermeria(it.getMedicamentoId(), cantidad);
+                case ORIGEN_EXTERNA -> devolverFarmaciaExterna(it.getMedicamentoId(), cantidad);
+                case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(it.getMedicamentoId(), cantidad);
+                case ORIGEN_INTERNA -> farmaciaInternaService.devolver(it.getMedicamentoId(), cantidad);
+                default -> farmaciaInternaService.devolver(it.getMedicamentoId(), cantidad);
+            }
+        }
+    }
+
     public GmHabitacion getOrThrow(Long id) {
         if (id == null) throw new IllegalArgumentException("Habitacion invalida.");
         GmHabitacion h = db.get(id);
@@ -348,6 +386,32 @@ public class GmHabitacionService {
             String tituloProcedimiento,
             String planTratamiento
     ) {
+        guardarPaciente(
+                habitacionId,
+                pacienteNombre,
+                pacienteEdad,
+                pacienteDpi,
+                pacienteTelefono,
+                pacienteCorreo,
+                tituloProcedimiento,
+                planTratamiento,
+                null,
+                null
+        );
+    }
+
+    public void guardarPaciente(
+            Long habitacionId,
+            String pacienteNombre,
+            Integer pacienteEdad,
+            String pacienteDpi,
+            String pacienteTelefono,
+            String pacienteCorreo,
+            String tituloProcedimiento,
+            String planTratamiento,
+            java.time.LocalDateTime fechaHoraIngreso,
+            java.time.LocalDateTime fechaHoraEgreso
+    ) {
         GmHabitacion h = getOrThrow(habitacionId);
 
         ensureCollections(h);
@@ -362,6 +426,8 @@ public class GmHabitacionService {
         h.setPacienteCorreo(trimOrNull(pacienteCorreo));
         h.setTituloProcedimiento(trimOrNull(tituloProcedimiento));
         h.setPlanTratamiento(trimOrNull(planTratamiento));
+        h.setFechaHoraIngreso(fechaHoraIngreso);
+        h.setFechaHoraEgreso(fechaHoraEgreso);
 
         if (pacienteEdad != null && pacienteEdad < 0) {
             h.setPacienteEdad(null);

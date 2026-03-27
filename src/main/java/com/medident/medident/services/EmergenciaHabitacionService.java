@@ -435,6 +435,34 @@ public class EmergenciaHabitacionService {
             String diagnostico,
             String planTratamiento
     ) {
+        guardarPaciente(
+                id,
+                pacienteNombres,
+                pacienteApellidos,
+                pacienteEdad,
+                pacienteDpi,
+                pacienteTelefono,
+                pacienteCorreo,
+                diagnostico,
+                planTratamiento,
+                null,
+                null
+        );
+    }
+
+    public void guardarPaciente(
+            Long id,
+            String pacienteNombres,
+            String pacienteApellidos,
+            Integer pacienteEdad,
+            String pacienteDpi,
+            String pacienteTelefono,
+            String pacienteCorreo,
+            String diagnostico,
+            String planTratamiento,
+            java.time.LocalDateTime fechaHoraIngreso,
+            java.time.LocalDateTime fechaHoraEgreso
+    ) {
         EmHabitacion h = getOrThrow(id);
 
         h.setPacienteNombres(trimOrNull(pacienteNombres));
@@ -445,6 +473,8 @@ public class EmergenciaHabitacionService {
         h.setPacienteCorreo(trimOrNull(pacienteCorreo));
         h.setDiagnostico(trimOrNull(diagnostico));
         h.setPlanTratamiento(trimOrNull(planTratamiento));
+        h.setFechaHoraIngreso(fechaHoraIngreso);
+        h.setFechaHoraEgreso(fechaHoraEgreso);
 
         if (h.getEstado() == EmHabitacion.Estado.DISPONIBLE) {
             h.setEstado(EmHabitacion.Estado.OCUPADA);
@@ -633,6 +663,8 @@ public class EmergenciaHabitacionService {
         c.setPacienteCorreo(origen.getPacienteCorreo());
         c.setDiagnostico(origen.getDiagnostico());
         c.setPlanTratamiento(origen.getPlanTratamiento());
+        c.setFechaHoraIngreso(origen.getFechaHoraIngreso());
+        c.setFechaHoraEgreso(origen.getFechaHoraEgreso());
 
         c.setGastosFarmacia(copyFarmacia(origen.getGastosFarmacia()));
         c.setHonorariosMedicos(copyHonorarios(origen.getHonorariosMedicos()));
@@ -813,9 +845,32 @@ public class EmergenciaHabitacionService {
     private void limpiarHabitacion(EmHabitacion h) {
         if (h == null) return;
 
+        devolverStockFarmaciaHabitacion(h);
         h.limpiarCuentaCompleta();
         ensureCollections(h);
         safeRecalcular(h, "limpiarHabitacion");
+    }
+
+    private void devolverStockFarmaciaHabitacion(EmHabitacion h) {
+        if (h == null || h.getGastosFarmacia() == null) return;
+
+        for (EmGastoFarmaciaItem it : new ArrayList<>(h.getGastosFarmacia())) {
+            if (it == null) continue;
+
+            String origen = normalizarOrigen(it.getOrigen(), ORIGEN_ENFERMERIA);
+            int cantidad = (it.getCantidad() == null) ? 0 : it.getCantidad();
+
+            if (it.getMedicamentoId() == null || cantidad <= 0) {
+                continue;
+            }
+
+            switch (origen) {
+                case ORIGEN_ENFERMERIA -> devolverMedicamentoEnfermeria(it.getMedicamentoId(), cantidad);
+                case ORIGEN_INTERNA -> farmaciaInternaService.devolver(it.getMedicamentoId(), cantidad);
+                case ORIGEN_EXTERNA -> devolverMedicamentoExterna(it.getMedicamentoId(), cantidad);
+                case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(it.getMedicamentoId(), cantidad);
+            }
+        }
     }
 
     // =========================

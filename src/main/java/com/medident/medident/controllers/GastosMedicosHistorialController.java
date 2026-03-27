@@ -7,6 +7,14 @@ import com.medident.medident.model.TipoMovimientoCuenta;
 import com.medident.medident.repositories.GmMovimientoCuentaRepository;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medident.medident.model.GmResumenHistorico;
+import com.medident.medident.repositories.GmResumenHistoricoRepository;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -44,17 +52,21 @@ public class GastosMedicosHistorialController {
     private final GmMovimientoCuentaRepository movimientoRepo;
     private final GmHabitacionService gmHabitacionService;
     private final EmergenciaHabitacionService emHabitacionService;
+    private final GmResumenHistoricoRepository resumenHistoricoRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
     private static final Pattern FIRST_NUMBER = Pattern.compile("(\\d+)");
 
     public GastosMedicosHistorialController(
             GmMovimientoCuentaRepository movimientoRepo,
             GmHabitacionService gmHabitacionService,
-            EmergenciaHabitacionService emHabitacionService
+            EmergenciaHabitacionService emHabitacionService,
+            GmResumenHistoricoRepository resumenHistoricoRepository
     ) {
         this.movimientoRepo = movimientoRepo;
         this.gmHabitacionService = gmHabitacionService;
         this.emHabitacionService = emHabitacionService;
+        this.resumenHistoricoRepository = resumenHistoricoRepository;
     }
 
     @GetMapping("/gastos-medicos/historial")
@@ -85,6 +97,51 @@ public class GastosMedicosHistorialController {
         HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId, modulo);
         bindModel(model, vm);
         return "gastos-medicos/habitaciones/historial/historial-pdf";
+    }
+
+    @GetMapping("/gastos-medicos/historial/resumen/pdf")
+    public String historialResumenPdf(
+            @RequestParam("habitacionId") Long habitacionId,
+            @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "pacienteNombre", required = false) String pacienteNombre,
+            @RequestParam(value = "pacienteEdad", required = false) Integer pacienteEdad,
+            @RequestParam(value = "diagnostico", required = false) String diagnostico,
+            Model model
+    ) {
+        String periodoNorm = normalizePeriodo(periodo);
+
+        LocalDate hoy = LocalDate.now();
+        LocalDate desde;
+        LocalDate hasta;
+
+        if ("rango".equalsIgnoreCase(periodoNorm)) {
+            desde = parseDateOrDefault(desdeStr, hoy);
+            hasta = parseDateOrDefault(hastaStr, hoy);
+            if (hasta.isBefore(desde)) {
+                LocalDate tmp = desde;
+                desde = hasta;
+                hasta = tmp;
+            }
+        } else {
+            LocalDate d = parseDateOrDefault(desdeStr, hoy);
+            desde = d;
+            hasta = d;
+        }
+
+        GmResumenHistorico historico = resolveResumenHistorico(habitacionId, pacienteNombre, pacienteEdad, diagnostico, desde, hasta);
+        if (historico == null) {
+            return "redirect:/gastos-medicos/historial?vista=habitaciones&periodo="
+                    + periodoNorm
+                    + "&desde=" + desde
+                    + "&hasta=" + hasta
+                    + "&habitacionId=" + habitacionId;
+        }
+
+        model.addAttribute("resumen", buildResumenDesdeHistorico(historico));
+        model.addAttribute("id", habitacionId);
+        return "gastos-medicos/habitaciones/resumen-pdf";
     }
 
     @GetMapping("/gastos-medicos/historial/pdf-todos")
@@ -785,7 +842,16 @@ public class GastosMedicosHistorialController {
                             m.getHabitacionId(),
                             normalizeHabitacionDisplayName(m.getHabitacionNombre(), m.getHabitacionId())
                     );
-                    r.pdfUrl = buildFilaPdfUrl(periodoNorm, desde, hasta, m.getHabitacionId(), moduloNorm);
+                    r.pdfUrl = buildFilaPdfUrl(
+                            periodoNorm,
+                            desde,
+                            hasta,
+                            m.getHabitacionId(),
+                            moduloNorm,
+                            safe(m.getPacienteNombre()),
+                            m.getPacienteEdad(),
+                            safe(m.getDiagnostico())
+                    );
                     r.pacienteNombre = safe(m.getPacienteNombre());
                     r.pacienteEdad = m.getPacienteEdad();
                     r.diagnostico = safe(m.getDiagnostico());
@@ -995,21 +1061,43 @@ public class GastosMedicosHistorialController {
         }
     }
 
-    private String buildFilaPdfUrl(String periodoNorm, LocalDate desde, LocalDate hasta, Long habitacionId, String modulo) {
+    private String buildFilaPdfUrl(
+            String periodoNorm,
+            LocalDate desde,
+            LocalDate hasta,
+            Long habitacionId,
+            String modulo,
+            String pacienteNombre,
+            Integer pacienteEdad,
+            String diagnostico
+    ) {
         if (habitacionId == null) {
             return null;
         }
 
-        StringBuilder sb = new StringBuilder("/gastos-medicos/historial/pdf");
-        sb.append("?vista=habitaciones");
-        sb.append("&periodo=").append(periodoNorm == null ? "dia" : periodoNorm);
-        sb.append("&desde=").append(desde == null ? "" : desde);
-        sb.append("&hasta=").append(hasta == null ? "" : hasta);
-        sb.append("&habitacionId=").append(habitacionId);
-
         String moduloNorm = normalizeModulo(modulo);
-        if (!"todos".equals(moduloNorm)) {
-            sb.append("&modulo=").append(moduloNorm);
+
+        if ("emergencia".equals(moduloNorm) || isEmergenciaId(habitacionId)) {
+            return "/emergencia/habitaciones/" + habitacionId + "/resumen/pdf";
+        }
+
+        StringBuilder sb = new StringBuilder("/gastos-medicos/historial/resumen/pdf");
+        sb.append("?habitacionId=").append(habitacionId);
+        sb.append("&periodo=").append(periodoNorm == null ? "dia" : periodoNorm);
+        if (desde != null) {
+            sb.append("&desde=").append(desde);
+        }
+        if (hasta != null) {
+            sb.append("&hasta=").append(hasta);
+        }
+        if (!isBlank(pacienteNombre)) {
+            sb.append("&pacienteNombre=").append(urlEncode(pacienteNombre));
+        }
+        if (pacienteEdad != null) {
+            sb.append("&pacienteEdad=").append(pacienteEdad);
+        }
+        if (!isBlank(diagnostico)) {
+            sb.append("&diagnostico=").append(urlEncode(diagnostico));
         }
 
         return sb.toString();
@@ -1038,7 +1126,16 @@ public class GastosMedicosHistorialController {
                         m.getHabitacionId(),
                         normalizeHabitacionDisplayName(m.getHabitacionNombre(), m.getHabitacionId())
                 );
-                r.pdfUrl = buildFilaPdfUrl(periodoNorm, desde, hasta, m.getHabitacionId(), modulo);
+                r.pdfUrl = buildFilaPdfUrl(
+                        periodoNorm,
+                        desde,
+                        hasta,
+                        m.getHabitacionId(),
+                        modulo,
+                        safe(m.getPacienteNombre()),
+                        m.getPacienteEdad(),
+                        safe(m.getDiagnostico())
+                );
                 r.pacienteNombre = safe(m.getPacienteNombre());
                 r.pacienteEdad = m.getPacienteEdad();
                 r.diagnostico = safe(m.getDiagnostico());
@@ -1069,6 +1166,230 @@ public class GastosMedicosHistorialController {
         });
 
         return out;
+    }
+
+    private GmResumenHistorico resolveResumenHistorico(
+            Long habitacionId,
+            String pacienteNombre,
+            Integer pacienteEdad,
+            String diagnostico,
+            LocalDate desde,
+            LocalDate hasta
+    ) {
+        if (habitacionId == null) {
+            return null;
+        }
+
+        List<GmResumenHistorico> candidatos = resumenHistoricoRepository.findByHabitacionIdOrderByFechaFinalizacionDesc(habitacionId);
+        if (candidatos == null || candidatos.isEmpty()) {
+            return null;
+        }
+
+        String pacienteNorm = normalizeText(pacienteNombre);
+        String diagnosticoNorm = normalizeText(diagnostico);
+
+        LocalDate desdeReal = desde == null ? LocalDate.MIN : desde;
+        LocalDate hastaReal = hasta == null ? LocalDate.MAX : hasta;
+
+        for (GmResumenHistorico item : candidatos) {
+            if (item == null || item.getFechaFinalizacion() == null) {
+                continue;
+            }
+
+            LocalDate fecha = item.getFechaFinalizacion().toLocalDate();
+            if (fecha.isBefore(desdeReal) || fecha.isAfter(hastaReal)) {
+                continue;
+            }
+
+            if (!matchesText(item.getPacienteNombre(), pacienteNorm)) {
+                continue;
+            }
+
+            if (pacienteEdad != null && !Objects.equals(item.getPacienteEdad(), pacienteEdad)) {
+                continue;
+            }
+
+            if (!matchesText(item.getDiagnostico(), diagnosticoNorm)) {
+                continue;
+            }
+
+            return item;
+        }
+
+        return candidatos.get(0);
+    }
+
+    private boolean matchesText(String source, String expectedNorm) {
+        if (expectedNorm == null || expectedNorm.isBlank()) {
+            return true;
+        }
+        return normalizeText(source).equals(expectedNorm);
+    }
+
+    private String normalizeText(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    private String urlEncode(String value) {
+        try {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8);
+        } catch (Exception ex) {
+            return value;
+        }
+    }
+
+    private GastosMedicosHabitacionesController.ResumenCuenta buildResumenDesdeHistorico(GmResumenHistorico historico) {
+        GastosMedicosHabitacionesController.ResumenCuenta r = new GastosMedicosHabitacionesController.ResumenCuenta();
+
+        setField(r, "habitacionNombre", historico.getHabitacionNombre());
+        setField(r, "estadoAntes", "FINALIZADA");
+
+        setField(r, "pacienteNombre", historico.getPacienteNombre());
+        setField(r, "pacienteEdad", historico.getPacienteEdad());
+        setField(r, "pacienteDpi", historico.getPacienteDpi());
+        setField(r, "pacienteCorreo", historico.getPacienteCorreo());
+        setField(r, "pacienteTelefono", historico.getPacienteTelefono());
+        setField(r, "tituloProcedimiento", historico.getDiagnostico());
+
+        setField(r, "costoPorDia", BigDecimal.ZERO);
+        setField(r, "diasHabitacion", 0);
+        setField(r, "totalHabitacion", BigDecimal.ZERO);
+
+        setField(r, "totalFarmacia", zeroIfNull(historico.getTotalFarmacia()));
+        setField(r, "totalInsumos", zeroIfNull(historico.getTotalInsumos()));
+        setField(r, "totalLaboratorios", zeroIfNull(historico.getTotalLaboratorios()));
+        setField(r, "totalHonorarios", zeroIfNull(historico.getTotalHonorarios()));
+        setField(r, "totalIntervencion", zeroIfNull(historico.getTotalGeneral()));
+
+        setField(r, "farmacia", readFarmaciaItems(historico.getFarmaciaDetalleJson()));
+        setField(r, "insumos", readInsumoItems(historico.getInsumosDetalleJson()));
+        setField(r, "laboratorios", readInsumoItems(historico.getLaboratoriosDetalleJson()));
+        setField(r, "honorarios", readHonorarioItems(historico.getHonorariosDetalleJson()));
+
+        return r;
+    }
+
+    private List<GastosMedicosHabitacionesController.ResumenFarmaciaItem> readFarmaciaItems(String json) {
+        List<Map<String, Object>> raw = readJsonList(json);
+        List<GastosMedicosHabitacionesController.ResumenFarmaciaItem> out = new ArrayList<>();
+
+        for (Map<String, Object> row : raw) {
+            GastosMedicosHabitacionesController.ResumenFarmaciaItem item =
+                    new GastosMedicosHabitacionesController.ResumenFarmaciaItem();
+            setField(item, "nombre", asText(row.get("nombre")));
+            setField(item, "presentacion", asText(row.get("presentacion")));
+            setField(item, "precioUnitario", asBigDecimal(row.get("precioUnitario")));
+            setField(item, "cantidad", asInteger(row.get("cantidad")));
+            setField(item, "subtotal", asBigDecimal(row.get("subtotal")));
+            out.add(item);
+        }
+
+        return out;
+    }
+
+    private List<GastosMedicosHabitacionesController.ResumenHonorarioItem> readHonorarioItems(String json) {
+        List<Map<String, Object>> raw = readJsonList(json);
+        List<GastosMedicosHabitacionesController.ResumenHonorarioItem> out = new ArrayList<>();
+
+        for (Map<String, Object> row : raw) {
+            GastosMedicosHabitacionesController.ResumenHonorarioItem item =
+                    new GastosMedicosHabitacionesController.ResumenHonorarioItem();
+            setField(item, "doctorNombre", asText(row.get("doctorNombre")));
+            setField(item, "cargo", asText(row.get("cargo")));
+            setField(item, "monto", asBigDecimal(row.get("monto")));
+            out.add(item);
+        }
+
+        return out;
+    }
+
+    private List<GastosMedicosHabitacionesController.ResumenInsumoItem> readInsumoItems(String json) {
+        List<Map<String, Object>> raw = readJsonList(json);
+        List<GastosMedicosHabitacionesController.ResumenInsumoItem> out = new ArrayList<>();
+
+        for (Map<String, Object> row : raw) {
+            GastosMedicosHabitacionesController.ResumenInsumoItem item =
+                    new GastosMedicosHabitacionesController.ResumenInsumoItem();
+            setField(item, "nombre", asText(row.get("nombre")));
+            setField(item, "presentacion", asText(row.get("presentacion")));
+            setField(item, "precioUnitario", asBigDecimal(row.get("precioUnitario")));
+            setField(item, "cantidad", asInteger(row.get("cantidad")));
+            setField(item, "subtotal", asBigDecimal(row.get("subtotal")));
+            out.add(item);
+        }
+
+        return out;
+    }
+
+    private List<Map<String, Object>> readJsonList(String json) {
+        try {
+            String source = (json == null || json.trim().isEmpty()) ? "[]" : json;
+            return objectMapper.readValue(source, new TypeReference<List<Map<String, Object>>>() {});
+        } catch (IOException ex) {
+            return new ArrayList<>();
+        }
+    }
+
+    private String asText(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String out = String.valueOf(value).trim();
+        return out.isEmpty() ? null : out;
+    }
+
+    private Integer asInteger(Object value) {
+        if (value == null) {
+            return 0;
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        try {
+            return Integer.parseInt(String.valueOf(value).trim());
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    private BigDecimal asBigDecimal(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (value instanceof Number number) {
+            return BigDecimal.valueOf(number.doubleValue());
+        }
+        try {
+            return new BigDecimal(String.valueOf(value).trim());
+        } catch (Exception ex) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private void setField(Object target, String fieldName, Object value) {
+        if (target == null || fieldName == null) {
+            return;
+        }
+
+        Class<?> type = target.getClass();
+        while (type != null) {
+            try {
+                java.lang.reflect.Field field = type.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                field.set(target, value);
+                return;
+            } catch (NoSuchFieldException ex) {
+                type = type.getSuperclass();
+            } catch (Exception ex) {
+                return;
+            }
+        }
     }
 
     private void addInfoCell(PdfPTable table,

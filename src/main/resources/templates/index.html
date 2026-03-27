@@ -12,10 +12,16 @@
             max-width:100%;
             margin:0 auto;
             overflow:hidden;
+            height:calc(100vh - 150px);
+            min-height:calc(100vh - 150px);
+            max-height:calc(100vh - 150px);
         }
 
         .db-shell{
             width:100%;
+            height:100%;
+            min-height:100%;
+            max-height:100%;
             padding:4px 8px 4px;
             overflow:hidden;
             display:flex;
@@ -25,14 +31,20 @@
         .db-grid{
             display:grid;
             grid-template-columns:repeat(2, minmax(0, 1fr));
-            grid-template-rows:minmax(290px, 1fr) minmax(290px, 1fr);
-            min-height:calc(100svh - 225px);
+            grid-template-rows:repeat(2, minmax(0, 1fr));
             gap:10px;
             align-items:stretch;
+            height:100%;
+            min-height:0;
+            max-height:100%;
+            overflow:hidden;
         }
 
         .db-panel{
             min-width:0;
+            min-height:0;
+            height:100%;
+            max-height:100%;
             background:#fff;
             border:1px solid #e5e7eb;
             border-radius:22px;
@@ -40,12 +52,12 @@
             overflow:hidden;
             display:flex;
             flex-direction:column;
-            min-height:0;
         }
 
         .db-panel-head{
-            flex:0 0 auto;
+            flex:0 0 58px;
             min-height:58px;
+            max-height:58px;
             color:#fff;
             text-align:center;
             font-weight:900;
@@ -57,6 +69,7 @@
             display:flex;
             align-items:center;
             justify-content:center;
+            box-sizing:border-box;
         }
 
         .db-panel-head--surg{ background:#184634; }
@@ -167,6 +180,7 @@
         .db-panel-body{
             flex:1 1 auto;
             min-height:0;
+            max-height:100%;
             padding:10px;
             display:flex;
             flex-direction:column;
@@ -177,6 +191,7 @@
             overflow-x:hidden;
             scrollbar-width:none;
             -ms-overflow-style:none;
+            box-sizing:border-box;
         }
 
         .db-panel-body::-webkit-scrollbar{

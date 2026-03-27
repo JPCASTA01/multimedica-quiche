@@ -468,6 +468,61 @@
             font-weight:900;
             padding:0;
         }
+
+        .gm-page-head > div:first-child{
+            flex:1 1 auto;
+            min-width:0;
+        }
+
+        .gm-actions{
+            margin-left:auto;
+            align-items:center;
+        }
+
+        .gm-btn-clean{
+            background:#b91c1c;
+            color:#fff;
+            border:1px solid #b91c1c;
+        }
+        .gm-btn-clean:hover{
+            filter:brightness(.95);
+        }
+
+        .gm-paciente-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:16px;
+            flex-wrap:wrap;
+            margin-bottom:14px;
+        }
+
+        .gm-paciente-meta{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(220px, 1fr));
+            gap:12px;
+            min-width:min(100%, 520px);
+            margin-left:auto;
+        }
+
+        .gm-paciente-meta .gm-field{
+            min-width:0;
+        }
+
+        .gm-warning-inline{
+            margin-top:8px;
+            font-size:12px;
+            color:#92400e;
+            font-weight:800;
+        }
+
+        @media (max-width: 980px){
+            .gm-paciente-meta{
+                grid-template-columns:1fr;
+                min-width:100%;
+            }
+        }
+
     </style>
 
     <div class="page-container" style="overflow-x:hidden;">
@@ -492,7 +547,9 @@
                     </a>
 
                     <form th:action="@{|/emergencia/${habitacion.id}/eliminar|}" method="post" style="margin:0">
-                        <button class="btn btn-danger" type="button" id="btnEliminarHabitacion">Eliminar</button>
+                        <button class="btn gm-btn-clean" type="button" id="btnEliminarHabitacion">
+                            Limpiar habitación
+                        </button>
                         <button type="submit" id="submitEliminarHabitacion" style="display:none"></button>
                     </form>
                 </div>
@@ -516,18 +573,6 @@
 
             <!-- 1) PACIENTE -->
             <section id="paciente" class="gm-section-card" style="margin-bottom:24px;">
-                <div class="gm-section-header">
-                    <div>
-                        <h2>Paciente</h2>
-                        <div class="gm-muted">Nuevo paciente o paciente registrado (buscador en vivo).</div>
-                    </div>
-                </div>
-
-                <div th:if="${param.error != null and param.error[0] == 'dpi'}"
-                     style="margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border:1px solid #fecaca; background:#fef2f2; color:#7f1d1d; font-weight: 800;">
-                    Ya existe un paciente registrado con ese <b>DPI</b>. Verifica el número o selecciona el paciente como <b>Registrado</b>.
-                </div>
-
                 <form id="gmPacienteForm"
                       th:action="@{|/emergencia/${habitacion.id}/paciente|}"
                       method="post"
@@ -536,7 +581,37 @@
 
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
-                    <div class="gm-grid-2" style="grid-template-columns: 1fr 2fr; gap:14px; align-items:end;">
+                    <div class="gm-paciente-head">
+                        <div>
+                            <h2 style="margin:0;">Paciente</h2>
+                            <div class="gm-muted" style="margin-top:6px;"
+                                 th:if="${habitacion.pacienteNombre != null and !#strings.isEmpty(habitacion.pacienteNombre)}">
+                                ✅ Paciente Guardado para esta Habitación.
+                            </div>
+                        </div>
+
+                        <div class="gm-paciente-meta">
+                            <div class="gm-field">
+                                <label for="gmFechaHoraIngreso">Fecha y hora de ingreso</label>
+                                <input class="input"
+                                       type="datetime-local"
+                                       id="gmFechaHoraIngreso"
+                                       name="fechaHoraIngreso"
+                                       th:value="${habitacion.fechaHoraIngreso != null ? #temporals.format(habitacion.fechaHoraIngreso, 'yyyy-MM-dd''T''HH:mm') : ''}">
+                            </div>
+
+                            <div class="gm-field">
+                                <label for="gmFechaHoraEgreso">Fecha y hora de egreso</label>
+                                <input class="input"
+                                       type="datetime-local"
+                                       id="gmFechaHoraEgreso"
+                                       name="fechaHoraEgreso"
+                                       th:value="${habitacion.fechaHoraEgreso != null ? #temporals.format(habitacion.fechaHoraEgreso, 'yyyy-MM-dd''T''HH:mm') : ''}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gm-grid-2" style="grid-template-columns: 1fr 2fr; gap:14px; align-items:end; margin-top:14px;">
                         <div class="gm-field">
                             <label>Tipo</label>
                             <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -1161,11 +1236,15 @@
     <div class="gm-modal" id="gmModalEliminarHabitacion">
         <div class="gm-backdrop"></div>
         <div class="gm-dialog">
-            <h3>Eliminar habitación</h3>
-            <p>Esta acción no se puede deshacer. ¿Deseas continuar?</p>
+            <h3>⚠️ Limpiar habitación</h3>
+            <p>
+                Se limpiará completamente la habitación, no se guardará la información cargada
+                y todo el stock de farmacia regresará a su inventario de origen.
+                ¿Deseas continuar?
+            </p>
             <div class="gm-dialog-actions">
                 <button class="btn btn-secondary" type="button" data-close="gmModalEliminarHabitacion">Cancelar</button>
-                <button class="btn btn-danger" type="button" id="gmConfirmEliminarHabitacion">Eliminar</button>
+                <button class="btn gm-btn-clean" type="button" id="gmConfirmEliminarHabitacion">Limpiar habitación</button>
             </div>
         </div>
     </div>

@@ -146,8 +146,22 @@
                 <div class="gm-card">
                     <div class="gm-k">Procedimiento</div>
                     <div class="gm-v">
-                        <div th:text="${resumen.tituloProcedimiento}">Procedimiento</div>
+                        <div th:text="${resumen.tituloProcedimiento != null and !#strings.isEmpty(resumen.tituloProcedimiento) ? resumen.tituloProcedimiento : '-'}">Procedimiento</div>
                     </div>
+                </div>
+            </div>
+
+            <div class="gm-grid" style="margin-top:12px;">
+                <div class="gm-card">
+                    <div class="gm-k">Fecha y hora de ingreso</div>
+                    <div class="gm-v"
+                         th:text="${resumen.fechaHoraIngreso != null ? #temporals.format(resumen.fechaHoraIngreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
+                </div>
+
+                <div class="gm-card">
+                    <div class="gm-k">Fecha y hora de egreso</div>
+                    <div class="gm-v"
+                         th:text="${resumen.fechaHoraEgreso != null ? #temporals.format(resumen.fechaHoraEgreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
                 </div>
             </div>
 

@@ -90,6 +90,20 @@
 
 <div class="grid" style="margin-top:10px;">
     <div class="card">
+        <div class="k">Fecha y hora de ingreso</div>
+        <div class="v"
+             th:text="${resumen.fechaHoraIngreso != null ? #temporals.format(resumen.fechaHoraIngreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
+    </div>
+
+    <div class="card">
+        <div class="k">Fecha y hora de egreso</div>
+        <div class="v"
+             th:text="${resumen.fechaHoraEgreso != null ? #temporals.format(resumen.fechaHoraEgreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
+    </div>
+</div>
+
+<div class="grid" style="margin-top:10px;">
+    <div class="card">
         <div class="k">Farmacia</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>

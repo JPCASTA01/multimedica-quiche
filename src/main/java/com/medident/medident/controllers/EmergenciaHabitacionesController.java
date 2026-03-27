@@ -334,10 +334,14 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false) String tituloProcedimiento,
             @RequestParam(required = false) String diagnostico,
             @RequestParam(required = false) String planTratamiento,
+            @RequestParam(required = false) String fechaHoraIngreso,
+            @RequestParam(required = false) String fechaHoraEgreso,
             RedirectAttributes ra
     ) {
         String modo = (tipoPaciente == null) ? "" : tipoPaciente.trim().toUpperCase(Locale.ROOT);
         Integer edadParsed = parseIntegerOrNull(pacienteEdad);
+        LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
+        LocalDateTime egreso = parseDateTimeOrNull(fechaHoraEgreso);
 
         String diag = firstNonBlank(diagnostico, tituloProcedimiento);
         String plan = trimOrNull(planTratamiento);
@@ -365,7 +369,9 @@ public class EmergenciaHabitacionesController {
                     trimOrNull(pacienteTelefono),
                     trimOrNull(pacienteCorreo),
                     trimOrNull(diag),
-                    plan
+                    plan,
+                    ingreso,
+                    egreso
             );
 
             ra.addFlashAttribute("success", "Datos del paciente actualizados.");
@@ -396,7 +402,9 @@ public class EmergenciaHabitacionesController {
                         trimOrNull(p.getTelefono()),
                         trimOrNull(p.getEmail()),
                         trimOrNull(diag),
-                        plan
+                        plan,
+                        ingreso,
+                        egreso
                 );
 
                 ra.addFlashAttribute("success", "Paciente registrado asignado a la habitación.");
@@ -443,7 +451,9 @@ public class EmergenciaHabitacionesController {
                     trimOrNull(pacienteTelefono),
                     trimOrNull(pacienteCorreo),
                     trimOrNull(diag),
-                    plan
+                    plan,
+                    ingreso,
+                    egreso
             );
 
             Paciente nuevo = new Paciente();
@@ -510,7 +520,9 @@ public class EmergenciaHabitacionesController {
                     actual.getPacienteTelefono(),
                     actual.getPacienteCorreo(),
                     trimOrNull(diag),
-                    plan
+                    plan,
+                    actual.getFechaHoraIngreso(),
+                    actual.getFechaHoraEgreso()
             );
 
             out.put("ok", true);
@@ -889,19 +901,29 @@ public class EmergenciaHabitacionesController {
     @PostMapping("/{id}/eliminar")
     public String eliminarHabitacion(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
         try {
-            habitacionService.eliminarSoloSiDisponible(id);
+            habitacionService.limpiarDespuesDeEncamamiento(id);
             session.removeAttribute(pagosSessionKey(id));
             session.removeAttribute(resumenSessionKey(id));
-            ra.addFlashAttribute("success", "Habitación eliminada.");
+            ra.addFlashAttribute("success", "Habitación limpiada. La cuenta se descartó y el stock regresó al inventario.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/emergencia";
+        return "redirect:/emergencia/" + id + "#paciente";
     }
 
     // =========================
     // HELPERS
     // =========================
+    private LocalDateTime parseDateTimeOrNull(String value) {
+        String v = trimOrNull(value);
+        if (v == null) return null;
+        try {
+            return LocalDateTime.parse(v);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
     private ResumenCuenta buildResumen(EmHabitacion habitacion, HttpSession session) {
         ResumenCuenta resumen = new ResumenCuenta();
         Long hid = (habitacion == null ? null : habitacion.getId());
@@ -917,6 +939,8 @@ public class EmergenciaHabitacionesController {
         resumen.pacienteDpi = (habitacion == null ? null : habitacion.getPacienteDpi());
         resumen.pacienteTelefono = (habitacion == null ? null : habitacion.getPacienteTelefono());
         resumen.pacienteCorreo = (habitacion == null ? null : habitacion.getPacienteCorreo());
+        resumen.fechaHoraIngreso = (habitacion == null ? null : habitacion.getFechaHoraIngreso());
+        resumen.fechaHoraEgreso = (habitacion == null ? null : habitacion.getFechaHoraEgreso());
 
         resumen.diagnostico = (habitacion == null ? null : safe(habitacion.getDiagnostico()));
         resumen.tituloProcedimiento = resumen.diagnostico;
@@ -1664,6 +1688,9 @@ public class EmergenciaHabitacionesController {
         public String saldoPendienteFmt;
 
         public String tipoCierre;
+
+        public LocalDateTime fechaHoraIngreso;
+        public LocalDateTime fechaHoraEgreso;
     }
 
     public static class ResumenFarmaciaItem {

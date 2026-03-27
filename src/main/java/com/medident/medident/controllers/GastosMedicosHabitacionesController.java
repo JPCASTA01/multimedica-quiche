@@ -17,6 +17,12 @@ import com.medident.medident.services.GmMovimientoCuentaService;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.model.GmMovimientoCuenta;
 import com.medident.medident.repositories.GmMovimientoCuentaRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medident.medident.model.GmResumenHistorico;
+import com.medident.medident.repositories.GmResumenHistoricoRepository;
+
+import java.io.IOException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -47,6 +53,8 @@ public class GastosMedicosHabitacionesController {
     private final GmMovimientoCuentaService movimientoCuentaService;
     private final GmMovimientoCuentaRepository movimientoRepo;
     private final PacienteRepository pacienteRepository;
+    private final GmResumenHistoricoRepository resumenHistoricoRepository;
+    private final ObjectMapper objectMapper;
 
     private static final String VIEWS_BASE = "gastos-medicos/habitaciones";
     private static final String PAGOS_SESSION_KEY_PREFIX = "gm_pagos_";
@@ -59,7 +67,8 @@ public class GastosMedicosHabitacionesController {
             LaboratorioRepository laboratorioRepository,
             GmMovimientoCuentaService movimientoCuentaService,
             GmMovimientoCuentaRepository movimientoRepo,
-            PacienteRepository pacienteRepository
+            PacienteRepository pacienteRepository,
+            GmResumenHistoricoRepository resumenHistoricoRepository
     ) {
         this.habitacionService = habitacionService;
         this.farmaciaInternaService = farmaciaInternaService;
@@ -68,6 +77,8 @@ public class GastosMedicosHabitacionesController {
         this.movimientoCuentaService = movimientoCuentaService;
         this.movimientoRepo = movimientoRepo;
         this.pacienteRepository = pacienteRepository;
+        this.resumenHistoricoRepository = resumenHistoricoRepository;
+        this.objectMapper = new ObjectMapper().findAndRegisterModules();
     }
 
     // =========================
@@ -167,9 +178,13 @@ public class GastosMedicosHabitacionesController {
             @RequestParam(required = false) String pacienteTelefono,
             @RequestParam(required = false) String tituloProcedimiento,
             @RequestParam(required = false) String planTratamiento,
+            @RequestParam(required = false) String fechaHoraIngreso,
+            @RequestParam(required = false) String fechaHoraEgreso,
             RedirectAttributes ra
     ) {
         Integer edadParsed = parseIntegerOrNull(pacienteEdad);
+        LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
+        LocalDateTime egreso = parseDateTimeOrNull(fechaHoraEgreso);
 
         try {
             GmHabitacion actual = habitacionService.getOrThrow(id);
@@ -221,10 +236,12 @@ public class GastosMedicosHabitacionesController {
                         actual.getPacienteTelefono(),
                         actual.getPacienteCorreo(),
                         trimOrNull(tituloProcedimiento),
-                        trimOrNull(planTratamiento)
+                        trimOrNull(planTratamiento),
+                        ingreso,
+                        egreso
                 );
 
-                ra.addFlashAttribute("success", "Paciente ya asignado. Se actualizó diagnóstico/plan.");
+                ra.addFlashAttribute("success", "Paciente ya asignado. Se actualizó diagnóstico/plan e ingreso/egreso.");
                 return redirectDetalle(id, "paciente");
             }
 
@@ -236,7 +253,9 @@ public class GastosMedicosHabitacionesController {
                     telefonoFinal,
                     correoFinal,
                     trimOrNull(tituloProcedimiento),
-                    trimOrNull(planTratamiento)
+                    trimOrNull(planTratamiento),
+                    ingreso,
+                    egreso
             );
 
             ra.addFlashAttribute("success", "Paciente guardado.");
@@ -272,7 +291,9 @@ public class GastosMedicosHabitacionesController {
                     actual.getPacienteTelefono(),
                     actual.getPacienteCorreo(),
                     diag,
-                    trimOrNull(planTratamiento)
+                    trimOrNull(planTratamiento),
+                    actual.getFechaHoraIngreso(),
+                    actual.getFechaHoraEgreso()
             );
 
             out.put("ok", true);
@@ -597,6 +618,7 @@ public class GastosMedicosHabitacionesController {
             ResumenCuenta resumen = buildResumen(h);
             session.setAttribute(resumenSessionKey(id), resumen);
 
+            persistResumenHistorico(h, resumen);
             registrarMovimientosCierre(h);
 
             habitacionService.finalizar(id);
@@ -687,8 +709,8 @@ public class GastosMedicosHabitacionesController {
     // =========================
     @GetMapping("/{id}/resumen")
     public String verResumen(@PathVariable Long id, HttpSession session, Model model) {
-        Object obj = session.getAttribute(resumenSessionKey(id));
-        if (obj instanceof ResumenCuenta resumen) {
+        ResumenCuenta resumen = getResumenDesdeSessionOHistorico(session, id);
+        if (resumen != null) {
             model.addAttribute("resumen", resumen);
             model.addAttribute("id", id);
             return VIEWS_BASE + "/resumen";
@@ -706,8 +728,8 @@ public class GastosMedicosHabitacionesController {
 
     @GetMapping("/{id}/resumen/pdf")
     public String resumenPdf(@PathVariable Long id, HttpSession session, Model model) {
-        Object obj = session.getAttribute(resumenSessionKey(id));
-        if (obj instanceof ResumenCuenta resumen) {
+        ResumenCuenta resumen = getResumenDesdeSessionOHistorico(session, id);
+        if (resumen != null) {
             model.addAttribute("resumen", resumen);
             return VIEWS_BASE + "/resumen-pdf";
         }
@@ -720,19 +742,28 @@ public class GastosMedicosHabitacionesController {
     @PostMapping("/{id}/eliminar")
     public String eliminarHabitacion(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
         try {
-            habitacionService.eliminar(id);
-            session.removeAttribute(pagosSessionKey(id));
+            habitacionService.limpiarHabitacion(id);
             session.removeAttribute(resumenSessionKey(id));
-            ra.addFlashAttribute("success", "Habitación eliminada.");
+            ra.addFlashAttribute("success", "Habitación limpiada. La cuenta se descartó y el stock regresó al inventario.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/gastos-medicos/habitaciones";
+        return "redirect:/gastos-medicos/habitaciones/" + id + "#paciente";
     }
 
     // =========================
     // HELPERS
     // =========================
+    private LocalDateTime parseDateTimeOrNull(String value) {
+        String v = trimOrNull(value);
+        if (v == null) return null;
+        try {
+            return LocalDateTime.parse(v);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
     private ResumenCuenta buildResumen(GmHabitacion h) {
         ResumenCuenta r = new ResumenCuenta();
 
@@ -745,6 +776,8 @@ public class GastosMedicosHabitacionesController {
         r.pacienteCorreo = safe(h.getPacienteCorreo());
         r.pacienteTelefono = safe(h.getPacienteTelefono());
         r.tituloProcedimiento = safe(h.getTituloProcedimiento());
+        r.fechaHoraIngreso = h.getFechaHoraIngreso();
+        r.fechaHoraEgreso = h.getFechaHoraEgreso();
 
         r.costoPorDia = BigDecimal.ZERO;
         r.diasHabitacion = 0;
@@ -1324,6 +1357,202 @@ public class GastosMedicosHabitacionesController {
         return null;
     }
 
+    private ResumenCuenta getResumenDesdeSessionOHistorico(HttpSession session, Long habitacionId) {
+        Object obj = session.getAttribute(resumenSessionKey(habitacionId));
+        if (obj instanceof ResumenCuenta resumen) {
+            return resumen;
+        }
+
+        return resumenHistoricoRepository.findTopByHabitacionIdOrderByFechaFinalizacionDesc(habitacionId)
+                .map(this::buildResumenDesdeHistorico)
+                .orElse(null);
+    }
+
+    private void persistResumenHistorico(GmHabitacion h, ResumenCuenta resumen) {
+        if (h == null || resumen == null) {
+            return;
+        }
+
+        GmResumenHistorico entity = new GmResumenHistorico();
+        entity.setResumenUuid(UUID.randomUUID().toString());
+        entity.setFechaFinalizacion(LocalDateTime.now());
+
+        entity.setHabitacionId(h.getId());
+        entity.setHabitacionNombre(safe(h.getNombre()));
+
+        entity.setPacienteNombre(safe(h.getPacienteNombre()));
+        entity.setPacienteEdad(h.getPacienteEdad());
+        entity.setPacienteDpi(safe(h.getPacienteDpi()));
+        entity.setPacienteTelefono(safe(h.getPacienteTelefono()));
+        entity.setPacienteCorreo(safe(h.getPacienteCorreo()));
+        entity.setDiagnostico(safe(h.getTituloProcedimiento()));
+        entity.setPlanTratamiento(safe(h.getPlanTratamiento()));
+
+        entity.setTotalFarmacia(nz(resumen.getTotalFarmacia()));
+        entity.setTotalInsumos(nz(resumen.getTotalInsumos()));
+        entity.setTotalLaboratorios(nz(resumen.getTotalLaboratorios()));
+        entity.setTotalHonorarios(nz(resumen.getTotalHonorarios()));
+        entity.setTotalGeneral(nz(resumen.getTotalIntervencion()));
+
+        entity.setFarmaciaDetalleJson(writeJson(safeListFarmacia(resumen.getFarmacia())));
+        entity.setInsumosDetalleJson(writeJson(safeListInsumos(resumen.getInsumos())));
+        entity.setLaboratoriosDetalleJson(writeJson(safeListInsumos(resumen.getLaboratorios())));
+        entity.setHonorariosDetalleJson(writeJson(safeListHonorarios(resumen.getHonorarios())));
+
+        resumenHistoricoRepository.save(entity);
+    }
+
+    private ResumenCuenta buildResumenDesdeHistorico(GmResumenHistorico historico) {
+        if (historico == null) {
+            return null;
+        }
+
+        ResumenCuenta r = new ResumenCuenta();
+        r.habitacionNombre = safe(historico.getHabitacionNombre());
+        r.estadoAntes = "FINALIZADA";
+
+        r.pacienteNombre = safe(historico.getPacienteNombre());
+        r.pacienteEdad = historico.getPacienteEdad();
+        r.pacienteDpi = safe(historico.getPacienteDpi());
+        r.pacienteCorreo = safe(historico.getPacienteCorreo());
+        r.pacienteTelefono = safe(historico.getPacienteTelefono());
+        r.tituloProcedimiento = safe(historico.getDiagnostico());
+
+        r.costoPorDia = BigDecimal.ZERO;
+        r.diasHabitacion = 0;
+        r.totalHabitacion = BigDecimal.ZERO;
+
+        r.totalFarmacia = nz(historico.getTotalFarmacia());
+        r.totalInsumos = nz(historico.getTotalInsumos());
+        r.totalLaboratorios = nz(historico.getTotalLaboratorios());
+        r.totalHonorarios = nz(historico.getTotalHonorarios());
+        r.totalIntervencion = nz(historico.getTotalGeneral());
+
+        r.farmacia = readFarmaciaItems(historico.getFarmaciaDetalleJson());
+        r.insumos = readInsumoItems(historico.getInsumosDetalleJson());
+        r.laboratorios = readInsumoItems(historico.getLaboratoriosDetalleJson());
+        r.honorarios = readHonorarioItems(historico.getHonorariosDetalleJson());
+
+        return r;
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value == null ? List.of() : value);
+        } catch (Exception ex) {
+            throw new IllegalStateException("No se pudo guardar el resumen histórico.", ex);
+        }
+    }
+
+    private List<ResumenFarmaciaItem> readFarmaciaItems(String json) {
+        List<Map<String, Object>> raw = readJsonList(json);
+        List<ResumenFarmaciaItem> out = new ArrayList<>();
+
+        for (Map<String, Object> row : raw) {
+            ResumenFarmaciaItem item = new ResumenFarmaciaItem();
+            item.nombre = asText(row.get("nombre"));
+            item.presentacion = asText(row.get("presentacion"));
+            item.precioUnitario = asBigDecimal(row.get("precioUnitario"));
+            item.cantidad = asInteger(row.get("cantidad"));
+            item.subtotal = asBigDecimal(row.get("subtotal"));
+            out.add(item);
+        }
+
+        return out;
+    }
+
+    private List<ResumenHonorarioItem> readHonorarioItems(String json) {
+        List<Map<String, Object>> raw = readJsonList(json);
+        List<ResumenHonorarioItem> out = new ArrayList<>();
+
+        for (Map<String, Object> row : raw) {
+            ResumenHonorarioItem item = new ResumenHonorarioItem();
+            item.doctorNombre = asText(row.get("doctorNombre"));
+            item.cargo = asText(row.get("cargo"));
+            item.monto = asBigDecimal(row.get("monto"));
+            out.add(item);
+        }
+
+        return out;
+    }
+
+    private List<ResumenInsumoItem> readInsumoItems(String json) {
+        List<Map<String, Object>> raw = readJsonList(json);
+        List<ResumenInsumoItem> out = new ArrayList<>();
+
+        for (Map<String, Object> row : raw) {
+            ResumenInsumoItem item = new ResumenInsumoItem();
+            item.nombre = asText(row.get("nombre"));
+            item.presentacion = asText(row.get("presentacion"));
+            item.precioUnitario = asBigDecimal(row.get("precioUnitario"));
+            item.cantidad = asInteger(row.get("cantidad"));
+            item.subtotal = asBigDecimal(row.get("subtotal"));
+            out.add(item);
+        }
+
+        return out;
+    }
+
+    private List<Map<String, Object>> readJsonList(String json) {
+        try {
+            String source = (json == null || json.trim().isEmpty()) ? "[]" : json;
+            return objectMapper.readValue(source, new TypeReference<List<Map<String, Object>>>() {});
+        } catch (IOException ex) {
+            return new ArrayList<>();
+        }
+    }
+
+    private String asText(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String out = String.valueOf(value).trim();
+        return out.isEmpty() ? null : out;
+    }
+
+    private Integer asInteger(Object value) {
+        if (value == null) {
+            return 0;
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        try {
+            return Integer.parseInt(String.valueOf(value).trim());
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    private BigDecimal asBigDecimal(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (value instanceof Number number) {
+            return BigDecimal.valueOf(number.doubleValue());
+        }
+        try {
+            return new BigDecimal(String.valueOf(value).trim());
+        } catch (Exception ex) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private List<ResumenFarmaciaItem> safeListFarmacia(List<ResumenFarmaciaItem> items) {
+        return items == null ? new ArrayList<>() : items;
+    }
+
+    private List<ResumenHonorarioItem> safeListHonorarios(List<ResumenHonorarioItem> items) {
+        return items == null ? new ArrayList<>() : items;
+    }
+
+    private List<ResumenInsumoItem> safeListInsumos(List<ResumenInsumoItem> items) {
+        return items == null ? new ArrayList<>() : items;
+    }
+
     // =========================
     // DTO RESUMEN
     // =========================
@@ -1352,6 +1581,9 @@ public class GastosMedicosHabitacionesController {
         private List<ResumenFarmaciaItem> farmacia;
         private List<ResumenHonorarioItem> honorarios;
         private List<ResumenInsumoItem> insumos;
+
+        private LocalDateTime fechaHoraIngreso;
+        private LocalDateTime fechaHoraEgreso;
 
         public String getHabitacionNombre() {
             return habitacionNombre;
@@ -1431,6 +1663,14 @@ public class GastosMedicosHabitacionesController {
 
         public List<ResumenInsumoItem> getLaboratorios() {
             return laboratorios;
+        }
+
+        public LocalDateTime getFechaHoraIngreso() {
+            return fechaHoraIngreso;
+        }
+
+        public LocalDateTime getFechaHoraEgreso() {
+            return fechaHoraEgreso;
         }
     }
 

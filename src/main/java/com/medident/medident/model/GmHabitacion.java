@@ -103,6 +103,10 @@ public class GmHabitacion {
     // ✅ Fecha y hora del procedimiento (para calendario)
     private LocalDateTime fechaHoraProcedimiento;
 
+    // ✅ Campos manuales de ingreso / egreso
+    private LocalDateTime fechaHoraIngreso;
+    private LocalDateTime fechaHoraEgreso;
+
     // =========================
     // FARMACIA INTERNA
     // =========================
@@ -294,6 +298,16 @@ public class GmHabitacion {
         this.fechaHoraProcedimiento = fechaHoraProcedimiento;
     }
 
+    public LocalDateTime getFechaHoraIngreso() { return fechaHoraIngreso; }
+    public void setFechaHoraIngreso(LocalDateTime fechaHoraIngreso) {
+        this.fechaHoraIngreso = fechaHoraIngreso;
+    }
+
+    public LocalDateTime getFechaHoraEgreso() { return fechaHoraEgreso; }
+    public void setFechaHoraEgreso(LocalDateTime fechaHoraEgreso) {
+        this.fechaHoraEgreso = fechaHoraEgreso;
+    }
+
     public List<GmGastoFarmaciaItem> getGastosFarmacia() { return gastosFarmacia; }
     public void setGastosFarmacia(List<GmGastoFarmaciaItem> gastosFarmacia) {
         this.gastosFarmacia = (gastosFarmacia == null) ? new ArrayList<>() : gastosFarmacia;
@@ -366,6 +380,9 @@ public class GmHabitacion {
         this.tituloProcedimiento = null;
         this.planTratamiento = null;
         this.fechaHoraProcedimiento = null;
+
+        this.fechaHoraIngreso = null;
+        this.fechaHoraEgreso = null;
     }
 
     /**

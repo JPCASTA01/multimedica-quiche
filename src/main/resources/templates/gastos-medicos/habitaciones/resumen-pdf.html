@@ -105,7 +105,22 @@
 
     <div class="card">
         <div class="k">Procedimiento</div>
-        <div class="v" th:text="${resumen.tituloProcedimiento}">Procedimiento</div>
+        <div class="v"
+             th:text="${resumen.tituloProcedimiento != null and !#strings.isEmpty(resumen.tituloProcedimiento) ? resumen.tituloProcedimiento : '-'}">Procedimiento</div>
+    </div>
+</div>
+
+<div class="grid" style="margin-top:10px;">
+    <div class="card">
+        <div class="k">Fecha y hora de ingreso</div>
+        <div class="v"
+             th:text="${resumen.fechaHoraIngreso != null ? #temporals.format(resumen.fechaHoraIngreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
+    </div>
+
+    <div class="card">
+        <div class="k">Fecha y hora de egreso</div>
+        <div class="v"
+             th:text="${resumen.fechaHoraEgreso != null ? #temporals.format(resumen.fechaHoraEgreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
     </div>
 </div>
 

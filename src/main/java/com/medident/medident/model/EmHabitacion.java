@@ -1,6 +1,7 @@
 package com.medident.medident.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -99,6 +100,9 @@ public class EmHabitacion {
 
     private String diagnostico;
     private String planTratamiento;
+
+    private LocalDateTime fechaHoraIngreso;
+    private LocalDateTime fechaHoraEgreso;
 
     private List<EmGastoFarmaciaItem> gastosFarmacia = new ArrayList<>();
     private List<EmHonorarioMedicoItem> honorariosMedicos = new ArrayList<>();
@@ -218,6 +222,9 @@ public class EmHabitacion {
 
         this.diagnostico = null;
         this.planTratamiento = null;
+
+        this.fechaHoraIngreso = null;
+        this.fechaHoraEgreso = null;
 
         if (this.gastosFarmacia != null) this.gastosFarmacia.clear();
         if (this.honorariosMedicos != null) this.honorariosMedicos.clear();
@@ -348,6 +355,22 @@ public class EmHabitacion {
 
     public String getPlanTratamiento() { return planTratamiento; }
     public void setPlanTratamiento(String planTratamiento) { this.planTratamiento = trimOrNull(planTratamiento); }
+
+    public LocalDateTime getFechaHoraIngreso() {
+        return fechaHoraIngreso;
+    }
+
+    public void setFechaHoraIngreso(LocalDateTime fechaHoraIngreso) {
+        this.fechaHoraIngreso = fechaHoraIngreso;
+    }
+
+    public LocalDateTime getFechaHoraEgreso() {
+        return fechaHoraEgreso;
+    }
+
+    public void setFechaHoraEgreso(LocalDateTime fechaHoraEgreso) {
+        this.fechaHoraEgreso = fechaHoraEgreso;
+    }
 
     public List<EmGastoFarmaciaItem> getGastosFarmacia() { return gastosFarmacia; }
     public void setGastosFarmacia(List<EmGastoFarmaciaItem> gastosFarmacia) {
