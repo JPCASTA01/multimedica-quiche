@@ -67,8 +67,59 @@ public class MedicamentoController {
     }
 
     @GetMapping
-    public String selectorFarmacia(org.springframework.ui.Model model) {
-        model.addAttribute("pageTitle", "Farmacia");
+    public String selectorFarmacia(org.springframework.ui.Model model,
+                                   @AuthenticationPrincipal UserDetails userDetails) {
+
+        model.addAttribute("pageTitle", "Inventario General");
+
+        boolean esAdmin = false;
+        boolean puedeInterna = false;
+        boolean puedeEnfermeria = false;
+        boolean puedePublica = false;
+        boolean puedeSala = false;
+        boolean puedeInsumos = false;
+        boolean puedeLaboratorios = false;
+
+        if (userDetails != null) {
+            Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+
+            if (usuario != null) {
+                esAdmin = usuario.esAdmin();
+
+                if (esAdmin) {
+                    puedeInterna = true;
+                    puedeEnfermeria = true;
+                    puedePublica = true;
+                    puedeSala = true;
+                    puedeInsumos = true;
+                    puedeLaboratorios = true;
+                } else {
+                    puedeInterna = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_FARMACIA_INTERNA);
+                    puedeEnfermeria = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_ENFERMERIA);
+                    puedePublica = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_FARMACIA_PUBLICA);
+                    puedeSala = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_SALA_OPERACIONES);
+                    puedeInsumos = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_HOSPITALIZACION_INSUMOS);
+                    puedeLaboratorios = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_LABORATORIOS);
+                }
+            }
+        }
+
+        model.addAttribute("esAdminInventario", esAdmin);
+        model.addAttribute("puedeVerInvInterna", puedeInterna);
+        model.addAttribute("puedeVerInvEnfermeria", puedeEnfermeria);
+        model.addAttribute("puedeVerInvPublica", puedePublica);
+        model.addAttribute("puedeVerInvSala", puedeSala);
+        model.addAttribute("puedeVerInvInsumos", puedeInsumos);
+        model.addAttribute("puedeVerInvLaboratorios", puedeLaboratorios);
+
+        model.addAttribute("sinSubmodulosInventario",
+                !puedeInterna
+                        && !puedeEnfermeria
+                        && !puedePublica
+                        && !puedeSala
+                        && !puedeInsumos
+                        && !puedeLaboratorios);
+
         return "medicamentos/selector";
     }
 

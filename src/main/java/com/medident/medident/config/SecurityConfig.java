@@ -326,8 +326,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/enfermeria/**")
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
-                                "MOD_FARMACIA",
-                                "MOD_INVENTARIO_GENERAL",
+                                "MOD_INV_ENFERMERIA",
                                 "MOD_EMERGENCIA_247",
                                 "MOD_GASTOS_MEDICOS"
                         )
@@ -336,7 +335,7 @@ public class SecurityConfig {
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
                                 "MOD_FARMACIA",
-                                "MOD_INVENTARIO_GENERAL",
+                                "MOD_INV_FARMACIA_PUBLICA",
                                 "MOD_EMERGENCIA_247",
                                 "MOD_GASTOS_MEDICOS"
                         )
@@ -344,7 +343,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/insumos/**")
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
-                                "MOD_INVENTARIO_GENERAL",
+                                "MOD_INV_HOSPITALIZACION_INSUMOS",
                                 "MOD_EMERGENCIA_247",
                                 "MOD_GASTOS_MEDICOS"
                         )
@@ -352,7 +351,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/laboratorios/**")
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
-                                "MOD_INVENTARIO_GENERAL",
+                                "MOD_INV_LABORATORIOS",
                                 "MOD_EMERGENCIA_247",
                                 "MOD_GASTOS_MEDICOS"
                         )
@@ -360,7 +359,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/inventario-sala-operaciones/**")
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
-                                "MOD_INVENTARIO_GENERAL",
+                                "MOD_INV_SALA_OPERACIONES",
                                 "MOD_EMERGENCIA_247",
                                 "MOD_GASTOS_MEDICOS"
                         )
@@ -374,10 +373,34 @@ public class SecurityConfig {
                         .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
                         .requestMatchers("/farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA")
 
-                        .requestMatchers(
-                                "/medicamentos/**",
-                                "/inventario/sala-operaciones/**"
-                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_INVENTARIO_GENERAL")
+                        .requestMatchers("/medicamentos")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INVENTARIO_GENERAL")
+
+                        .requestMatchers("/medicamentos/interna/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_FARMACIA_INTERNA")
+
+                        .requestMatchers("/medicamentos/publico/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_FARMACIA_PUBLICA")
+
+                        .requestMatchers("/medicamentos/enfermeria/**", "/inventario/enfermeria/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_ENFERMERIA")
+
+                        .requestMatchers("/medicamentos/insumos/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_HOSPITALIZACION_INSUMOS")
+
+                        .requestMatchers("/inventario/laboratorios/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_LABORATORIOS")
+
+                        .requestMatchers("/inventario/sala-operaciones/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_SALA_OPERACIONES")
+
+                        .requestMatchers("/medicamentos/**")
+                        .hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_INV_FARMACIA_INTERNA",
+                                "MOD_INV_FARMACIA_PUBLICA",
+                                "MOD_INVENTARIO_GENERAL"
+                        )
 
                         .requestMatchers("/historial-financiero/**").hasAnyAuthority("ROLE_ADMIN", "MOD_HISTORIAL_FINANCIERO")
                         .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
@@ -472,7 +495,15 @@ public class SecurityConfig {
             case CITAS -> "/citas";
             case CIRUGIAS -> "/cirugias";
             case FARMACIA -> "/farmacia/atencion";
+
             case INVENTARIO_GENERAL -> "/medicamentos";
+            case INV_FARMACIA_INTERNA -> "/medicamentos/interna";
+            case INV_ENFERMERIA -> "/medicamentos/enfermeria";
+            case INV_FARMACIA_PUBLICA -> "/medicamentos/publico";
+            case INV_SALA_OPERACIONES -> "/inventario/sala-operaciones";
+            case INV_HOSPITALIZACION_INSUMOS -> "/medicamentos/insumos";
+            case INV_LABORATORIOS -> "/inventario/laboratorios";
+
             case HISTORIAL_FINANCIERO -> "/historial-financiero";
             case EMERGENCIA_247 -> "/emergencia";
             case GASTOS_MEDICOS -> "/gastos-medicos/habitaciones";

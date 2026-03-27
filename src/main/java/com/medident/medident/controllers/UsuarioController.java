@@ -120,6 +120,14 @@ public class UsuarioController {
                 return "usuarios/form";
             }
 
+            String errorInventario = validarPermisosInventario(usuario);
+            if (errorInventario != null) {
+                model.addAttribute("error", errorInventario);
+                cargarCatalogos(model);
+                model.addAttribute("modo", "nuevo");
+                return "usuarios/form";
+            }
+
             if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
                 model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
                 cargarCatalogos(model);
@@ -225,6 +233,15 @@ public class UsuarioController {
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
                 model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
+                model.addAttribute("usuario", usuario);
+                cargarCatalogos(model);
+                model.addAttribute("modo", "editar");
+                return "usuarios/form";
+            }
+
+            String errorInventario = validarPermisosInventario(usuario);
+            if (errorInventario != null) {
+                model.addAttribute("error", errorInventario);
                 model.addAttribute("usuario", usuario);
                 cargarCatalogos(model);
                 model.addAttribute("modo", "editar");
@@ -441,15 +458,54 @@ public class UsuarioController {
             }
         }
 
+        boolean tieneSubmoduloInventario = modsLimpios.stream().anyMatch(ModuloSistema::esSubmoduloInventario);
+
+        if (tieneSubmoduloInventario) {
+            modsLimpios.add(ModuloSistema.INVENTARIO_GENERAL);
+        }
+
+        if (!modsLimpios.contains(ModuloSistema.INVENTARIO_GENERAL)) {
+            modsLimpios.removeIf(ModuloSistema::esSubmoduloInventario);
+        }
+
         usuario.setModulosHabilitados(modsLimpios);
 
         if (usuario.getModuloInicial() == ModuloSistema.USUARIOS) {
             usuario.setModuloInicial(null);
         }
+
+        if (usuario.getModuloInicial() != null && usuario.getModuloInicial().esSubmoduloInventario()) {
+            usuario.setModuloInicial(ModuloSistema.INVENTARIO_GENERAL);
+        }
+    }
+
+    private String validarPermisosInventario(Usuario usuario) {
+        if (usuario == null || usuario.getModulosHabilitados() == null) {
+            return null;
+        }
+
+        Set<ModuloSistema> mods = usuario.getModulosHabilitados();
+
+        boolean tienePadreInventario = mods.contains(ModuloSistema.INVENTARIO_GENERAL);
+        boolean tieneSubmoduloInventario = mods.stream().anyMatch(ModuloSistema::esSubmoduloInventario);
+
+        if (tieneSubmoduloInventario && !tienePadreInventario) {
+            return "Si habilitas submódulos de Inventario General, también debe quedar habilitado el módulo padre.";
+        }
+
+        if (tienePadreInventario && !tieneSubmoduloInventario) {
+            return "Si habilitas Inventario General, debes seleccionar al menos 1 submódulo de inventario para ese usuario.";
+        }
+
+        return null;
     }
 
     private void cargarCatalogos(Model model) {
         model.addAttribute("modulos", ModuloSistema.selectables());
+        model.addAttribute("modulosPrincipales", ModuloSistema.selectables());
+        model.addAttribute("modulosIniciales", ModuloSistema.moduloInicialSelectables());
+        model.addAttribute("inventarioSubmodulos", ModuloSistema.inventarioSubmodulos());
+
         model.addAttribute("clinicas", clinicaRepository.findAll());
         model.addAttribute("diasSemana", diasSemanaOrdenados());
         model.addAttribute("diasSemanaLabels", diasSemanaLabels());

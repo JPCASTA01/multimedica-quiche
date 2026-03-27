@@ -12,7 +12,15 @@ public enum ModuloSistema {
 
     CIRUGIAS("Cirugías"),
     FARMACIA("Farmacia"),
+
     INVENTARIO_GENERAL("Inventario General"),
+    INV_FARMACIA_INTERNA("Farmacia Interna"),
+    INV_ENFERMERIA("Enfermería"),
+    INV_FARMACIA_PUBLICA("Farmacia Pública"),
+    INV_SALA_OPERACIONES("Sala de Operaciones"),
+    INV_HOSPITALIZACION_INSUMOS("Hospitalización e Insumos"),
+    INV_LABORATORIOS("Laboratorios"),
+
     HISTORIAL_FINANCIERO("Historial financiero"),
     EMERGENCIA_247("Emergencia 24/7"),
     GASTOS_MEDICOS("Gastos médicos"),
@@ -39,12 +47,22 @@ public enum ModuloSistema {
         return label;
     }
 
+    public boolean esSubmoduloInventario() {
+        return this == INV_FARMACIA_INTERNA
+                || this == INV_ENFERMERIA
+                || this == INV_FARMACIA_PUBLICA
+                || this == INV_SALA_OPERACIONES
+                || this == INV_HOSPITALIZACION_INSUMOS
+                || this == INV_LABORATORIOS;
+    }
+
     /**
-     * Lista de módulos visibles en el UI de permisos.
+     * Módulos principales visibles en el UI de permisos.
      * OJO:
-     * - CITAS ahora se muestra como "Consultas"
-     * - AGENDA queda solo como legacy y ya no aparece
-     * - USUARIOS queda solo para ADMIN y ya no aparece en permisos
+     * - CITAS se muestra como "Consultas"
+     * - AGENDA queda legacy y ya no aparece
+     * - USUARIOS queda solo para ADMIN
+     * - INVENTARIO_GENERAL se mantiene como módulo padre
      */
     public static List<ModuloSistema> selectables() {
         return List.of(
@@ -58,6 +76,28 @@ public enum ModuloSistema {
                 GASTOS_MEDICOS,
                 CERTIFICACIONES,
                 GENERAL
+        );
+    }
+
+    /**
+     * Opciones permitidas para módulo inicial.
+     * Aquí dejamos solo módulos padre.
+     */
+    public static List<ModuloSistema> moduloInicialSelectables() {
+        return selectables();
+    }
+
+    /**
+     * Submódulos internos del módulo padre Inventario General.
+     */
+    public static List<ModuloSistema> inventarioSubmodulos() {
+        return List.of(
+                INV_FARMACIA_INTERNA,
+                INV_ENFERMERIA,
+                INV_FARMACIA_PUBLICA,
+                INV_SALA_OPERACIONES,
+                INV_HOSPITALIZACION_INSUMOS,
+                INV_LABORATORIOS
         );
     }
 }

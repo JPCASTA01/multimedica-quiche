@@ -5,19 +5,57 @@
 <th:block th:fragment="content">
 
     <style>
-        .inv-wrap{
-            max-width:1100px;
+        .inv-shell{
+            max-width:1320px;
             margin:0 auto;
         }
 
-        .inv-section{
-            margin-bottom:28px;
+        .inv-board{
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:22px;
+            padding:24px;
+            box-shadow:0 10px 28px rgba(15,23,42,.07);
         }
 
-        .inv-title{
-            font-size:22px;
+        .inv-section + .inv-section{
+            margin-top:24px;
+        }
+
+        .inv-section-head{
+            display:flex;
+            align-items:flex-end;
+            justify-content:space-between;
+            gap:14px;
+            flex-wrap:wrap;
+            margin-bottom:14px;
+        }
+
+        .inv-section-title{
+            margin:0;
+            font-size:28px;
             font-weight:900;
-            margin-bottom:10px;
+            color:#0f172a;
+        }
+
+        .inv-section-sub{
+            margin:5px 0 0;
+            color:#64748b;
+            font-size:14px;
+        }
+
+        .inv-section-chip{
+            display:inline-flex;
+            align-items:center;
+            padding:8px 14px;
+            border-radius:999px;
+            background:#f8fafc;
+            border:1px solid #e2e8f0;
+            color:#334155;
+            font-size:12px;
+            font-weight:800;
+            letter-spacing:.02em;
+            text-transform:uppercase;
         }
 
         .inv-grid{
@@ -26,123 +64,235 @@
             gap:16px;
         }
 
-        @media (max-width: 900px){
-            .inv-grid{
-                grid-template-columns:1fr;
-            }
-        }
-
         .inv-card{
-            border:1px solid var(--border);
-            border-radius:16px;
-            background:#fff;
-            padding:20px;
             display:flex;
-            justify-content:space-between;
             align-items:center;
-            gap:12px;
-            box-shadow:0 2px 10px rgba(0,0,0,.06);
-            transition:all .12s ease;
+            justify-content:space-between;
+            gap:18px;
+            padding:22px 22px;
+            background:#fff;
+            border:1px solid #dbe2ea;
+            border-radius:24px;
+            box-shadow:0 8px 22px rgba(15,23,42,.05);
             text-decoration:none;
             color:inherit;
+            transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+            min-height:138px;
         }
 
         .inv-card:hover{
             transform:translateY(-2px);
-            box-shadow:0 10px 22px rgba(0,0,0,.10);
+            box-shadow:0 14px 30px rgba(15,23,42,.10);
+            border-color:rgba(31,43,95,.22);
         }
 
-        .inv-left{
-            display:flex;
-            flex-direction:column;
-            gap:6px;
+        .inv-card-left{
+            min-width:0;
+        }
+
+        .inv-kicker{
+            display:inline-flex;
+            align-items:center;
+            padding:6px 10px;
+            border-radius:999px;
+            background:#f8fafc;
+            border:1px solid #e2e8f0;
+            color:#334155;
+            font-size:11px;
+            font-weight:900;
+            letter-spacing:.05em;
+            text-transform:uppercase;
+            margin-bottom:10px;
         }
 
         .inv-name{
+            font-size:30px;
             font-weight:900;
-            font-size:18px;
+            color:#0f172a;
+            line-height:1.05;
+            letter-spacing:-.02em;
+            margin:0;
         }
 
         .inv-sub{
-            font-size:13px;
-            color:var(--muted);
+            margin:8px 0 0;
+            color:#475569;
+            font-size:15px;
+            line-height:1.45;
+            max-width:420px;
         }
 
         .inv-btn{
-            padding:10px 14px;
-            border-radius:10px;
-            font-weight:800;
+            flex:0 0 auto;
+            min-width:215px;
+            min-height:74px;
+            border-radius:28px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            padding:12px 20px;
+            font-size:18px;
+            font-weight:900;
+            line-height:1.05;
+            letter-spacing:.01em;
+            text-decoration:none;
+            transition:transform .14s ease, filter .14s ease, box-shadow .14s ease;
+        }
+
+        .inv-card:hover .inv-btn{
+            transform:translateY(-1px);
+        }
+
+        .inv-btn-solid{
+            background:linear-gradient(135deg, #2f5a43, #214535);
             color:#fff;
-            background:var(--primary);
+            border:3px solid transparent;
+            box-shadow:0 10px 24px rgba(33,69,53,.22);
+        }
+
+        .inv-btn-outline{
+            background:#fff;
+            color:#0f172a;
+            border:3px solid #1f2340;
+            box-shadow:0 10px 24px rgba(15,23,42,.08);
+        }
+
+        .inv-empty{
+            border:1px dashed #cbd5e1;
+            border-radius:22px;
+            background:#f8fafc;
+            padding:28px 22px;
+            text-align:center;
+            color:#475569;
+            font-size:15px;
+        }
+
+        @media (max-width: 1080px){
+            .inv-grid{
+                grid-template-columns:1fr;
+            }
+
+            .inv-card{
+                flex-direction:column;
+                align-items:flex-start;
+            }
+
+            .inv-btn{
+                width:100%;
+                min-width:0;
+            }
+
+            .inv-name{
+                font-size:26px;
+            }
         }
     </style>
 
-    <div class="card inv-wrap">
+    <div class="inv-shell">
 
-        <div class="inv-section">
-            <div class="inv-title">Inventario Físico</div>
+        <div class="inv-board">
 
-            <div class="inv-grid">
-
-                <a class="inv-card" th:href="@{/medicamentos/interna}">
-                    <div class="inv-left">
-                        <div class="inv-name">Farmacia Interna</div>
-                        <div class="inv-sub">Control clínico interno</div>
+            <div class="inv-section">
+                <div class="inv-section-head">
+                    <div>
+                        <h2 class="inv-section-title">Inventario Físico</h2>
+                        <p class="inv-section-sub">Control de medicamentos, estaciones clínicas y material quirúrgico.</p>
                     </div>
-                    <div class="inv-btn">Entrar</div>
-                </a>
+                    <div class="inv-section-chip">4 submódulos</div>
+                </div>
 
-                <a class="inv-card" th:href="@{/medicamentos/enfermeria}">
-                    <div class="inv-left">
-                        <div class="inv-name">Enfermería</div>
-                        <div class="inv-sub">Subinventario clínico</div>
-                    </div>
-                    <div class="inv-btn">Entrar</div>
-                </a>
+                <div class="inv-grid">
 
-                <a class="inv-card" th:href="@{/medicamentos/publico}">
-                    <div class="inv-left">
-                        <div class="inv-name">Farmacia Pública</div>
-                        <div class="inv-sub">Ventas al paciente</div>
-                    </div>
-                    <div class="inv-btn">Entrar</div>
-                </a>
+                    <a class="inv-card"
+                       th:if="${puedeVerInvInterna}"
+                       th:href="@{/medicamentos/interna}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario físico</div>
+                            <h3 class="inv-name">Farmacia Interna</h3>
+                            <p class="inv-sub">Control clínico interno, stock médico principal y abastecimiento operativo diario.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-outline">Farmacia<br>Interna</div>
+                    </a>
 
-                <a class="inv-card" th:href="@{/inventario/sala-operaciones}">
-                    <div class="inv-left">
-                        <div class="inv-name">Sala de Operaciones</div>
-                        <div class="inv-sub">Material quirúrgico</div>
-                    </div>
-                    <div class="inv-btn">Entrar</div>
-                </a>
+                    <a class="inv-card"
+                       th:if="${puedeVerInvEnfermeria}"
+                       th:href="@{/medicamentos/enfermeria}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario físico</div>
+                            <h3 class="inv-name">Enfermería</h3>
+                            <p class="inv-sub">Subinventario clínico para consumo inmediato, estaciones de apoyo y control local.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-solid">Inventario<br>Enfermería</div>
+                    </a>
 
+                    <a class="inv-card"
+                       th:if="${puedeVerInvPublica}"
+                       th:href="@{/medicamentos/publico}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario físico</div>
+                            <h3 class="inv-name">Farmacia Pública</h3>
+                            <p class="inv-sub">Medicamentos y productos disponibles para venta directa al paciente.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-outline">Farmacia<br>Pública</div>
+                    </a>
+
+                    <a class="inv-card"
+                       th:if="${puedeVerInvSala}"
+                       th:href="@{/inventario/sala-operaciones}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario físico</div>
+                            <h3 class="inv-name">Sala de Operaciones</h3>
+                            <p class="inv-sub">Material quirúrgico, equipo de uso técnico y control de existencias críticas.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-solid">Sala de<br>Operaciones</div>
+                    </a>
+
+                </div>
             </div>
-        </div>
 
-        <div class="inv-section">
-            <div class="inv-title">Inventario de Costos</div>
-
-            <div class="inv-grid">
-
-                <a class="inv-card" th:href="@{/medicamentos/insumos}">
-                    <div class="inv-left">
-                        <div class="inv-name">Hospitalización e Insumos</div>
-                        <div class="inv-sub">Costos fijos médicos</div>
+            <div class="inv-section">
+                <div class="inv-section-head">
+                    <div>
+                        <h2 class="inv-section-title">Inventario de Costos</h2>
+                        <p class="inv-section-sub">Catálogos de costos médicos y valores base utilizados por el sistema.</p>
                     </div>
-                    <div class="inv-btn">Entrar</div>
-                </a>
+                    <div class="inv-section-chip">2 submódulos</div>
+                </div>
 
-                <a class="inv-card" th:href="@{/inventario/laboratorios}">
-                    <div class="inv-left">
-                        <div class="inv-name">Laboratorios</div>
-                        <div class="inv-sub">Precios de estudios</div>
-                    </div>
-                    <div class="inv-btn">Entrar</div>
-                </a>
+                <div class="inv-grid">
 
+                    <a class="inv-card"
+                       th:if="${puedeVerInvInsumos}"
+                       th:href="@{/medicamentos/insumos}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario de costos</div>
+                            <h3 class="inv-name">Hospitalización e Insumos</h3>
+                            <p class="inv-sub">Costos fijos, insumos médicos y cargos base usados en gastos médicos y emergencias.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-outline">Hospitalización<br>e Insumos</div>
+                    </a>
+
+                    <a class="inv-card"
+                       th:if="${puedeVerInvLaboratorios}"
+                       th:href="@{/inventario/laboratorios}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario de costos</div>
+                            <h3 class="inv-name">Laboratorios</h3>
+                            <p class="inv-sub">Tarifas, estudios y precios de referencia para servicios de laboratorio.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-solid">Catálogo de<br>Laboratorios</div>
+                    </a>
+
+                </div>
             </div>
-        </div>
 
+            <div th:if="${sinSubmodulosInventario}" class="inv-empty">
+                Este usuario tiene acceso al módulo padre de Inventario General, pero no tiene submódulos activos.
+                Activa al menos uno desde Administración de Usuarios.
+            </div>
+
+        </div>
     </div>
 
 </th:block>
