@@ -45,7 +45,6 @@ public class GmResumenHistorico {
     @Column(length = 300)
     private String diagnostico;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String planTratamiento;
 
@@ -64,19 +63,15 @@ public class GmResumenHistorico {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal totalGeneral = BigDecimal.ZERO;
 
-    @Lob
     @Column(nullable = false, columnDefinition = "TEXT")
     private String farmaciaDetalleJson;
 
-    @Lob
     @Column(nullable = false, columnDefinition = "TEXT")
     private String insumosDetalleJson;
 
-    @Lob
     @Column(nullable = false, columnDefinition = "TEXT")
     private String laboratoriosDetalleJson;
 
-    @Lob
     @Column(nullable = false, columnDefinition = "TEXT")
     private String honorariosDetalleJson;
 
@@ -273,6 +268,7 @@ public class GmResumenHistorico {
         this.totalHonorarios = nz(this.totalHonorarios);
         this.totalGeneral = nz(this.totalGeneral);
 
+        this.planTratamiento = trimToNull(this.planTratamiento);
         this.farmaciaDetalleJson = safeJson(this.farmaciaDetalleJson);
         this.insumosDetalleJson = safeJson(this.insumosDetalleJson);
         this.laboratoriosDetalleJson = safeJson(this.laboratoriosDetalleJson);
@@ -287,6 +283,7 @@ public class GmResumenHistorico {
         this.totalHonorarios = nz(this.totalHonorarios);
         this.totalGeneral = nz(this.totalGeneral);
 
+        this.planTratamiento = trimToNull(this.planTratamiento);
         this.farmaciaDetalleJson = safeJson(this.farmaciaDetalleJson);
         this.insumosDetalleJson = safeJson(this.insumosDetalleJson);
         this.laboratoriosDetalleJson = safeJson(this.laboratoriosDetalleJson);

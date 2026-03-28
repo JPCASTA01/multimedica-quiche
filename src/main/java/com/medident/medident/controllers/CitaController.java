@@ -489,10 +489,16 @@ public class CitaController {
             }
         }
 
+        boolean asignarHabitacion = habitacionSeleccionadaId != null;
+
         model.addAttribute("habitaciones", buildHabitacionesProcedimientoOptions(habitacionSeleccionadaId));
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
         model.addAttribute("habitacionSeleccionadaId", habitacionSeleccionadaId);
-        model.addAttribute("pacienteHabitacionNombre", habitacionSeleccionada != null ? safeTrim(habitacionSeleccionada.getPacienteNombre()) : "");
+        model.addAttribute("asignarHabitacion", asignarHabitacion);
+
+        model.addAttribute("pacienteProcedimientoNombre", buildPacienteProcedimientoNombre(null, habitacionSeleccionada));
+        model.addAttribute("pacienteProcedimientoEdad", buildPacienteProcedimientoEdad(null, habitacionSeleccionada));
+
         model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", "");
 
@@ -501,12 +507,15 @@ public class CitaController {
 
     @PostMapping("/nuevo-procedimiento")
     public String guardarNuevoProcedimiento(
-            @RequestParam Long habitacionId,
+            @RequestParam(required = false) String asignarHabitacion,
+            @RequestParam(required = false) Long habitacionId,
             @RequestParam String quirofano,
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
             @RequestParam String diagnostico,
+            @RequestParam String pacienteNombreManual,
+            @RequestParam(required = false) String pacienteEdadManual,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
@@ -519,9 +528,23 @@ public class CitaController {
         Usuario usuario = usuarioActual(principal);
         Clinica clinica = usuario.getClinica();
 
+        boolean asignar = isAsignarHabitacionEnabled(asignarHabitacion);
+        Long habitacionRelacionadaId = asignar ? habitacionId : null;
+
         String diagnosticoFinal = safeTrim(diagnostico);
         if (diagnosticoFinal == null) {
             ra.addFlashAttribute("error", "Debes ingresar el diagnóstico / procedimiento de la cirugía.");
+            return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
+        String pacienteNombreFinal = safeTrim(pacienteNombreManual);
+        if (pacienteNombreFinal == null) {
+            ra.addFlashAttribute("error", "Debes ingresar el nombre del paciente.");
+            return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
+        if (asignar && habitacionRelacionadaId == null) {
+            ra.addFlashAttribute("error", "Debes seleccionar una habitación cuando el switch está encendido.");
             return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
@@ -532,16 +555,19 @@ public class CitaController {
 
         int minutos = (int) Math.round(duracionHoras * 60);
 
-        if (tieneChoqueProcedimiento(clinica.getId(), fh, minutos, quirofano, habitacionId, null)) {
+        if (tieneChoqueProcedimiento(clinica.getId(), fh, minutos, quirofano, habitacionRelacionadaId, null)) {
             ra.addFlashAttribute("error", "Choque de horario: ya existe un procedimiento en ese rango para el mismo quirófano o la misma habitación.");
             return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
-        GmHabitacion hab = gmHabitacionService.getOrThrow(habitacionId);
+        GmHabitacion hab = null;
+        if (habitacionRelacionadaId != null) {
+            hab = gmHabitacionService.getOrThrow(habitacionRelacionadaId);
+        }
 
         CalProcedimiento p = new CalProcedimiento();
         p.setClinica(clinica);
-        p.setHabitacionId(habitacionId);
+        p.setHabitacionId(habitacionRelacionadaId);
         p.setQuirofano(safeTrim(quirofano) == null ? "-" : safeTrim(quirofano));
         p.setFechaHora(fh);
         p.setDuracionMinutos(minutos);
@@ -552,11 +578,11 @@ public class CitaController {
         p.setAnestesiologo(safeTrim(anestesiologo));
         p.setEnfermeria(safeTrim(enfermeria));
 
-        // Histórico fijo: el diagnóstico de la cirugía sale del formulario, no de la habitación
         p.setTituloCirugiaSnapshot(diagnosticoFinal);
+        p.setPacienteNombreSnapshot(pacienteNombreFinal);
+        p.setPacienteEdadSnapshot(parseIntegerOrNull(pacienteEdadManual));
 
-        // Snapshot histórico solo para paciente
-        applyPacienteSnapshotFromHabitacion(p, hab);
+        completarSnapshotPacienteDesdeHabitacionSiHaceFalta(p, hab);
 
         procedimientoRepository.save(p);
 
@@ -594,7 +620,11 @@ public class CitaController {
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
 
         model.addAttribute("habitacionSeleccionadaId", p.getHabitacionId());
-        model.addAttribute("pacienteHabitacionNombre", habitacionSeleccionada != null ? safeTrim(habitacionSeleccionada.getPacienteNombre()) : "");
+        model.addAttribute("asignarHabitacion", p.getHabitacionId() != null);
+
+        model.addAttribute("pacienteProcedimientoNombre", buildPacienteProcedimientoNombre(p, habitacionSeleccionada));
+        model.addAttribute("pacienteProcedimientoEdad", buildPacienteProcedimientoEdad(p, habitacionSeleccionada));
+
         model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", nz(p.getTituloCirugiaSnapshot()));
 
@@ -604,12 +634,15 @@ public class CitaController {
     @PostMapping("/procedimiento/{id}/editar")
     public String actualizarProcedimiento(
             @PathVariable Long id,
-            @RequestParam Long habitacionId,
+            @RequestParam(required = false) String asignarHabitacion,
+            @RequestParam(required = false) Long habitacionId,
             @RequestParam String quirofano,
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
             @RequestParam String diagnostico,
+            @RequestParam String pacienteNombreManual,
+            @RequestParam(required = false) String pacienteEdadManual,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
@@ -624,13 +657,30 @@ public class CitaController {
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId).orElseThrow();
 
+        boolean asignar = isAsignarHabitacionEnabled(asignarHabitacion);
+        Long habitacionRelacionadaId = asignar ? habitacionId : null;
+
         String diagnosticoFinal = safeTrim(diagnostico);
         if (diagnosticoFinal == null) {
             ra.addFlashAttribute("error", "Debes ingresar el diagnóstico / procedimiento de la cirugía.");
             return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
-        GmHabitacion hab = gmHabitacionService.getOrThrow(habitacionId);
+        String pacienteNombreFinal = safeTrim(pacienteNombreManual);
+        if (pacienteNombreFinal == null) {
+            ra.addFlashAttribute("error", "Debes ingresar el nombre del paciente.");
+            return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
+        if (asignar && habitacionRelacionadaId == null) {
+            ra.addFlashAttribute("error", "Debes seleccionar una habitación cuando el switch está encendido.");
+            return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
+        GmHabitacion hab = null;
+        if (habitacionRelacionadaId != null) {
+            hab = gmHabitacionService.getOrThrow(habitacionRelacionadaId);
+        }
 
         LocalDate d = LocalDate.parse(fecha, ISO_DATE);
         LocalTime t = LocalTime.parse(hora);
@@ -638,12 +688,12 @@ public class CitaController {
 
         int minutos = (int) Math.round(duracionHoras * 60);
 
-        if (tieneChoqueProcedimiento(usuario.getClinica().getId(), fh, minutos, quirofano, habitacionId, id)) {
+        if (tieneChoqueProcedimiento(usuario.getClinica().getId(), fh, minutos, quirofano, habitacionRelacionadaId, id)) {
             ra.addFlashAttribute("error", "Choque de horario: ya existe un procedimiento en ese rango para el mismo quirófano o la misma habitación.");
             return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
-        p.setHabitacionId(habitacionId);
+        p.setHabitacionId(habitacionRelacionadaId);
         p.setQuirofano(safeTrim(quirofano) == null ? "-" : safeTrim(quirofano));
         p.setFechaHora(fh);
         p.setDuracionMinutos(minutos);
@@ -654,11 +704,11 @@ public class CitaController {
         p.setAnestesiologo(safeTrim(anestesiologo));
         p.setEnfermeria(safeTrim(enfermeria));
 
-        // Histórico fijo: el diagnóstico de la cirugía siempre sale del formulario
         p.setTituloCirugiaSnapshot(diagnosticoFinal);
+        p.setPacienteNombreSnapshot(pacienteNombreFinal);
+        p.setPacienteEdadSnapshot(parseIntegerOrNull(pacienteEdadManual));
 
-        // Snapshot histórico solo del paciente
-        applyPacienteSnapshotFromHabitacion(p, hab);
+        completarSnapshotPacienteDesdeHabitacionSiHaceFalta(p, hab);
 
         procedimientoRepository.save(p);
 
@@ -828,22 +878,27 @@ public class CitaController {
     // PRO: Snapshots históricos desde habitación
     // - Si la habitación NO tiene paciente (vacía), NO pisamos snapshot existente.
     // =========================================================
-    private void applyPacienteSnapshotFromHabitacion(CalProcedimiento p, GmHabitacion hab) {
+    private void completarSnapshotPacienteDesdeHabitacionSiHaceFalta(CalProcedimiento p, GmHabitacion hab) {
         if (p == null || hab == null) return;
 
+        String nombreActual = safeTrim(p.getPacienteNombreSnapshot());
+        Integer edadActual = p.getPacienteEdadSnapshot();
+        String dpiActual = safeTrim(p.getPacienteDpiSnapshot());
+
         String habNombre = safeTrim(hab.getPacienteNombre());
-        if (habNombre != null) {
+        Integer habEdad = tryGetInteger(hab, "getPacienteEdad");
+        String habDpi = tryGetString(hab, "getPacienteDpi");
+
+        if (nombreActual == null && habNombre != null) {
             p.setPacienteNombreSnapshot(habNombre);
+        }
 
-            Integer edad = tryGetInteger(hab, "getPacienteEdad");
-            if (edad != null && edad > 0) {
-                p.setPacienteEdadSnapshot(edad);
-            }
+        if ((edadActual == null || edadActual <= 0) && habEdad != null && habEdad > 0) {
+            p.setPacienteEdadSnapshot(habEdad);
+        }
 
-            String dpi = tryGetString(hab, "getPacienteDpi");
-            if (dpi != null) {
-                p.setPacienteDpiSnapshot(dpi);
-            }
+        if (dpiActual == null && habDpi != null) {
+            p.setPacienteDpiSnapshot(habDpi);
         }
     }
 
@@ -1158,6 +1213,45 @@ public class CitaController {
     // =========================================================
     // Helpers
     // =========================================================
+    private boolean isAsignarHabitacionEnabled(String value) {
+        if (value == null) return false;
+        String s = value.trim().toLowerCase(Locale.ROOT);
+        return "true".equals(s) || "on".equals(s) || "1".equals(s);
+    }
+
+    private String buildPacienteProcedimientoNombre(CalProcedimiento procedimiento, GmHabitacion habitacion) {
+        if (procedimiento != null) {
+            String nombre = safeTrim(procedimiento.getPacienteNombreSnapshot());
+            if (nombre != null) {
+                return nombre;
+            }
+        }
+
+        if (habitacion != null) {
+            String nombreHabitacion = safeTrim(habitacion.getPacienteNombre());
+            if (nombreHabitacion != null) {
+                return nombreHabitacion;
+            }
+        }
+
+        return "";
+    }
+
+    private Integer buildPacienteProcedimientoEdad(CalProcedimiento procedimiento, GmHabitacion habitacion) {
+        if (procedimiento != null && procedimiento.getPacienteEdadSnapshot() != null && procedimiento.getPacienteEdadSnapshot() > 0) {
+            return procedimiento.getPacienteEdadSnapshot();
+        }
+
+        if (habitacion != null) {
+            Integer edad = tryGetInteger(habitacion, "getPacienteEdad");
+            if (edad != null && edad > 0) {
+                return edad;
+            }
+        }
+
+        return null;
+    }
+
     private String buildPacientesJson(List<Paciente> pacientes) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Paciente p : pacientes) {

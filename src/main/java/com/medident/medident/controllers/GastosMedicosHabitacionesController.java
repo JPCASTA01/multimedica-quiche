@@ -1449,12 +1449,16 @@ public class GastosMedicosHabitacionesController {
         List<ResumenFarmaciaItem> out = new ArrayList<>();
 
         for (Map<String, Object> row : raw) {
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+
             ResumenFarmaciaItem item = new ResumenFarmaciaItem();
-            item.nombre = asText(row.get("nombre"));
-            item.presentacion = asText(row.get("presentacion"));
-            item.precioUnitario = asBigDecimal(row.get("precioUnitario"));
-            item.cantidad = asInteger(row.get("cantidad"));
-            item.subtotal = asBigDecimal(row.get("subtotal"));
+            item.nombre = firstText(row, "nombre", "item", "medicamento", "producto", "descripcion");
+            item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
+            item.precioUnitario = firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario");
+            item.cantidad = firstInteger(row, "cantidad", "cant", "unidades");
+            item.subtotal = firstBigDecimal(row, "subtotal", "total", "importe", "monto");
             out.add(item);
         }
 
@@ -1466,10 +1470,14 @@ public class GastosMedicosHabitacionesController {
         List<ResumenHonorarioItem> out = new ArrayList<>();
 
         for (Map<String, Object> row : raw) {
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+
             ResumenHonorarioItem item = new ResumenHonorarioItem();
-            item.doctorNombre = asText(row.get("doctorNombre"));
-            item.cargo = asText(row.get("cargo"));
-            item.monto = asBigDecimal(row.get("monto"));
+            item.doctorNombre = firstText(row, "doctorNombre", "nombreDoctor", "doctor", "nombre", "medico");
+            item.cargo = firstText(row, "cargo", "rol", "especialidad", "puesto");
+            item.monto = firstBigDecimal(row, "monto", "subtotal", "total", "importe", "valor");
             out.add(item);
         }
 
@@ -1481,12 +1489,16 @@ public class GastosMedicosHabitacionesController {
         List<ResumenInsumoItem> out = new ArrayList<>();
 
         for (Map<String, Object> row : raw) {
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+
             ResumenInsumoItem item = new ResumenInsumoItem();
-            item.nombre = asText(row.get("nombre"));
-            item.presentacion = asText(row.get("presentacion"));
-            item.precioUnitario = asBigDecimal(row.get("precioUnitario"));
-            item.cantidad = asInteger(row.get("cantidad"));
-            item.subtotal = asBigDecimal(row.get("subtotal"));
+            item.nombre = firstText(row, "nombre", "item", "insumo", "laboratorio", "descripcion");
+            item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
+            item.precioUnitario = firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario");
+            item.cantidad = firstInteger(row, "cantidad", "cant", "unidades");
+            item.subtotal = firstBigDecimal(row, "subtotal", "total", "importe", "monto");
             out.add(item);
         }
 
@@ -1495,11 +1507,104 @@ public class GastosMedicosHabitacionesController {
 
     private List<Map<String, Object>> readJsonList(String json) {
         try {
-            String source = (json == null || json.trim().isEmpty()) ? "[]" : json;
-            return objectMapper.readValue(source, new TypeReference<List<Map<String, Object>>>() {});
-        } catch (IOException ex) {
-            return new ArrayList<>();
+            String source = (json == null || json.trim().isEmpty()) ? "[]" : json.trim();
+            Object parsed = objectMapper.readValue(source, Object.class);
+            return normalizeJsonList(parsed);
+        } catch (Exception ex) {
+            try {
+                String source = (json == null || json.trim().isEmpty()) ? "[]" : json.trim();
+                String unwrapped = objectMapper.readValue(source, String.class);
+                Object parsed = objectMapper.readValue(unwrapped, Object.class);
+                return normalizeJsonList(parsed);
+            } catch (Exception innerEx) {
+                return new ArrayList<>();
+            }
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> normalizeJsonList(Object parsed) {
+        List<Map<String, Object>> out = new ArrayList<>();
+
+        if (parsed == null) {
+            return out;
+        }
+
+        if (parsed instanceof List<?> list) {
+            for (Object entry : list) {
+                if (entry instanceof Map<?, ?> map) {
+                    out.add((Map<String, Object>) map);
+                } else if (entry instanceof String str) {
+                    try {
+                        Object nested = objectMapper.readValue(str, Object.class);
+                        if (nested instanceof Map<?, ?> nestedMap) {
+                            out.add((Map<String, Object>) nestedMap);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            return out;
+        }
+
+        if (parsed instanceof Map<?, ?> map) {
+            Object possibleList = null;
+
+            for (String key : List.of("items", "detalle", "detalles", "lista", "data")) {
+                if (map.containsKey(key)) {
+                    possibleList = map.get(key);
+                    break;
+                }
+            }
+
+            if (possibleList != null) {
+                return normalizeJsonList(possibleList);
+            }
+
+            out.add((Map<String, Object>) map);
+            return out;
+        }
+
+        if (parsed instanceof String str) {
+            try {
+                Object nested = objectMapper.readValue(str, Object.class);
+                return normalizeJsonList(nested);
+            } catch (Exception ignored) {
+                return out;
+            }
+        }
+
+        return out;
+    }
+
+    private String firstText(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            String value = asText(row.get(key));
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private Integer firstInteger(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value != null) {
+                return asInteger(value);
+            }
+        }
+        return 0;
+    }
+
+    private BigDecimal firstBigDecimal(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value != null) {
+                return asBigDecimal(value);
+            }
+        }
+        return BigDecimal.ZERO;
     }
 
     private String asText(Object value) {
@@ -1518,7 +1623,11 @@ public class GastosMedicosHabitacionesController {
             return number.intValue();
         }
         try {
-            return Integer.parseInt(String.valueOf(value).trim());
+            String raw = String.valueOf(value).trim().replace(",", "");
+            if (raw.isEmpty()) {
+                return 0;
+            }
+            return new BigDecimal(raw).intValue();
         } catch (Exception ex) {
             return 0;
         }
@@ -1535,7 +1644,14 @@ public class GastosMedicosHabitacionesController {
             return BigDecimal.valueOf(number.doubleValue());
         }
         try {
-            return new BigDecimal(String.valueOf(value).trim());
+            String raw = String.valueOf(value).trim()
+                    .replace("Q.", "")
+                    .replace("Q", "")
+                    .replace(",", "");
+            if (raw.isEmpty()) {
+                return BigDecimal.ZERO;
+            }
+            return new BigDecimal(raw);
         } catch (Exception ex) {
             return BigDecimal.ZERO;
         }

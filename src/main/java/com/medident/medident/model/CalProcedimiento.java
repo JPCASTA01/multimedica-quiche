@@ -14,7 +14,7 @@ public class CalProcedimiento {
     @ManyToOne(optional = false)
     private Clinica clinica;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Long habitacionId;
 
     @Column(nullable = false)

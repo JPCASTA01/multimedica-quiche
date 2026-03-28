@@ -6,14 +6,42 @@
 
     <style>
         .wrap{ max-width:1000px; margin:0 auto; }
-        .cardx{ background:#fff; border:1px solid var(--border); border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); padding:18px; }
-        .head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+        .cardx{
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:16px;
+            box-shadow:0 2px 10px rgba(0,0,0,.06);
+            padding:18px;
+        }
+
+        .head{
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:14px;
+            flex-wrap:wrap;
+            margin-bottom:12px;
+        }
+
         h1{ margin:0; font-size:34px; }
         p{ margin:6px 0 0; color:var(--muted); }
-        .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
-        @media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
 
-        label{ font-weight:900; display:block; margin-bottom:6px; }
+        .grid{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:12px;
+            margin-top:12px;
+        }
+
+        @media(max-width:900px){
+            .grid{ grid-template-columns:1fr; }
+        }
+
+        label{
+            font-weight:900;
+            display:block;
+            margin-bottom:6px;
+        }
 
         .input{
             width:100%;
@@ -30,7 +58,9 @@
             resize:vertical;
         }
 
-        .field-span-2{ grid-column:1 / -1; }
+        .field-span-2{
+            grid-column:1 / -1;
+        }
 
         .actions{
             display:flex;
@@ -131,6 +161,107 @@
             font-weight:700;
             line-height:1.4;
         }
+
+        .switch-row{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:14px;
+            padding:14px 16px;
+            border:1px solid var(--border);
+            border-radius:16px;
+            background:#fff;
+            box-shadow:0 2px 8px rgba(0,0,0,.04);
+        }
+
+        .switch-copy{
+            display:flex;
+            flex-direction:column;
+            gap:4px;
+            min-width:0;
+        }
+
+        .switch-title{
+            font-size:15px;
+            font-weight:900;
+            color:#111827;
+            line-height:1.2;
+        }
+
+        .switch-subtitle{
+            font-size:13px;
+            color:var(--muted);
+            font-weight:700;
+            line-height:1.35;
+        }
+
+        .md-switch{
+            position:relative;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            width:62px;
+            height:34px;
+            flex:0 0 auto;
+        }
+
+        .md-switch input{
+            position:absolute;
+            opacity:0;
+            pointer-events:none;
+            width:0;
+            height:0;
+        }
+
+        .md-switch-slider{
+            position:relative;
+            width:62px;
+            height:34px;
+            border-radius:999px;
+            background:#cbd5e1;
+            transition:all .22s ease;
+            box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);
+            cursor:pointer;
+        }
+
+        .md-switch-slider::after{
+            content:"";
+            position:absolute;
+            top:4px;
+            left:4px;
+            width:26px;
+            height:26px;
+            border-radius:999px;
+            background:#fff;
+            box-shadow:0 2px 8px rgba(0,0,0,.18);
+            transition:all .22s ease;
+        }
+
+        .md-switch input:checked + .md-switch-slider{
+            background:#14532d;
+        }
+
+        .md-switch input:checked + .md-switch-slider::after{
+            transform:translateX(28px);
+        }
+
+        .room-box{
+            border:1px solid var(--border);
+            border-radius:16px;
+            padding:14px;
+            background:#f8fafc;
+            transition:all .18s ease;
+        }
+
+        .room-box.is-disabled{
+            opacity:.62;
+            background:#f8fafc;
+        }
+
+        .room-box.is-enabled{
+            opacity:1;
+            background:#ffffff;
+        }
     </style>
 
     <div class="wrap">
@@ -138,7 +269,7 @@
             <div class="head">
                 <div>
                     <h1 th:text="${p != null ? 'Editar Procedimiento' : 'Nuevo Procedimiento'}">Nuevo Procedimiento</h1>
-                    <p>Selecciona una habitación y completa los datos del procedimiento.</p>
+                    <p>Completa los datos del procedimiento. La asignación por habitación ahora es opcional.</p>
                 </div>
             </div>
 
@@ -157,11 +288,30 @@
 
                 <div class="grid">
 
-                    <div>
+                    <div class="field-span-2">
+                        <div class="switch-row">
+                            <div class="switch-copy">
+                                <div class="switch-title">Asignar por habitación</div>
+                            </div>
+
+                            <label class="md-switch" aria-label="Asignar por habitación">
+                                <input type="checkbox"
+                                       id="asignarHabitacionSwitch"
+                                       name="asignarHabitacion"
+                                       value="true"
+                                       th:checked="${asignarHabitacion}">
+                                <span class="md-switch-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="field-span-2 room-box"
+                         id="habitacionBox"
+                         th:classappend="${asignarHabitacion} ? ' is-enabled' : ' is-disabled'">
                         <label>Habitación</label>
 
-                        <select class="input" id="habitacionSelect" name="habitacionId" required>
-                            <option value="" disabled th:selected="${habitacionSeleccionadaId == null}">-- Selecciona --</option>
+                        <select class="input" id="habitacionSelect" name="habitacionId">
+                            <option value="" th:selected="${habitacionSeleccionadaId == null}">-- Selecciona --</option>
 
                             <option th:each="h : ${habitaciones}"
                                     th:value="${h.id}"
@@ -175,9 +325,34 @@
                         </select>
 
                         <div class="hint" id="habitacionHint">
-                            <span class="badge badge-off">Selecciona una habitación</span>
-                            <span></span>
+                            <span class="badge badge-off">Asignación opcional</span>
+                            <span>Encender el switch habilita este selector.</span>
                         </div>
+
+                        <div class="patient-meta" id="pacienteNombreMeta" style="display:none;"></div>
+                    </div>
+
+                    <div>
+                        <label>Nombre del Paciente</label>
+                        <input class="input"
+                               id="pacienteNombreManual"
+                               type="text"
+                               name="pacienteNombreManual"
+                               required
+                               placeholder="Ej: María Reynoso Aguilar"
+                               th:value="${pacienteProcedimientoNombre != null ? pacienteProcedimientoNombre : ''}"/>
+                    </div>
+
+                    <div>
+                        <label>Edad</label>
+                        <input class="input"
+                               id="pacienteEdadManual"
+                               type="number"
+                               min="0"
+                               step="1"
+                               name="pacienteEdadManual"
+                               placeholder="Ej: 18"
+                               th:value="${pacienteProcedimientoEdad != null ? pacienteProcedimientoEdad : ''}"/>
                     </div>
 
                     <div>
@@ -186,19 +361,10 @@
                                th:value="${p != null ? p.quirofano : ''}"/>
                     </div>
 
-                    <div class="field-span-2 patient-box">
-                        <label>Nombre del Paciente</label>
-                        <input class="input"
-                               id="pacienteNombreVisual"
-                               type="text"
-                               readonly
-                               placeholder="Se llenará al seleccionar una habitación"
-                               th:value="${pacienteHabitacionNombre != null ? pacienteHabitacionNombre : ''}"/>
-
-                        <div class="patient-meta" id="pacienteNombreMeta"
-                             th:text="${pacienteHabitacionMeta != null ? pacienteHabitacionMeta : 'Selecciona una habitación para ver a quién pertenece.'}">
-                            Selecciona una habitación para ver a quién pertenece.
-                        </div>
+                    <div>
+                        <label>Fecha</label>
+                        <input class="input" type="date" name="fecha" required
+                               th:value="${p != null ? #temporals.format(p.fechaHora, 'yyyy-MM-dd') : ''}"/>
                     </div>
 
                     <div class="field-span-2">
@@ -208,12 +374,6 @@
                                   required
                                   placeholder="Ej: Apendicitis aguda / Apendicectomía laparoscópica"
                                   th:text="${diagnosticoProcedimiento != null && !#strings.isEmpty(diagnosticoProcedimiento) ? diagnosticoProcedimiento : (p != null ? p.tituloCirugiaSnapshot : '')}"></textarea>
-                    </div>
-
-                    <div>
-                        <label>Fecha</label>
-                        <input class="input" type="date" name="fecha" required
-                               th:value="${p != null ? #temporals.format(p.fechaHora, 'yyyy-MM-dd') : ''}"/>
                     </div>
 
                     <div>
@@ -280,15 +440,16 @@
 
     <script>
         (function(){
-            const sel = document.getElementById('habitacionSelect');
+            const switchEl = document.getElementById('asignarHabitacionSwitch');
+            const selectEl = document.getElementById('habitacionSelect');
+            const boxEl = document.getElementById('habitacionBox');
             const hint = document.getElementById('habitacionHint');
-            const pacienteInput = document.getElementById('pacienteNombreVisual');
-            const pacienteMeta = document.getElementById('pacienteNombreMeta');
 
-            if(!sel || !hint || !pacienteInput || !pacienteMeta) return;
+            if(!switchEl || !selectEl || !boxEl || !hint) return;
 
-            function render(){
-                const opt = sel.options[sel.selectedIndex];
+            function renderRoomHint(){
+                const enabled = !!switchEl.checked;
+                const opt = selectEl.options[selectEl.selectedIndex];
                 const estado = opt ? (opt.getAttribute('data-estado') || '') : '';
                 const paciente = opt ? (opt.getAttribute('data-paciente') || '') : '';
                 const disponible = opt ? (opt.getAttribute('data-disponible') || '') : '';
@@ -296,12 +457,27 @@
                 const badge = hint.querySelector('.badge');
                 const text = hint.querySelector('span:last-child');
 
-                if(!sel.value){
+                if(!enabled){
+                    selectEl.disabled = true;
+                    selectEl.required = false;
+                    boxEl.classList.add('is-disabled');
+                    boxEl.classList.remove('is-enabled');
+
+                    badge.className = 'badge badge-off';
+                    badge.textContent = 'Asignación opcional';
+                    text.textContent = 'Enciende el switch para habilitar la habitación.';
+                    return;
+                }
+
+                selectEl.disabled = false;
+                selectEl.required = true;
+                boxEl.classList.remove('is-disabled');
+                boxEl.classList.add('is-enabled');
+
+                if(!selectEl.value){
                     badge.className = 'badge badge-off';
                     badge.textContent = 'Selecciona una habitación';
-                    text.textContent = '';
-                    pacienteInput.value = '';
-                    pacienteMeta.textContent = 'Selecciona una habitación para ver a quién pertenece.';
+                    text.textContent = 'La habitación es obligatoria mientras el switch esté encendido.';
                     return;
                 }
 
@@ -309,33 +485,24 @@
                     badge.className = 'badge badge-ok';
                     badge.textContent = 'Sin Paciente';
                     text.textContent = 'Habitación libre en este momento';
-                    pacienteInput.value = '';
-                    pacienteMeta.textContent = 'Esta habitación no tiene paciente asignado actualmente.';
                     return;
                 }
 
                 if(estado === 'OCUPADA'){
                     badge.className = 'badge badge-warn';
                     badge.textContent = 'Ocupada';
-                    text.textContent = paciente ? ('Ocupada por: ' + paciente) : 'Ocupada por: (sin nombre)';
-                    pacienteInput.value = paciente || '';
-                    pacienteMeta.textContent = paciente
-                        ? 'Paciente actualmente asignado a esta habitación.'
-                        : 'La habitación figura ocupada, pero no tiene nombre de paciente guardado.';
+                    text.textContent = paciente ? ('Ocupada por: ' + paciente) : 'Habitación ocupada';
                     return;
                 }
 
                 badge.className = 'badge badge-off';
                 badge.textContent = estado || 'Estado';
-                text.textContent = paciente ? ('Paciente: ' + paciente) : '';
-                pacienteInput.value = paciente || '';
-                pacienteMeta.textContent = paciente
-                    ? 'Paciente relacionado con la habitación seleccionada.'
-                    : 'No hay nombre de paciente disponible para esta habitación.';
+                text.textContent = paciente ? ('Paciente relacionado: ' + paciente) : 'Sin datos adicionales';
             }
 
-            sel.addEventListener('change', render);
-            render();
+            switchEl.addEventListener('change', renderRoomHint);
+            selectEl.addEventListener('change', renderRoomHint);
+            renderRoomHint();
         })();
     </script>
 

@@ -18,6 +18,12 @@ import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
 import jakarta.servlet.http.HttpSession;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medident.medident.model.GmResumenHistorico;
+import com.medident.medident.repositories.GmResumenHistoricoRepository;
+
+import java.io.IOException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
@@ -58,6 +64,8 @@ public class EmergenciaHabitacionesController {
     private final GmHabitacionService gmHabitacionService;
     private final LaboratorioRepository laboratorioRepository;
     private final GmMovimientoCuentaRepository movimientoRepo;
+    private final GmResumenHistoricoRepository resumenHistoricoRepository;
+    private final ObjectMapper objectMapper;
 
     private static final String VIEWS_BASE = "emergencia";
     private static final String PAGOS_SESSION_KEY_PREFIX = "em_pagos_";
@@ -72,7 +80,8 @@ public class EmergenciaHabitacionesController {
             GmMovimientoCuentaRepository movimientoRepo,
             PacienteRepository pacienteRepository,
             UsuarioRepository usuarioRepository,
-            GmHabitacionService gmHabitacionService
+            GmHabitacionService gmHabitacionService,
+            GmResumenHistoricoRepository resumenHistoricoRepository
     ) {
         this.habitacionService = habitacionService;
         this.medicamentoRepository = medicamentoRepository;
@@ -83,6 +92,8 @@ public class EmergenciaHabitacionesController {
         this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
         this.gmHabitacionService = gmHabitacionService;
+        this.resumenHistoricoRepository = resumenHistoricoRepository;
+        this.objectMapper = new ObjectMapper().findAndRegisterModules();
     }
 
     // =========================
@@ -810,6 +821,7 @@ public class EmergenciaHabitacionesController {
             resumen.tipoCierre = "FINALIZAR";
             session.setAttribute(resumenSessionKey(id), resumen);
 
+            persistResumenHistoricoEmergencia(h, resumen);
             habitacionService.registrarMovimientosCierre(id, movimientoCuentaService);
             habitacionService.finalizarCuenta(id);
 
@@ -836,6 +848,7 @@ public class EmergenciaHabitacionesController {
             resumen.tipoCierre = "CREDITO";
             session.setAttribute(resumenSessionKey(id), resumen);
 
+            persistResumenHistoricoEmergencia(h, resumen);
             habitacionService.registrarMovimientosCierre(id, movimientoCuentaService);
             habitacionService.enviarACredito(id);
 
@@ -1715,6 +1728,60 @@ public class EmergenciaHabitacionesController {
         public String doctorNombre;
         public String cargo;
         public BigDecimal monto = BigDecimal.ZERO;
+    }
+
+    private void persistResumenHistoricoEmergencia(EmHabitacion h, ResumenCuenta resumen) {
+        if (h == null || resumen == null) {
+            return;
+        }
+
+        GmResumenHistorico entity = new GmResumenHistorico();
+        entity.setResumenUuid(UUID.randomUUID().toString());
+        entity.setFechaFinalizacion(LocalDateTime.now());
+
+        entity.setHabitacionId(habitacionService.toMovimientoHabitacionId(h.getId()));
+        entity.setHabitacionNombre(safe(h.getNombre()));
+
+        entity.setPacienteNombre(safe(h.getPacienteNombre()));
+        entity.setPacienteEdad(h.getPacienteEdad());
+        entity.setPacienteDpi(safe(h.getPacienteDpi()));
+        entity.setPacienteTelefono(safe(h.getPacienteTelefono()));
+        entity.setPacienteCorreo(safe(h.getPacienteCorreo()));
+        entity.setDiagnostico(safe(h.getDiagnostico()));
+        entity.setPlanTratamiento(safe(h.getPlanTratamiento()));
+
+        entity.setTotalFarmacia(nz(resumen.totalFarmacia));
+        entity.setTotalInsumos(nz(resumen.totalInsumos));
+        entity.setTotalLaboratorios(nz(resumen.totalLaboratorios));
+        entity.setTotalHonorarios(nz(resumen.totalHonorarios));
+        entity.setTotalGeneral(nz(resumen.totalIntervencion));
+
+        entity.setFarmaciaDetalleJson(writeJsonEmergencia(safeListResumenFarmacia(resumen.farmacia)));
+        entity.setInsumosDetalleJson(writeJsonEmergencia(safeListResumenInsumo(resumen.insumos)));
+        entity.setLaboratoriosDetalleJson(writeJsonEmergencia(safeListResumenInsumo(resumen.laboratorios)));
+        entity.setHonorariosDetalleJson(writeJsonEmergencia(safeListResumenHonorario(resumen.honorarios)));
+
+        resumenHistoricoRepository.save(entity);
+    }
+
+    private String writeJsonEmergencia(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value == null ? List.of() : value);
+        } catch (Exception ex) {
+            throw new IllegalStateException("No se pudo guardar el resumen histórico de emergencia.", ex);
+        }
+    }
+
+    private List<ResumenFarmaciaItem> safeListResumenFarmacia(List<ResumenFarmaciaItem> items) {
+        return items == null ? new ArrayList<>() : items;
+    }
+
+    private List<ResumenInsumoItem> safeListResumenInsumo(List<ResumenInsumoItem> items) {
+        return items == null ? new ArrayList<>() : items;
+    }
+
+    private List<ResumenHonorarioItem> safeListResumenHonorario(List<ResumenHonorarioItem> items) {
+        return items == null ? new ArrayList<>() : items;
     }
 
     private void bindResumenGeneralDia(Model model, String fechaStr) {
