@@ -12,15 +12,26 @@
             margin: 0 auto;
         }
 
-        .gmh-title{ margin:0; font-size:28px; font-weight:900; color:#0f172a; line-height:1.1; }
-        .gmh-sub{ margin:6px 0 0; color:#64748b; }
+        .gmh-title{
+            margin:0;
+            font-size:28px;
+            font-weight:900;
+            color:#0f172a;
+            line-height:1.1;
+        }
+
+        .gmh-sub{
+            margin:6px 0 0;
+            color:#64748b;
+        }
 
         .gmh-tabs{
             display:flex;
             gap:12px;
-            margin: 10px 0 0;
+            margin:10px 0 0;
             flex-wrap:wrap;
         }
+
         .gmh-tab-btn{
             display:inline-flex;
             align-items:center;
@@ -28,15 +39,19 @@
             gap:10px;
             padding:10px 14px;
             border-radius:14px;
-            border: 2px solid #0f172a;
+            border:2px solid #0f172a;
             background:#ffffff;
             color:#0f172a;
             font-weight:900;
             text-decoration:none;
-            min-width: 190px;
+            min-width:190px;
             box-shadow:none;
         }
-        .gmh-tab-btn:hover{ background:#f9fafb; }
+
+        .gmh-tab-btn:hover{
+            background:#f9fafb;
+        }
+
         .gmh-tab-btn.is-active{
             background:#0b3b2e;
             border-color:#0b3b2e;
@@ -48,18 +63,22 @@
             border-radius:16px;
             padding:14px;
             background:#fff;
-            box-shadow: var(--shadow);
-            margin-top: 14px;
-            margin-bottom: 14px;
+            box-shadow:var(--shadow);
+            margin-top:14px;
+            margin-bottom:14px;
         }
+
         .gmh-grid{
             display:grid;
-            grid-template-columns: 1.1fr 1fr 1fr auto;
+            grid-template-columns:1.1fr 1fr 1fr auto;
             gap:10px;
             align-items:end;
         }
+
         @media(max-width: 980px){
-            .gmh-grid{ grid-template-columns:1fr; }
+            .gmh-grid{
+                grid-template-columns:1fr;
+            }
         }
 
         .gmh-actions{
@@ -75,6 +94,7 @@
             border-color:#4f9d4f !important;
             color:#ffffff !important;
         }
+
         .gmh-btn-excel:hover{
             background:#3f8740 !important;
             border-color:#3f8740 !important;
@@ -93,28 +113,43 @@
             font-size:12px;
             line-height:1.35;
         }
-        .gmh-hint b{ color:#0f172a; font-weight:900; }
 
-        .gmh-day-nav{ display:flex; gap:8px; }
-        .gmh-day-nav .btn{ padding:8px 12px; border-radius:12px; font-weight:900; }
+        .gmh-hint b{
+            color:#0f172a;
+            font-weight:900;
+        }
+
+        .gmh-day-nav{
+            display:flex;
+            gap:8px;
+        }
+
+        .gmh-day-nav .btn{
+            padding:8px 12px;
+            border-radius:12px;
+            font-weight:900;
+        }
 
         .gmh-room-box{
             margin-top:12px;
             border:1px solid rgba(15,23,42,.08);
             border-radius:16px;
             background:#fff;
-            box-shadow: var(--shadow);
+            box-shadow:var(--shadow);
             padding:14px;
         }
 
         .gmh-room-layout{
             display:grid;
-            grid-template-columns: repeat(2, minmax(0,1fr));
+            grid-template-columns:repeat(2, minmax(0,1fr));
             gap:14px;
             margin-top:10px;
         }
+
         @media(max-width: 980px){
-            .gmh-room-layout{ grid-template-columns:1fr; }
+            .gmh-room-layout{
+                grid-template-columns:1fr;
+            }
         }
 
         .gmh-room-section{
@@ -136,7 +171,7 @@
 
         .gmh-room-grid{
             display:grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));
             gap:12px;
         }
 
@@ -156,11 +191,13 @@
             box-shadow:none;
             text-align:center;
         }
+
         .gmh-room-btn:hover{
             background:#f4fbf7;
             color:#0b3b2e;
             text-decoration:none;
         }
+
         .gmh-room-btn.is-active{
             background:#0b3b2e;
             color:#ffffff;
@@ -177,7 +214,7 @@
             background:#fff;
             border:1px solid rgba(15,23,42,.08);
             border-radius:16px;
-            box-shadow: var(--shadow);
+            box-shadow:var(--shadow);
             overflow:hidden;
         }
 
@@ -210,8 +247,9 @@
             border-radius:16px;
             padding:16px 18px;
             text-align:center;
-            box-shadow: 0 10px 28px rgba(15,23,42,.12);
+            box-shadow:0 10px 28px rgba(15,23,42,.12);
         }
+
         .gmh-room-pill .k{
             font-size:12px;
             font-weight:900;
@@ -219,6 +257,7 @@
             letter-spacing:.12em;
             opacity:.85;
         }
+
         .gmh-room-pill .v{
             margin-top:6px;
             font-weight:950;
@@ -226,45 +265,201 @@
             line-height:1.1;
         }
 
+        .gmh-summary-panel{
+            margin-bottom:14px;
+        }
+
         .gmh-tiles{
             display:grid;
-            grid-template-columns: repeat(4, minmax(0,1fr));
+            grid-template-columns:repeat(4, minmax(0,1fr));
             gap:14px;
-            margin-bottom: 14px;
+            margin-bottom:14px;
         }
+
         @media(max-width: 1100px){
-            .gmh-tiles{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .gmh-tiles{
+                grid-template-columns:repeat(2, minmax(0,1fr));
+            }
         }
+
         @media(max-width: 700px){
-            .gmh-tiles{ grid-template-columns:1fr; }
+            .gmh-tiles{
+                grid-template-columns:1fr;
+            }
         }
 
         .gmh-tile{
             background:#fff;
             border:1px solid rgba(15,23,42,.08);
             border-radius:16px;
-            box-shadow: var(--shadow);
+            box-shadow:var(--shadow);
             padding:14px;
             text-align:center;
         }
-        .gmh-k{ font-size:12px; color:#64748b; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
-        .gmh-v{ margin-top:8px; font-size:22px; color:#0f172a; }
 
-        .gmh-q{ font-weight:900; }
-        .gmh-num{ font-weight:600; }
+        .gmh-tile-link{
+            display:block;
+            text-decoration:none;
+            color:inherit;
+            border-radius:16px;
+            transition:transform .16s ease, box-shadow .16s ease;
+        }
+
+        .gmh-tile-link:hover{
+            text-decoration:none;
+            color:inherit;
+        }
+
+        .gmh-tile-link .gmh-tile{
+            transition:box-shadow .16s ease, border-color .16s ease, transform .16s ease;
+            cursor:pointer;
+        }
+
+        .gmh-tile-link:hover .gmh-tile{
+            border-color:rgba(11,59,46,.28);
+            box-shadow:
+                    var(--shadow),
+                    inset 0 0 0 2px rgba(11,59,46,.14),
+                    inset 0 0 28px rgba(11,59,46,.10);
+            transform:translateY(-1px);
+        }
+
+        .gmh-tile-link:focus-visible{
+            outline:none;
+        }
+
+        .gmh-tile-link:focus-visible .gmh-tile{
+            border-color:rgba(11,59,46,.38);
+            box-shadow:
+                    var(--shadow),
+                    inset 0 0 0 2px rgba(11,59,46,.18),
+                    inset 0 0 30px rgba(11,59,46,.12);
+        }
+
+        .gmh-k{
+            font-size:12px;
+            color:#64748b;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+
+        .gmh-v{
+            margin-top:8px;
+            font-size:22px;
+            color:#0f172a;
+        }
+
+        .gmh-q{
+            font-weight:900;
+        }
+
+        .gmh-num{
+            font-weight:600;
+        }
 
         .gmh-tile-total{
-            grid-column: 1 / -1;
+            grid-column:1 / -1;
             background:#0b3b2e;
-            border-color: rgba(11,59,46,.35);
+            border-color:rgba(11,59,46,.35);
             display:flex;
             flex-direction:column;
             align-items:center;
             justify-content:center;
             text-align:center;
         }
-        .gmh-tile-total .gmh-k{ color: rgba(255,255,255,.85); }
-        .gmh-tile-total .gmh-v{ color:#fff; font-size:26px; }
+
+        .gmh-tile-total .gmh-k{
+            color:rgba(255,255,255,.85);
+        }
+
+        .gmh-tile-total .gmh-v{
+            color:#fff;
+            font-size:26px;
+        }
+
+        .gmh-view-switch{
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            margin:0 0 14px;
+            flex-wrap:wrap;
+        }
+
+        .gmh-view-btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            min-width:170px;
+            padding:10px 16px;
+            border-radius:14px;
+            border:2px solid #0b3b2e;
+            background:#ffffff;
+            color:#0b3b2e;
+            font-weight:900;
+            text-decoration:none;
+            transition:all .18s ease;
+            cursor:pointer;
+        }
+
+        .gmh-view-btn:hover{
+            background:#f4fbf7;
+            color:#0b3b2e;
+            text-decoration:none;
+        }
+
+        .gmh-view-btn.is-active{
+            background:#0b3b2e;
+            border-color:#0b3b2e;
+            color:#ffffff;
+        }
+
+        .gmh-pay-tiles{
+            display:grid;
+            grid-template-columns:repeat(3, minmax(0,1fr));
+            gap:14px;
+            margin-bottom:14px;
+        }
+
+        @media(max-width: 900px){
+            .gmh-pay-tiles{
+                grid-template-columns:1fr;
+            }
+        }
+
+        .gmh-pay-tile{
+            background:#fff;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:16px;
+            box-shadow:var(--shadow);
+            padding:16px;
+            text-align:center;
+        }
+
+        .gmh-pay-tile .gmh-k{
+            color:#0f172a;
+        }
+
+        .gmh-pay-tile .gmh-v{
+            margin-top:10px;
+            font-size:24px;
+            font-weight:900;
+        }
+
+        .gmh-pay-tile--cash{
+            border-color:rgba(11,59,46,.18);
+            box-shadow:var(--shadow), inset 0 0 0 1px rgba(11,59,46,.06);
+        }
+
+        .gmh-pay-tile--card{
+            border-color:rgba(11,31,58,.18);
+            box-shadow:var(--shadow), inset 0 0 0 1px rgba(11,31,58,.06);
+        }
+
+        .gmh-pay-tile--transfer{
+            border-color:rgba(79,157,79,.20);
+            box-shadow:var(--shadow), inset 0 0 0 1px rgba(79,157,79,.06);
+        }
 
         .gmh-table{
             width:100%;
@@ -273,27 +468,22 @@
             border-radius:16px;
             overflow:hidden;
             border:1px solid rgba(15,23,42,.08);
-            box-shadow: var(--shadow);
-        }
-        .gmh-table{
-            width:100%;
-            border-collapse:collapse;
-            background:#fff;
-            border-radius:16px;
-            overflow:hidden;
-            border:1px solid rgba(15,23,42,.08);
-            box-shadow: var(--shadow);
-            table-layout: fixed;
+            box-shadow:var(--shadow);
+            table-layout:fixed;
         }
 
-        .gmh-table th, .gmh-table td{
+        .gmh-table th,
+        .gmh-table td{
             padding:10px 8px;
             border-bottom:1px solid rgba(15,23,42,.08);
             font-size:13px;
             vertical-align:top;
+            text-align:center;
         }
 
-        .gmh-table thead tr{ background:#0f172a; }
+        .gmh-table thead tr{
+            background:#0f172a;
+        }
 
         .gmh-table th{
             text-transform:uppercase;
@@ -301,49 +491,186 @@
             font-size:12px;
             color:#fff;
             background:transparent;
-            text-align:center;
-            border-bottom: 1px solid rgba(255,255,255,.10);
+            border-bottom:1px solid rgba(255,255,255,.10);
             white-space:nowrap;
+        }
+
+        .gmh-th-wrap{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:10px;
+            width:100%;
+            text-align:center;
+            line-height:1.1;
+        }
+
+        .gmh-th-sep{
+            opacity:.60;
+            font-weight:900;
         }
 
         .gmh-table th:first-child,
         .gmh-table td:first-child{
-            width: 150px;
-            max-width: 150px;
-            line-height: 1.15;
-            word-break: break-word;
+            width:150px;
+            max-width:150px;
+            line-height:1.15;
+            word-break:break-word;
         }
 
         .gmh-table th:nth-child(2),
         .gmh-table td:nth-child(2){
-            width: 230px;
+            width:230px;
         }
 
         .gmh-table th:nth-child(3),
         .gmh-table td:nth-child(3){
-            width: 170px;
+            width:170px;
         }
 
-        .gmh-table td:nth-child(4),
-        .gmh-table td:nth-child(5),
-        .gmh-table td:nth-child(6),
-        .gmh-table td:nth-child(7),
-        .gmh-table td:nth-child(8){
-            white-space: nowrap;
+        .gmh-table--habitaciones td:nth-child(4),
+        .gmh-table--habitaciones td:nth-child(5),
+        .gmh-table--habitaciones td:nth-child(6),
+        .gmh-table--habitaciones td:nth-child(7),
+        .gmh-table--habitaciones td:nth-child(8){
+            white-space:nowrap;
         }
 
-        .muted{ color:#64748b; font-size:12px; }
-        .center{ text-align:center; }
+        .gmh-table--pagos th:nth-child(1),
+        .gmh-table--pagos td:nth-child(1){
+            width:160px;
+            max-width:160px;
+        }
 
-        .gmh-actions-head{ text-align:center !important; }
-        .gmh-actions-cell{ text-align:center; }
-        .row-actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+        .gmh-table--pagos th:nth-child(2),
+        .gmh-table--pagos td:nth-child(2){
+            width:230px;
+        }
+
+        .gmh-table--pagos th:nth-child(3),
+        .gmh-table--pagos td:nth-child(3){
+            width:210px;
+        }
+
+        .gmh-table--pagos th:nth-child(4),
+        .gmh-table--pagos td:nth-child(4){
+            width:140px;
+        }
+
+        .gmh-table--pagos th:nth-child(5),
+        .gmh-table--pagos td:nth-child(5){
+            width:150px;
+        }
+
+        .gmh-table--pagos th:nth-child(6),
+        .gmh-table--pagos td:nth-child(6){
+            width:180px;
+        }
+
+        .muted{
+            color:#64748b;
+            font-size:12px;
+        }
+
+        .center{
+            text-align:center;
+        }
+
+        .gmh-actions-head{
+            text-align:center !important;
+        }
+
+        .gmh-actions-cell{
+            text-align:center;
+        }
+
+        .gmh-cell-wrap{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:10px;
+            width:100%;
+            text-align:center;
+            line-height:1.2;
+            flex-wrap:nowrap;
+        }
+
+        .gmh-cell-sep{
+            opacity:.55;
+            font-weight:900;
+            color:#64748b;
+            flex:0 0 auto;
+        }
+
+        .row-actions{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            justify-content:center;
+        }
+
+        .gmh-badge{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 10px;
+            border-radius:999px;
+            font-size:11px;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.05em;
+            white-space:nowrap;
+        }
+
+        .gmh-badge--cash{
+            background:#ecfdf5;
+            color:#166534;
+            border:1px solid #bbf7d0;
+        }
+
+        .gmh-badge--card{
+            background:#eff6ff;
+            color:#1d4ed8;
+            border:1px solid #bfdbfe;
+        }
+
+        .gmh-badge--transfer{
+            background:#f0fdf4;
+            color:#15803d;
+            border:1px solid #bbf7d0;
+        }
+
+        .gmh-badge--action{
+            background:#f8fafc;
+            color:#0f172a;
+            border:1px solid rgba(15,23,42,.10);
+        }
+
+        .gmh-hidden{
+            display:none !important;
+        }
 
         @media print{
-            .no-print{ display:none !important; }
-            .page, .page-container{ padding:0 !important; }
-            .card{ box-shadow:none !important; border:none !important; }
-            .gmh-filter, .gmh-room-box, .gmh-table{ box-shadow:none !important; }
+            .no-print{
+                display:none !important;
+            }
+
+            .page,
+            .page-container{
+                padding:0 !important;
+            }
+
+            .card{
+                box-shadow:none !important;
+                border:none !important;
+            }
+
+            .gmh-filter,
+            .gmh-room-box,
+            .gmh-table,
+            .gmh-pay-tile{
+                box-shadow:none !important;
+            }
         }
     </style>
 
@@ -492,30 +819,76 @@
 
                 <div th:if="${not (vista == 'habitaciones' and habitacionId == null)}">
 
-                    <div class="gmh-tiles">
-                        <div class="gmh-tile">
-                            <div class="gmh-k">Total farmacia</div>
-                            <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
-                        </div>
+                    <div class="gmh-summary-panel" id="gmhSummaryDetalles">
+                        <div class="gmh-tiles">
+                            <div class="gmh-tile">
+                                <div class="gmh-k">Total farmacia</div>
+                                <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
 
-                        <div class="gmh-tile">
-                            <div class="gmh-k">Hosp. + Insumos</div>
-                            <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
-                        </div>
+                            <div class="gmh-tile">
+                                <div class="gmh-k">Hospitalización</div>
+                                <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
 
-                        <div class="gmh-tile">
-                            <div class="gmh-k">Laboratorios</div>
-                            <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
-                        </div>
+                            <div class="gmh-tile">
+                                <div class="gmh-k">Labs</div>
+                                <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
 
-                        <div class="gmh-tile">
-                            <div class="gmh-k">Honorarios</div>
-                            <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
-                        </div>
+                            <a class="gmh-tile-link no-print"
+                               th:if="${vista == 'general'}"
+                               th:href="@{/gastos-medicos/historial/excel/honorarios(periodo=${periodo}, desde=${desde}, hasta=${hasta})}"
+                               title="Descargar listado de honorarios médicos en Excel">
+                                <div class="gmh-tile">
+                                    <div class="gmh-k">Honorarios</div>
+                                    <div class="gmh-v">
+                                        <span class="gmh-q">Q.</span>
+                                        <span class="gmh-num" th:text="${#numbers.formatDecimal(totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span>
+                                    </div>
+                                </div>
+                            </a>
 
-                        <div class="gmh-tile gmh-tile-total">
-                            <div class="gmh-k">Total general</div>
-                            <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            <div class="gmh-tile" th:if="${vista != 'general'}">
+                                <div class="gmh-k">Honorarios</div>
+                                <div class="gmh-v">
+                                    <span class="gmh-q">Q.</span>
+                                    <span class="gmh-num" th:text="${#numbers.formatDecimal(totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="gmh-tile gmh-tile-total">
+                                <div class="gmh-k">Total general</div>
+                                <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gmh-summary-panel gmh-hidden" id="gmhSummaryPagos" th:if="${vista == 'habitaciones'}">
+                        <div class="gmh-pay-tiles">
+                            <div class="gmh-pay-tile gmh-pay-tile--cash">
+                                <div class="gmh-k">Efectivo</div>
+                                <div class="gmh-v">
+                                    <span class="gmh-q">Q.</span>
+                                    <span class="gmh-num" th:text="${#numbers.formatDecimal(totalEfectivo,1,'COMMA',2,'POINT')}">0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="gmh-pay-tile gmh-pay-tile--card">
+                                <div class="gmh-k">Tarjeta</div>
+                                <div class="gmh-v">
+                                    <span class="gmh-q">Q.</span>
+                                    <span class="gmh-num" th:text="${#numbers.formatDecimal(totalTarjeta,1,'COMMA',2,'POINT')}">0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="gmh-pay-tile gmh-pay-tile--transfer">
+                                <div class="gmh-k">Transferencia</div>
+                                <div class="gmh-v">
+                                    <span class="gmh-q">Q.</span>
+                                    <span class="gmh-num" th:text="${#numbers.formatDecimal(totalTransferencia,1,'COMMA',2,'POINT')}">0.00</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -533,12 +906,12 @@
                             <table class="gmh-table">
                                 <thead>
                                 <tr>
-                                    <th>Habitación</th>
-                                    <th>Farmacia</th>
-                                    <th>Hosp. + Insumos</th>
-                                    <th>Laboratorios</th>
-                                    <th>Honorarios</th>
-                                    <th>Total</th>
+                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Total</span></span></th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -573,12 +946,12 @@
                             <table class="gmh-table">
                                 <thead>
                                 <tr>
-                                    <th>Habitación</th>
-                                    <th>Farmacia</th>
-                                    <th>Hosp. + Insumos</th>
-                                    <th>Laboratorios</th>
-                                    <th>Honorarios</th>
-                                    <th>Total</th>
+                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Total</span></span></th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -602,63 +975,203 @@
                         </div>
                     </div>
 
-                    <table class="gmh-table" th:if="${vista == 'habitaciones'}">
-                        <thead>
-                        <tr>
-                            <th>Habitación</th>
-                            <th>Paciente</th>
-                            <th>Diagnóstico</th>
-                            <th>Farmacia</th>
-                            <th>Hosp. + Insumos</th>
-                            <th>Laboratorios</th>
-                            <th>Honorarios</th>
-                            <th>Total</th>
-                            <th class="gmh-actions-head">Acciones</th>
-                        </tr>
-                        </thead>
+                    <div th:if="${vista == 'habitaciones'}">
 
-                        <tbody>
-                        <tr th:if="${filas == null || #lists.isEmpty(filas)}">
-                            <td colspan="9" class="muted center">
-                                No hay información para mostrar.
-                            </td>
-                        </tr>
+                        <div class="gmh-view-switch no-print" th:if="${habitacionId != null}">
+                            <button type="button" class="gmh-view-btn is-active" id="gmhBtnDetalles">Detalles</button>
+                            <button type="button" class="gmh-view-btn" id="gmhBtnPagos">Método de Pago</button>
+                        </div>
 
-                        <tr th:each="r : ${filas}">
-                            <td class="center"
-                                th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">
-                                Habitación
-                            </td>
+                        <div id="gmhDetalleSection">
+                            <table class="gmh-table gmh-table--habitaciones">
+                                <thead>
+                                <tr>
+                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Paciente</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Diagnóstico</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Total</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th class="gmh-actions-head"><span class="gmh-th-wrap"><span>Acciones</span></span></th>
+                                </tr>
+                                </thead>
 
-                            <td class="center">
-                                <div style="font-weight:900;"
-                                     th:text="${r.pacienteNombre != null ? r.pacienteNombre : '—'}">Paciente</div>
-                                <div class="muted" th:text="${r.pacienteEdad != null ? ('Edad: ' + r.pacienteEdad) : ''}"></div>
-                            </td>
+                                <tbody>
+                                <tr th:if="${filas == null || #lists.isEmpty(filas)}">
+                                    <td colspan="9" class="muted center">
+                                        No hay información para mostrar.
+                                    </td>
+                                </tr>
 
-                            <td class="center">
-                                <div th:text="${r.diagnostico != null ? r.diagnostico : '—'}">Diagnóstico</div>
-                            </td>
+                                <tr th:each="r : ${filas}">
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">
+                                                Habitación
+                                            </span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
 
-                            <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></td>
-                            <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></td>
-                            <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></td>
-                            <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></td>
-                            <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></td>
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <div>
+                                                <div style="font-weight:900;"
+                                                     th:text="${r.pacienteNombre != null ? r.pacienteNombre : '—'}">Paciente</div>
+                                                <div class="muted" th:text="${r.pacienteEdad != null ? ('Edad: ' + r.pacienteEdad) : ''}"></div>
+                                            </div>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
 
-                            <td class="gmh-actions-cell">
-                                <div class="row-actions no-print">
-                                    <a class="btn btn-pdf"
-                                       target="_blank" rel="noopener"
-                                       th:if="${r.pdfUrl != null}"
-                                       th:href="@{${r.pdfUrl}}">
-                                        PDF
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '—'}">Diagnóstico</span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="gmh-actions-cell">
+                                        <div class="row-actions no-print">
+                                            <a class="btn btn-pdf"
+                                               target="_blank" rel="noopener"
+                                               th:if="${r.pdfUrl != null}"
+                                               th:href="@{${r.pdfUrl}}">
+                                                PDF
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div id="gmhPagoSection" class="gmh-hidden">
+                            <table class="gmh-table gmh-table--pagos">
+                                <thead>
+                                <tr>
+                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Paciente</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Método de Pago</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Total</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Acciones</span></span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${filasCobro == null || #lists.isEmpty(filasCobro)}">
+                                    <td colspan="5" class="muted center">
+                                        No hay cobros registrados para mostrar.
+                                    </td>
+                                </tr>
+
+                                <tr th:each="c : ${filasCobro}">
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span th:text="${c.habitacionNombre != null ? c.habitacionNombre : (c.habitacionId != null ? ('Habitación ' + c.habitacionId) : '—')}">
+                                                Habitación
+                                            </span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <div>
+                                                <div style="font-weight:900;"
+                                                     th:text="${c.pacienteNombre != null ? c.pacienteNombre : '—'}">Paciente</div>
+                                                <div class="muted" th:text="${c.pacienteEdad != null ? ('Edad: ' + c.pacienteEdad) : ''}"></div>
+                                            </div>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <div>
+                                                <span class="gmh-badge gmh-badge--cash" th:if="${c.metodoPagoLabel == 'Efectivo'}" th:text="${c.metodoPagoLabel}">Efectivo</span>
+                                                <span class="gmh-badge gmh-badge--card" th:if="${c.metodoPagoLabel == 'Tarjeta'}" th:text="${c.metodoPagoLabel}">Tarjeta</span>
+                                                <span class="gmh-badge gmh-badge--transfer" th:if="${c.metodoPagoLabel == 'Transferencia'}" th:text="${c.metodoPagoLabel}">Transferencia</span>
+                                                <span class="gmh-badge gmh-badge--action" th:if="${c.metodoPagoLabel != 'Efectivo' and c.metodoPagoLabel != 'Tarjeta' and c.metodoPagoLabel != 'Transferencia'}" th:text="${c.metodoPagoLabel}">—</span>
+
+                                                <div class="muted"
+                                                     th:if="${c.numeroTransaccion != null and !#strings.isEmpty(c.numeroTransaccion)}"
+                                                     th:text="${'Transacción: ' + c.numeroTransaccion}">
+                                                    Transacción
+                                                </div>
+
+                                                <div class="muted"
+                                                     th:if="${c.cuentaBanco != null and !#strings.isEmpty(c.cuentaBanco)}"
+                                                     th:text="${c.cuentaBanco + (c.cuentaTipo != null and !#strings.isEmpty(c.cuentaTipo) ? ' | ' + c.cuentaTipo : '')}">
+                                                    Cuenta
+                                                </div>
+                                            </div>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span>
+                                                <span class="gmh-q">Q.</span>
+                                                <span class="gmh-num" th:text="${#numbers.formatDecimal(c.total,1,'COMMA',2,'POINT')}">0.00</span>
+                                            </span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="gmh-actions-cell">
+                                        <div class="row-actions no-print">
+                                            <a class="btn btn-pdf"
+                                               th:if="${c.pdfUrl != null}"
+                                               target="_blank" rel="noopener"
+                                               th:href="@{${c.pdfUrl}}">
+                                                PDF
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -714,6 +1227,57 @@
             }
 
             syncDia();
+        })();
+
+        (function(){
+            const btnDetalles = document.getElementById('gmhBtnDetalles');
+            const btnPagos = document.getElementById('gmhBtnPagos');
+
+            const sectionDetalles = document.getElementById('gmhDetalleSection');
+            const sectionPagos = document.getElementById('gmhPagoSection');
+
+            const summaryDetalles = document.getElementById('gmhSummaryDetalles');
+            const summaryPagos = document.getElementById('gmhSummaryPagos');
+
+            function openDetalles() {
+                if (sectionDetalles) sectionDetalles.classList.remove('gmh-hidden');
+                if (sectionPagos) sectionPagos.classList.add('gmh-hidden');
+
+                if (summaryDetalles) summaryDetalles.classList.remove('gmh-hidden');
+                if (summaryPagos) summaryPagos.classList.add('gmh-hidden');
+
+                if (btnDetalles) btnDetalles.classList.add('is-active');
+                if (btnPagos) btnPagos.classList.remove('is-active');
+            }
+
+            function openPagos() {
+                if (sectionDetalles) sectionDetalles.classList.add('gmh-hidden');
+                if (sectionPagos) sectionPagos.classList.remove('gmh-hidden');
+
+                if (summaryDetalles) summaryDetalles.classList.add('gmh-hidden');
+                if (summaryPagos) summaryPagos.classList.remove('gmh-hidden');
+
+                if (btnDetalles) btnDetalles.classList.remove('is-active');
+                if (btnPagos) btnPagos.classList.add('is-active');
+            }
+
+            if (btnDetalles) {
+                btnDetalles.addEventListener('click', openDetalles);
+            }
+
+            if (btnPagos) {
+                btnPagos.addEventListener('click', openPagos);
+            }
+
+            document.querySelectorAll('.js-gmh-open-detalles').forEach(btn => {
+                btn.addEventListener('click', openDetalles);
+            });
+
+            document.querySelectorAll('.js-gmh-open-pagos').forEach(btn => {
+                btn.addEventListener('click', openPagos);
+            });
+
+            openDetalles();
         })();
     </script>
 

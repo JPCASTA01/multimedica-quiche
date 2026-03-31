@@ -409,4 +409,359 @@ document.addEventListener('DOMContentLoaded', () => {
             editor.classList.remove('is-editing');
         });
     });
+
+    /* =========================
+   MEDIDENT Date Picker Global
+   ========================= */
+
+    function formatIsoDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-');
+        if (!y || !m || !d) return iso;
+        return `${d}-${m}-${y}`;
+    }
+
+    function parseIsoDate(iso) {
+        if (!iso) return null;
+        const parts = iso.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+    }
+
+    function sameDate(a, b) {
+        return !!a && !!b
+            && a.getFullYear() === b.getFullYear()
+            && a.getMonth() === b.getMonth()
+            && a.getDate() === b.getDate();
+    }
+
+    function buildCalendarDays(viewDate) {
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
+
+        const first = new Date(year, month, 1, 12, 0, 0);
+        const last = new Date(year, month + 1, 0, 12, 0, 0);
+
+        const startWeekDay = (first.getDay() + 6) % 7;
+        const totalDays = last.getDate();
+
+        const cells = [];
+
+        for (let i = 0; i < startWeekDay; i++) {
+            const prev = new Date(year, month, 1 - (startWeekDay - i), 12, 0, 0);
+            cells.push({ date: prev, muted: true });
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+            cells.push({ date: new Date(year, month, day, 12, 0, 0), muted: false });
+        }
+
+        while (cells.length % 7 !== 0) {
+            const nextDay = cells.length - (startWeekDay + totalDays) + 1;
+            const next = new Date(year, month + 1, nextDay, 12, 0, 0);
+            cells.push({ date: next, muted: true });
+        }
+
+        return cells;
+    }
+
+    function getScrollableContainer() {
+        const page = document.querySelector('.page');
+        if (!page) return window;
+
+        const pageStyle = getComputedStyle(page);
+        const canScrollInsidePage =
+            page.scrollHeight > page.clientHeight &&
+            pageStyle.overflowY !== 'visible' &&
+            pageStyle.overflowY !== 'hidden';
+
+        return canScrollInsidePage ? page : window;
+    }
+
+    function getScrollRestoreKey() {
+        return 'md-scroll-restore:' + window.location.pathname;
+    }
+
+    function saveScrollPosition() {
+        try {
+            const scroller = getScrollableContainer();
+            const y = scroller === window
+                ? (window.scrollY || window.pageYOffset || 0)
+                : scroller.scrollTop;
+
+            sessionStorage.setItem(getScrollRestoreKey(), String(y));
+        } catch (e) {
+        }
+    }
+
+    function restoreSavedScrollPosition() {
+        try {
+            const raw = sessionStorage.getItem(getScrollRestoreKey());
+            if (!raw) return;
+
+            sessionStorage.removeItem(getScrollRestoreKey());
+
+            const y = Number(raw);
+            if (!Number.isFinite(y)) return;
+
+            const scroller = getScrollableContainer();
+
+            requestAnimationFrame(() => {
+                if (scroller === window) {
+                    window.scrollTo({
+                        top: y,
+                        behavior: 'auto'
+                    });
+                } else {
+                    scroller.scrollTo({
+                        top: y,
+                        behavior: 'auto'
+                    });
+                }
+            });
+        } catch (e) {
+        }
+    }
+
+    function initMedidentDatePickers() {
+        const pickers = Array.from(document.querySelectorAll('[data-md-date-picker]'));
+        if (!pickers.length) return;
+
+        let openPickerApi = null;
+
+        const closeAllPickers = () => {
+            pickers.forEach((picker) => {
+                picker.classList.remove('is-open');
+                picker.classList.remove('is-upward');
+
+                const popover = picker.querySelector('[data-md-date-popover]');
+                if (popover) popover.hidden = true;
+            });
+
+            openPickerApi = null;
+        };
+
+        pickers.forEach((picker) => {
+            const targetSelector = picker.getAttribute('data-target-input');
+            const hiddenInput = targetSelector ? document.querySelector(targetSelector) : null;
+            const trigger = picker.querySelector('[data-md-date-trigger]');
+            const label = picker.querySelector('[data-md-date-label]');
+            const popover = picker.querySelector('[data-md-date-popover]');
+            const title = picker.querySelector('[data-md-date-title]');
+            const grid = picker.querySelector('[data-md-date-grid]');
+            const todayBtn = picker.querySelector('[data-md-date-today]');
+            const closeBtn = picker.querySelector('[data-md-date-close]');
+            const submitCode = picker.getAttribute('data-submit');
+            const submitFormMode = picker.getAttribute('data-submit-form');
+
+            if (!hiddenInput || !trigger || !label || !popover || !title || !grid) return;
+
+            let selectedDate = parseIsoDate(hiddenInput.value) || new Date();
+            let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 12, 0, 0);
+
+            const monthFormatter = new Intl.DateTimeFormat('es-ES', {
+                month: 'long',
+                year: 'numeric'
+            });
+
+            const positionPopover = () => {
+                picker.classList.remove('is-upward');
+
+                const rect = trigger.getBoundingClientRect();
+                const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+                const estimatedHeight = Math.max(popover.offsetHeight || 0, 320);
+
+                const spaceBelow = viewportHeight - rect.bottom;
+                const spaceAbove = rect.top;
+
+                if (spaceBelow < estimatedHeight && spaceAbove > spaceBelow) {
+                    picker.classList.add('is-upward');
+                }
+            };
+
+            const render = () => {
+                title.textContent = monthFormatter.format(viewDate).replace(/^\w/, (c) => c.toUpperCase());
+                grid.innerHTML = '';
+
+                const today = new Date();
+                const cells = buildCalendarDays(viewDate);
+
+                cells.forEach((cell) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'md-date-day';
+                    btn.textContent = cell.date.getDate();
+
+                    if (cell.muted) btn.classList.add('is-muted');
+                    if (sameDate(cell.date, today)) btn.classList.add('is-today');
+                    if (sameDate(cell.date, selectedDate)) btn.classList.add('is-selected');
+
+                    btn.addEventListener('click', () => {
+                        selectedDate = new Date(
+                            cell.date.getFullYear(),
+                            cell.date.getMonth(),
+                            cell.date.getDate(),
+                            12, 0, 0
+                        );
+
+                        hiddenInput.value = formatIsoDate(selectedDate);
+                        label.textContent = formatDisplayDate(hiddenInput.value);
+                        render();
+                        close();
+
+                        if (submitFormMode === 'nearest') {
+                            saveScrollPosition();
+                            const form = picker.closest('form');
+                            if (form) {
+                                form.submit();
+                            }
+                        } else if (submitCode) {
+                            saveScrollPosition();
+
+                            try {
+                                new Function(submitCode)();
+                            } catch (e) {
+                                console.error('No se pudo ejecutar submit del datepicker', e);
+                            }
+                        }
+                    });
+
+                    grid.appendChild(btn);
+                });
+            };
+
+            const open = () => {
+                closeAllPickers();
+
+                picker.classList.add('is-open');
+                popover.hidden = false;
+                openPickerApi = api;
+
+                requestAnimationFrame(() => {
+                    positionPopover();
+                });
+            };
+
+            const close = () => {
+                picker.classList.remove('is-open');
+                picker.classList.remove('is-upward');
+                popover.hidden = true;
+
+                if (openPickerApi === api) {
+                    openPickerApi = null;
+                }
+            };
+
+            const api = {
+                picker,
+                open,
+                close,
+                positionPopover
+            };
+
+            trigger.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (picker.classList.contains('is-open')) {
+                    close();
+                } else {
+                    open();
+                }
+            });
+
+            picker.querySelectorAll('[data-md-nav]').forEach((navBtn) => {
+                navBtn.addEventListener('click', () => {
+                    const delta = Number(navBtn.getAttribute('data-md-nav') || '0');
+                    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1, 12, 0, 0);
+                    render();
+
+                    if (picker.classList.contains('is-open')) {
+                        requestAnimationFrame(() => {
+                            positionPopover();
+                        });
+                    }
+                });
+            });
+
+            if (todayBtn) {
+                todayBtn.addEventListener('click', () => {
+                    const now = new Date();
+                    viewDate = new Date(now.getFullYear(), now.getMonth(), 1, 12, 0, 0);
+
+                    selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+                    hiddenInput.value = formatIsoDate(selectedDate);
+                    label.textContent = formatDisplayDate(hiddenInput.value);
+                    render();
+                    close();
+
+                    if (submitFormMode === 'nearest') {
+                        saveScrollPosition();
+                        const form = picker.closest('form');
+                        if (form) {
+                            form.submit();
+                        }
+                    } else if (submitCode) {
+                        saveScrollPosition();
+
+                        try {
+                            new Function(submitCode)();
+                        } catch (e) {
+                            console.error('No se pudo ejecutar submit del datepicker', e);
+                        }
+                    }
+                });
+            }
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', close);
+            }
+
+            picker.querySelectorAll('[data-md-date-close-overlay]').forEach((overlayBtn) => {
+                overlayBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    close();
+                });
+            });
+
+            label.textContent = formatDisplayDate(hiddenInput.value);
+            render();
+            close();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('[data-md-date-picker]')) {
+                closeAllPickers();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAllPickers();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (openPickerApi) {
+                openPickerApi.positionPopover();
+            }
+        });
+
+        window.addEventListener('scroll', () => {
+            if (openPickerApi) {
+                openPickerApi.positionPopover();
+            }
+        }, { passive: true });
+    }
+
+    restoreSavedScrollPosition();
+    initMedidentDatePickers();
 });

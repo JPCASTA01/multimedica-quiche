@@ -11,4 +11,8 @@ public interface VentaFarmaciaRepository extends JpaRepository<VentaFarmacia, Lo
     List<VentaFarmacia> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraDesc(
             Long clinicaId, LocalDateTime desde, LocalDateTime hasta
     );
+
+    List<VentaFarmacia> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
+            Long clinicaId, LocalDateTime desde, LocalDateTime hasta
+    );
 }

@@ -505,6 +505,87 @@
             }
         }
 
+        .gm-date-time-wrap{
+            display:grid;
+            grid-template-columns:minmax(0, 1fr) 120px;
+            gap:10px;
+            align-items:center;
+        }
+
+        .gm-time-input{
+            margin-top:0;
+            min-width:0;
+        }
+
+        .gm-date-picker{
+            position:relative;
+            min-width:0;
+        }
+
+        .gm-date-trigger{
+            margin-top:0;
+            min-height:46px;
+            justify-content:flex-start;
+            text-align:left;
+            font-weight:800;
+        }
+
+        @media (max-width: 980px){
+            .gm-date-time-wrap{
+                grid-template-columns:1fr;
+            }
+        }
+
+        .gm-date-picker-modal{
+            position:relative;
+            z-index:1;
+        }
+
+        .gm-date-picker-modal:has(.md-date-popover:not([hidden])){
+            z-index:10020;
+        }
+
+        .gm-date-picker-modal .gm-date-modal-backdrop{
+            display:none;
+            position:fixed;
+            inset:0;
+            border:0;
+            padding:0;
+            margin:0;
+            background:rgba(15,23,42,.22);
+            backdrop-filter:blur(7px);
+            -webkit-backdrop-filter:blur(7px);
+            z-index:9990;
+            cursor:default;
+        }
+
+        .gm-date-picker-modal.is-open .gm-date-modal-backdrop{
+            display:block;
+        }
+
+        .gm-date-picker-modal .md-date-popover{
+            position:fixed !important;
+            top:50% !important;
+            left:50% !important;
+            right:auto !important;
+            bottom:auto !important;
+            width:min(340px, calc(100vw - 32px));
+            max-width:min(340px, calc(100vw - 32px));
+            transform:translate(-50%, -50%) !important;
+            z-index:9991;
+            box-shadow:0 24px 60px rgba(15,23,42,.22);
+        }
+
+        .gm-date-picker-modal .md-date-popover[hidden]{
+            display:none !important;
+        }
+
+        .gm-date-picker-modal.is-upward .md-date-popover{
+            top:50% !important;
+            bottom:auto !important;
+            transform:translate(-50%, -50%) !important;
+        }
+
     </style>
 
     <div class="page-container" style="overflow-x:hidden;">
@@ -569,21 +650,109 @@
 
                         <div class="gm-paciente-meta">
                             <div class="gm-field">
-                                <label for="gmFechaHoraIngreso">Fecha y hora de ingreso</label>
-                                <input class="input"
-                                       type="datetime-local"
+                                <label>Fecha y hora de ingreso</label>
+
+                                <input type="hidden"
                                        id="gmFechaHoraIngreso"
                                        name="fechaHoraIngreso"
                                        th:value="${habitacion.fechaHoraIngreso != null ? #temporals.format(habitacion.fechaHoraIngreso, 'yyyy-MM-dd''T''HH:mm') : ''}">
+
+                                <div class="gm-date-time-wrap">
+                                    <div class="md-date-picker gm-date-picker gm-date-picker-modal"
+                                         data-md-date-picker
+                                         data-target-input="#gmFechaIngresoSolo"
+                                         data-md-date-no-submit="true">
+                                        <input type="hidden"
+                                               id="gmFechaIngresoSolo"
+                                               th:value="${habitacion.fechaHoraIngreso != null ? #temporals.format(habitacion.fechaHoraIngreso, 'yyyy-MM-dd') : ''}">
+
+                                        <button type="button" class="md-date-trigger gm-date-trigger" data-md-date-trigger>
+                                            <span data-md-date-label>Seleccionar fecha</span>
+                                        </button>
+
+                                        <button type="button"
+                                                class="gm-date-modal-backdrop"
+                                                data-md-date-close-overlay
+                                                aria-label="Cerrar calendario"></button>
+
+                                        <div class="md-date-popover" data-md-date-popover hidden>
+                                            <div class="md-date-head">
+                                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
+                                                <div class="md-date-title" data-md-date-title>Mes</div>
+                                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
+                                            </div>
+
+                                            <div class="md-date-weekdays">
+                                                <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                                            </div>
+
+                                            <div class="md-date-grid" data-md-date-grid></div>
+
+                                            <div class="md-date-actions">
+                                                <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                                <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <input class="input gm-time-input"
+                                           type="time"
+                                           id="gmHoraIngresoSolo"
+                                           th:value="${habitacion.fechaHoraIngreso != null ? #temporals.format(habitacion.fechaHoraIngreso, 'HH:mm') : ''}">
+                                </div>
                             </div>
 
                             <div class="gm-field">
-                                <label for="gmFechaHoraEgreso">Fecha y hora de egreso</label>
-                                <input class="input"
-                                       type="datetime-local"
+                                <label>Fecha y hora de egreso</label>
+
+                                <input type="hidden"
                                        id="gmFechaHoraEgreso"
                                        name="fechaHoraEgreso"
                                        th:value="${habitacion.fechaHoraEgreso != null ? #temporals.format(habitacion.fechaHoraEgreso, 'yyyy-MM-dd''T''HH:mm') : ''}">
+
+                                <div class="gm-date-time-wrap">
+                                    <div class="md-date-picker gm-date-picker gm-date-picker-modal"
+                                         data-md-date-picker
+                                         data-target-input="#gmFechaEgresoSolo"
+                                         data-md-date-no-submit="true">
+                                        <input type="hidden"
+                                               id="gmFechaEgresoSolo"
+                                               th:value="${habitacion.fechaHoraEgreso != null ? #temporals.format(habitacion.fechaHoraEgreso, 'yyyy-MM-dd') : ''}">
+
+                                        <button type="button" class="md-date-trigger gm-date-trigger" data-md-date-trigger>
+                                            <span data-md-date-label>Seleccionar fecha</span>
+                                        </button>
+
+                                        <button type="button"
+                                                class="gm-date-modal-backdrop"
+                                                data-md-date-close-overlay
+                                                aria-label="Cerrar calendario"></button>
+
+                                        <div class="md-date-popover" data-md-date-popover hidden>
+                                            <div class="md-date-head">
+                                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
+                                                <div class="md-date-title" data-md-date-title>Mes</div>
+                                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
+                                            </div>
+
+                                            <div class="md-date-weekdays">
+                                                <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                                            </div>
+
+                                            <div class="md-date-grid" data-md-date-grid></div>
+
+                                            <div class="md-date-actions">
+                                                <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                                <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <input class="input gm-time-input"
+                                           type="time"
+                                           id="gmHoraEgresoSolo"
+                                           th:value="${habitacion.fechaHoraEgreso != null ? #temporals.format(habitacion.fechaHoraEgreso, 'HH:mm') : ''}">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2049,6 +2218,99 @@
                 plan.addEventListener('blur', send);
             }
 
+            function setupCanonicoFechaHora() {
+                const pairs = [
+                    {
+                        hiddenId: 'gmFechaHoraIngreso',
+                        dateId: 'gmFechaIngresoSolo',
+                        timeId: 'gmHoraIngresoSolo'
+                    },
+                    {
+                        hiddenId: 'gmFechaHoraEgreso',
+                        dateId: 'gmFechaEgresoSolo',
+                        timeId: 'gmHoraEgresoSolo'
+                    }
+                ];
+
+                function getTodayIso() {
+                    const now = new Date();
+                    const y = now.getFullYear();
+                    const m = String(now.getMonth() + 1).padStart(2, '0');
+                    const d = String(now.getDate()).padStart(2, '0');
+                    return `${y}-${m}-${d}`;
+                }
+
+                function formatDisplayDate(iso) {
+                    if (!iso) return 'Seleccionar fecha';
+                    const [y, m, d] = iso.split('-');
+                    if (!y || !m || !d) return iso;
+                    return `${d}-${m}-${y}`;
+                }
+
+                function paintLabel(dateInput) {
+                    const picker = dateInput.closest('[data-md-date-picker]');
+                    if (!picker) return;
+
+                    const label = picker.querySelector('[data-md-date-label]');
+                    if (!label) return;
+
+                    label.textContent = formatDisplayDate(dateInput.value || '');
+                }
+
+                function ensureDefaultDate(pair) {
+                    const date = document.getElementById(pair.dateId);
+                    if (!date) return;
+
+                    if (!(date.value || '').trim()) {
+                        date.value = getTodayIso();
+                    }
+
+                    paintLabel(date);
+                }
+
+                function syncPair(pair) {
+                    const hidden = document.getElementById(pair.hiddenId);
+                    const date = document.getElementById(pair.dateId);
+                    const time = document.getElementById(pair.timeId);
+
+                    if (!hidden || !date || !time) return;
+
+                    const d = (date.value || '').trim();
+                    const t = (time.value || '').trim();
+
+                    if (!d) {
+                        hidden.value = '';
+                        return;
+                    }
+
+                    hidden.value = d + 'T' + (t || '00:00');
+                    paintLabel(date);
+                }
+
+                pairs.forEach((pair) => {
+                    const hidden = document.getElementById(pair.hiddenId);
+                    const date = document.getElementById(pair.dateId);
+                    const time = document.getElementById(pair.timeId);
+
+                    if (!hidden || !date || !time) return;
+
+                    ensureDefaultDate(pair);
+
+                    date.addEventListener('change', () => syncPair(pair));
+                    time.addEventListener('input', () => syncPair(pair));
+                    time.addEventListener('change', () => syncPair(pair));
+
+                    syncPair(pair);
+                });
+
+                const form = document.getElementById('gmPacienteForm');
+                if (form) {
+                    form.addEventListener('submit', () => {
+                        pairs.forEach((pair) => syncPair(pair));
+                    });
+                }
+            }
+
             window.addEventListener('hashchange', setActiveTab);
 
             window.addEventListener('DOMContentLoaded', () => {
@@ -2056,6 +2318,7 @@
                 setActiveTab();
                 calcTotales();
 
+                setupCanonicoFechaHora();
                 setupFarmaciaSearch();
                 setupModals();
                 setupPacienteNuevoRegistrado();

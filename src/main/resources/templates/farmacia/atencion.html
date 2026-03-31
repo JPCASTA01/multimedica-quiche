@@ -384,6 +384,175 @@
             color:#64748b;
             margin-top:6px;
         }
+
+        .fx-summary-wrap{
+            margin-top:14px;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:16px;
+            background:#fff;
+            box-shadow: var(--shadow);
+            padding:16px;
+        }
+
+        .fx-summary-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:14px;
+            flex-wrap:wrap;
+            margin-bottom:14px;
+        }
+
+        .fx-summary-title{
+            margin:0;
+            font-size:22px;
+            font-weight:900;
+            color:#0f172a;
+            line-height:1.1;
+        }
+
+        .fx-summary-sub{
+            margin:6px 0 0;
+            color:#64748b;
+            font-size:13px;
+        }
+
+        .fx-summary-actions{
+            display:flex;
+            align-items:flex-end;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+
+        .fx-summary-filter{
+            display:grid;
+            grid-template-columns:auto 160px auto;
+            gap:10px;
+            align-items:end;
+        }
+
+        .fx-summary-field{
+            display:flex;
+            flex-direction:column;
+            gap:6px;
+        }
+
+        .fx-summary-field label{
+            font-size:12px;
+            font-weight:900;
+            color:#64748b;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+
+        .fx-summary-date{
+            width:160px;
+            height:44px;
+            padding:10px 12px;
+            border:1px solid rgba(15,23,42,.12);
+            border-radius:12px;
+            font-size:14px;
+            outline:none;
+            background:#fff;
+        }
+
+        .fx-summary-date:focus{
+            border-color:#93c5fd;
+            box-shadow:0 0 0 3px rgba(59,130,246,.15);
+        }
+
+        .fx-day-nav{
+            display:flex;
+            gap:8px;
+        }
+
+        .fx-day-nav .btn{
+            min-width:44px;
+            height:44px;
+            padding:0 14px;
+            border-radius:12px;
+            font-weight:900;
+        }
+
+        .fx-summary-tiles{
+            display:grid;
+            grid-template-columns:repeat(3, minmax(0,1fr));
+            gap:14px;
+        }
+
+        .fx-summary-tile{
+            background:#fff;
+            border:1px solid rgba(15,23,42,.12);
+            border-radius:16px;
+            padding:16px;
+        }
+
+        .fx-summary-k{
+            font-size:12px;
+            color:#64748b;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+
+        .fx-summary-v{
+            margin-top:8px;
+            font-size:24px;
+            font-weight:900;
+            color:#0f172a;
+        }
+
+        .fx-summary-total{
+            grid-column:1 / -1;
+            background:#163d32;
+            border-color:#163d32;
+            text-align:center;
+        }
+
+        .fx-summary-total .fx-summary-k{
+            color:rgba(255,255,255,.86);
+        }
+
+        .fx-summary-total .fx-summary-v{
+            color:#fff;
+            font-size:28px;
+        }
+
+        @media(max-width: 980px){
+            .fx-summary-filter{
+                grid-template-columns:1fr;
+            }
+
+            .fx-summary-date{
+                width:100%;
+            }
+
+            .fx-summary-actions{
+                width:100%;
+                justify-content:stretch;
+            }
+
+            .fx-summary-actions > *{
+                width:100%;
+            }
+
+            .fx-day-nav{
+                width:100%;
+            }
+
+            .fx-day-nav .btn{
+                flex:1 1 auto;
+            }
+
+            .fx-summary-tiles{
+                grid-template-columns:1fr;
+            }
+
+            .fx-summary-total{
+                grid-column:auto;
+            }
+        }
     </style>
 
     <div class="fx-card">
@@ -403,12 +572,6 @@
                         Finalizar cuenta
                     </button>
                 </div>
-
-                <div class="fx-head-bottom-row">
-                    <button type="button" class="btn fx-btn-exportar fx-head-btn" onclick="Fx.exportarTotales()">
-                        Exportar Totales
-                    </button>
-                </div>
             </div>
         </div>
 
@@ -420,7 +583,7 @@
                     <span class="fx-badge" id="fxEstado"
                           th:text="${caja != null && caja.abierta} ? 'Abierta' : 'Cerrada'">Cerrada</span>
                     &nbsp;|&nbsp;
-                    Inicio: <b id="fxInicio" th:text="${caja != null && caja.abiertaAt != null} ? ${caja.abiertaAt} : '—'">—</b>
+                    Inicio: <b id="fxInicio" th:text="${caja != null && caja.abiertaAt != null} ? ${#temporals.format(caja.abiertaAt, 'dd-MM-yyyy, HH:mm')} : '—'">—</b>
                     &nbsp;|&nbsp;
                     Efectivo inicial: <b id="fxMontoInicial"
                                          th:text="${caja != null} ? ${'Q. ' + #numbers.formatDecimal(caja.efectivoInicial,1,2)} : 'Q. 0.00'">Q. 0.00</b>
@@ -591,6 +754,112 @@
         </div>
 
     </div>
+
+    <section class="fx-summary-wrap">
+        <div class="fx-summary-head">
+            <div>
+                <h2 class="fx-summary-title">Totales por día</h2>
+                <p class="fx-summary-sub">
+                    Revisa los cierres por fecha sin salir de esta vista.
+                </p>
+            </div>
+
+            <div class="fx-summary-actions">
+                <div class="fx-summary-filter">
+                    <div class="fx-day-nav">
+                        <button type="button" class="btn btn-secondary" onclick="Fx.changeResumenDate(-1)">◀</button>
+                        <button type="button" class="btn btn-secondary" onclick="Fx.changeResumenDate(1)">▶</button>
+                    </div>
+
+                    <div class="fx-summary-field">
+                        <label>Fecha</label>
+
+                        <div class="md-date-picker"
+                             data-md-date-picker
+                             data-target-input="#fxResumenFecha"
+                             data-submit="Fx.submitResumenDate()">
+                            <button type="button" class="md-date-trigger" data-md-date-trigger aria-label="Seleccionar fecha">
+            <span class="md-date-trigger-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M7 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M17 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M3 9H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"/>
+                </svg>
+            </span>
+                                <span class="md-date-trigger-text" data-md-date-label
+                                      th:text="${fechaSeleccionadaTexto}">01-01-2026</span>
+                                <span class="md-date-trigger-caret" aria-hidden="true">▾</span>
+                            </button>
+
+                            <div class="md-date-popover" data-md-date-popover hidden>
+                                <div class="md-date-head">
+                                    <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
+                                    <div class="md-date-title" data-md-date-title>Mes 2026</div>
+                                    <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
+                                </div>
+
+                                <div class="md-date-weekdays">
+                                    <span>L</span>
+                                    <span>M</span>
+                                    <span>M</span>
+                                    <span>J</span>
+                                    <span>V</span>
+                                    <span>S</span>
+                                    <span>D</span>
+                                </div>
+
+                                <div class="md-date-grid" data-md-date-grid></div>
+
+                                <div class="md-date-actions">
+                                    <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                    <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden"
+                               id="fxResumenFecha"
+                               th:value="${fechaSeleccionadaIso}">
+                    </div>
+
+                    <button type="button" class="btn fx-btn-exportar fx-head-btn" onclick="Fx.exportarTotales()">
+                        Exportar Totales
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="fx-summary-tiles">
+            <div class="fx-summary-tile">
+                <div class="fx-summary-k">Total efectivo</div>
+                <div class="fx-summary-v">
+                    Q. <span th:text="${#numbers.formatDecimal(resumenDia.totalEfectivo,1,'COMMA',2,'POINT')}">0.00</span>
+                </div>
+            </div>
+
+            <div class="fx-summary-tile">
+                <div class="fx-summary-k">Total tarjeta</div>
+                <div class="fx-summary-v">
+                    Q. <span th:text="${#numbers.formatDecimal(resumenDia.totalTarjeta,1,'COMMA',2,'POINT')}">0.00</span>
+                </div>
+            </div>
+
+            <div class="fx-summary-tile">
+                <div class="fx-summary-k">Total transferencia</div>
+                <div class="fx-summary-v">
+                    Q. <span th:text="${#numbers.formatDecimal(resumenDia.totalTransferencia,1,'COMMA',2,'POINT')}">0.00</span>
+                </div>
+            </div>
+
+            <div class="fx-summary-tile fx-summary-total">
+                <div class="fx-summary-k">Total ventas</div>
+                <div class="fx-summary-v">
+                    Q. <span th:text="${#numbers.formatDecimal(resumenDia.totalVentas,1,'COMMA',2,'POINT')}">0.00</span>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- MODAL ABRIR -->
     <div class="fx-modal" id="modalAbrir" aria-hidden="true">
@@ -918,6 +1187,27 @@
 
             const fmt = (n) => (Number(n || 0)).toFixed(2);
 
+            const fmtDateInput = (date) => {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            };
+
+            const formatFechaHora = (value) => {
+                if (!value) return '—';
+                const parsed = new Date(value);
+                if (Number.isNaN(parsed.getTime())) return value;
+
+                const dd = String(parsed.getDate()).padStart(2, '0');
+                const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+                const yyyy = parsed.getFullYear();
+                const hh = String(parsed.getHours()).padStart(2, '0');
+                const mi = String(parsed.getMinutes()).padStart(2, '0');
+
+                return `${dd}-${mm}-${yyyy}, ${hh}:${mi}`;
+            };
+
             const openModal = (id) => document.getElementById(id).classList.add('is-open');
             const closeModal = (id) => {
                 document.getElementById(id).classList.remove('is-open');
@@ -943,14 +1233,43 @@
             };
 
             const exportarTotales = () => {
-                window.location.href = '/farmacia/atencion/exportar-totales';
+                const fecha = document.getElementById('fxResumenFecha')?.value || '';
+                const q = fecha ? ('?fecha=' + encodeURIComponent(fecha)) : '';
+                window.location.href = '/farmacia/atencion/exportar-totales' + q;
+            };
+
+            const submitResumenDate = () => {
+                const fecha = document.getElementById('fxResumenFecha')?.value || '';
+                const url = new URL(window.location.href);
+
+                if (fecha) {
+                    url.searchParams.set('fecha', fecha);
+                } else {
+                    url.searchParams.delete('fecha');
+                }
+
+                window.location.href = url.toString();
+            };
+
+            const changeResumenDate = (delta) => {
+                const input = document.getElementById('fxResumenFecha');
+                if (!input || !input.value) return;
+
+                const date = new Date(input.value + 'T00:00:00');
+                if (Number.isNaN(date.getTime())) return;
+
+                date.setDate(date.getDate() + delta);
+                input.value = fmtDateInput(date);
+                submitResumenDate();
             };
 
             const setCajaUI = () => {
                 const abierta = state.caja && state.caja.abierta;
                 document.getElementById('fxEstado').textContent = abierta ? 'Abierta' : 'Cerrada';
                 document.getElementById('fxOperacion').textContent = abierta ? 'Venta habilitada' : 'Sin cuenta abierta';
-                document.getElementById('fxInicio').textContent = (state.caja && state.caja.abiertaAt) ? state.caja.abiertaAt : '—';
+                document.getElementById('fxInicio').textContent = (state.caja && state.caja.abiertaAt)
+                    ? formatFechaHora(state.caja.abiertaAt)
+                    : '—';
                 document.getElementById('fxMontoInicial').textContent = 'Q. ' + fmt(state.caja ? state.caja.efectivoInicial : 0);
 
                 const inicial = Number(state.caja ? state.caja.efectivoInicial : 0);
@@ -1927,6 +2246,7 @@
                 abrirCuenta, openCerrarCuenta, continuarCierre, volverCierre, cerrarCuenta,
                 cerrarResumen, abrirPdfVenta,
                 exportarTotales,
+                submitResumenDate, changeResumenDate,
                 resetSearch,
                 toggleInsumos, addInsumo,
                 init,
@@ -1947,10 +2267,8 @@
         }
     </script>
 
-</div>
-
-<!-- Modal: Contraseña admin incorrecta -->
-<div class="fx-modal" id="modalPinIncorrecto" aria-hidden="true">
+    <!-- Modal: Contraseña admin incorrecta -->
+    <div class="fx-modal" id="modalPinIncorrecto" aria-hidden="true">
     <div class="fx-backdrop" onclick="cerrarModalPinIncorrecto()"></div>
 
     <div class="fx-dialog" role="dialog" aria-modal="true" style="max-width:560px;">

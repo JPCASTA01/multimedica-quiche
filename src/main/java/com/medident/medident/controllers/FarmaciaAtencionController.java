@@ -22,6 +22,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.Base64;
 
@@ -54,10 +56,16 @@ public class FarmaciaAtencionController {
     // VIEW
     // =========================
     @GetMapping("/atencion")
-    public String atencion(Model model, @AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails); // solo valida sesión
+    public String atencion(@RequestParam(value = "fecha", required = false) String fechaStr,
+                           Model model,
+                           @AuthenticationPrincipal UserDetails userDetails) {
+        Usuario usuarioActual = usuario(userDetails);
 
-        CajaFarmacia caja = findCajaHoy();
+        Long clinicaId = clinicaId(usuarioActual);
+        LocalDate fechaSeleccionada = parseDateOrToday(fechaStr);
+        LocalDate hoy = LocalDate.now();
+
+        CajaFarmacia caja = findCajaHoy(clinicaId);
 
         // Blindaje por nulls viejos en BD
         if (caja != null) {
@@ -76,8 +84,16 @@ public class FarmaciaAtencionController {
                 .limit(10)
                 .toList();
 
+        ResumenFarmaciaDia resumen = construirResumenDia(clinicaId, fechaSeleccionada);
+
         model.addAttribute("caja", caja);
         model.addAttribute("medicamentos", meds);
+
+        model.addAttribute("fechaSeleccionada", fechaSeleccionada);
+        model.addAttribute("fechaSeleccionadaIso", fechaSeleccionada.toString());
+        model.addAttribute("fechaSeleccionadaTexto", fechaSeleccionada.format(DateTimeFormatter.ofPattern("dd-MM-yyyy")));
+        model.addAttribute("esFechaHoy", hoy.equals(fechaSeleccionada));
+        model.addAttribute("resumenDia", resumen);
 
         return "farmacia/atencion";
     }
@@ -123,12 +139,12 @@ public class FarmaciaAtencionController {
     @Transactional
     public Map<String, Object> abrirCaja(@RequestBody AbrirCajaRequest req,
                                          @AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+        Usuario usuarioActual = usuario(userDetails);
 
         BigDecimal monto = (req == null || req.montoInicial == null) ? BigDecimal.ZERO : req.montoInicial;
         if (monto.compareTo(BigDecimal.ZERO) < 0) throw new RuntimeException("Monto inválido.");
 
-        CajaFarmacia caja = findOrCreateCajaHoy();
+        CajaFarmacia caja = findOrCreateCajaHoy(usuarioActual);
 
         // ✅ Reiniciar acumulados al abrir (y asegurar no-null)
         caja.setTotalEfectivo(BigDecimal.ZERO);
@@ -154,7 +170,7 @@ public class FarmaciaAtencionController {
                                       @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuarioActual = usuario(userDetails);
 
-        CajaFarmacia caja = findCajaHoy();
+        CajaFarmacia caja = findCajaHoy(clinicaId(usuarioActual));
         if (caja == null) throw new RuntimeException("No hay caja creada hoy.");
         if (!caja.isAbierta()) throw new RuntimeException("Caja cerrada. Debes abrir cuenta.");
 
@@ -455,9 +471,9 @@ public class FarmaciaAtencionController {
     @Transactional
     public Map<String, Object> cerrarCaja(@RequestBody CerrarCajaRequest req,
                                           @AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+        Usuario usuarioActual = usuario(userDetails);
 
-        CajaFarmacia caja = findCajaHoy();
+        CajaFarmacia caja = findCajaHoy(clinicaId(usuarioActual));
         if (caja == null) throw new RuntimeException("No hay caja creada hoy.");
         if (!caja.isAbierta()) throw new RuntimeException("La caja ya está cerrada.");
 
@@ -501,41 +517,24 @@ public class FarmaciaAtencionController {
     // =========================
     @GetMapping("/atencion/exportar-totales")
     @Transactional(Transactional.TxType.REQUIRED)
-    public ResponseEntity<byte[]> exportarTotalesDelDia(@AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+    public ResponseEntity<byte[]> exportarTotalesDelDia(@RequestParam(value = "fecha", required = false) String fechaStr,
+                                                        @AuthenticationPrincipal UserDetails userDetails) {
+        Usuario usuarioActual = usuario(userDetails);
 
-        LocalDate hoy = LocalDate.now();
-        CajaFarmacia caja = findCajaHoy();
+        Long clinicaId = clinicaId(usuarioActual);
+        LocalDate fechaSeleccionada = parseDateOrToday(fechaStr);
+        CajaFarmacia caja = findCajaPorFecha(clinicaId, fechaSeleccionada);
+        ResumenFarmaciaDia resumen = construirResumenDia(clinicaId, fechaSeleccionada);
 
-        List<VentaFarmacia> ventasDelDia = ventaFarmaciaRepository.findAll().stream()
-                .filter(Objects::nonNull)
-                .filter(v -> v.getFechaHora() != null)
-                .filter(v -> hoy.equals(v.getFechaHora().toLocalDate()))
-                .sorted(Comparator.comparing(VentaFarmacia::getFechaHora))
-                .toList();
+        List<VentaFarmacia> ventasDelDia = resumen.ventas();
 
-        BigDecimal totalEfectivo = BigDecimal.ZERO;
-        BigDecimal totalTarjeta = BigDecimal.ZERO;
-        BigDecimal totalTransferencia = BigDecimal.ZERO;
-
-        for (VentaFarmacia venta : ventasDelDia) {
-            BigDecimal totalVenta = nz(venta.getTotal());
-            MetodoPagoFarmacia metodo = venta.getMetodoPago() == null
-                    ? MetodoPagoFarmacia.EFECTIVO
-                    : venta.getMetodoPago();
-
-            if (metodo == MetodoPagoFarmacia.EFECTIVO) {
-                totalEfectivo = totalEfectivo.add(totalVenta);
-            } else if (metodo == MetodoPagoFarmacia.TARJETA) {
-                totalTarjeta = totalTarjeta.add(totalVenta);
-            } else if (metodo == MetodoPagoFarmacia.TRANSFERENCIA) {
-                totalTransferencia = totalTransferencia.add(totalVenta);
-            }
-        }
+        BigDecimal totalEfectivo = resumen.totalEfectivo();
+        BigDecimal totalTarjeta = resumen.totalTarjeta();
+        BigDecimal totalTransferencia = resumen.totalTransferencia();
 
         BigDecimal efectivoInicial = caja != null ? nz(caja.getEfectivoInicial()) : BigDecimal.ZERO;
         BigDecimal efectivoEsperado = efectivoInicial.add(totalEfectivo);
-        BigDecimal totalGeneral = totalEfectivo.add(totalTarjeta).add(totalTransferencia);
+        BigDecimal totalGeneral = resumen.totalVentas();
 
         String nombreClinica = "MEDIDENT";
         if (caja != null && caja.getClinica() != null && !safe(caja.getClinica().getNombre()).isEmpty()) {
@@ -658,7 +657,7 @@ public class FarmaciaAtencionController {
 
             Row subRow2 = sheet.createRow(rowIdx++);
             Cell subCell2 = subRow2.createCell(0);
-            subCell2.setCellValue("Fecha: " + hoy);
+            subCell2.setCellValue("Fecha: " + fechaSeleccionada.format(DateTimeFormatter.ofPattern("dd-MM-yyyy")));
             subCell2.setCellStyle(subtitleStyle);
             sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 1));
 
@@ -746,7 +745,7 @@ public class FarmaciaAtencionController {
 
             wb.write(out);
 
-            String filename = "farmacia_totales_" + hoy + ".xlsx";
+            String filename = "farmacia_totales_" + fechaSeleccionada + ".xlsx";
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -764,16 +763,17 @@ public class FarmaciaAtencionController {
     @GetMapping("/transferencia/cuentas")
     @ResponseBody
     public List<Map<String, Object>> listarCuentas(@AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+        Usuario usuarioActual = usuario(userDetails);
 
-        List<CuentaBancariaFarmacia> list = cuentaBancariaFarmaciaRepository.findAll().stream()
-                .filter(Objects::nonNull)
-                .filter(c -> Boolean.TRUE.equals(c.isActivo()))
-                .sorted(Comparator.comparingLong(c -> c.getId() == null ? Long.MAX_VALUE : c.getId()))
-                .toList();
+        Long clinicaId = clinicaId(usuarioActual);
+
+        List<CuentaBancariaFarmacia> list = cuentaBancariaFarmaciaRepository
+                .findByClinica_IdAndActivoTrueOrderByIdAsc(clinicaId);
 
         List<Map<String, Object>> out = new ArrayList<>();
         for (CuentaBancariaFarmacia c : list) {
+            if (c == null) continue;
+
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", c.getId());
             m.put("banco", c.getBanco());
@@ -834,7 +834,10 @@ public class FarmaciaAtencionController {
         Usuario usuarioActual = usuario(userDetails);
         validarPinAdmin(req == null ? null : req.pin);
 
-        CuentaBancariaFarmacia c = cuentaBancariaFarmaciaRepository.findById(id)
+        Long clinicaId = clinicaId(usuarioActual);
+
+        CuentaBancariaFarmacia c = cuentaBancariaFarmaciaRepository
+                .findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Cuenta no encontrada."));
 
         c.setBanco(safe(req.banco));
@@ -843,17 +846,7 @@ public class FarmaciaAtencionController {
         c.setNumeroCuenta(safe(req.numeroCuenta));
 
         if (c.getClinica() == null) {
-            Clinica clinica = usuarioActual.getClinica();
-            if (clinica == null) {
-                clinica = usuarioRepository.findAll().stream()
-                        .filter(Objects::nonNull)
-                        .filter(Usuario::isActivo)
-                        .map(Usuario::getClinica)
-                        .filter(Objects::nonNull)
-                        .findFirst()
-                        .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para actualizar la cuenta bancaria."));
-            }
-            c.setClinica(clinica);
+            c.setClinica(usuarioActual.getClinica());
         }
 
         if (c.getBanco().isEmpty() || c.getTipo().isEmpty() || c.getNombre().isEmpty() || c.getNumeroCuenta().isEmpty()) {
@@ -864,6 +857,7 @@ public class FarmaciaAtencionController {
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("ok", true);
+        resp.put("id", c.getId());
         return resp;
     }
 
@@ -873,10 +867,13 @@ public class FarmaciaAtencionController {
     public Map<String, Object> eliminarCuenta(@PathVariable Long id,
                                               @RequestParam("pin") String pin,
                                               @AuthenticationPrincipal UserDetails userDetails) {
-        usuario(userDetails);
+        Usuario usuarioActual = usuario(userDetails);
         validarPinAdmin(pin);
 
-        CuentaBancariaFarmacia c = cuentaBancariaFarmaciaRepository.findById(id)
+        Long clinicaId = clinicaId(usuarioActual);
+
+        CuentaBancariaFarmacia c = cuentaBancariaFarmaciaRepository
+                .findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Cuenta no encontrada."));
 
         cuentaBancariaFarmaciaRepository.delete(c);
@@ -1008,6 +1005,58 @@ public class FarmaciaAtencionController {
     // =========================
     // Helpers
     // =========================
+    private record ResumenFarmaciaDia(
+            LocalDate fecha,
+            List<VentaFarmacia> ventas,
+            BigDecimal totalVentas,
+            BigDecimal totalEfectivo,
+            BigDecimal totalTarjeta,
+            BigDecimal totalTransferencia
+    ) {}
+
+    private ResumenFarmaciaDia construirResumenDia(Long clinicaId, LocalDate fecha) {
+        LocalDateTime desde = fecha.atStartOfDay();
+        LocalDateTime hasta = LocalDateTime.of(fecha, LocalTime.of(23, 59, 59, 999_999_999));
+
+        List<VentaFarmacia> ventas = ventaFarmaciaRepository
+                .findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraDesc(clinicaId, desde, hasta);
+
+        BigDecimal totalVentas = BigDecimal.ZERO;
+        BigDecimal totalEfectivo = BigDecimal.ZERO;
+        BigDecimal totalTarjeta = BigDecimal.ZERO;
+        BigDecimal totalTransferencia = BigDecimal.ZERO;
+
+        if (ventas != null) {
+            for (VentaFarmacia venta : ventas) {
+                if (venta == null) continue;
+
+                BigDecimal totalVenta = nz(venta.getTotal());
+                totalVentas = totalVentas.add(totalVenta);
+
+                MetodoPagoFarmacia metodo = venta.getMetodoPago() == null
+                        ? MetodoPagoFarmacia.EFECTIVO
+                        : venta.getMetodoPago();
+
+                if (metodo == MetodoPagoFarmacia.EFECTIVO) {
+                    totalEfectivo = totalEfectivo.add(totalVenta);
+                } else if (metodo == MetodoPagoFarmacia.TARJETA) {
+                    totalTarjeta = totalTarjeta.add(totalVenta);
+                } else if (metodo == MetodoPagoFarmacia.TRANSFERENCIA) {
+                    totalTransferencia = totalTransferencia.add(totalVenta);
+                }
+            }
+        }
+
+        return new ResumenFarmaciaDia(
+                fecha,
+                ventas == null ? List.of() : ventas,
+                totalVentas,
+                totalEfectivo,
+                totalTarjeta,
+                totalTransferencia
+        );
+    }
+
     private Map<String, Object> cajaToResponse(CajaFarmacia caja) {
         Map<String, Object> m = new LinkedHashMap<>();
 
@@ -1110,29 +1159,47 @@ public class FarmaciaAtencionController {
         throw new RuntimeException("La contraseña del administrador no es correcta.");
     }
 
-    private CajaFarmacia findCajaHoy() {
-        LocalDate hoy = LocalDate.now();
-        return cajaFarmaciaRepository.findAll().stream()
-                .filter(Objects::nonNull)
-                .filter(c -> hoy.equals(c.getFecha()))
-                .findFirst()
-                .orElse(null);
+    private Long clinicaId(Usuario usuario) {
+        if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
+            throw new RuntimeException("No se encontró una clínica activa para farmacia.");
+        }
+        return usuario.getClinica().getId();
     }
 
-    private CajaFarmacia findOrCreateCajaHoy() {
-        CajaFarmacia caja = findCajaHoy();
+    private LocalDate parseDateOrToday(String fechaStr) {
+        try {
+            return (fechaStr == null || fechaStr.isBlank())
+                    ? LocalDate.now()
+                    : LocalDate.parse(fechaStr.trim());
+        } catch (Exception ex) {
+            return LocalDate.now();
+        }
+    }
+
+    private CajaFarmacia findCajaHoy(Long clinicaId) {
+        return findCajaPorFecha(clinicaId, LocalDate.now());
+    }
+
+    private CajaFarmacia findCajaPorFecha(Long clinicaId, LocalDate fecha) {
+        if (clinicaId == null || fecha == null) return null;
+        return cajaFarmaciaRepository.findByClinica_IdAndFecha(clinicaId, fecha).orElse(null);
+    }
+
+    private CajaFarmacia findOrCreateCajaHoy(Usuario usuarioActual) {
+        Long clinicaId = clinicaId(usuarioActual);
+        CajaFarmacia caja = findCajaHoy(clinicaId);
         if (caja != null) return caja;
 
-        List<Usuario> usuarios = usuarioRepository.findAll().stream()
-                .filter(Objects::nonNull)
-                .filter(Usuario::isActivo)
-                .toList();
-
-        Clinica clinica = usuarios.stream()
-                .map(Usuario::getClinica)
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para crear la caja de farmacia."));
+        Clinica clinica = usuarioActual.getClinica();
+        if (clinica == null) {
+            clinica = usuarioRepository.findAll().stream()
+                    .filter(Objects::nonNull)
+                    .filter(Usuario::isActivo)
+                    .map(Usuario::getClinica)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para crear la caja de farmacia."));
+        }
 
         CajaFarmacia c = new CajaFarmacia();
         c.setClinica(clinica);

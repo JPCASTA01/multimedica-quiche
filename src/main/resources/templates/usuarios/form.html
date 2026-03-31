@@ -82,12 +82,17 @@
 
                             <div class="u-row">
                                 <label class="u-label">Rol</label>
-                                <input id="rolSelect"
-                                       class="u-input"
-                                       type="text"
-                                       th:field="*{rol}"
-                                       placeholder="ADMIN, SECRETARIA, ENFERMERIA..."
-                                       required>
+                                <select id="rolSelect"
+                                        class="u-select"
+                                        th:field="*{rol}"
+                                        required>
+                                    <option value="" disabled>Seleccione un rol</option>
+                                    <option th:each="rolOpt : ${T(com.medident.medident.model.RolUsuario).values()}"
+                                            th:value="${rolOpt}"
+                                            th:text="${rolOpt}">
+                                        ROL
+                                    </option>
+                                </select>
                             </div>
 
                             <div class="u-row">
@@ -150,11 +155,10 @@
 
                             <div class="u-row" style="grid-column:1 / -1;">
                                 <label class="u-label">Clínica</label>
-                                <select class="u-select" name="clinicaId">
-                                    <option value="">-- Sin clínica --</option>
-                                    <option th:each="c : ${clinicas}"
+                                <select class="u-select" name="clinicaId" required>
+                                    <option th:each="c, iterStat : ${clinicas}"
                                             th:value="${c.id}"
-                                            th:selected="${usuario.clinica != null and usuario.clinica.id == c.id}"
+                                            th:selected="${(usuario.clinica != null and usuario.clinica.id == c.id) or (usuario.clinica == null and iterStat.first)}"
                                             th:text="${c.nombre}">
                                         Clínica
                                     </option>
@@ -182,7 +186,7 @@
                         </div>
                     </section>
 
-                    <section class="u-card">
+                    <section class="u-card u-card-full">
                         <div class="u-card-head">
                             <div class="u-card-title">Módulos y acceso inicial</div>
                             <div class="u-card-sub">Permisos de navegación del usuario.</div>
@@ -220,13 +224,11 @@
                                     <div class="u-modules-side">
                                         <div class="u-inv-side-card">
                                             <div class="u-inv-side-head">
-                                                <div class="u-inv-side-title">Inventario General</div>
+                                                <div class="u-inv-side-title">Submódulos de Inventario General</div>
                                                 <div class="u-inv-side-sub">
-                                                    Activa el módulo padre y luego elige abajo qué submódulos internos podrá ver el usuario.
+                                                    Activa el módulo padre y luego elige qué submódulos internos podrá ver el usuario.
                                                 </div>
                                             </div>
-
-                                            <div class="u-submods-title">Submódulos de inventario</div>
 
                                             <div class="u-submodules-grid">
                                                 <label class="u-submodule-card"
@@ -289,6 +291,10 @@
             border-radius:18px;
             overflow:hidden;
             box-shadow:0 8px 24px rgba(15,23,42,.05);
+        }
+
+        .u-card-full{
+            grid-column:1 / -1;
         }
 
         .u-card-head{
@@ -448,8 +454,8 @@
 
         .u-tiles{
             display:grid;
-            grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
-            gap:10px;
+            grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+            gap:12px;
         }
 
         .u-tile{
@@ -468,8 +474,8 @@
             display:flex;
             align-items:center;
             justify-content:center;
-            min-height:46px;
-            padding:10px 12px;
+            min-height:52px;
+            padding:12px 14px;
             border:1px solid #dbe2ea;
             border-radius:12px;
             background:#fff;
@@ -588,9 +594,15 @@
 
         .u-modules-layout{
             display:grid;
-            grid-template-columns:minmax(0, 1.2fr) minmax(360px, .95fr);
+            grid-template-columns:1fr;
             gap:18px;
             align-items:start;
+            width:100%;
+        }
+
+        .u-modules-main,
+        .u-modules-side{
+            width:100%;
         }
 
         .u-block-title{
@@ -601,6 +613,7 @@
         }
 
         .u-inv-side-card{
+            width:100%;
             border:1px solid #d9e2ec;
             border-radius:20px;
             background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
@@ -625,16 +638,9 @@
             line-height:1.45;
         }
 
-        .u-submods-title{
-            font-size:.96rem;
-            font-weight:900;
-            color:#1f2b5f;
-            margin-bottom:10px;
-        }
-
         .u-submodules-grid{
             display:grid;
-            grid-template-columns:repeat(2, minmax(0,1fr));
+            grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
             gap:12px;
         }
 
@@ -686,12 +692,6 @@
 
         .u-tile-parent-inv .u-tile-inner{
             border-width:2px;
-        }
-
-        @media (max-width: 1080px){
-            .u-modules-layout{
-                grid-template-columns:1fr;
-            }
         }
 
         @media (max-width: 980px){
@@ -860,7 +860,7 @@
             }
 
             if (rolInput) {
-                rolInput.addEventListener('input', refreshAdmin);
+                rolInput.addEventListener('change', refreshAdmin);
                 refreshAdmin();
             } else {
                 syncModuleTiles();

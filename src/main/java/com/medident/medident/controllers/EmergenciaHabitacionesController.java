@@ -1,14 +1,25 @@
 package com.medident.medident.controllers;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medident.medident.model.CobroCuentaHospitalaria;
+import com.medident.medident.model.CuentaBancariaFarmacia;
 import com.medident.medident.model.EmGastoFarmaciaItem;
 import com.medident.medident.model.EmHabitacion;
 import com.medident.medident.model.EmHonorarioMedicoItem;
+import com.medident.medident.model.GmMovimientoCuenta;
+import com.medident.medident.model.GmResumenHistorico;
 import com.medident.medident.model.Insumo;
 import com.medident.medident.model.Laboratorio;
 import com.medident.medident.model.Medicamento;
+import com.medident.medident.model.MetodoPagoHospitalario;
 import com.medident.medident.model.Paciente;
 import com.medident.medident.model.TipoFarmacia;
+import com.medident.medident.model.TipoMovimientoCuenta;
 import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.CobroCuentaHospitalariaRepository;
+import com.medident.medident.repositories.CuentaBancariaFarmaciaRepository;
+import com.medident.medident.repositories.GmMovimientoCuentaRepository;
+import com.medident.medident.repositories.GmResumenHistoricoRepository;
 import com.medident.medident.repositories.InsumoRepository;
 import com.medident.medident.repositories.LaboratorioRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
@@ -18,29 +29,19 @@ import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
 import jakarta.servlet.http.HttpSession;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.medident.medident.model.GmResumenHistorico;
-import com.medident.medident.repositories.GmResumenHistoricoRepository;
-
-import java.io.IOException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import com.medident.medident.model.GmMovimientoCuenta;
-import com.medident.medident.model.TipoMovimientoCuenta;
-import com.medident.medident.repositories.GmMovimientoCuentaRepository;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -65,6 +66,8 @@ public class EmergenciaHabitacionesController {
     private final LaboratorioRepository laboratorioRepository;
     private final GmMovimientoCuentaRepository movimientoRepo;
     private final GmResumenHistoricoRepository resumenHistoricoRepository;
+    private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
+    private final CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository;
     private final ObjectMapper objectMapper;
 
     private static final String VIEWS_BASE = "emergencia";
@@ -81,7 +84,9 @@ public class EmergenciaHabitacionesController {
             PacienteRepository pacienteRepository,
             UsuarioRepository usuarioRepository,
             GmHabitacionService gmHabitacionService,
-            GmResumenHistoricoRepository resumenHistoricoRepository
+            GmResumenHistoricoRepository resumenHistoricoRepository,
+            CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository,
+            CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository
     ) {
         this.habitacionService = habitacionService;
         this.medicamentoRepository = medicamentoRepository;
@@ -93,6 +98,8 @@ public class EmergenciaHabitacionesController {
         this.usuarioRepository = usuarioRepository;
         this.gmHabitacionService = gmHabitacionService;
         this.resumenHistoricoRepository = resumenHistoricoRepository;
+        this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
+        this.cuentaBancariaFarmaciaRepository = cuentaBancariaFarmaciaRepository;
         this.objectMapper = new ObjectMapper().findAndRegisterModules();
     }
 
@@ -819,15 +826,10 @@ public class EmergenciaHabitacionesController {
 
             ResumenCuenta resumen = buildResumen(h, session);
             resumen.tipoCierre = "FINALIZAR";
+            resumen.resumenUuid = UUID.randomUUID().toString();
             session.setAttribute(resumenSessionKey(id), resumen);
 
-            persistResumenHistoricoEmergencia(h, resumen);
-            habitacionService.registrarMovimientosCierre(id, movimientoCuentaService);
-            habitacionService.finalizarCuenta(id);
-
-            session.removeAttribute(pagosSessionKey(id));
-
-            ra.addFlashAttribute("success", "Cuenta finalizada. Resumen generado.");
+            ra.addFlashAttribute("success", "Resumen generado. Falta realizar el cobro para finalizar la cuenta.");
             return "redirect:/emergencia/" + id + "/resumen";
 
         } catch (Exception ex) {
@@ -846,20 +848,83 @@ public class EmergenciaHabitacionesController {
 
             ResumenCuenta resumen = buildResumen(h, session);
             resumen.tipoCierre = "CREDITO";
+            resumen.resumenUuid = UUID.randomUUID().toString();
             session.setAttribute(resumenSessionKey(id), resumen);
 
-            persistResumenHistoricoEmergencia(h, resumen);
-            habitacionService.registrarMovimientosCierre(id, movimientoCuentaService);
-            habitacionService.enviarACredito(id);
-
-            session.removeAttribute(pagosSessionKey(id));
-
-            ra.addFlashAttribute("success", "Cuenta enviada a crédito. Resumen generado.");
+            ra.addFlashAttribute("success", "Resumen generado. Falta realizar el cobro para enviar la cuenta a crédito.");
             return "redirect:/emergencia/" + id + "/resumen";
 
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
             return redirectDetalle(id, "finalizar");
+        }
+    }
+
+    @PostMapping("/{id}/cobrar")
+    public String cobrarCierreEmergencia(
+            @PathVariable Long id,
+            @RequestParam("metodoPago") MetodoPagoHospitalario metodoPago,
+            @RequestParam(value = "numeroTransaccion", required = false) String numeroTransaccion,
+            @RequestParam(value = "cuentaBancariaId", required = false) Long cuentaBancariaId,
+            @RequestParam(value = "voucher", required = false) MultipartFile voucher,
+            HttpSession session,
+            RedirectAttributes ra
+    ) {
+        try {
+            EmHabitacion h = habitacionService.getOrThrow(id);
+
+            Object obj = session.getAttribute(resumenSessionKey(id));
+            if (!(obj instanceof ResumenCuenta resumen)) {
+                ra.addFlashAttribute("error", "No se encontró un resumen pendiente de cobro.");
+                return "redirect:/emergencia/" + id + "/resumen";
+            }
+
+            if (trimOrNull(resumen.resumenUuid) == null) {
+                resumen.resumenUuid = UUID.randomUUID().toString();
+            }
+
+            validarDatosCobro(metodoPago, numeroTransaccion, cuentaBancariaId);
+
+            Usuario usuario = getUsuarioActual();
+            if (usuario == null || usuario.getClinica() == null) {
+                throw new IllegalStateException("No se pudo identificar la clínica del usuario actual.");
+            }
+
+            CuentaBancariaFarmacia cuentaBancaria = null;
+            if (metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
+                cuentaBancaria = cuentaBancariaFarmaciaRepository
+                        .findByIdAndClinica_Id(cuentaBancariaId, usuario.getClinica().getId())
+                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es válida."));
+            }
+
+            persistResumenHistoricoEmergencia(h, resumen, resumen.resumenUuid);
+            guardarCobroCuentaEmergencia(
+                    h,
+                    resumen,
+                    usuario,
+                    metodoPago,
+                    trimOrNull(numeroTransaccion),
+                    cuentaBancaria,
+                    voucher
+            );
+
+            habitacionService.registrarMovimientosCierre(id, movimientoCuentaService);
+
+            if ("CREDITO".equalsIgnoreCase(resumen.tipoCierre)) {
+                habitacionService.enviarACredito(id);
+            } else {
+                habitacionService.finalizarCuenta(id);
+            }
+
+            session.removeAttribute(pagosSessionKey(id));
+            session.removeAttribute(resumenSessionKey(id));
+
+            ra.addFlashAttribute("success", "Cobro registrado correctamente.");
+            return "redirect:/emergencia";
+
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/emergencia/" + id + "/resumen";
         }
     }
 
@@ -939,6 +1004,7 @@ public class EmergenciaHabitacionesController {
 
     private ResumenCuenta buildResumen(EmHabitacion habitacion, HttpSession session) {
         ResumenCuenta resumen = new ResumenCuenta();
+        resumen.resumenUuid = null;
         Long hid = (habitacion == null ? null : habitacion.getId());
 
         resumen.habitacionId = hid;
@@ -1655,6 +1721,7 @@ public class EmergenciaHabitacionesController {
     }
 
     public static class ResumenCuenta {
+        public String resumenUuid;
         public Long habitacionId;
         public String habitacionNombre;
         public String estadoAntes;
@@ -1730,13 +1797,13 @@ public class EmergenciaHabitacionesController {
         public BigDecimal monto = BigDecimal.ZERO;
     }
 
-    private void persistResumenHistoricoEmergencia(EmHabitacion h, ResumenCuenta resumen) {
+    private void persistResumenHistoricoEmergencia(EmHabitacion h, ResumenCuenta resumen, String resumenUuid) {
         if (h == null || resumen == null) {
             return;
         }
 
         GmResumenHistorico entity = new GmResumenHistorico();
-        entity.setResumenUuid(UUID.randomUUID().toString());
+        entity.setResumenUuid(trimOrNull(resumenUuid));
         entity.setFechaFinalizacion(LocalDateTime.now());
 
         entity.setHabitacionId(habitacionService.toMovimientoHabitacionId(h.getId()));
@@ -1762,6 +1829,77 @@ public class EmergenciaHabitacionesController {
         entity.setHonorariosDetalleJson(writeJsonEmergencia(safeListResumenHonorario(resumen.honorarios)));
 
         resumenHistoricoRepository.save(entity);
+    }
+
+    private void guardarCobroCuentaEmergencia(
+            EmHabitacion h,
+            ResumenCuenta resumen,
+            Usuario usuario,
+            MetodoPagoHospitalario metodoPago,
+            String numeroTransaccion,
+            CuentaBancariaFarmacia cuentaBancaria,
+            MultipartFile voucher
+    ) throws Exception {
+        CobroCuentaHospitalaria cobro = new CobroCuentaHospitalaria();
+        cobro.setClinica(usuario.getClinica());
+        cobro.setModulo(CobroCuentaHospitalaria.ModuloCuentaHospitalaria.EMERGENCIA);
+
+        if ("CREDITO".equalsIgnoreCase(resumen.tipoCierre)) {
+            cobro.setAccion(CobroCuentaHospitalaria.AccionCuentaHospitalaria.CREDITO);
+        } else {
+            cobro.setAccion(CobroCuentaHospitalaria.AccionCuentaHospitalaria.FINALIZAR);
+        }
+
+        cobro.setResumenUuid(resumen.resumenUuid);
+        cobro.setFechaHora(LocalDateTime.now());
+
+        cobro.setHabitacionId(habitacionService.toMovimientoHabitacionId(h.getId()));
+        cobro.setHabitacionNombre(safe(h.getNombre()));
+
+        cobro.setPacienteNombre(safe(h.getPacienteNombre()));
+        cobro.setPacienteEdad(h.getPacienteEdad());
+        cobro.setPacienteDpi(safe(h.getPacienteDpi()));
+        cobro.setDiagnostico(safe(h.getDiagnostico()));
+
+        cobro.setMetodoPago(metodoPago);
+        cobro.setTotal(nz(resumen.totalIntervencion));
+        cobro.setNumeroTransaccion(numeroTransaccion);
+
+        if (cuentaBancaria != null) {
+            cobro.setCuentaBancaria(cuentaBancaria);
+            cobro.setCuentaBanco(cuentaBancaria.getBanco());
+            cobro.setCuentaTipo(cuentaBancaria.getTipo());
+            cobro.setCuentaNombre(cuentaBancaria.getNombre());
+            cobro.setCuentaNumero(cuentaBancaria.getNumeroCuenta());
+        }
+
+        if (voucher != null && !voucher.isEmpty()) {
+            cobro.setVoucherImagen(voucher.getBytes());
+            cobro.setVoucherNombreArchivo(trimOrNull(voucher.getOriginalFilename()));
+            cobro.setVoucherTipoContenido(trimOrNull(voucher.getContentType()));
+        }
+
+        cobroCuentaHospitalariaRepository.save(cobro);
+    }
+
+    private void validarDatosCobro(
+            MetodoPagoHospitalario metodoPago,
+            String numeroTransaccion,
+            Long cuentaBancariaId
+    ) {
+        if (metodoPago == null) {
+            throw new IllegalArgumentException("Debes seleccionar un método de pago.");
+        }
+
+        if (metodoPago == MetodoPagoHospitalario.TARJETA || metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
+            if (trimOrNull(numeroTransaccion) == null) {
+                throw new IllegalArgumentException("Debes ingresar el número de transacción.");
+            }
+        }
+
+        if (metodoPago == MetodoPagoHospitalario.TRANSFERENCIA && cuentaBancariaId == null) {
+            throw new IllegalArgumentException("Debes seleccionar una cuenta bancaria.");
+        }
     }
 
     private String writeJsonEmergencia(Object value) {

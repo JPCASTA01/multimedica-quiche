@@ -1,23 +1,33 @@
 package com.medident.medident.controllers;
 
+import com.medident.medident.model.CobroCuentaHospitalaria;
 import com.medident.medident.model.EmHabitacion;
 import com.medident.medident.model.GmHabitacion;
 import com.medident.medident.model.GmMovimientoCuenta;
+import com.medident.medident.model.GmResumenHistorico;
 import com.medident.medident.model.TipoMovimientoCuenta;
+import com.medident.medident.repositories.CobroCuentaHospitalariaRepository;
 import com.medident.medident.repositories.GmMovimientoCuentaRepository;
+import com.medident.medident.repositories.GmResumenHistoricoRepository;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.medident.medident.model.GmResumenHistorico;
-import com.medident.medident.repositories.GmResumenHistoricoRepository;
 
-import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.DataFormat;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,7 +48,10 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -53,6 +66,7 @@ public class GastosMedicosHistorialController {
     private final GmHabitacionService gmHabitacionService;
     private final EmergenciaHabitacionService emHabitacionService;
     private final GmResumenHistoricoRepository resumenHistoricoRepository;
+    private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
     private static final Pattern FIRST_NUMBER = Pattern.compile("(\\d+)");
@@ -61,12 +75,14 @@ public class GastosMedicosHistorialController {
             GmMovimientoCuentaRepository movimientoRepo,
             GmHabitacionService gmHabitacionService,
             EmergenciaHabitacionService emHabitacionService,
-            GmResumenHistoricoRepository resumenHistoricoRepository
+            GmResumenHistoricoRepository resumenHistoricoRepository,
+            CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository
     ) {
         this.movimientoRepo = movimientoRepo;
         this.gmHabitacionService = gmHabitacionService;
         this.emHabitacionService = emHabitacionService;
         this.resumenHistoricoRepository = resumenHistoricoRepository;
+        this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
     }
 
     @GetMapping("/gastos-medicos/historial")
@@ -681,6 +697,276 @@ public class GastosMedicosHistorialController {
         }
     }
 
+    @GetMapping("/gastos-medicos/historial/excel/honorarios")
+    public ResponseEntity<byte[]> historialHonorariosExcel(
+            @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr
+    ) {
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            String periodoNorm = normalizePeriodo(periodo);
+
+            LocalDate hoy = LocalDate.now();
+            LocalDate desde;
+            LocalDate hasta;
+
+            if ("rango".equalsIgnoreCase(periodoNorm)) {
+                desde = parseDateOrDefault(desdeStr, hoy);
+                hasta = parseDateOrDefault(hastaStr, hoy);
+                if (hasta.isBefore(desde)) {
+                    LocalDate tmp = desde;
+                    desde = hasta;
+                    hasta = tmp;
+                }
+            } else {
+                LocalDate d = parseDateOrDefault(desdeStr, hoy);
+                desde = d;
+                hasta = d;
+            }
+
+            LocalDateTime desdeDT = desde.atStartOfDay();
+            LocalDateTime hastaDT = hasta.plusDays(1).atStartOfDay().minusNanos(1);
+
+            List<GmResumenHistorico> historicos = safeList(
+                    resumenHistoricoRepository.findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(
+                            desdeDT, hastaDT
+                    )
+            );
+
+            List<HonorarioExcelRow> rows = buildHonorariosExcelRows(historicos);
+
+            Sheet sheet = workbook.createSheet("Honorarios");
+            DataFormat dataFormat = workbook.createDataFormat();
+
+            CellStyle titleStyle = workbook.createCellStyle();
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 16);
+            titleStyle.setFont(titleFont);
+
+            CellStyle subtitleStyle = workbook.createCellStyle();
+            subtitleStyle.setAlignment(HorizontalAlignment.CENTER);
+            subtitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            Font subtitleFont = workbook.createFont();
+            subtitleFont.setFontHeightInPoints((short) 11);
+            subtitleStyle.setFont(subtitleFont);
+
+            CellStyle sectionStyle = workbook.createCellStyle();
+            sectionStyle.setAlignment(HorizontalAlignment.LEFT);
+            sectionStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            sectionStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            sectionStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            sectionStyle.setBorderTop(BorderStyle.THIN);
+            sectionStyle.setBorderBottom(BorderStyle.THIN);
+            sectionStyle.setBorderLeft(BorderStyle.THIN);
+            sectionStyle.setBorderRight(BorderStyle.THIN);
+            Font sectionFont = workbook.createFont();
+            sectionFont.setBold(true);
+            sectionFont.setColor(IndexedColors.WHITE.getIndex());
+            sectionStyle.setFont(sectionFont);
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setFillForegroundColor(IndexedColors.GREEN.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+
+            CellStyle textStyle = workbook.createCellStyle();
+            textStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            textStyle.setBorderTop(BorderStyle.THIN);
+            textStyle.setBorderBottom(BorderStyle.THIN);
+            textStyle.setBorderLeft(BorderStyle.THIN);
+            textStyle.setBorderRight(BorderStyle.THIN);
+            textStyle.setWrapText(true);
+
+            CellStyle centeredStyle = workbook.createCellStyle();
+            centeredStyle.cloneStyleFrom(textStyle);
+            centeredStyle.setAlignment(HorizontalAlignment.CENTER);
+
+            CellStyle moneyStyle = workbook.createCellStyle();
+            moneyStyle.cloneStyleFrom(textStyle);
+            moneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            moneyStyle.setDataFormat(dataFormat.getFormat("\"Q. \"#,##0.00"));
+
+            CellStyle subtotalLabelStyle = workbook.createCellStyle();
+            subtotalLabelStyle.cloneStyleFrom(textStyle);
+            subtotalLabelStyle.setAlignment(HorizontalAlignment.RIGHT);
+            subtotalLabelStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            subtotalLabelStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font subtotalLabelFont = workbook.createFont();
+            subtotalLabelFont.setBold(true);
+            subtotalLabelStyle.setFont(subtotalLabelFont);
+
+            CellStyle subtotalMoneyStyle = workbook.createCellStyle();
+            subtotalMoneyStyle.cloneStyleFrom(moneyStyle);
+            subtotalMoneyStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            subtotalMoneyStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font subtotalMoneyFont = workbook.createFont();
+            subtotalMoneyFont.setBold(true);
+            subtotalMoneyStyle.setFont(subtotalMoneyFont);
+
+            CellStyle grandLabelStyle = workbook.createCellStyle();
+            grandLabelStyle.cloneStyleFrom(textStyle);
+            grandLabelStyle.setAlignment(HorizontalAlignment.RIGHT);
+            grandLabelStyle.setFillForegroundColor(IndexedColors.DARK_GREEN.getIndex());
+            grandLabelStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font grandLabelFont = workbook.createFont();
+            grandLabelFont.setBold(true);
+            grandLabelFont.setColor(IndexedColors.WHITE.getIndex());
+            grandLabelStyle.setFont(grandLabelFont);
+
+            CellStyle grandMoneyStyle = workbook.createCellStyle();
+            grandMoneyStyle.cloneStyleFrom(moneyStyle);
+            grandMoneyStyle.setFillForegroundColor(IndexedColors.DARK_GREEN.getIndex());
+            grandMoneyStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font grandMoneyFont = workbook.createFont();
+            grandMoneyFont.setBold(true);
+            grandMoneyFont.setColor(IndexedColors.WHITE.getIndex());
+            grandMoneyStyle.setFont(grandMoneyFont);
+
+            Row rowTitulo = sheet.createRow(0);
+            rowTitulo.setHeightInPoints(24);
+            Cell tituloCell = rowTitulo.createCell(0);
+            tituloCell.setCellValue("Listado de Honorarios Médicos");
+            tituloCell.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 5));
+
+            Row rowSubtitulo = sheet.createRow(1);
+            rowSubtitulo.setHeightInPoints(20);
+            Cell subtituloCell = rowSubtitulo.createCell(0);
+            subtituloCell.setCellValue(
+                    "Período: " + periodoNorm.toUpperCase()
+                            + " | Desde: " + desde
+                            + " | Hasta: " + hasta
+                            + " | Generado: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+            );
+            subtituloCell.setCellStyle(subtitleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 5));
+
+            int rowIdx = 3;
+            long contadorGlobal = 1L;
+            BigDecimal totalGeneralHonorarios = BigDecimal.ZERO;
+
+            Map<String, List<HonorarioExcelRow>> agrupado = new LinkedHashMap<>();
+            for (HonorarioExcelRow row : rows) {
+                agrupado.computeIfAbsent(row.habitacionNombre, k -> new ArrayList<>()).add(row);
+            }
+
+            for (Map.Entry<String, List<HonorarioExcelRow>> entry : agrupado.entrySet()) {
+                String habitacion = entry.getKey();
+                List<HonorarioExcelRow> detalle = entry.getValue();
+
+                Row sectionRow = sheet.createRow(rowIdx++);
+                Cell sectionCell = sectionRow.createCell(0);
+                sectionCell.setCellValue(habitacion);
+                sectionCell.setCellStyle(sectionStyle);
+                sheet.addMergedRegion(new CellRangeAddress(sectionRow.getRowNum(), sectionRow.getRowNum(), 0, 5));
+
+                Row headerRow = sheet.createRow(rowIdx++);
+                String[] headers = {"ID", "Paciente", "Honorario", "Cargo", "Cantidad", "Total"};
+                for (int i = 0; i < headers.length; i++) {
+                    Cell cell = headerRow.createCell(i);
+                    cell.setCellValue(headers[i]);
+                    cell.setCellStyle(headerStyle);
+                }
+
+                BigDecimal subtotalHabitacion = BigDecimal.ZERO;
+
+                for (HonorarioExcelRow item : detalle) {
+                    Row row = sheet.createRow(rowIdx++);
+
+                    Cell c0 = row.createCell(0);
+                    c0.setCellValue(contadorGlobal++);
+                    c0.setCellStyle(centeredStyle);
+
+                    Cell c1 = row.createCell(1);
+                    c1.setCellValue(item.pacienteNombre);
+                    c1.setCellStyle(textStyle);
+
+                    Cell c2 = row.createCell(2);
+                    c2.setCellValue(item.honorarioNombre);
+                    c2.setCellStyle(textStyle);
+
+                    Cell c3 = row.createCell(3);
+                    c3.setCellValue(item.cargo);
+                    c3.setCellStyle(textStyle);
+
+                    Cell c4 = row.createCell(4);
+                    c4.setCellValue(item.cantidad.doubleValue());
+                    c4.setCellStyle(moneyStyle);
+
+                    Cell c5 = row.createCell(5);
+                    c5.setCellValue(item.total.doubleValue());
+                    c5.setCellStyle(moneyStyle);
+
+                    subtotalHabitacion = subtotalHabitacion.add(item.cantidad);
+                    totalGeneralHonorarios = totalGeneralHonorarios.add(item.cantidad);
+                }
+
+                Row subtotalRow = sheet.createRow(rowIdx++);
+                Cell subtotalLabel = subtotalRow.createCell(0);
+                subtotalLabel.setCellValue("Subtotal " + habitacion);
+                subtotalLabel.setCellStyle(subtotalLabelStyle);
+                sheet.addMergedRegion(new CellRangeAddress(subtotalRow.getRowNum(), subtotalRow.getRowNum(), 0, 4));
+
+                Cell subtotalValue = subtotalRow.createCell(5);
+                subtotalValue.setCellValue(subtotalHabitacion.doubleValue());
+                subtotalValue.setCellStyle(subtotalMoneyStyle);
+
+                rowIdx++;
+            }
+
+            Row totalRow = sheet.createRow(rowIdx);
+            Cell totalLabel = totalRow.createCell(0);
+            totalLabel.setCellValue("TOTAL GENERAL DE HONORARIOS");
+            totalLabel.setCellStyle(grandLabelStyle);
+            sheet.addMergedRegion(new CellRangeAddress(totalRow.getRowNum(), totalRow.getRowNum(), 0, 4));
+
+            Cell totalValue = totalRow.createCell(5);
+            totalValue.setCellValue(totalGeneralHonorarios.doubleValue());
+            totalValue.setCellStyle(grandMoneyStyle);
+
+            sheet.setColumnWidth(0, 10 * 256);
+            sheet.setColumnWidth(1, 30 * 256);
+            sheet.setColumnWidth(2, 28 * 256);
+            sheet.setColumnWidth(3, 24 * 256);
+            sheet.setColumnWidth(4, 16 * 256);
+            sheet.setColumnWidth(5, 16 * 256);
+
+            workbook.write(out);
+
+            String nombreArchivo = "honorarios_medicos_"
+                    + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+                    + ".xlsx";
+
+            HttpHeaders headersHttp = new HttpHeaders();
+            headersHttp.setContentType(MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ));
+            headersHttp.set(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"" + nombreArchivo + "\"");
+
+            return ResponseEntity.ok()
+                    .headers(headersHttp)
+                    .body(out.toByteArray());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
     private void bindModel(Model model, HistorialVM vm) {
         model.addAttribute("vista", vm.vista);
         model.addAttribute("periodo", vm.periodo);
@@ -697,6 +983,11 @@ public class GastosMedicosHistorialController {
         model.addAttribute("filasEmergencia", vm.filasEmergencia);
         model.addAttribute("filasGastosMedicos", vm.filasGastosMedicos);
 
+        model.addAttribute("filasCobro", vm.filasCobro);
+        model.addAttribute("totalEfectivo", vm.totalEfectivo);
+        model.addAttribute("totalTarjeta", vm.totalTarjeta);
+        model.addAttribute("totalTransferencia", vm.totalTransferencia);
+
         model.addAttribute("totalFarmacia", vm.totalFarmacia);
         model.addAttribute("totalHospInsumos", vm.totalHospInsumos);
         model.addAttribute("totalLaboratorios", vm.totalLaboratorios);
@@ -706,8 +997,6 @@ public class GastosMedicosHistorialController {
         model.addAttribute("subtotalEmergencia", vm.subtotalEmergencia);
         model.addAttribute("subtotalGastosMedicos", vm.subtotalGastosMedicos);
     }
-
-
 
     private HistorialVM buildViewModel(String vista, String periodo, String desdeStr, String hastaStr, Long habitacionId, String modulo) {
         String vistaNorm = normalizeVista(vista);
@@ -760,11 +1049,17 @@ public class GastosMedicosHistorialController {
             vm.totalLaboratorios = BigDecimal.ZERO;
             vm.totalHonorarios = BigDecimal.ZERO;
             vm.totalGeneral = BigDecimal.ZERO;
+
+            vm.totalEfectivo = BigDecimal.ZERO;
+            vm.totalTarjeta = BigDecimal.ZERO;
+            vm.totalTransferencia = BigDecimal.ZERO;
+
             vm.subtotalEmergencia = BigDecimal.ZERO;
             vm.subtotalGastosMedicos = BigDecimal.ZERO;
             vm.filas = Collections.emptyList();
             vm.filasEmergencia = Collections.emptyList();
             vm.filasGastosMedicos = Collections.emptyList();
+            vm.filasCobro = Collections.emptyList();
             return vm;
         }
 
@@ -778,9 +1073,15 @@ public class GastosMedicosHistorialController {
         BigDecimal totalHonorarios = BigDecimal.ZERO;
         BigDecimal totalGeneral = BigDecimal.ZERO;
 
+        BigDecimal totalEfectivo = BigDecimal.ZERO;
+        BigDecimal totalTarjeta = BigDecimal.ZERO;
+        BigDecimal totalTransferencia = BigDecimal.ZERO;
+
         List<Fila> filas;
         List<Fila> filasEmergencia = Collections.emptyList();
         List<Fila> filasGastosMedicos = Collections.emptyList();
+        List<FilaCobro> filasCobro = Collections.emptyList();
+
         BigDecimal subtotalEmergencia = BigDecimal.ZERO;
         BigDecimal subtotalGastosMedicos = BigDecimal.ZERO;
 
@@ -872,6 +1173,77 @@ public class GastosMedicosHistorialController {
                     ? Collections.emptyList()
                     : safeList(resumenHistoricoRepository.findByHabitacionIdOrderByFechaFinalizacionDesc(filtroHabitacion));
 
+            List<CobroCuentaHospitalaria> cobrosHabitacion = filtroHabitacion == null
+                    ? Collections.emptyList()
+                    : safeList(cobroCuentaHospitalariaRepository.findByHabitacionIdOrderByFechaHoraDesc(filtroHabitacion));
+
+            Map<String, CobroCuentaHospitalaria> cobroPorResumenUuid = new HashMap<>();
+            List<FilaCobro> cobrosDetalle = new ArrayList<>();
+
+            for (CobroCuentaHospitalaria cobro : cobrosHabitacion) {
+                if (cobro == null || cobro.getFechaHora() == null) {
+                    continue;
+                }
+
+                LocalDate fechaCobro = cobro.getFechaHora().toLocalDate();
+                if (fechaCobro.isBefore(desde) || fechaCobro.isAfter(hasta)) {
+                    continue;
+                }
+
+                if (!matchesCobroModulo(cobro, moduloNorm)) {
+                    continue;
+                }
+
+                if (!isBlank(cobro.getResumenUuid())) {
+                    cobroPorResumenUuid.putIfAbsent(cobro.getResumenUuid(), cobro);
+                }
+
+                FilaCobro filaCobro = new FilaCobro();
+                filaCobro.id = cobro.getId();
+                filaCobro.resumenUuid = safe(cobro.getResumenUuid());
+                filaCobro.fechaHora = cobro.getFechaHora();
+                filaCobro.habitacionId = cobro.getHabitacionId();
+                filaCobro.habitacionNombre = fallbackHabitacionNombre(
+                        cobro.getHabitacionId(),
+                        normalizeHabitacionDisplayName(cobro.getHabitacionNombre(), cobro.getHabitacionId())
+                );
+                filaCobro.pacienteNombre = safe(cobro.getPacienteNombre());
+                filaCobro.pacienteEdad = cobro.getPacienteEdad();
+                filaCobro.diagnostico = safe(cobro.getDiagnostico());
+                filaCobro.total = zeroIfNull(cobro.getTotal());
+                filaCobro.metodoPago = cobro.getMetodoPago();
+                filaCobro.metodoPagoLabel = formatMetodoPagoLabel(cobro);
+                filaCobro.accionLabel = formatAccionCobroLabel(cobro);
+                filaCobro.numeroTransaccion = safe(cobro.getNumeroTransaccion());
+                filaCobro.cuentaBanco = safe(cobro.getCuentaBanco());
+                filaCobro.cuentaTipo = safe(cobro.getCuentaTipo());
+                filaCobro.cuentaNombre = safe(cobro.getCuentaNombre());
+                filaCobro.cuentaNumero = safe(cobro.getCuentaNumero());
+                filaCobro.tieneVoucher = hasVoucher(cobro);
+
+                filaCobro.pdfUrl = buildFilaPdfUrl(
+                        periodoNorm,
+                        desde,
+                        hasta,
+                        cobro.getHabitacionId(),
+                        moduloNorm,
+                        safe(cobro.getPacienteNombre()),
+                        cobro.getPacienteEdad(),
+                        safe(cobro.getDiagnostico()),
+                        safe(cobro.getResumenUuid())
+                );
+
+                cobrosDetalle.add(filaCobro);
+
+                if (cobro.getMetodoPago() != null) {
+                    switch (cobro.getMetodoPago()) {
+                        case EFECTIVO -> totalEfectivo = totalEfectivo.add(filaCobro.total);
+                        case TARJETA -> totalTarjeta = totalTarjeta.add(filaCobro.total);
+                        case TRANSFERENCIA -> totalTransferencia = totalTransferencia.add(filaCobro.total);
+                    }
+                }
+            }
+
             List<Fila> detalle = new ArrayList<>();
 
             for (GmResumenHistorico h : historicos) {
@@ -914,6 +1286,9 @@ public class GastosMedicosHistorialController {
                         safe(h.getResumenUuid())
                 );
 
+                CobroCuentaHospitalaria cobro = isBlank(r.resumenUuid) ? null : cobroPorResumenUuid.get(r.resumenUuid);
+                applyCobroToFila(r, cobro);
+
                 totalFarmacia = totalFarmacia.add(r.totalFarmacia);
                 totalHospInsumos = totalHospInsumos.add(r.totalHospInsumos);
                 totalLaboratorios = totalLaboratorios.add(r.totalLaboratorios);
@@ -934,7 +1309,19 @@ public class GastosMedicosHistorialController {
                 return fb.compareTo(fa);
             });
 
+            cobrosDetalle.sort((a, b) -> {
+                LocalDateTime fa = a == null ? null : a.fechaHora;
+                LocalDateTime fb = b == null ? null : b.fechaHora;
+
+                if (fa == null && fb == null) return 0;
+                if (fa == null) return 1;
+                if (fb == null) return -1;
+
+                return fb.compareTo(fa);
+            });
+
             filas = detalle;
+            filasCobro = cobrosDetalle;
         }
 
         HistorialVM vm = new HistorialVM();
@@ -952,12 +1339,18 @@ public class GastosMedicosHistorialController {
         vm.filas = filas;
         vm.filasEmergencia = filasEmergencia;
         vm.filasGastosMedicos = filasGastosMedicos;
+        vm.filasCobro = filasCobro;
 
         vm.totalFarmacia = totalFarmacia;
         vm.totalHospInsumos = totalHospInsumos;
         vm.totalLaboratorios = totalLaboratorios;
         vm.totalHonorarios = totalHonorarios;
         vm.totalGeneral = totalGeneral;
+
+        vm.totalEfectivo = totalEfectivo;
+        vm.totalTarjeta = totalTarjeta;
+        vm.totalTransferencia = totalTransferencia;
+
         vm.subtotalEmergencia = subtotalEmergencia;
         vm.subtotalGastosMedicos = subtotalGastosMedicos;
 
@@ -1245,6 +1638,66 @@ public class GastosMedicosHistorialController {
         return out;
     }
 
+    private boolean matchesCobroModulo(CobroCuentaHospitalaria cobro, String moduloNorm) {
+        if (cobro == null) {
+            return false;
+        }
+
+        if ("todos".equals(moduloNorm)) {
+            return true;
+        }
+
+        if (cobro.getModulo() == null) {
+            return false;
+        }
+
+        return switch (cobro.getModulo()) {
+            case EMERGENCIA -> "emergencia".equals(moduloNorm);
+            case GASTOS_MEDICOS -> "gastos-medicos".equals(moduloNorm);
+        };
+    }
+
+    private void applyCobroToFila(Fila fila, CobroCuentaHospitalaria cobro) {
+        if (fila == null || cobro == null) {
+            return;
+        }
+
+        fila.fechaCobro = cobro.getFechaHora();
+        fila.metodoPagoLabel = formatMetodoPagoLabel(cobro);
+        fila.accionCobroLabel = formatAccionCobroLabel(cobro);
+        fila.numeroTransaccion = safe(cobro.getNumeroTransaccion());
+        fila.cuentaBanco = safe(cobro.getCuentaBanco());
+        fila.cuentaTipo = safe(cobro.getCuentaTipo());
+        fila.cuentaNombre = safe(cobro.getCuentaNombre());
+        fila.cuentaNumero = safe(cobro.getCuentaNumero());
+        fila.tieneVoucher = hasVoucher(cobro);
+        fila.totalCobrado = zeroIfNull(cobro.getTotal());
+    }
+
+    private String formatMetodoPagoLabel(CobroCuentaHospitalaria cobro) {
+        if (cobro == null || cobro.getMetodoPago() == null) {
+            return "—";
+        }
+        return cobro.getMetodoPago().toString();
+    }
+
+    private String formatAccionCobroLabel(CobroCuentaHospitalaria cobro) {
+        if (cobro == null || cobro.getAccion() == null) {
+            return "—";
+        }
+
+        return switch (cobro.getAccion()) {
+            case FINALIZAR -> "Finalizar";
+            case CREDITO -> "Crédito";
+        };
+    }
+
+    private boolean hasVoucher(CobroCuentaHospitalaria cobro) {
+        return cobro != null
+                && cobro.getVoucherImagen() != null
+                && cobro.getVoucherImagen().length > 0;
+    }
+
     private GmResumenHistorico resolveResumenHistorico(
             String resumenUuid,
             Long habitacionId,
@@ -1467,6 +1920,111 @@ public class GastosMedicosHistorialController {
         }
 
         return out;
+    }
+
+    private List<HonorarioExcelRow> buildHonorariosExcelRows(List<GmResumenHistorico> historicos) {
+        List<HonorarioExcelRow> out = new ArrayList<>();
+
+        for (GmResumenHistorico historico : safeList(historicos)) {
+            if (historico == null) {
+                continue;
+            }
+
+            String habitacionNombre = fallbackHabitacionNombre(
+                    historico.getHabitacionId(),
+                    normalizeHabitacionDisplayName(historico.getHabitacionNombre(), historico.getHabitacionId())
+            );
+
+            String pacienteNombre = !isBlank(historico.getPacienteNombre())
+                    ? historico.getPacienteNombre().trim()
+                    : "—";
+
+            List<GastosMedicosHabitacionesController.ResumenHonorarioItem> honorarios =
+                    readHonorarioItems(historico.getHonorariosDetalleJson());
+
+            if (honorarios.isEmpty()) {
+                continue;
+            }
+
+            BigDecimal totalPaciente = BigDecimal.ZERO;
+            for (GastosMedicosHabitacionesController.ResumenHonorarioItem item : honorarios) {
+                BigDecimal monto = extractHonorarioMonto(item);
+                totalPaciente = totalPaciente.add(monto);
+            }
+
+            for (GastosMedicosHabitacionesController.ResumenHonorarioItem item : honorarios) {
+                HonorarioExcelRow row = new HonorarioExcelRow();
+                row.habitacionNombre = habitacionNombre;
+                row.pacienteNombre = pacienteNombre;
+                row.honorarioNombre = extractHonorarioDoctor(item);
+                row.cargo = extractHonorarioCargo(item);
+                row.cantidad = extractHonorarioMonto(item);
+                row.total = totalPaciente;
+                out.add(row);
+            }
+        }
+
+        out.sort((a, b) -> {
+            int byRoom = String.CASE_INSENSITIVE_ORDER.compare(
+                    safe(a == null ? null : a.habitacionNombre),
+                    safe(b == null ? null : b.habitacionNombre)
+            );
+            if (byRoom != 0) {
+                return byRoom;
+            }
+
+            int byPatient = String.CASE_INSENSITIVE_ORDER.compare(
+                    safe(a == null ? null : a.pacienteNombre),
+                    safe(b == null ? null : b.pacienteNombre)
+            );
+            if (byPatient != 0) {
+                return byPatient;
+            }
+
+            return String.CASE_INSENSITIVE_ORDER.compare(
+                    safe(a == null ? null : a.honorarioNombre),
+                    safe(b == null ? null : b.honorarioNombre)
+            );
+        });
+
+        return out;
+    }
+
+    private String extractHonorarioDoctor(GastosMedicosHabitacionesController.ResumenHonorarioItem item) {
+        Object value = getFieldValue(item, "doctorNombre");
+        String out = value == null ? "" : String.valueOf(value).trim();
+        return out.isBlank() ? "Honorario médico" : out;
+    }
+
+    private String extractHonorarioCargo(GastosMedicosHabitacionesController.ResumenHonorarioItem item) {
+        Object value = getFieldValue(item, "cargo");
+        String out = value == null ? "" : String.valueOf(value).trim();
+        return out.isBlank() ? "—" : out;
+    }
+
+    private BigDecimal extractHonorarioMonto(GastosMedicosHabitacionesController.ResumenHonorarioItem item) {
+        Object value = getFieldValue(item, "monto");
+        return asBigDecimal(value);
+    }
+
+    private Object getFieldValue(Object target, String fieldName) {
+        if (target == null || fieldName == null) {
+            return null;
+        }
+
+        Class<?> type = target.getClass();
+        while (type != null) {
+            try {
+                java.lang.reflect.Field field = type.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException ex) {
+                type = type.getSuperclass();
+            } catch (Exception ex) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private List<GastosMedicosHabitacionesController.ResumenInsumoItem> readInsumoItems(String json) {
@@ -1978,12 +2536,17 @@ public class GastosMedicosHistorialController {
         List<Fila> filas;
         List<Fila> filasEmergencia;
         List<Fila> filasGastosMedicos;
+        List<FilaCobro> filasCobro;
 
         BigDecimal totalFarmacia;
         BigDecimal totalHospInsumos;
         BigDecimal totalLaboratorios;
         BigDecimal totalHonorarios;
         BigDecimal totalGeneral;
+
+        BigDecimal totalEfectivo;
+        BigDecimal totalTarjeta;
+        BigDecimal totalTransferencia;
 
         BigDecimal subtotalEmergencia;
         BigDecimal subtotalGastosMedicos;
@@ -1997,6 +2560,45 @@ public class GastosMedicosHistorialController {
             this.id = id;
             this.nombre = nombre;
         }
+    }
+
+    private static class HonorarioExcelRow {
+        String habitacionNombre;
+        String pacienteNombre;
+        String honorarioNombre;
+        String cargo;
+        BigDecimal cantidad = BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
+    }
+
+    public static class FilaCobro {
+        public Long id;
+        public String resumenUuid;
+        public LocalDateTime fechaHora;
+
+        public Long habitacionId;
+        public String habitacionNombre;
+
+        public String pacienteNombre;
+        public Integer pacienteEdad;
+        public String diagnostico;
+
+        public CobroCuentaHospitalaria.ModuloCuentaHospitalaria modulo;
+        public String accionLabel;
+
+        public com.medident.medident.model.MetodoPagoHospitalario metodoPago;
+        public String metodoPagoLabel;
+
+        public BigDecimal total = BigDecimal.ZERO;
+
+        public String cuentaBanco;
+        public String cuentaTipo;
+        public String cuentaNombre;
+        public String cuentaNumero;
+        public String numeroTransaccion;
+
+        public boolean tieneVoucher;
+        public String pdfUrl;
     }
 
     public static class Fila {
@@ -2015,6 +2617,17 @@ public class GastosMedicosHistorialController {
         public BigDecimal totalLaboratorios = BigDecimal.ZERO;
         public BigDecimal totalHonorarios = BigDecimal.ZERO;
         public BigDecimal totalGeneral = BigDecimal.ZERO;
+
+        public LocalDateTime fechaCobro;
+        public String metodoPagoLabel;
+        public String accionCobroLabel;
+        public String numeroTransaccion;
+        public String cuentaBanco;
+        public String cuentaTipo;
+        public String cuentaNombre;
+        public String cuentaNumero;
+        public boolean tieneVoucher;
+        public BigDecimal totalCobrado = BigDecimal.ZERO;
 
         public String pdfUrl;
     }

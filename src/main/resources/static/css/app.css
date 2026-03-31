@@ -1158,3 +1158,199 @@ body.modal-open{
     gap:10px;
     flex-wrap: wrap;
 }
+/* =========================
+   MEDIDENT Date Picker Global
+   ========================= */
+
+.md-date-picker{
+    position:relative;
+    width:100%;
+    min-width:0;
+}
+
+.md-date-trigger{
+    width:100%;
+    min-height:46px;
+    border:1px solid rgba(15,23,42,.12);
+    border-radius:14px;
+    background:#fff;
+    color:#0f172a;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 14px;
+    cursor:pointer;
+    box-shadow: 0 1px 4px rgba(15,23,42,.05);
+    transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.md-date-trigger:hover{
+    border-color: rgba(31,43,95,.30);
+    box-shadow: 0 6px 18px rgba(15,23,42,.08);
+}
+
+.md-date-picker.is-open .md-date-trigger{
+    border-color: rgba(25,118,210,.40);
+    box-shadow: 0 0 0 3px rgba(25,118,210,.10);
+}
+
+.md-date-trigger-icon{
+    width:20px;
+    height:20px;
+    color: var(--navy);
+    flex:0 0 20px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.md-date-trigger-icon svg{
+    width:20px;
+    height:20px;
+}
+
+.md-date-trigger-text{
+    flex:1 1 auto;
+    min-width:0;
+    text-align:left;
+    font-weight:700;
+    letter-spacing:.01em;
+}
+
+.md-date-trigger-caret{
+    flex:0 0 auto;
+    color:#64748b;
+    font-size:14px;
+}
+
+.md-date-popover{
+    position:absolute;
+    top:calc(100% + 8px);
+    bottom:auto;
+    left:0;
+    width:320px;
+    max-width:min(320px, calc(100vw - 36px));
+    background:#fff;
+    border:1px solid rgba(15,23,42,.10);
+    border-radius:18px;
+    box-shadow: 0 24px 54px rgba(15,23,42,.18);
+    padding:14px;
+    z-index:500;
+    transform-origin: top center;
+}
+
+.md-date-picker.is-upward .md-date-popover{
+    top:auto;
+    bottom:calc(100% + 8px);
+    transform-origin: bottom center;
+}
+
+.md-date-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:12px;
+}
+
+.md-date-title{
+    font-size:15px;
+    font-weight:900;
+    color:#0f172a;
+    text-transform:capitalize;
+    text-align:center;
+    flex:1 1 auto;
+}
+
+.md-date-nav{
+    width:36px;
+    height:36px;
+    border:none;
+    border-radius:12px;
+    background:rgba(31,43,95,.08);
+    color:var(--navy);
+    font-weight:900;
+    cursor:pointer;
+    transition:transform .15s ease, background .15s ease;
+}
+
+.md-date-nav:hover{
+    background:rgba(31,43,95,.14);
+    transform:translateY(-1px);
+}
+
+.md-date-weekdays{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:6px;
+    margin-bottom:8px;
+}
+
+.md-date-weekdays span{
+    text-align:center;
+    font-size:11px;
+    font-weight:900;
+    color:#64748b;
+    padding:4px 0;
+    text-transform:uppercase;
+}
+
+.md-date-grid{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:6px;
+}
+
+.md-date-day{
+    width:100%;
+    aspect-ratio:1 / 1;
+    border:none;
+    border-radius:12px;
+    background:#fff;
+    color:#0f172a;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+
+.md-date-day:hover{
+    background:rgba(25,118,210,.10);
+    color:var(--navy);
+    transform:translateY(-1px);
+}
+
+.md-date-day.is-muted{
+    color:#cbd5e1;
+}
+
+.md-date-day.is-today{
+    box-shadow: inset 0 0 0 2px rgba(22,163,74,.55);
+    color:#166534;
+    background:rgba(22,163,74,.08);
+}
+
+.md-date-day.is-selected{
+    background:linear-gradient(135deg, var(--navy) 0%, #26418b 100%);
+    color:#fff;
+    box-shadow: 0 10px 20px rgba(31,43,95,.22);
+}
+
+.md-date-actions{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:14px;
+}
+
+.md-date-actions .btn{
+    min-width:96px;
+    border-radius:12px;
+}
+
+@media (max-width: 700px){
+    .md-date-popover{
+        width:min(320px, calc(100vw - 30px));
+    }
+}
