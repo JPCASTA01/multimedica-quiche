@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Detalle consulta - Multimedica Quiche', 'Pacientes', 'pacientes', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="card-header">
+                <div class="header-left">
+                    <div>
+                        <h1 class="page-title">Detalle de consulta finalizada</h1>
+                        <p class="page-subtitle" th:text="${paciente.nombres + ' ' + paciente.apellidos}">Paciente</p>
+                    </div>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn btn-back" th:href="@{|/pacientes/${paciente.id}/historial|}">Volver</a>
+                    <a class="btn btn-primary" th:href="@{|/pacientes/${paciente.id}/atencion|}">Atención</a>
+                </div>
+            </div>
+
+            <nav class="tabs-links tabs-links--navy" aria-label="Navegacion paciente">
+                <a class="tab-link"
+                   th:classappend="${activePacienteTab == 'info'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/info|}">Información</a>
+
+                <a class="tab-link"
+                   th:classappend="${activePacienteTab == 'atencion'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/atencion|}">Atención médica</a>
+
+                <a class="tab-link"
+                   th:classappend="${activePacienteTab == 'historial'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/historial|}">Historial clínico</a>
+            </nav>
+
+            <div class="detail-stack">
+
+                <section class="detail-section-card">
+                    <div class="detail-section-head detail-section-head--navy">
+                        <div>
+                            <div class="detail-section-badge">Consulta</div>
+                            <div class="detail-section-title">Resumen general</div>
+                        </div>
+                    </div>
+
+                    <div class="detail-grid">
+                        <div class="detail-field">
+                            <div class="detail-label">Fecha</div>
+                            <div class="detail-value"
+                                 th:text="${consulta.fechaCreacion != null ? #temporals.format(consulta.fechaCreacion, 'dd/MM/yyyy HH:mm') : '--'}">
+                                --
+                            </div>
+                        </div>
+
+                        <div class="detail-field">
+                            <div class="detail-label">Médico</div>
+                            <div class="detail-value" th:text="${medicoNombre}">-</div>
+                        </div>
+
+                        <div class="detail-field detail-field--full">
+                            <div class="detail-label">Título</div>
+                            <div class="detail-value" th:text="${consulta.titulo != null && !#strings.isEmpty(consulta.titulo) ? consulta.titulo : '-'}">
+                                -
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="detail-section-card">
+                    <div class="detail-section-head detail-section-head--green">
+                        <div>
+                            <div class="detail-section-badge">Contenido clínico</div>
+                            <div class="detail-section-title">Detalle de la atención</div>
+                        </div>
+                    </div>
+
+                    <div class="detail-content-box"
+                         th:text="${consulta.descripcion != null && !#strings.isEmpty(consulta.descripcion) ? consulta.descripcion : 'No hay descripción clínica registrada para esta consulta.'}">
+                        No hay descripción clínica registrada para esta consulta.
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+    </div>
+
+    <style>
+        .detail-stack{
+            display:flex;
+            flex-direction:column;
+            gap:16px;
+            margin-top:16px;
+        }
+
+        .detail-section-card{
+            background:#fff;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:18px;
+            box-shadow:var(--shadow);
+            overflow:hidden;
+        }
+
+        .detail-section-head{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            padding:14px 16px;
+            color:#fff;
+        }
+
+        .detail-section-head--navy{
+            background:#0f172a;
+        }
+
+        .detail-section-head--green{
+            background:#0b3b2e;
+        }
+
+        .detail-section-badge{
+            font-size:12px;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.08em;
+            opacity:.82;
+        }
+
+        .detail-section-title{
+            margin-top:4px;
+            font-size:16px;
+            font-weight:900;
+            line-height:1.1;
+        }
+
+        .detail-grid{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            gap:14px;
+            padding:16px;
+        }
+
+        .detail-field{
+            background:#f8fafc;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:14px;
+            padding:14px;
+        }
+
+        .detail-field--full{
+            grid-column:1 / -1;
+        }
+
+        .detail-label{
+            font-size:12px;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+            color:#64748b;
+            margin-bottom:8px;
+        }
+
+        .detail-value{
+            color:#0f172a;
+            font-weight:700;
+            line-height:1.45;
+            white-space:pre-wrap;
+            word-break:break-word;
+        }
+
+        .detail-content-box{
+            padding:18px 16px 20px;
+            color:#0f172a;
+            line-height:1.6;
+            white-space:pre-wrap;
+            word-break:break-word;
+        }
+
+        @media (max-width: 900px){
+            .detail-grid{
+                grid-template-columns:1fr;
+            }
+
+            .detail-field--full{
+                grid-column:auto;
+            }
+        }
+    </style>
+</div>
+
+</body>
+</html>

@@ -14,6 +14,10 @@ public class CalProcedimiento {
     @ManyToOne(optional = false)
     private Clinica clinica;
 
+    @ManyToOne
+    @JoinColumn(name = "paciente_id")
+    private Paciente paciente;
+
     @Column(nullable = true)
     private Long habitacionId;
 
@@ -86,6 +90,14 @@ public class CalProcedimiento {
 
     public void setClinica(Clinica clinica) {
         this.clinica = clinica;
+    }
+
+    public Paciente getPaciente() {
+        return paciente;
+    }
+
+    public void setPaciente(Paciente paciente) {
+        this.paciente = paciente;
     }
 
     public Long getHabitacionId() {

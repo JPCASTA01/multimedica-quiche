@@ -214,7 +214,8 @@ public class CitaController {
             @RequestParam(required = false) String doctorSuplente,
             @RequestParam(required = false) String returnTo,
             Principal principal,
-            RedirectAttributes ra
+            RedirectAttributes ra,
+            Model model
     ) {
         Usuario usuario = usuarioActual(principal);
         Clinica clinica = usuario.getClinica();
@@ -232,16 +233,64 @@ public class CitaController {
                     pacienteCorreo
             );
         } catch (IllegalArgumentException ex) {
-            ra.addFlashAttribute("error", ex.getMessage());
-            return "redirect:/citas/nueva-consulta?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+            Paciente duplicado = esErrorPacienteDuplicado(ex.getMessage())
+                    ? buscarPacienteDuplicadoEnClinica(
+                    clinica.getId(),
+                    pacienteNombre,
+                    pacienteDpi,
+                    pacienteTelefono,
+                    pacienteCorreo
+            )
+                    : null;
+
+            return renderNuevaConsultaForm(
+                    model,
+                    principal,
+                    returnTo,
+                    duplicado != null ? "REGISTRADO" : tipoPaciente,
+                    duplicado != null ? duplicado.getId() : pacienteId,
+                    duplicado != null ? buildPacienteLabel(duplicado) : null,
+                    duplicado != null ? buildPacienteLabel(duplicado) : pacienteNombre,
+                    duplicado != null ? buildPacienteEdadTexto(duplicado) : pacienteEdad,
+                    duplicado != null ? safeTrim(duplicado.getTelefono()) : pacienteTelefono,
+                    duplicado != null ? normalizarDpiPaciente(duplicado.getDpi()) : pacienteDpi,
+                    duplicado != null ? safeTrim(duplicado.getEmail()) : pacienteCorreo,
+                    fecha,
+                    hora,
+                    duracionMinutos,
+                    tipoConsulta,
+                    doctorAsignado,
+                    doctorSuplente,
+                    motivo,
+                    ex.getMessage()
+            );
         }
 
         String doctorAsignadoNorm = normalizarDoctor(doctorAsignado);
         String doctorSuplenteNorm = normalizarDoctor(doctorSuplente);
 
         if (doctorAsignadoNorm.isBlank()) {
-            ra.addFlashAttribute("error", "Debes ingresar el Dr. Asignado.");
-            return "redirect:/citas/nueva-consulta?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+            return renderNuevaConsultaForm(
+                    model,
+                    principal,
+                    returnTo,
+                    tipoPaciente,
+                    pacienteId,
+                    null,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo,
+                    fecha,
+                    hora,
+                    duracionMinutos,
+                    tipoConsulta,
+                    doctorAsignado,
+                    doctorSuplente,
+                    motivo,
+                    "Debes ingresar el Dr. Asignado."
+            );
         }
 
         if (doctorAsignadoNorm.equalsIgnoreCase(doctorSuplenteNorm)) {
@@ -252,8 +301,27 @@ public class CitaController {
         int minutos = normalizarDuracionConsulta(duracionMinutos);
 
         if (tieneChoqueConsulta(clinica.getId(), fh, minutos, null)) {
-            ra.addFlashAttribute("error", "Choque de horario: ya existe una cita/procedimiento en ese rango.");
-            return "redirect:/citas/nueva-consulta?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+            return renderNuevaConsultaForm(
+                    model,
+                    principal,
+                    returnTo,
+                    tipoPaciente,
+                    pacienteId,
+                    null,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo,
+                    fecha,
+                    hora,
+                    duracionMinutos,
+                    tipoConsulta,
+                    doctorAsignadoNorm,
+                    doctorSuplenteNorm,
+                    motivo,
+                    "Choque de horario: ya existe una cita/procedimiento en ese rango."
+            );
         }
 
         Cita cita = new Cita();
@@ -474,8 +542,12 @@ public class CitaController {
     public String nuevoProcedimiento(
             @RequestParam(required = false) String returnTo,
             @RequestParam(required = false) Long habitacionId,
-            Model model
+            Model model,
+            Principal principal
     ) {
+        Usuario usuario = usuarioActual(principal);
+        Long clinicaId = usuario.getClinica().getId();
+
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
 
         Long habitacionSeleccionadaId = habitacionId;
@@ -491,13 +563,24 @@ public class CitaController {
 
         boolean asignarHabitacion = habitacionSeleccionadaId != null;
 
+        List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
+
+        model.addAttribute("pacientes", pacientes);
+        model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+
+        model.addAttribute("tipoPacienteSel", "NUEVO");
+        model.addAttribute("pacienteSelectedId", null);
+        model.addAttribute("pacienteSelectedLabel", "");
+        model.addAttribute("pacienteNombreSel", buildPacienteProcedimientoNombre(null, habitacionSeleccionada));
+        model.addAttribute("pacienteEdadSel", buildPacienteProcedimientoEdad(null, habitacionSeleccionada));
+        model.addAttribute("pacienteTelefonoSel", "");
+        model.addAttribute("pacienteDpiSel", "");
+        model.addAttribute("pacienteCorreoSel", "");
+
         model.addAttribute("habitaciones", buildHabitacionesProcedimientoOptions(habitacionSeleccionadaId));
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
         model.addAttribute("habitacionSeleccionadaId", habitacionSeleccionadaId);
         model.addAttribute("asignarHabitacion", asignarHabitacion);
-
-        model.addAttribute("pacienteProcedimientoNombre", buildPacienteProcedimientoNombre(null, habitacionSeleccionada));
-        model.addAttribute("pacienteProcedimientoEdad", buildPacienteProcedimientoEdad(null, habitacionSeleccionada));
 
         model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", "");
@@ -507,6 +590,13 @@ public class CitaController {
 
     @PostMapping("/nuevo-procedimiento")
     public String guardarNuevoProcedimiento(
+            @RequestParam(required = false) String tipoPaciente,
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombre,
+            @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteTelefono,
+            @RequestParam(required = false) String pacienteDpi,
+            @RequestParam(required = false) String pacienteCorreo,
             @RequestParam(required = false) String asignarHabitacion,
             @RequestParam(required = false) Long habitacionId,
             @RequestParam String quirofano,
@@ -514,8 +604,6 @@ public class CitaController {
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
             @RequestParam String diagnostico,
-            @RequestParam String pacienteNombreManual,
-            @RequestParam(required = false) String pacienteEdadManual,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
@@ -523,29 +611,123 @@ public class CitaController {
             @RequestParam(required = false) String enfermeria,
             @RequestParam(required = false) String returnTo,
             Principal principal,
-            RedirectAttributes ra
+            RedirectAttributes ra,
+            Model model
     ) {
         Usuario usuario = usuarioActual(principal);
         Clinica clinica = usuario.getClinica();
+
+        Paciente paciente;
+        try {
+            paciente = resolverPacienteConsulta(
+                    clinica,
+                    tipoPaciente,
+                    pacienteId,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo
+            );
+        } catch (IllegalArgumentException ex) {
+            Paciente duplicado = esErrorPacienteDuplicado(ex.getMessage())
+                    ? buscarPacienteDuplicadoEnClinica(
+                    clinica.getId(),
+                    pacienteNombre,
+                    pacienteDpi,
+                    pacienteTelefono,
+                    pacienteCorreo
+            )
+                    : null;
+
+            return renderNuevoProcedimientoForm(
+                    model,
+                    principal,
+                    returnTo,
+                    duplicado != null ? "REGISTRADO" : tipoPaciente,
+                    duplicado != null ? duplicado.getId() : pacienteId,
+                    duplicado != null ? buildPacienteLabel(duplicado) : null,
+                    duplicado != null ? buildPacienteLabel(duplicado) : pacienteNombre,
+                    duplicado != null ? buildPacienteEdadTexto(duplicado) : pacienteEdad,
+                    duplicado != null ? safeTrim(duplicado.getTelefono()) : pacienteTelefono,
+                    duplicado != null ? normalizarDpiPaciente(duplicado.getDpi()) : pacienteDpi,
+                    duplicado != null ? safeTrim(duplicado.getEmail()) : pacienteCorreo,
+                    asignarHabitacion,
+                    habitacionId,
+                    quirofano,
+                    fecha,
+                    hora,
+                    duracionHoras,
+                    diagnostico,
+                    cirujano,
+                    primerAyudante,
+                    segundoAyudante,
+                    anestesiologo,
+                    enfermeria,
+                    ex.getMessage()
+            );
+        }
 
         boolean asignar = isAsignarHabitacionEnabled(asignarHabitacion);
         Long habitacionRelacionadaId = asignar ? habitacionId : null;
 
         String diagnosticoFinal = safeTrim(diagnostico);
         if (diagnosticoFinal == null) {
-            ra.addFlashAttribute("error", "Debes ingresar el diagnóstico / procedimiento de la cirugía.");
-            return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
-        }
-
-        String pacienteNombreFinal = safeTrim(pacienteNombreManual);
-        if (pacienteNombreFinal == null) {
-            ra.addFlashAttribute("error", "Debes ingresar el nombre del paciente.");
-            return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+            return renderNuevoProcedimientoForm(
+                    model,
+                    principal,
+                    returnTo,
+                    tipoPaciente,
+                    pacienteId,
+                    null,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo,
+                    asignarHabitacion,
+                    habitacionId,
+                    quirofano,
+                    fecha,
+                    hora,
+                    duracionHoras,
+                    diagnostico,
+                    cirujano,
+                    primerAyudante,
+                    segundoAyudante,
+                    anestesiologo,
+                    enfermeria,
+                    "Debes ingresar el diagnóstico / procedimiento de la cirugía."
+            );
         }
 
         if (asignar && habitacionRelacionadaId == null) {
-            ra.addFlashAttribute("error", "Debes seleccionar una habitación cuando el switch está encendido.");
-            return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+            return renderNuevoProcedimientoForm(
+                    model,
+                    principal,
+                    returnTo,
+                    tipoPaciente,
+                    pacienteId,
+                    null,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo,
+                    asignarHabitacion,
+                    habitacionId,
+                    quirofano,
+                    fecha,
+                    hora,
+                    duracionHoras,
+                    diagnostico,
+                    cirujano,
+                    primerAyudante,
+                    segundoAyudante,
+                    anestesiologo,
+                    enfermeria,
+                    "Debes seleccionar una habitación cuando el switch está encendido."
+            );
         }
 
         LocalDateTime fh = LocalDateTime.of(
@@ -556,8 +738,32 @@ public class CitaController {
         int minutos = (int) Math.round(duracionHoras * 60);
 
         if (tieneChoqueProcedimiento(clinica.getId(), fh, minutos, quirofano, habitacionRelacionadaId, null)) {
-            ra.addFlashAttribute("error", "Choque de horario: ya existe un procedimiento en ese rango para el mismo quirófano o la misma habitación.");
-            return "redirect:/citas/nuevo-procedimiento?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+            return renderNuevoProcedimientoForm(
+                    model,
+                    principal,
+                    returnTo,
+                    tipoPaciente,
+                    pacienteId,
+                    null,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo,
+                    asignarHabitacion,
+                    habitacionId,
+                    quirofano,
+                    fecha,
+                    hora,
+                    duracionHoras,
+                    diagnostico,
+                    cirujano,
+                    primerAyudante,
+                    segundoAyudante,
+                    anestesiologo,
+                    enfermeria,
+                    "Choque de horario: ya existe un procedimiento en ese rango para el mismo quirófano o la misma habitación."
+            );
         }
 
         GmHabitacion hab = null;
@@ -567,6 +773,7 @@ public class CitaController {
 
         CalProcedimiento p = new CalProcedimiento();
         p.setClinica(clinica);
+        p.setPaciente(paciente);
         p.setHabitacionId(habitacionRelacionadaId);
         p.setQuirofano(safeTrim(quirofano) == null ? "-" : safeTrim(quirofano));
         p.setFechaHora(fh);
@@ -579,8 +786,14 @@ public class CitaController {
         p.setEnfermeria(safeTrim(enfermeria));
 
         p.setTituloCirugiaSnapshot(diagnosticoFinal);
-        p.setPacienteNombreSnapshot(pacienteNombreFinal);
-        p.setPacienteEdadSnapshot(parseIntegerOrNull(pacienteEdadManual));
+        p.setPacienteNombreSnapshot(joinNombre(
+                safeTrim(paciente.getNombres()),
+                safeTrim(paciente.getApellidos())
+        ));
+        p.setPacienteEdadSnapshot(
+                paciente.getEdadCalculada() != null ? paciente.getEdadCalculada() : paciente.getEdad()
+        );
+        p.setPacienteDpiSnapshot(normalizarDpiPaciente(paciente.getDpi()));
 
         completarSnapshotPacienteDesdeHabitacionSiHaceFalta(p, hab);
 
@@ -613,17 +826,40 @@ public class CitaController {
             }
         }
 
+        List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
+
+        String pacienteNombreCompleto = buildPacienteProcedimientoNombre(p, habitacionSeleccionada);
+        Integer pacienteEdad = buildPacienteProcedimientoEdad(p, habitacionSeleccionada);
+
+        Paciente pacienteRegistrado = p.getPaciente();
+        if (pacienteRegistrado == null && p.getPacienteDpiSnapshot() != null && !p.getPacienteDpiSnapshot().isBlank()) {
+            pacienteRegistrado = buscarPacientePorDpiEnClinica(clinicaId, p.getPacienteDpiSnapshot());
+        }
+
+        String tipoPacienteSel = (pacienteRegistrado != null) ? "REGISTRADO" : "NUEVO";
+
         model.addAttribute("p", p);
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
+
+        model.addAttribute("pacientes", pacientes);
+        model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+
+        model.addAttribute("tipoPacienteSel", tipoPacienteSel);
+        model.addAttribute("pacienteSelectedId", pacienteRegistrado != null ? pacienteRegistrado.getId() : null);
+        model.addAttribute("pacienteSelectedLabel", pacienteRegistrado != null
+                ? joinNombre(safeTrim(pacienteRegistrado.getNombres()), safeTrim(pacienteRegistrado.getApellidos()))
+                : "");
+        model.addAttribute("pacienteNombreSel", pacienteNombreCompleto);
+        model.addAttribute("pacienteEdadSel", pacienteEdad);
+        model.addAttribute("pacienteTelefonoSel", pacienteRegistrado != null ? safeTrim(pacienteRegistrado.getTelefono()) : "");
+        model.addAttribute("pacienteDpiSel", p.getPacienteDpiSnapshot());
+        model.addAttribute("pacienteCorreoSel", pacienteRegistrado != null ? safeTrim(pacienteRegistrado.getEmail()) : "");
 
         model.addAttribute("habitaciones", buildHabitacionesProcedimientoOptions(p.getHabitacionId()));
         model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
 
         model.addAttribute("habitacionSeleccionadaId", p.getHabitacionId());
         model.addAttribute("asignarHabitacion", p.getHabitacionId() != null);
-
-        model.addAttribute("pacienteProcedimientoNombre", buildPacienteProcedimientoNombre(p, habitacionSeleccionada));
-        model.addAttribute("pacienteProcedimientoEdad", buildPacienteProcedimientoEdad(p, habitacionSeleccionada));
 
         model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", nz(p.getTituloCirugiaSnapshot()));
@@ -634,6 +870,13 @@ public class CitaController {
     @PostMapping("/procedimiento/{id}/editar")
     public String actualizarProcedimiento(
             @PathVariable Long id,
+            @RequestParam(required = false) String tipoPaciente,
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombre,
+            @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteTelefono,
+            @RequestParam(required = false) String pacienteDpi,
+            @RequestParam(required = false) String pacienteCorreo,
             @RequestParam(required = false) String asignarHabitacion,
             @RequestParam(required = false) Long habitacionId,
             @RequestParam String quirofano,
@@ -641,8 +884,6 @@ public class CitaController {
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
             @RequestParam String diagnostico,
-            @RequestParam String pacienteNombreManual,
-            @RequestParam(required = false) String pacienteEdadManual,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
@@ -657,18 +898,29 @@ public class CitaController {
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId).orElseThrow();
 
+        Paciente paciente;
+        try {
+            paciente = resolverPacienteConsulta(
+                    usuario.getClinica(),
+                    tipoPaciente,
+                    pacienteId,
+                    pacienteNombre,
+                    pacienteEdad,
+                    pacienteTelefono,
+                    pacienteDpi,
+                    pacienteCorreo
+            );
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
+        }
+
         boolean asignar = isAsignarHabitacionEnabled(asignarHabitacion);
         Long habitacionRelacionadaId = asignar ? habitacionId : null;
 
         String diagnosticoFinal = safeTrim(diagnostico);
         if (diagnosticoFinal == null) {
             ra.addFlashAttribute("error", "Debes ingresar el diagnóstico / procedimiento de la cirugía.");
-            return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
-        }
-
-        String pacienteNombreFinal = safeTrim(pacienteNombreManual);
-        if (pacienteNombreFinal == null) {
-            ra.addFlashAttribute("error", "Debes ingresar el nombre del paciente.");
             return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
@@ -693,6 +945,7 @@ public class CitaController {
             return "redirect:/citas/procedimiento/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
+        p.setPaciente(paciente);
         p.setHabitacionId(habitacionRelacionadaId);
         p.setQuirofano(safeTrim(quirofano) == null ? "-" : safeTrim(quirofano));
         p.setFechaHora(fh);
@@ -705,8 +958,14 @@ public class CitaController {
         p.setEnfermeria(safeTrim(enfermeria));
 
         p.setTituloCirugiaSnapshot(diagnosticoFinal);
-        p.setPacienteNombreSnapshot(pacienteNombreFinal);
-        p.setPacienteEdadSnapshot(parseIntegerOrNull(pacienteEdadManual));
+        p.setPacienteNombreSnapshot(joinNombre(
+                safeTrim(paciente.getNombres()),
+                safeTrim(paciente.getApellidos())
+        ));
+        p.setPacienteEdadSnapshot(
+                paciente.getEdadCalculada() != null ? paciente.getEdadCalculada() : paciente.getEdad()
+        );
+        p.setPacienteDpiSnapshot(normalizarDpiPaciente(paciente.getDpi()));
 
         completarSnapshotPacienteDesdeHabitacionSiHaceFalta(p, hab);
 
@@ -860,7 +1119,7 @@ public class CitaController {
                 quirofano,
                 cirujanoAgenda,
                 cirujanoAgenda,
-                null,
+                p.getPaciente() != null ? p.getPaciente().getId() : null,
                 p.getHabitacionId(),
                 colorClass,
                 0,
@@ -921,13 +1180,13 @@ public class CitaController {
 
             String label;
             if (disponible) {
-                label = nombre + " (#" + h.getId() + ") — 🟥 Sin Paciente";
+                label = nombre + " — 🟥 Sin Paciente";
             } else if (pacienteNombre != null) {
-                label = nombre + " (#" + h.getId() + ") — 🟩 Ocupada por: " + pacienteNombre;
+                label = nombre + " — 🟩 Ocupada por: " + pacienteNombre;
             } else if (!estadoTexto.isBlank()) {
-                label = nombre + " (#" + h.getId() + ") — " + capitalizeWords(estadoTexto.replace('_', ' '));
+                label = nombre + " — " + capitalizeWords(estadoTexto.replace('_', ' '));
             } else {
-                label = nombre + " (#" + h.getId() + ")";
+                label = nombre;
             }
 
             out.add(new HabitacionProcedimientoOption(
@@ -1271,6 +1530,178 @@ public class CitaController {
         }
     }
 
+    private String renderNuevaConsultaForm(
+            Model model,
+            Principal principal,
+            String returnTo,
+            String tipoPaciente,
+            Long pacienteSelectedId,
+            String pacienteSelectedLabel,
+            String pacienteNombre,
+            String pacienteEdad,
+            String pacienteTelefono,
+            String pacienteDpi,
+            String pacienteCorreo,
+            String fecha,
+            String hora,
+            Integer duracionMinutos,
+            String tipoConsulta,
+            String doctorAsignado,
+            String doctorSuplente,
+            String motivo,
+            String error
+    ) {
+        Usuario usuario = usuarioActual(principal);
+        Long clinicaId = usuario.getClinica().getId();
+
+        List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
+        model.addAttribute("pacientes", pacientes);
+        model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+        model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
+
+        Paciente seleccionado = (pacienteSelectedId != null)
+                ? pacienteRepository.findByIdAndClinica_Id(pacienteSelectedId, clinicaId).orElse(null)
+                : null;
+
+        String label = safeTrim(pacienteSelectedLabel);
+        if (label == null && seleccionado != null) {
+            label = buildPacienteLabel(seleccionado);
+        }
+
+        model.addAttribute("tipoPacienteSel", safeTrim(tipoPaciente) != null ? safeTrim(tipoPaciente).toUpperCase(Locale.ROOT) : "NUEVO");
+        model.addAttribute("pacienteSelectedId", seleccionado != null ? seleccionado.getId() : pacienteSelectedId);
+        model.addAttribute("pacienteSelectedLabel", nz(label));
+
+        model.addAttribute("pacienteNombreSel", nz(pacienteNombre));
+        model.addAttribute("pacienteEdadSel", parseIntegerOrNull(pacienteEdad));
+        model.addAttribute("pacienteTelefonoSel", nz(pacienteTelefono));
+        model.addAttribute("pacienteDpiSel", nz(pacienteDpi));
+        model.addAttribute("pacienteCorreoSel", nz(pacienteCorreo));
+
+        model.addAttribute("fechaSel", nz(fecha));
+        model.addAttribute("horaSel", nz(hora));
+        model.addAttribute("duracionMinutosSel", duracionMinutos);
+        model.addAttribute("tipoConsultaSel", nz(tipoConsulta));
+        model.addAttribute("doctorAsignadoSel", nz(doctorAsignado));
+        model.addAttribute("doctorSuplenteSel", nz(doctorSuplente));
+        model.addAttribute("motivoSel", nz(motivo));
+
+        model.addAttribute("error", error);
+        return "citas/nueva-consulta";
+    }
+
+    private String renderNuevoProcedimientoForm(
+            Model model,
+            Principal principal,
+            String returnTo,
+            String tipoPaciente,
+            Long pacienteSelectedId,
+            String pacienteSelectedLabel,
+            String pacienteNombre,
+            String pacienteEdad,
+            String pacienteTelefono,
+            String pacienteDpi,
+            String pacienteCorreo,
+            String asignarHabitacion,
+            Long habitacionId,
+            String quirofano,
+            String fecha,
+            String hora,
+            Double duracionHoras,
+            String diagnostico,
+            String cirujano,
+            String primerAyudante,
+            String segundoAyudante,
+            String anestesiologo,
+            String enfermeria,
+            String error
+    ) {
+        Usuario usuario = usuarioActual(principal);
+        Long clinicaId = usuario.getClinica().getId();
+
+        List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
+        model.addAttribute("pacientes", pacientes);
+        model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+        model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
+
+        Paciente seleccionado = (pacienteSelectedId != null)
+                ? pacienteRepository.findByIdAndClinica_Id(pacienteSelectedId, clinicaId).orElse(null)
+                : null;
+
+        String label = safeTrim(pacienteSelectedLabel);
+        if (label == null && seleccionado != null) {
+            label = buildPacienteLabel(seleccionado);
+        }
+
+        GmHabitacion habitacionSeleccionada = null;
+        if (habitacionId != null) {
+            try {
+                habitacionSeleccionada = gmHabitacionService.getOrThrow(habitacionId);
+            } catch (Exception ignored) {
+            }
+        }
+
+        model.addAttribute("p", null);
+        model.addAttribute("tipoPacienteSel", safeTrim(tipoPaciente) != null ? safeTrim(tipoPaciente).toUpperCase(Locale.ROOT) : "NUEVO");
+        model.addAttribute("pacienteSelectedId", seleccionado != null ? seleccionado.getId() : pacienteSelectedId);
+        model.addAttribute("pacienteSelectedLabel", nz(label));
+
+        model.addAttribute("pacienteNombreSel", nz(pacienteNombre));
+        model.addAttribute("pacienteEdadSel", parseIntegerOrNull(pacienteEdad));
+        model.addAttribute("pacienteTelefonoSel", nz(pacienteTelefono));
+        model.addAttribute("pacienteDpiSel", nz(pacienteDpi));
+        model.addAttribute("pacienteCorreoSel", nz(pacienteCorreo));
+
+        boolean asignar = isAsignarHabitacionEnabled(asignarHabitacion);
+
+        model.addAttribute("habitaciones", buildHabitacionesProcedimientoOptions(habitacionId));
+        model.addAttribute("habitacionesDisponibles", gmHabitacionService.listarDisponibles());
+        model.addAttribute("habitacionSeleccionadaId", habitacionId);
+        model.addAttribute("asignarHabitacion", asignar);
+        model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
+
+        model.addAttribute("diagnosticoProcedimiento", nz(diagnostico));
+        model.addAttribute("duracionHoras", duracionHoras != null ? duracionHoras : 2D);
+
+        model.addAttribute("error", error);
+
+        model.addAttribute("quirofanoSel", nz(quirofano));
+        model.addAttribute("fechaSel", nz(fecha));
+        model.addAttribute("horaSel", nz(hora));
+        model.addAttribute("cirujanoSel", nz(cirujano));
+        model.addAttribute("primerAyudanteSel", nz(primerAyudante));
+        model.addAttribute("segundoAyudanteSel", nz(segundoAyudante));
+        model.addAttribute("anestesiologoSel", nz(anestesiologo));
+        model.addAttribute("enfermeriaSel", nz(enfermeria));
+
+        return "citas/nuevo-procedimiento";
+    }
+
+    private boolean esErrorPacienteDuplicado(String error) {
+        String txt = nz(error).toLowerCase(Locale.ROOT);
+        return txt.contains("paciente registrado")
+                || txt.contains("evitar duplicados")
+                || txt.contains("ya existe un paciente");
+    }
+
+    private String buildPacienteLabel(Paciente paciente) {
+        if (paciente == null) {
+            return "";
+        }
+        return joinNombre(
+                safeTrim(paciente.getNombres()),
+                safeTrim(paciente.getApellidos())
+        );
+    }
+
+    private String buildPacienteEdadTexto(Paciente paciente) {
+        if (paciente == null) {
+            return "";
+        }
+        Integer edad = paciente.getEdadCalculada() != null ? paciente.getEdadCalculada() : paciente.getEdad();
+        return edad != null ? String.valueOf(edad) : "";
+    }
+
     private Paciente resolverPacienteConsulta(
             Clinica clinica,
             String tipoPaciente,
@@ -1306,22 +1737,19 @@ public class CitaController {
         }
 
         String dpi = normalizarDpiPaciente(pacienteDpi);
-        if (dpi != null) {
-            Paciente existentePorDpi = buscarPacientePorDpiEnClinica(clinica.getId(), dpi);
-            if (existentePorDpi != null) {
-                String nombreExistente = joinNombre(
-                        safeTrim(existentePorDpi.getNombres()),
-                        safeTrim(existentePorDpi.getApellidos())
-                );
+        String telefono = safeTrim(pacienteTelefono);
+        String correo = safeTrim(pacienteCorreo);
 
-                if (nombreExistente == null || nombreExistente.isBlank()) {
-                    nombreExistente = "Paciente ya registrado";
-                }
+        Paciente duplicado = buscarPacienteDuplicadoEnClinica(
+                clinica.getId(),
+                nombreCompleto,
+                dpi,
+                telefono,
+                correo
+        );
 
-                throw new IllegalArgumentException(
-                        "Ya existe un paciente registrado con ese DPI: " + nombreExistente
-                );
-            }
+        if (duplicado != null) {
+            throw new IllegalArgumentException(buildMensajeDuplicadoPaciente(duplicado));
         }
 
         String[] partes = partirNombreCompleto(nombreCompleto);
@@ -1332,9 +1760,9 @@ public class CitaController {
         nuevo.setNombres(partes[0]);
         nuevo.setApellidos(partes[1]);
         nuevo.setEdad(edad);
-        nuevo.setTelefono(safeTrim(pacienteTelefono));
+        nuevo.setTelefono(telefono);
         nuevo.setDpi(dpi);
-        nuevo.setEmail(safeTrim(pacienteCorreo));
+        nuevo.setEmail(correo);
 
         return pacienteRepository.save(nuevo);
     }
@@ -1350,6 +1778,98 @@ public class CitaController {
             }
         }
         return null;
+    }
+
+    private Paciente buscarPacienteDuplicadoEnClinica(
+            Long clinicaId,
+            String nombreCompleto,
+            String dpi,
+            String telefono,
+            String correo
+    ) {
+        String dpiNorm = normalizarDpiPaciente(dpi);
+        if (dpiNorm != null) {
+            Paciente porDpi = buscarPacientePorDpiEnClinica(clinicaId, dpiNorm);
+            if (porDpi != null) {
+                return porDpi;
+            }
+        }
+
+        String nombreNorm = normalizarTextoComparacion(nombreCompleto);
+        String telefonoNorm = normalizarTelefonoPaciente(telefono);
+        String correoNorm = normalizarTextoComparacion(correo);
+
+        if (nombreNorm == null) {
+            return null;
+        }
+
+        List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
+        for (Paciente p : pacientes) {
+            if (p == null) continue;
+
+            String nombreActual = normalizarTextoComparacion(joinNombre(
+                    safeTrim(p.getNombres()),
+                    safeTrim(p.getApellidos())
+            ));
+
+            if (nombreActual == null || !nombreActual.equals(nombreNorm)) {
+                continue;
+            }
+
+            String telefonoActual = normalizarTelefonoPaciente(p.getTelefono());
+            if (telefonoNorm != null && telefonoActual != null && telefonoNorm.equals(telefonoActual)) {
+                return p;
+            }
+
+            String correoActual = normalizarTextoComparacion(p.getEmail());
+            if (correoNorm != null && correoActual != null && correoNorm.equals(correoActual)) {
+                return p;
+            }
+        }
+
+        return null;
+    }
+
+    private String buildMensajeDuplicadoPaciente(Paciente existente) {
+        String nombre = joinNombre(
+                safeTrim(existente.getNombres()),
+                safeTrim(existente.getApellidos())
+        );
+
+        String dpi = normalizarDpiPaciente(existente.getDpi());
+
+        if (dpi != null) {
+            return "Ya existe un paciente registrado con este DPI (" + dpi + "). Cambia a “Paciente registrado” y selecciónalo.";
+        }
+
+        return "Ya existe un paciente muy similar en módulo Pacientes"
+                + (nombre != null && !nombre.isBlank() ? ": " + nombre : "")
+                + ". Cambia a “Paciente registrado” y selecciónalo para evitar duplicados.";
+    }
+
+    private String normalizarTextoComparacion(String valor) {
+        String limpio = safeTrim(valor);
+        if (limpio == null) {
+            return null;
+        }
+
+        String normalizado = java.text.Normalizer.normalize(limpio, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\s+", " ")
+                .trim();
+
+        return normalizado.isBlank() ? null : normalizado;
+    }
+
+    private String normalizarTelefonoPaciente(String telefono) {
+        String limpio = safeTrim(telefono);
+        if (limpio == null) {
+            return null;
+        }
+
+        String soloDigitos = limpio.replaceAll("\\D+", "");
+        return soloDigitos.isBlank() ? null : soloDigitos;
     }
 
     private String joinNombre(String nombres, String apellidos) {

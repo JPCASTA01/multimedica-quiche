@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
@@ -59,6 +60,8 @@ public class SecurityConfig {
 
     private static final int MAX_SESIONES_ADMIN = 5;
     private static final int MAX_SESIONES_USUARIO = 3;
+
+    private static final String STATIC_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
     private final UserDetailsServiceImpl userDetailsService;
     private final UsuarioRepository usuarioRepository;
@@ -134,6 +137,43 @@ public class SecurityConfig {
                 );
 
                 response.sendRedirect(request.getContextPath() + "/login?error");
+            }
+        };
+    }
+
+    @Bean
+    public OncePerRequestFilter staticResourcesCacheFilter() {
+        return new OncePerRequestFilter() {
+            @Override
+            protected boolean shouldNotFilter(HttpServletRequest request) {
+                if (!HttpMethod.GET.matches(request.getMethod())) {
+                    return true;
+                }
+
+                String path = request.getRequestURI();
+                String contextPath = request.getContextPath();
+
+                if (contextPath != null && !contextPath.isBlank() && path.startsWith(contextPath)) {
+                    path = path.substring(contextPath.length());
+                }
+
+                return !esRecursoEstaticoCacheable(path);
+            }
+
+            @Override
+            protected void doFilterInternal(HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            FilterChain filterChain) throws ServletException, IOException {
+
+                filterChain.doFilter(request, response);
+
+                if (response.isCommitted()) {
+                    return;
+                }
+
+                response.setHeader(HttpHeaders.CACHE_CONTROL, STATIC_CACHE_CONTROL);
+                response.setHeader(HttpHeaders.PRAGMA, "");
+                response.setDateHeader(HttpHeaders.EXPIRES, System.currentTimeMillis() + 31536000000L);
             }
         };
     }
@@ -293,6 +333,7 @@ public class SecurityConfig {
 
         http
                 .authenticationProvider(authenticationProvider())
+                .addFilterBefore(staticResourcesCacheFilter(), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loginRateLimitPreAuthFilter(), UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session
                         .sessionFixation(sessionFixation -> sessionFixation.migrateSession())
@@ -419,6 +460,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex.accessDeniedHandler(accessDeniedHandler()))
+                .headers(headers -> headers
+                        .cacheControl(cache -> cache.disable())
+                )
                 .formLogin(form -> form
                         .loginPage("/login")
                         .loginProcessingUrl("/login")
@@ -443,6 +487,19 @@ public class SecurityConfig {
     private boolean esPostLogin(HttpServletRequest request) {
         return "POST".equalsIgnoreCase(request.getMethod())
                 && "/login".equals(request.getServletPath());
+    }
+
+    private boolean esRecursoEstaticoCacheable(String path) {
+        if (path == null || path.isBlank()) {
+            return false;
+        }
+
+        return path.startsWith("/css/")
+                || path.startsWith("/js/")
+                || path.startsWith("/img/")
+                || path.startsWith("/images/")
+                || path.startsWith("/webjars/")
+                || "/favicon.ico".equals(path);
     }
 
     private boolean excedeLimiteSesiones(Authentication authentication, Usuario usuario) {

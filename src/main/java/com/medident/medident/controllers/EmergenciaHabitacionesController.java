@@ -460,6 +460,19 @@ public class EmergenciaHabitacionesController {
                 }
             }
 
+            Paciente duplicado = buscarPacienteDuplicadoEmergencia(
+                    nombresFinal,
+                    apellidosFinal,
+                    trimOrNull(pacienteDpi),
+                    trimOrNull(pacienteTelefono),
+                    trimOrNull(pacienteCorreo)
+            );
+
+            if (duplicado != null) {
+                ra.addFlashAttribute("error", buildMensajeDuplicadoEmergencia(duplicado));
+                return redirectDetalle(id, "paciente");
+            }
+
             habitacionService.guardarPaciente(
                     id,
                     trimOrNull(pacienteNombre),
@@ -474,35 +487,14 @@ public class EmergenciaHabitacionesController {
                     egreso
             );
 
-            Paciente nuevo = new Paciente();
-            nuevo.setNombres(nombresFinal);
-            nuevo.setApellidos(apellidosFinal);
-            nuevo.setDpi(trimOrNull(pacienteDpi));
-            nuevo.setTelefono(trimOrNull(pacienteTelefono));
-            nuevo.setEmail(trimOrNull(pacienteCorreo));
-            if (edadParsed != null && edadParsed >= 0) nuevo.setEdad(edadParsed);
-
-            Usuario u = getUsuarioActual();
-            if (u != null && u.getClinica() != null) {
-                try {
-                    nuevo.setClinica(u.getClinica());
-                } catch (Exception ignored) {
-                }
-            }
-
-            try {
-                pacienteRepository.save(nuevo);
-            } catch (org.springframework.dao.DataIntegrityViolationException dup) {
-                String dpi = trimOrNull(pacienteDpi);
-                if (dpi != null) {
-                    ra.addFlashAttribute("error",
-                            "Ya existe un paciente con este DPI (" + dpi + "). Cambia a “Registrado” y selecciónalo para asignarlo.");
-                } else {
-                    ra.addFlashAttribute("error",
-                            "No se pudo crear el paciente (datos duplicados). Si ya existe, usa “Registrado”.");
-                }
-                return redirectDetalle(id, "paciente");
-            }
+            crearPacienteDesdeEmergencia(
+                    nombresFinal,
+                    apellidosFinal,
+                    edadParsed,
+                    trimOrNull(pacienteDpi),
+                    trimOrNull(pacienteTelefono),
+                    trimOrNull(pacienteCorreo)
+            );
 
             ra.addFlashAttribute("success", "Paciente guardado y creado en módulo Pacientes.");
             return redirectDetalle(id, "paciente");
@@ -992,6 +984,166 @@ public class EmergenciaHabitacionesController {
     // =========================
     // HELPERS
     // =========================
+    private Paciente buscarPacienteDuplicadoEmergencia(
+            String nombres,
+            String apellidos,
+            String dpi,
+            String telefono,
+            String correo
+    ) {
+        String dpiNorm = trimOrNull(dpi);
+        if (dpiNorm != null) {
+            Optional<Paciente> porDpi = pacienteRepository.findByDpi(dpiNorm);
+            if (porDpi.isPresent()) {
+                return porDpi.get();
+            }
+        }
+
+        String nombreNorm = normalizarTextoComparacion(joinNombre(nombres, apellidos));
+        String correoNorm = normalizarTextoComparacion(correo);
+        String telefonoNorm = normalizarTelefono(telefono);
+
+        if (nombreNorm == null) {
+            return null;
+        }
+
+        for (Paciente p : pacienteRepository.findAll()) {
+            if (p == null) continue;
+
+            String nombrePaciente = normalizarTextoComparacion(joinNombre(p.getNombres(), p.getApellidos()));
+            if (nombrePaciente == null || !nombrePaciente.equals(nombreNorm)) {
+                continue;
+            }
+
+            String correoPaciente = normalizarTextoComparacion(p.getEmail());
+            if (correoNorm != null && correoPaciente != null && correoNorm.equals(correoPaciente)) {
+                return p;
+            }
+
+            String telefonoPaciente = normalizarTelefono(p.getTelefono());
+            if (telefonoNorm != null && telefonoPaciente != null && telefonoNorm.equals(telefonoPaciente)) {
+                return p;
+            }
+        }
+
+        return null;
+    }
+
+    private String buildMensajeDuplicadoEmergencia(Paciente paciente) {
+        String nombre = joinNombre(
+                trimOrNull(paciente.getNombres()),
+                trimOrNull(paciente.getApellidos())
+        );
+
+        String dpi = trimOrNull(paciente.getDpi());
+
+        if (dpi != null) {
+            return "Ya existe un paciente registrado con este DPI (" + dpi + "). Cambia a “Paciente registrado” y selecciónalo.";
+        }
+
+        return "Ya existe un paciente muy similar en módulo Pacientes"
+                + (nombre != null ? ": " + nombre : "")
+                + ". Cambia a “Paciente registrado” y selecciónalo para evitar duplicados.";
+    }
+
+    private Paciente crearPacienteDesdeEmergencia(
+            String nombres,
+            String apellidos,
+            Integer edad,
+            String dpi,
+            String telefono,
+            String correo
+    ) {
+        Paciente nuevo = new Paciente();
+        nuevo.setNombres(trimOrNull(nombres));
+        nuevo.setApellidos(trimOrNull(apellidos));
+        nuevo.setDpi(trimOrNull(dpi));
+        nuevo.setTelefono(trimOrNull(telefono));
+        nuevo.setEmail(trimOrNull(correo));
+
+        if (edad != null && edad >= 0) {
+            nuevo.setEdad(edad);
+        }
+
+        Usuario u = getUsuarioActual();
+        if (u != null && u.getClinica() != null) {
+            try {
+                nuevo.setClinica(u.getClinica());
+            } catch (Exception ignored) {
+            }
+        }
+
+        try {
+            return pacienteRepository.save(nuevo);
+        } catch (org.springframework.dao.DataIntegrityViolationException dup) {
+            Paciente existente = buscarPacienteDuplicadoEmergencia(nombres, apellidos, dpi, telefono, correo);
+            if (existente != null) {
+                return existente;
+            }
+            throw dup;
+        }
+    }
+
+    private String normalizarTextoComparacion(String valor) {
+        String limpio = trimOrNull(valor);
+        if (limpio == null) {
+            return null;
+        }
+
+        String normalizado = java.text.Normalizer.normalize(limpio, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\s+", " ")
+                .trim();
+
+        return normalizado.isBlank() ? null : normalizado;
+    }
+
+    private String normalizarTelefono(String valor) {
+        String limpio = trimOrNull(valor);
+        if (limpio == null) {
+            return null;
+        }
+
+        String soloDigitos = limpio.replaceAll("\\D+", "");
+        return soloDigitos.isBlank() ? null : soloDigitos;
+    }
+
+    private Long resolverPacienteIdPorDatosHabitacion(
+            String pacienteDpi,
+            String pacienteNombre,
+            String pacienteCorreo
+    ) {
+        String dpiNormalizado = trimOrNull(pacienteDpi);
+        if (dpiNormalizado != null) {
+            Optional<Paciente> paciente = pacienteRepository.findByDpi(dpiNormalizado);
+            if (paciente.isPresent()) {
+                return paciente.get().getId();
+            }
+        }
+
+        String correoNormalizado = trimOrNull(pacienteCorreo);
+        String nombreNormalizado = trimOrNull(pacienteNombre);
+
+        if (correoNormalizado != null) {
+            List<Paciente> pacientes = pacienteRepository.findAll();
+            for (Paciente p : pacientes) {
+                String correoActual = trimOrNull(p.getEmail());
+                String nombreActual = joinNombre(p.getNombres(), p.getApellidos());
+
+                if (correoActual != null
+                        && correoActual.equalsIgnoreCase(correoNormalizado)
+                        && nombreNormalizado != null
+                        && nombreActual != null
+                        && nombreActual.equalsIgnoreCase(nombreNormalizado)) {
+                    return p.getId();
+                }
+            }
+        }
+
+        return null;
+    }
+
     private LocalDateTime parseDateTimeOrNull(String value) {
         String v = trimOrNull(value);
         if (v == null) return null;
@@ -1809,6 +1961,13 @@ public class EmergenciaHabitacionesController {
         entity.setHabitacionId(habitacionService.toMovimientoHabitacionId(h.getId()));
         entity.setHabitacionNombre(safe(h.getNombre()));
 
+        Long pacienteId = resolverPacienteIdPorDatosHabitacion(
+                h.getPacienteDpi(),
+                h.getPacienteNombre(),
+                h.getPacienteCorreo()
+        );
+
+        entity.setPacienteId(pacienteId);
         entity.setPacienteNombre(safe(h.getPacienteNombre()));
         entity.setPacienteEdad(h.getPacienteEdad());
         entity.setPacienteDpi(safe(h.getPacienteDpi()));
@@ -1856,6 +2015,13 @@ public class EmergenciaHabitacionesController {
         cobro.setHabitacionId(habitacionService.toMovimientoHabitacionId(h.getId()));
         cobro.setHabitacionNombre(safe(h.getNombre()));
 
+        Long pacienteId = resolverPacienteIdPorDatosHabitacion(
+                h.getPacienteDpi(),
+                h.getPacienteNombre(),
+                h.getPacienteCorreo()
+        );
+
+        cobro.setPacienteId(pacienteId);
         cobro.setPacienteNombre(safe(h.getPacienteNombre()));
         cobro.setPacienteEdad(h.getPacienteEdad());
         cobro.setPacienteDpi(safe(h.getPacienteDpi()));

@@ -11,186 +11,283 @@
                 <div class="header-left">
                     <div>
                         <h1 class="page-title" th:text="${paciente.nombres + ' ' + paciente.apellidos}">Paciente</h1>
-                        <p class="page-subtitle">Historial clinico (atenciones finalizadas).</p>
+                        <p class="page-subtitle">Historial clínico integral del paciente.</p>
                     </div>
                 </div>
 
                 <div class="module-actions">
                     <a class="btn btn-back" th:href="@{/pacientes}">Volver</a>
-                    <a class="btn btn-primary" th:href="@{|/pacientes/${paciente.id}/atencion|}">Atencion</a>
-                    <!-- ✅ Se QUITA Generar PDF del header -->
+                    <a class="btn btn-primary" th:href="@{|/pacientes/${paciente.id}/atencion|}">Atención</a>
                 </div>
             </div>
 
-            <nav class="tabs-links">
+            <nav class="tabs-links tabs-links--navy" aria-label="Navegacion paciente">
                 <a class="tab-link"
                    th:classappend="${activeTab == 'info'} ? ' is-active' : ''"
-                   th:href="@{|/pacientes/${paciente.id}/info|}">Informacion</a>
-
-                <a class="tab-link"
-                   th:classappend="${activeTab == 'historial'} ? ' is-active' : ''"
-                   th:href="@{|/pacientes/${paciente.id}/historial|}">Historial clinico</a>
+                   th:href="@{|/pacientes/${paciente.id}/info|}">Información</a>
 
                 <a class="tab-link"
                    th:classappend="${activeTab == 'atencion'} ? ' is-active' : ''"
-                   th:href="@{|/pacientes/${paciente.id}/atencion|}">Atencion medica</a>
+                   th:href="@{|/pacientes/${paciente.id}/atencion|}">Atención médica</a>
+
+                <a class="tab-link"
+                   th:classappend="${activeTab == 'historial'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/historial|}">Historial clínico</a>
             </nav>
 
-            <div style="overflow:auto;">
-                <table class="table">
-                    <thead>
-                    <tr>
-                        <th style="min-width:160px;">Fecha</th>
-                        <th>Motivo de consulta</th>
-                        <th>Medico</th>
-                        <th class="th-actions" style="min-width:320px;">Acciones</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="h : ${notas}">
-                        <td th:text="${h.fechaCreacion != null ? #temporals.format(h.fechaCreacion, 'dd/MM/yyyy HH:mm') : '--'}">--</td>
-                        <td th:text="${h.motivoConsulta}">Motivo</td>
-                        <td th:text="${h.medico}">Medico</td>
+            <div class="historial-stack">
 
-                        <td class="td-actions">
-                            <div class="row-actions">
-                                <a class="btn btn-outline"
-                                   th:href="@{|/pacientes/${paciente.id}/historial/${h.id}|}">
-                                    Ver detalle
-                                </a>
+                <!-- CONSULTAS -->
+                <section class="history-section-card">
+                    <div class="history-section-head history-section-head--navy">
+                        <div>
+                            <div class="history-section-badge">Consultas</div>
+                            <div class="history-section-title">Atenciones médicas finalizadas</div>
+                        </div>
+                    </div>
 
-                                <!-- ✅ PDF SOLO aqui (acciones) -->
-                                <a class="btn btn-pdf"
-                                   th:href="@{|/pacientes/${paciente.id}/historial/${h.id}/pdf|}">
-                                    Generar PDF
-                                </a>
+                    <div class="table-wrap">
+                        <table class="table history-table">
+                            <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Motivo de la consulta</th>
+                                <th>Dr. Asignado</th>
+                                <th>Dr. Suplente</th>
+                                <th class="th-actions">Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${consultas == null || #lists.isEmpty(consultas)}">
+                                <td colspan="5" class="empty-row">No hay consultas finalizadas para este paciente.</td>
+                            </tr>
 
-                                <!-- ✅ Eliminar con modal blur (homogeneo) -->
-                                <form th:action="@{|/pacientes/${paciente.id}/historial/${h.id}/eliminar|}"
-                                      method="post"
-                                      style="margin:0;"
-                                      onsubmit="return openConfirm(this, 'Vas a eliminar esta nota del historial clinico. Esta accion no se puede deshacer.');">
-                                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                    <button class="btn btn-danger" type="submit">Eliminar</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
+                            <tr th:each="c : ${consultas}">
+                                <td th:text="${c.fecha != null ? #temporals.format(c.fecha, 'dd/MM/yyyy HH:mm') : '--'}">--</td>
+                                <td th:text="${c.motivo}">Motivo</td>
+                                <td th:text="${c.doctorAsignado}">Dr. Asignado</td>
+                                <td th:text="${c.doctorSuplente}">Dr. Suplente</td>
+                                <td class="td-actions">
+                                    <div class="row-actions">
+                                        <a class="btn btn-outline"
+                                           th:href="@{|/pacientes/${paciente.id}/consultas/${c.id}|}">
+                                            Ver
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
 
-                    <tr th:if="${#lists.isEmpty(notas)}">
-                        <td colspan="4" style="text-align:center; color:#64748b; padding:22px;">
-                            No hay registros de historial clinico.
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+                <!-- CIRUGIAS -->
+                <section class="history-section-card">
+                    <div class="history-section-head history-section-head--green">
+                        <div>
+                            <div class="history-section-badge">Cirugías</div>
+                            <div class="history-section-title">Notas operatorias y procedimientos</div>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="table history-table">
+                            <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Diagnóstico</th>
+                                <th>Dr.</th>
+                                <th class="th-actions">Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${cirugias == null || #lists.isEmpty(cirugias)}">
+                                <td colspan="4" class="empty-row">No hay cirugías registradas para este paciente.</td>
+                            </tr>
+
+                            <tr th:each="c : ${cirugias}">
+                                <td th:text="${c.fecha != null ? #temporals.format(c.fecha, 'dd/MM/yyyy HH:mm') : '--'}">--</td>
+                                <td th:text="${c.diagnostico}">Diagnóstico</td>
+                                <td th:text="${c.doctor}">Doctor</td>
+                                <td class="td-actions">
+                                    <div class="row-actions">
+                                        <a class="btn btn-green"
+                                           th:href="@{|/cirugias/${c.id}|}">
+                                            Ver
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- HABITACIONES / EMERGENCIA -->
+                <section class="history-section-card">
+                    <div class="history-section-head history-section-head--dark">
+                        <div>
+                            <div class="history-section-badge">Habitaciones / Emergencia</div>
+                            <div class="history-section-title">Historial financiero vinculado al paciente</div>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="table history-table">
+                            <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Diagnóstico</th>
+                                <th>Total</th>
+                                <th class="th-actions">Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${cuentasHospitalarias == null || #lists.isEmpty(cuentasHospitalarias)}">
+                                <td colspan="4" class="empty-row">No hay historial en habitaciones o emergencia para este paciente.</td>
+                            </tr>
+
+                            <tr th:each="h : ${cuentasHospitalarias}">
+                                <td>
+                                    <div class="cell-stack">
+                                        <div class="cell-main"
+                                             th:text="${h.fecha != null ? #temporals.format(h.fecha, 'dd/MM/yyyy HH:mm') : '--'}">--</div>
+                                        <div class="cell-sub" th:text="${h.moduloLabel}">Módulo</div>
+                                    </div>
+                                </td>
+                                <td th:text="${h.diagnostico}">Diagnóstico</td>
+                                <td th:text="${'Q. ' + #numbers.formatDecimal(h.total,1,'COMMA',2,'POINT')}">Q. 0.00</td>
+                                <td class="td-actions">
+                                    <div class="row-actions">
+                                        <a class="btn btn-pdf"
+                                           th:if="${h.pdfUrl != null and !#strings.isEmpty(h.pdfUrl)}"
+                                           th:href="@{${h.pdfUrl}}"
+                                           target="_blank"
+                                           rel="noopener">
+                                            PDF
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
             </div>
 
-        </div>
-    </div>
-
-    <!-- ✅ Modal confirm (homogeneo + blur) -->
-    <div id="md-confirm" class="md-modal" aria-hidden="true">
-        <div class="md-backdrop"></div>
-        <div class="md-dialog" role="dialog" aria-modal="true" aria-labelledby="md-title">
-            <div class="md-head">
-                <div class="md-title" id="md-title">Confirmar eliminacion</div>
-                <button type="button" class="md-x" onclick="closeConfirm()" aria-label="Cerrar">×</button>
-            </div>
-            <div class="md-body" id="md-message">
-                Seguro que deseas eliminar este registro?
-            </div>
-            <div class="md-actions">
-                <button type="button" class="btn btn-outline" onclick="closeConfirm()">Cancelar</button>
-                <button type="button" class="btn btn-danger" onclick="confirmSubmit()">Eliminar</button>
-            </div>
         </div>
     </div>
 
     <style>
-        .btn.btn-danger{
-            background:#dc2626;
-            border:1px solid #dc2626;
-            color:#fff;
+        .historial-stack{
+            display:flex;
+            flex-direction:column;
+            gap:16px;
+            margin-top:16px;
         }
-        .btn.btn-danger:hover{ filter:brightness(.95); }
 
-        .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
-        .md-modal.show{ display:block; }
-        .md-backdrop{
-            position:absolute; inset:0;
-            background:rgba(15,23,42,.35);
-            backdrop-filter: blur(6px);
-        }
-        .md-dialog{
-            position:relative;
-            width:min(520px, calc(100% - 32px));
-            margin: 12vh auto 0;
+        .history-section-card{
             background:#fff;
-            border-radius:14px;
-            box-shadow:0 20px 60px rgba(2,6,23,.25);
-            border:1px solid #e5e7eb;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:18px;
+            box-shadow:var(--shadow);
             overflow:hidden;
         }
-        .md-head{
-            display:flex; align-items:center; justify-content:space-between;
-            padding:14px 16px;
-            border-bottom:1px solid #eef2f7;
-        }
-        .md-title{ font-weight:800; color:#0f172a; }
-        .md-x{
-            width:34px; height:34px;
-            border-radius:10px;
-            border:1px solid #e5e7eb;
-            background:#fff;
-            cursor:pointer;
-            font-size:20px;
-            line-height:28px;
-            color:#334155;
-        }
-        .md-body{
-            padding:14px 16px;
-            color:#334155;
-        }
-        .md-actions{
-            padding:14px 16px;
+
+        .history-section-head{
             display:flex;
-            justify-content:flex-end;
-            gap:10px;
-            border-top:1px solid #eef2f7;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            padding:14px 16px;
+            color:#fff;
+        }
+
+        .history-section-head--navy{
+            background:#0f172a;
+        }
+
+        .history-section-head--green{
+            background:#0b3b2e;
+        }
+
+        .history-section-head--dark{
+            background:#1f2937;
+        }
+
+        .history-section-badge{
+            font-size:12px;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.08em;
+            opacity:.82;
+        }
+
+        .history-section-title{
+            margin-top:4px;
+            font-size:16px;
+            font-weight:900;
+            line-height:1.1;
+        }
+
+        .history-table{
+            width:100%;
+            border-collapse:separate;
+            border-spacing:0;
+        }
+
+        .history-table th,
+        .history-table td{
+            position:relative;
+            text-align:center;
+            vertical-align:middle;
+        }
+
+        .history-table thead th{
+            white-space:nowrap;
+            font-weight:900;
+        }
+
+        .history-table th:not(:last-child)::after,
+        .history-table td:not(:last-child)::after{
+            content:"|";
+            position:absolute;
+            right:-2px;
+            top:50%;
+            transform:translateY(-50%);
+            color:rgba(15, 23, 42, 0.28);
+            font-weight:700;
+            pointer-events:none;
+        }
+
+        .cell-stack{
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            gap:3px;
+            text-align:center;
+        }
+
+        .cell-main{
+            font-weight:800;
+            color:#0f172a;
+        }
+
+        .cell-sub{
+            color:#64748b;
+            font-size:12px;
+            font-weight:700;
+        }
+
+        .empty-row{
+            text-align:center;
+            color:#64748b;
+            padding:22px;
+            font-weight:700;
         }
     </style>
-
-    <script>
-        let _pendingForm = null;
-
-        function openConfirm(form, message){
-            _pendingForm = form;
-            document.getElementById('md-message').textContent = message || 'Seguro que deseas eliminar este registro?';
-            document.getElementById('md-confirm').classList.add('show');
-            document.getElementById('md-confirm').setAttribute('aria-hidden', 'false');
-            return false;
-        }
-
-        function closeConfirm(){
-            _pendingForm = null;
-            document.getElementById('md-confirm').classList.remove('show');
-            document.getElementById('md-confirm').setAttribute('aria-hidden', 'true');
-        }
-
-        function confirmSubmit(){
-            if(_pendingForm) _pendingForm.submit();
-        }
-
-        // cerrar con ESC
-        document.addEventListener('keydown', (e) => {
-            if(e.key === 'Escape'){
-                const m = document.getElementById('md-confirm');
-                if(m.classList.contains('show')) closeConfirm();
-            }
-        });
-    </script>
-
 </div>
 
 </body>

@@ -28,6 +28,9 @@ public class GmResumenHistorico {
     @Column(length = 120)
     private String habitacionNombre;
 
+    @Column
+    private Long pacienteId;
+
     @Column(length = 180)
     private String pacienteNombre;
 
@@ -120,6 +123,14 @@ public class GmResumenHistorico {
 
     public void setHabitacionNombre(String habitacionNombre) {
         this.habitacionNombre = trimToNull(habitacionNombre);
+    }
+
+    public Long getPacienteId() {
+        return pacienteId;
+    }
+
+    public void setPacienteId(Long pacienteId) {
+        this.pacienteId = pacienteId;
     }
 
     public String getPacienteNombre() {

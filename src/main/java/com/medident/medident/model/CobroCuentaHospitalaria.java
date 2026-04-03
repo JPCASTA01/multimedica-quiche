@@ -47,6 +47,9 @@ public class CobroCuentaHospitalaria {
     @Column(name = "habitacion_nombre", length = 160)
     private String habitacionNombre;
 
+    @Column(name = "paciente_id")
+    private Long pacienteId;
+
     @Column(name = "paciente_nombre", length = 180)
     private String pacienteNombre;
 
@@ -153,6 +156,14 @@ public class CobroCuentaHospitalaria {
 
     public void setHabitacionNombre(String habitacionNombre) {
         this.habitacionNombre = trimToNull(habitacionNombre);
+    }
+
+    public Long getPacienteId() {
+        return pacienteId;
+    }
+
+    public void setPacienteId(Long pacienteId) {
+        this.pacienteId = pacienteId;
     }
 
     public String getPacienteNombre() {

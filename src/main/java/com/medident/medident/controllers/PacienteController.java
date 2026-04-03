@@ -8,6 +8,8 @@ import com.medident.medident.services.PacienteArchivoStorageService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
@@ -55,6 +57,9 @@ public class PacienteController {
     private final HistoriaClinicaRepository historiaClinicaRepository;
     private final ImagenPacienteRepository imagenPacienteRepository;
     private final PacienteArchivoStorageService pacienteArchivoStorageService;
+    private final CitaRepository citaRepository;
+    private final CalProcedimientoRepository calProcedimientoRepository;
+    private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
 
     private final Path uploadRoot = Paths.get("uploads");
 
@@ -63,13 +68,19 @@ public class PacienteController {
                               HistorialMedicoRepository historialMedicoRepository,
                               HistoriaClinicaRepository historiaClinicaRepository,
                               ImagenPacienteRepository imagenPacienteRepository,
-                              PacienteArchivoStorageService pacienteArchivoStorageService) {
+                              PacienteArchivoStorageService pacienteArchivoStorageService,
+                              CitaRepository citaRepository,
+                              CalProcedimientoRepository calProcedimientoRepository,
+                              CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository) {
         this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
         this.historialMedicoRepository = historialMedicoRepository;
         this.historiaClinicaRepository = historiaClinicaRepository;
         this.imagenPacienteRepository = imagenPacienteRepository;
         this.pacienteArchivoStorageService = pacienteArchivoStorageService;
+        this.citaRepository = citaRepository;
+        this.calProcedimientoRepository = calProcedimientoRepository;
+        this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
     }
 
     // ========= LISTA DE PACIENTES (CON BUSCADOR) =========
@@ -330,11 +341,106 @@ public class PacienteController {
         );
     }
 
+    public record PosibleDuplicadoPaciente(
+            Long id,
+            String nombreCompleto,
+            String dpi,
+            String telefono,
+            String email,
+            String fechaNacimiento,
+            Integer edad,
+            String coincidencia
+    ) {}
+
     private String buildPacienteLabel(Paciente p) {
         String nombre = (safe(p.getNombres()) + " " + safe(p.getApellidos())).trim();
         String dpi = safe(p.getDpi());
         if (!dpi.isBlank()) return nombre + " — DPI: " + dpi;
         return nombre;
+    }
+
+    private List<PosibleDuplicadoPaciente> buscarPosiblesDuplicados(
+            Long clinicaId,
+            String nombres,
+            String apellidos,
+            String dpi,
+            String telefono,
+            String email,
+            LocalDate fechaNacimiento,
+            Integer edad
+    ) {
+        if (clinicaId == null) return List.of();
+
+        java.util.LinkedHashMap<Long, PosibleDuplicadoPaciente> mapa = new java.util.LinkedHashMap<>();
+
+        if (dpi != null) {
+            pacienteRepository.findDuplicadosPorDpi(clinicaId, dpi)
+                    .forEach(p -> mapa.put(p.getId(), toPosibleDuplicado(p, "Mismo DPI")));
+        }
+
+        if (nombres != null && apellidos != null) {
+            pacienteRepository.findDuplicadosPorNombreCompleto(clinicaId, nombres, apellidos)
+                    .forEach(p -> mapa.putIfAbsent(p.getId(), toPosibleDuplicado(p, "Mismo nombre completo")));
+
+            if (telefono != null) {
+                pacienteRepository.findDuplicadosPorNombreYTelefono(clinicaId, nombres, apellidos, telefono)
+                        .forEach(p -> mapa.put(p.getId(), toPosibleDuplicado(p, "Nombre completo + teléfono")));
+            }
+
+            if (email != null) {
+                pacienteRepository.findDuplicadosPorNombreYEmail(clinicaId, nombres, apellidos, email)
+                        .forEach(p -> mapa.put(p.getId(), toPosibleDuplicado(p, "Nombre completo + email")));
+            }
+
+            if (fechaNacimiento != null) {
+                pacienteRepository.findDuplicadosPorNombreYFechaNacimiento(clinicaId, nombres, apellidos, fechaNacimiento)
+                        .forEach(p -> mapa.put(p.getId(), toPosibleDuplicado(p, "Nombre completo + fecha de nacimiento")));
+            }
+
+            if (edad != null) {
+                pacienteRepository.findDuplicadosPorNombreYEdad(clinicaId, nombres, apellidos, edad)
+                        .forEach(p -> mapa.putIfAbsent(p.getId(), toPosibleDuplicado(p, "Nombre completo + edad")));
+            }
+        }
+
+        return mapa.values().stream().limit(10).toList();
+    }
+
+    private PosibleDuplicadoPaciente toPosibleDuplicado(Paciente p, String coincidencia) {
+        return new PosibleDuplicadoPaciente(
+                p.getId(),
+                (safe(p.getNombres()) + " " + safe(p.getApellidos())).trim(),
+                safe(p.getDpi()),
+                safe(p.getTelefono()),
+                safe(p.getEmail()),
+                p.getFechaNacimiento() != null ? p.getFechaNacimiento().toString() : "",
+                p.getEdadCalculada() != null ? p.getEdadCalculada() : p.getEdad(),
+                coincidencia
+        );
+    }
+
+    private String normalizarTextoBasico(String value) {
+        if (value == null) return null;
+        String out = value.trim().replaceAll("\\s+", " ");
+        return out.isBlank() ? null : out;
+    }
+
+    private String normalizarDpi(String value) {
+        if (value == null) return null;
+        String out = value.trim().replaceAll("\\s+", "");
+        return out.isBlank() ? null : out;
+    }
+
+    private String normalizarTelefono(String value) {
+        if (value == null) return null;
+        String out = value.trim().replaceAll("\\s+", " ");
+        return out.isBlank() ? null : out;
+    }
+
+    private String normalizarEmail(String value) {
+        if (value == null) return null;
+        String out = value.trim().toLowerCase();
+        return out.isBlank() ? null : out;
     }
 
     private String safe(String s) {
@@ -369,7 +475,9 @@ public class PacienteController {
             @RequestParam(required = false) String telefono,
             @RequestParam(required = false) String email,
             @RequestParam(name = "fotoPerfil", required = false) MultipartFile fotoPerfil,
-            RedirectAttributes ra
+            @RequestParam(name = "confirmarDuplicado", required = false, defaultValue = "false") boolean confirmarDuplicado,
+            RedirectAttributes ra,
+            Model model
     ) {
 
         Usuario usuarioActual = getUsuarioActual();
@@ -380,8 +488,10 @@ public class PacienteController {
         paciente.setApellidos(apellidos);
         paciente.setEdad(edad);
 
+        LocalDate fechaNacimientoValue = null;
         if (fechaNacimiento != null && !fechaNacimiento.isBlank()) {
-            paciente.setFechaNacimiento(LocalDate.parse(fechaNacimiento));
+            fechaNacimientoValue = LocalDate.parse(fechaNacimiento);
+            paciente.setFechaNacimiento(fechaNacimientoValue);
         }
 
         paciente.setLugarNacimiento(lugarNacimiento);
@@ -395,9 +505,37 @@ public class PacienteController {
         paciente.setEmail(email);
         paciente.setClinica(clinica);
 
+        String nombresNorm = normalizarTextoBasico(nombres);
+        String apellidosNorm = normalizarTextoBasico(apellidos);
+        String dpiNorm = normalizarDpi(dpi);
+        String telefonoNorm = normalizarTelefono(telefono);
+        String emailNorm = normalizarEmail(email);
+
+        if (!confirmarDuplicado) {
+            List<PosibleDuplicadoPaciente> duplicados = buscarPosiblesDuplicados(
+                    clinica != null ? clinica.getId() : null,
+                    nombresNorm,
+                    apellidosNorm,
+                    dpiNorm,
+                    telefonoNorm,
+                    emailNorm,
+                    fechaNacimientoValue,
+                    edad
+            );
+
+            if (!duplicados.isEmpty()) {
+                model.addAttribute("paciente", paciente);
+                model.addAttribute("duplicadosDetectados", duplicados);
+                model.addAttribute("mostrarAlertaDuplicados", true);
+                model.addAttribute("errMsg", "Encontramos pacientes posiblemente duplicados. Revisa antes de guardar.");
+                return "pacientes/nuevo";
+            }
+        }
+
         try {
-            if (dpi != null) dpi = dpi.trim();
-            paciente.setDpi(dpi);
+            paciente.setDpi(dpiNorm);
+            paciente.setTelefono(telefonoNorm);
+            paciente.setEmail(emailNorm);
 
             paciente = pacienteRepository.save(paciente);
 
@@ -413,6 +551,7 @@ public class PacienteController {
             return "redirect:/pacientes/" + paciente.getId() + "/atencion";
 
         } catch (DataIntegrityViolationException ex) {
+            ra.addFlashAttribute("errMsg", "Ya existe un paciente registrado con ese DPI.");
             return "redirect:/pacientes/nuevo?error=dpi";
         } catch (IllegalArgumentException ex) {
             ra.addFlashAttribute("errMsg", ex.getMessage());
@@ -542,26 +681,57 @@ public class PacienteController {
     public String historialPaciente(@PathVariable Long id, Model model) {
 
         Paciente paciente = getPacienteDeClinicaOrThrow(id);
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
 
-        List<HistorialMedico> notas = historialMedicoRepository.findByPacienteId(id);
-        if (notas != null) {
-            notas = notas.stream()
+        List<ConsultaHistorialItem> consultas = new java.util.ArrayList<>();
+        List<CirugiaHistorialItem> cirugias = new java.util.ArrayList<>();
+        List<CuentaHospitalariaHistorialItem> cuentasHospitalarias = new java.util.ArrayList<>();
+
+        if (clinicaId != null) {
+            consultas = historialMedicoRepository
+                    .findByPacienteId(id)
+                    .stream()
                     .sorted(Comparator.comparing(HistorialMedico::getFechaCreacion,
                             Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                    .map(h -> new ConsultaHistorialItem(
+                            h.getId(),
+                            h.getFechaCreacion(),
+                            extraerMotivoConsulta(h.getDescripcion(), h.getTitulo()),
+                            (h.getMedico() != null ? valueOrDash(h.getMedico().getNombreCompleto()) : "-"),
+                            "-"
+                    ))
+                    .collect(Collectors.toList());
+
+            cirugias = calProcedimientoRepository
+                    .findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, id)
+                    .stream()
+                    .map(c -> new CirugiaHistorialItem(
+                            c.getId(),
+                            c.getFechaHora(),
+                            valueOrDash(firstNonBlank(c.getTituloCirugiaSnapshot(), c.getDxPostOp(), c.getDxPreOp())),
+                            valueOrDash(c.getCirujano())
+                    ))
+                    .collect(Collectors.toList());
+
+            cuentasHospitalarias = cobroCuentaHospitalariaRepository
+                    .findByClinica_IdAndPacienteIdOrderByFechaHoraDesc(clinicaId, id)
+                    .stream()
+                    .map(c -> new CuentaHospitalariaHistorialItem(
+                            c.getId(),
+                            c.getFechaHora(),
+                            valueOrDash(c.getDiagnostico()),
+                            c.getTotal() != null ? c.getTotal() : java.math.BigDecimal.ZERO,
+                            c.getModulo() != null ? c.getModulo().name() : "",
+                            buildHistorialCuentaPdfUrl(c)
+                    ))
                     .collect(Collectors.toList());
         }
 
-        List<HistorialListItem> items = (notas == null ? List.of() : notas.stream()
-                .map(h -> new HistorialListItem(
-                        h.getId(),
-                        h.getFechaCreacion(),
-                        extraerMotivoConsulta(h.getDescripcion(), h.getTitulo()),
-                        (h.getMedico() != null ? safe(h.getMedico().getNombreCompleto()) : "-")
-                ))
-                .collect(Collectors.toList()));
-
         model.addAttribute("paciente", paciente);
-        model.addAttribute("notas", items);
+        model.addAttribute("consultas", consultas);
+        model.addAttribute("cirugias", cirugias);
+        model.addAttribute("cuentasHospitalarias", cuentasHospitalarias);
 
         model.addAttribute("activeTab", "historial");
         model.addAttribute("activePacienteTab", "historial");
@@ -996,6 +1166,35 @@ public class PacienteController {
             ex.printStackTrace();
             return ResponseEntity.internalServerError().build();
         }
+    }
+
+    @GetMapping("/pacientes/{pacienteId}/consultas/{consultaId}")
+    public String detalleConsultaFinalizada(@PathVariable Long pacienteId,
+                                            @PathVariable Long consultaId,
+                                            Model model) {
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(pacienteId);
+
+        HistorialMedico consulta = historialMedicoRepository
+                .findByIdAndPacienteId(consultaId, pacienteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Consulta no encontrada."));
+
+        String medicoNombre = "-";
+        if (consulta.getMedico() != null) {
+            medicoNombre = safe(consulta.getMedico().getNombreCompleto());
+            if (medicoNombre.isBlank()) {
+                medicoNombre = "-";
+            }
+        }
+
+        model.addAttribute("paciente", paciente);
+        model.addAttribute("consulta", consulta);
+        model.addAttribute("medicoNombre", medicoNombre);
+
+        model.addAttribute("activeTab", "historial");
+        model.addAttribute("activePacienteTab", "historial");
+
+        return "pacientes/consulta-detalle";
     }
 
     // (Opcional) compatibilidad si alguien pega /pacientes/{id}/pdf:
@@ -1715,4 +1914,218 @@ public class PacienteController {
 
         return (fallback != null && !fallback.isBlank()) ? fallback : "-";
     }
+
+    private String extraerMotivoConsultaDesdeCita(String motivo) {
+        String value = safe(motivo);
+        if (value.isBlank()) {
+            return "-";
+        }
+
+        int idx = value.indexOf(" - ");
+        if (idx >= 0 && idx + 3 < value.length()) {
+            String out = value.substring(idx + 3).trim();
+            return out.isBlank() ? value : out;
+        }
+
+        return value;
+    }
+
+    private String valueOrDash(String value) {
+        String out = safe(value);
+        return out.isBlank() ? "-" : out;
+    }
+
+    private String firstNonBlank(String... values) {
+        if (values == null) {
+            return "";
+        }
+        for (String value : values) {
+            String out = safe(value);
+            if (!out.isBlank()) {
+                return out;
+            }
+        }
+        return "";
+    }
+
+    private String buildHistorialCuentaPdfUrl(CobroCuentaHospitalaria cobro) {
+        if (cobro == null || cobro.getHabitacionId() == null) {
+            return "";
+        }
+
+        String resumenUuid = safe(cobro.getResumenUuid());
+        String pacienteNombre = safe(cobro.getPacienteNombre());
+        String diagnostico = safe(cobro.getDiagnostico());
+
+        java.time.LocalDate fecha = cobro.getFechaHora() != null
+                ? cobro.getFechaHora().toLocalDate()
+                : java.time.LocalDate.now();
+
+        String basePath;
+        if (cobro.getModulo() == CobroCuentaHospitalaria.ModuloCuentaHospitalaria.EMERGENCIA) {
+            basePath = "/gastos-medicos/historial/emergencia/resumen/pdf";
+        } else {
+            basePath = "/gastos-medicos/historial/resumen/pdf";
+        }
+
+        StringBuilder sb = new StringBuilder(basePath);
+        sb.append("?habitacionId=").append(cobro.getHabitacionId());
+        sb.append("&periodo=dia");
+        sb.append("&desde=").append(fecha);
+        sb.append("&hasta=").append(fecha);
+
+        if (!resumenUuid.isBlank()) {
+            sb.append("&resumenUuid=").append(urlEncode(resumenUuid));
+        }
+        if (!pacienteNombre.isBlank()) {
+            sb.append("&pacienteNombre=").append(urlEncode(pacienteNombre));
+        }
+        if (cobro.getPacienteEdad() != null) {
+            sb.append("&pacienteEdad=").append(cobro.getPacienteEdad());
+        }
+        if (!diagnostico.isBlank()) {
+            sb.append("&diagnostico=").append(urlEncode(diagnostico));
+        }
+
+        return sb.toString();
+    }
+
+    private String urlEncode(String value) {
+        try {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8);
+        } catch (Exception ex) {
+            return value;
+        }
+    }
+
+    public static class ConsultaHistorialItem {
+        private final Long id;
+        private final LocalDateTime fecha;
+        private final String motivo;
+        private final String doctorAsignado;
+        private final String doctorSuplente;
+
+        public ConsultaHistorialItem(Long id,
+                                     LocalDateTime fecha,
+                                     String motivo,
+                                     String doctorAsignado,
+                                     String doctorSuplente) {
+            this.id = id;
+            this.fecha = fecha;
+            this.motivo = motivo;
+            this.doctorAsignado = doctorAsignado;
+            this.doctorSuplente = doctorSuplente;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public LocalDateTime getFecha() {
+            return fecha;
+        }
+
+        public String getMotivo() {
+            return motivo;
+        }
+
+        public String getDoctorAsignado() {
+            return doctorAsignado;
+        }
+
+        public String getDoctorSuplente() {
+            return doctorSuplente;
+        }
+    }
+
+    public static class CirugiaHistorialItem {
+        private final Long id;
+        private final LocalDateTime fecha;
+        private final String diagnostico;
+        private final String doctor;
+
+        public CirugiaHistorialItem(Long id,
+                                    LocalDateTime fecha,
+                                    String diagnostico,
+                                    String doctor) {
+            this.id = id;
+            this.fecha = fecha;
+            this.diagnostico = diagnostico;
+            this.doctor = doctor;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public LocalDateTime getFecha() {
+            return fecha;
+        }
+
+        public String getDiagnostico() {
+            return diagnostico;
+        }
+
+        public String getDoctor() {
+            return doctor;
+        }
+    }
+
+    public static class CuentaHospitalariaHistorialItem {
+        private final Long id;
+        private final LocalDateTime fecha;
+        private final String diagnostico;
+        private final java.math.BigDecimal total;
+        private final String modulo;
+        private final String pdfUrl;
+
+        public CuentaHospitalariaHistorialItem(Long id,
+                                               LocalDateTime fecha,
+                                               String diagnostico,
+                                               java.math.BigDecimal total,
+                                               String modulo,
+                                               String pdfUrl) {
+            this.id = id;
+            this.fecha = fecha;
+            this.diagnostico = diagnostico;
+            this.total = total;
+            this.modulo = modulo;
+            this.pdfUrl = pdfUrl;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public LocalDateTime getFecha() {
+            return fecha;
+        }
+
+        public String getDiagnostico() {
+            return diagnostico;
+        }
+
+        public java.math.BigDecimal getTotal() {
+            return total;
+        }
+
+        public String getModulo() {
+            return modulo;
+        }
+
+        public String getPdfUrl() {
+            return pdfUrl;
+        }
+
+        public String getModuloLabel() {
+            if ("EMERGENCIA".equalsIgnoreCase(modulo)) {
+                return "Emergencia";
+            }
+            if ("GASTOS_MEDICOS".equalsIgnoreCase(modulo)) {
+                return "Habitación";
+            }
+            return "Hospitalario";
+        }
+    }
+
 }

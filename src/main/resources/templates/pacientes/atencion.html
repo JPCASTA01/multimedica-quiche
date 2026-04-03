@@ -138,7 +138,7 @@
             </div>
 
             <!-- Tabs principales -->
-            <nav class="tabs-links" aria-label="Navegacion paciente">
+            <nav class="tabs-links tabs-links--navy" aria-label="Navegacion paciente">
                 <a class="tab-link"
                    th:classappend="${activeTab == 'info'} ? ' is-active' : ''"
                    th:href="@{|/pacientes/${paciente.id}/info|}">
@@ -146,20 +146,20 @@
                 </a>
 
                 <a class="tab-link"
-                   th:classappend="${activeTab == 'historial'} ? ' is-active' : ''"
-                   th:href="@{|/pacientes/${paciente.id}/historial|}">
-                    Historial clinico
-                </a>
-
-                <a class="tab-link"
                    th:classappend="${activeTab == 'atencion'} ? ' is-active' : ''"
                    th:href="@{|/pacientes/${paciente.id}/atencion|}">
                     Atencion medica
                 </a>
+
+                <a class="tab-link"
+                   th:classappend="${activeTab == 'historial'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/historial|}">
+                    Historial clinico
+                </a>
             </nav>
 
             <!-- Tabs internos -->
-            <nav class="subtabs-links" aria-label="Secciones atencion">
+            <nav class="subtabs-links subtabs-links--green" aria-label="Secciones atencion">
                 <a class="subtab-link"
                    th:classappend="${tab == 'historia'} ? ' is-active' : ''"
                    th:href="@{|/pacientes/${paciente.id}/atencion?tab=historia|}">
@@ -175,11 +175,10 @@
                 <a class="subtab-link"
                    th:classappend="${tab == 'plan'} ? ' is-active' : ''"
                    th:href="@{|/pacientes/${paciente.id}/atencion?tab=plan|}">
-                    Imagenes / Plan
+                    Imagenes / Plan de Tratamiento
                 </a>
             </nav>
 
-            <!-- ================== DATOS GENERALES (DEPRECADO EN UI) ================== -->
             <section th:if="${tab == 'datos'}" class="section-box">
                 <div class="section-title">Datos generales</div>
                 <div class="empty-state" style="text-align:left; padding:12px 0;">
@@ -265,7 +264,6 @@
                 </form>
             </section>
 
-            <!-- ================== HISTORIA CLINICA ================== -->
             <section th:if="${tab == 'historia'}" class="section-box">
                 <div class="section-title">Historia clinica</div>
 
@@ -366,7 +364,6 @@
                 </form>
             </section>
 
-            <!-- ================== LABORATORIOS ================== -->
             <section th:if="${tab == 'labs'}" class="section-box">
                 <div class="section-title">Laboratorios</div>
 
@@ -427,9 +424,8 @@
                 </div>
             </section>
 
-            <!-- ================== IMAGENES VARIAS + PLAN ================== -->
             <section th:if="${tab == 'plan'}" class="section-box">
-                <div class="section-title">Imagenes / Plan</div>
+                <div class="section-title">Imagenes / Plan de Tratamiento</div>
 
                 <form th:action="@{|/pacientes/${paciente.id}/imagenes-varias|}" method="post" enctype="multipart/form-data">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>

@@ -16,8 +16,10 @@ public interface CalProcedimientoRepository extends JpaRepository<CalProcedimien
     );
 
     Optional<CalProcedimiento> findByIdAndClinica_Id(Long id, Long clinicaId);
+
     Optional<CalProcedimiento> findTopByHabitacionIdOrderByFechaHoraDesc(Long habitacionId);
 
-    // ✅ NUEVO: para módulo Cirugías (más reciente arriba)
     List<CalProcedimiento> findByClinica_IdOrderByFechaHoraDesc(Long clinicaId);
+
+    List<CalProcedimiento> findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(Long clinicaId, Long pacienteId);
 }

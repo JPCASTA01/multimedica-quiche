@@ -5,34 +5,28 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 public interface PacienteRepository extends JpaRepository<Paciente, Long> {
 
-    // (Lo que ya tenias)
     List<Paciente> findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
             String nombres,
             String apellidos,
             String dpi
     );
 
-    // ✅ DPI (global)
     Optional<Paciente> findByDpi(String dpi);
 
-    // ✅ DPI por clínica
     Optional<Paciente> findByDpiAndClinica_Id(String dpi, Long clinicaId);
 
-    // ✅ Para Citas (filtrado por clinica)
     List<Paciente> findByClinica_IdOrderByNombresAsc(Long clinicaId);
 
-    // ✅ NUEVO: listado por ID ASC (1,2,3…)
     List<Paciente> findByClinica_IdOrderByIdAsc(Long clinicaId);
 
-    // ✅ Para seguridad / consistencia por clinica
     Optional<Paciente> findByIdAndClinica_Id(Long id, Long clinicaId);
 
-    // ✅ Buscador completo por clínica (orden por ID ASC)
     @Query("""
            select p
            from Paciente p
@@ -47,4 +41,93 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
            order by p.id asc
            """)
     List<Paciente> searchByClinica(@Param("clinicaId") Long clinicaId, @Param("q") String q);
+
+    @Query("""
+           select p
+           from Paciente p
+           where p.clinica.id = :clinicaId
+             and p.dpi is not null
+             and trim(p.dpi) <> ''
+             and lower(trim(p.dpi)) = lower(trim(:dpi))
+           order by p.id asc
+           """)
+    List<Paciente> findDuplicadosPorDpi(@Param("clinicaId") Long clinicaId, @Param("dpi") String dpi);
+
+    @Query("""
+           select p
+           from Paciente p
+           where p.clinica.id = :clinicaId
+             and lower(trim(coalesce(p.nombres, ''))) = lower(trim(:nombres))
+             and lower(trim(coalesce(p.apellidos, ''))) = lower(trim(:apellidos))
+           order by p.id asc
+           """)
+    List<Paciente> findDuplicadosPorNombreCompleto(
+            @Param("clinicaId") Long clinicaId,
+            @Param("nombres") String nombres,
+            @Param("apellidos") String apellidos
+    );
+
+    @Query("""
+           select p
+           from Paciente p
+           where p.clinica.id = :clinicaId
+             and lower(trim(coalesce(p.nombres, ''))) = lower(trim(:nombres))
+             and lower(trim(coalesce(p.apellidos, ''))) = lower(trim(:apellidos))
+             and lower(trim(coalesce(p.telefono, ''))) = lower(trim(:telefono))
+           order by p.id asc
+           """)
+    List<Paciente> findDuplicadosPorNombreYTelefono(
+            @Param("clinicaId") Long clinicaId,
+            @Param("nombres") String nombres,
+            @Param("apellidos") String apellidos,
+            @Param("telefono") String telefono
+    );
+
+    @Query("""
+           select p
+           from Paciente p
+           where p.clinica.id = :clinicaId
+             and lower(trim(coalesce(p.nombres, ''))) = lower(trim(:nombres))
+             and lower(trim(coalesce(p.apellidos, ''))) = lower(trim(:apellidos))
+             and lower(trim(coalesce(p.email, ''))) = lower(trim(:email))
+           order by p.id asc
+           """)
+    List<Paciente> findDuplicadosPorNombreYEmail(
+            @Param("clinicaId") Long clinicaId,
+            @Param("nombres") String nombres,
+            @Param("apellidos") String apellidos,
+            @Param("email") String email
+    );
+
+    @Query("""
+           select p
+           from Paciente p
+           where p.clinica.id = :clinicaId
+             and lower(trim(coalesce(p.nombres, ''))) = lower(trim(:nombres))
+             and lower(trim(coalesce(p.apellidos, ''))) = lower(trim(:apellidos))
+             and p.fechaNacimiento = :fechaNacimiento
+           order by p.id asc
+           """)
+    List<Paciente> findDuplicadosPorNombreYFechaNacimiento(
+            @Param("clinicaId") Long clinicaId,
+            @Param("nombres") String nombres,
+            @Param("apellidos") String apellidos,
+            @Param("fechaNacimiento") LocalDate fechaNacimiento
+    );
+
+    @Query("""
+           select p
+           from Paciente p
+           where p.clinica.id = :clinicaId
+             and lower(trim(coalesce(p.nombres, ''))) = lower(trim(:nombres))
+             and lower(trim(coalesce(p.apellidos, ''))) = lower(trim(:apellidos))
+             and p.edad = :edad
+           order by p.id asc
+           """)
+    List<Paciente> findDuplicadosPorNombreYEdad(
+            @Param("clinicaId") Long clinicaId,
+            @Param("nombres") String nombres,
+            @Param("apellidos") String apellidos,
+            @Param("edad") Integer edad
+    );
 }

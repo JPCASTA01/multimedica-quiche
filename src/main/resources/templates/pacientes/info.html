@@ -98,18 +98,18 @@
                 Ocurrió un error.
             </div>
 
-            <nav class="tabs-links">
+            <nav class="tabs-links tabs-links--navy" aria-label="Navegacion paciente">
                 <a class="tab-link"
                    th:classappend="${activeTab == 'info'} ? ' is-active' : ''"
                    th:href="@{|/pacientes/${paciente.id}/info|}">Informacion</a>
 
                 <a class="tab-link"
-                   th:classappend="${activeTab == 'historial'} ? ' is-active' : ''"
-                   th:href="@{|/pacientes/${paciente.id}/historial|}">Historial clinico</a>
-
-                <a class="tab-link"
                    th:classappend="${activeTab == 'atencion'} ? ' is-active' : ''"
                    th:href="@{|/pacientes/${paciente.id}/atencion|}">Atencion medica</a>
+
+                <a class="tab-link"
+                   th:classappend="${activeTab == 'historial'} ? ' is-active' : ''"
+                   th:href="@{|/pacientes/${paciente.id}/historial|}">Historial clinico</a>
             </nav>
 
             <div class="paciente-top">

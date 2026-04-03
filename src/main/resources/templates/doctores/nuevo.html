@@ -5,54 +5,103 @@
 <th:block th:fragment="content">
 
     <style>
-        .wrap{
+        .doctor-form-wrap{
             width:100%;
             max-width:1320px;
             margin:0 auto;
         }
 
-        .muted{
-            color:var(--muted);
+        .doctor-form-card{
+            padding:24px;
+            border-radius:18px;
         }
 
-        .grid-row{
+        .doctor-form-header{
             display:flex;
-            gap:12px;
+            justify-content:space-between;
+            align-items:center;
+            gap:14px;
             flex-wrap:wrap;
+            margin-bottom:18px;
         }
 
-        .grid-row > div{
-            flex:1;
-            min-width:260px;
-        }
-
-        label{
-            display:block;
-            margin-top:10px;
-            font-weight:700;
+        .doctor-form-title{
+            margin:0;
             color:var(--text);
         }
 
-        .input,
-        select.input{
-            width:100%;
-            padding:10px;
-            border-radius:10px;
+        .doctor-form-subtitle{
+            margin-top:6px;
+            color:var(--muted);
+        }
+
+        .doctor-sections{
+            display:grid;
+            gap:16px;
+        }
+
+        .doctor-section{
             border:1px solid var(--border);
-            box-sizing:border-box;
+            border-radius:16px;
             background:#fff;
+            padding:18px;
+            box-shadow:0 4px 14px rgba(15,23,42,.04);
         }
 
-        .actions{
-            margin-top:18px;
-            display:flex;
-            justify-content:flex-end;
-            gap:10px;
-            flex-wrap:wrap;
+        .doctor-section-head{
+            margin-bottom:14px;
         }
 
-        .switch-row{
-            margin-top:18px;
+        .doctor-section-title{
+            margin:0;
+            font-size:1rem;
+            font-weight:800;
+            color:var(--text);
+        }
+
+        .doctor-section-subtitle{
+            margin-top:5px;
+            color:var(--muted);
+            font-size:.93rem;
+        }
+
+        .doctor-grid{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            gap:14px;
+        }
+
+        .doctor-field-full{
+            grid-column:1 / -1;
+        }
+
+        .doctor-label{
+            display:block;
+            margin:0 0 6px 0;
+            font-weight:800;
+            color:var(--text);
+        }
+
+        .doctor-help{
+            margin-top:7px;
+            color:var(--muted);
+            font-size:.9rem;
+            line-height:1.4;
+        }
+
+        .doctor-pin-note{
+            margin-top:10px;
+            padding:12px 14px;
+            border-radius:12px;
+            background:rgba(25,118,210,.08);
+            border:1px solid rgba(25,118,210,.16);
+            color:var(--primary-dark);
+            font-size:.92rem;
+            line-height:1.45;
+        }
+
+        .doctor-switch-row{
+            margin-top:4px;
             padding:14px 16px;
             border:1px solid var(--border);
             border-radius:14px;
@@ -64,18 +113,18 @@
             flex-wrap:wrap;
         }
 
-        .switch-copy{
+        .doctor-switch-copy{
             display:flex;
             flex-direction:column;
             gap:4px;
         }
 
-        .switch-title{
+        .doctor-switch-title{
             font-weight:800;
             color:var(--text);
         }
 
-        .switch-sub{
+        .doctor-switch-sub{
             color:var(--muted);
             font-size:.93rem;
         }
@@ -125,78 +174,181 @@
             transform:translateX(26px);
         }
 
-        .color-help{
-            margin-top:8px;
-            color:var(--muted);
-            font-size:.92rem;
+        .doctor-actions{
+            margin-top:18px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+
+        .btn-soft{
+            border:1px solid var(--border);
+            background:#fff;
+        }
+
+        @media (max-width: 860px){
+            .doctor-grid{
+                grid-template-columns:1fr;
+            }
         }
     </style>
 
-    <div class="card wrap">
+    <div class="card doctor-form-wrap doctor-form-card">
 
-        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
+        <div class="doctor-form-header">
             <div>
-                <h1 style="margin:0;">Nuevo doctor</h1>
-                <div class="muted" style="margin-top:6px;">Registro de doctor para base de datos del sistema.</div>
+                <h1 class="doctor-form-title">Nuevo doctor</h1>
+                <div class="doctor-form-subtitle">
+                    Registro base de doctores para agenda, honorarios, recetas y procesos futuros del sistema.
+                </div>
             </div>
 
-            <a class="btn" th:href="@{/doctores}" style="border:1px solid var(--border); background:#fff;">
+            <a class="btn btn-soft" th:href="@{/doctores}">
                 Volver
             </a>
         </div>
 
-        <form th:action="@{/doctores}" method="post" style="margin-top:16px;">
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">
+            Error
+        </div>
+
+        <form th:action="@{/doctores}" method="post">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
-            <div class="grid-row">
-                <div>
-                    <label for="nombre">Nombre</label>
-                    <input id="nombre" class="input" name="nombre" type="text" required th:value="${doctor.nombre}">
-                </div>
-                <div>
-                    <label for="telefono">Telefono</label>
-                    <input id="telefono" class="input" name="telefono" type="text" th:value="${doctor.telefono}">
-                </div>
+            <div class="doctor-sections">
+
+                <section class="doctor-section">
+                    <div class="doctor-section-head">
+                        <h2 class="doctor-section-title">Datos generales</h2>
+                        <div class="doctor-section-subtitle">
+                            Información básica del doctor dentro de MEDIDENT.
+                        </div>
+                    </div>
+
+                    <div class="doctor-grid">
+                        <div>
+                            <label class="doctor-label" for="nombre">Nombre completo</label>
+                            <input id="nombre" name="nombre" type="text" required th:value="${doctor.nombre}">
+                        </div>
+
+                        <div>
+                            <label class="doctor-label" for="telefono">Teléfono</label>
+                            <input id="telefono" name="telefono" type="text" th:value="${doctor.telefono}">
+                        </div>
+
+                        <div>
+                            <label class="doctor-label" for="correo">Correo</label>
+                            <input id="correo" name="correo" type="email" th:value="${doctor.correo}">
+                        </div>
+
+                        <div>
+                            <label class="doctor-label" for="clinica">Clínica / sede</label>
+                            <input id="clinica" name="clinica" type="text" th:value="${doctor.clinica}">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="doctor-section">
+                    <div class="doctor-section-head">
+                        <h2 class="doctor-section-title">Datos profesionales</h2>
+                        <div class="doctor-section-subtitle">
+                            Esta información nos servirá para recetas, certificados, reportes y filtros.
+                        </div>
+                    </div>
+
+                    <div class="doctor-grid">
+                        <div>
+                            <label class="doctor-label" for="especialidad">Especialidad</label>
+                            <input id="especialidad" name="especialidad" type="text" th:value="${doctor.especialidad}">
+                        </div>
+
+                        <div>
+                            <label class="doctor-label" for="subespecialidad">Subespecialidad</label>
+                            <input id="subespecialidad" name="subespecialidad" type="text" th:value="${doctor.subespecialidad}">
+                        </div>
+
+                        <div>
+                            <label class="doctor-label" for="colegiado">Colegiado</label>
+                            <input id="colegiado" name="colegiado" type="text" th:value="${doctor.colegiado}">
+                        </div>
+
+                        <div>
+                            <label class="doctor-label" for="colorAgenda">Color agenda</label>
+                            <select id="colorAgenda" name="colorAgenda" required>
+                                <option th:each="color : ${coloresAgenda}"
+                                        th:value="${color}"
+                                        th:selected="${doctor.colorAgenda == color}"
+                                        th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(color.name(), '_', ' ')))}">
+                                    Azul Oscuro
+                                </option>
+                            </select>
+                            <div class="doctor-help">
+                                Este color se usará para agenda y referencias visuales del sistema.
+                            </div>
+                        </div>
+
+                        <div class="doctor-field-full">
+                            <label class="doctor-label" for="observaciones">Observaciones</label>
+                            <textarea id="observaciones" name="observaciones" rows="4"
+                                      th:text="${doctor.observaciones}"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="doctor-section">
+                    <div class="doctor-section-head">
+                        <h2 class="doctor-section-title">Seguridad de firma</h2>
+                        <div class="doctor-section-subtitle">
+                            El PIN servirá para confirmar acciones sensibles como recetas y documentos firmados.
+                        </div>
+                    </div>
+
+                    <div class="doctor-grid">
+                        <div>
+                            <label class="doctor-label" for="pin">PIN de 4 dígitos</label>
+                            <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+                        </div>
+
+                        <div>
+                            <label class="doctor-label" for="confirmarPin">Confirmar PIN</label>
+                            <input id="confirmarPin" name="confirmarPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+                        </div>
+                    </div>
+
+                    <div class="doctor-pin-note">
+                        El PIN no se pedirá a cada rato. La idea es usarlo solo cuando el doctor firme o envíe documentos importantes,
+                        y luego dejar una autorización corta por sesión para que no sea tedioso.
+                    </div>
+                </section>
+
+                <section class="doctor-section">
+                    <div class="doctor-section-head">
+                        <h2 class="doctor-section-title">Estado</h2>
+                        <div class="doctor-section-subtitle">
+                            Controla si el doctor queda disponible en la base de datos del sistema.
+                        </div>
+                    </div>
+
+                    <div class="doctor-switch-row">
+                        <div class="doctor-switch-copy">
+                            <div class="doctor-switch-title">Doctor activo</div>
+                            <div class="doctor-switch-sub">
+                                Si está activo, podrá ser utilizado en procesos y módulos donde aplique.
+                            </div>
+                        </div>
+
+                        <label class="switch" for="activo">
+                            <input id="activo" name="activo" type="checkbox" th:checked="${doctor.activo}">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </section>
+
             </div>
 
-            <div class="grid-row" style="margin-top:2px;">
-                <div>
-                    <label for="correo">Correo</label>
-                    <input id="correo" class="input" name="correo" type="email" th:value="${doctor.correo}">
-                </div>
-                <div>
-                    <label for="especialidad">Especialidad</label>
-                    <input id="especialidad" class="input" name="especialidad" type="text" th:value="${doctor.especialidad}">
-                </div>
-            </div>
-
-            <div style="margin-top:2px;">
-                <label for="colorAgenda">Color Agenda</label>
-                <select id="colorAgenda" class="input" name="colorAgenda" required>
-                    <option th:each="color : ${coloresAgenda}"
-                            th:value="${color}"
-                            th:selected="${doctor.colorAgenda == color}"
-                            th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(color.name(), '_', ' ')))}">
-                        Azul Oscuro
-                    </option>
-                </select>
-                <div class="color-help">Usaremos esta paleta oscura despues para filtros y visualizacion de agenda.</div>
-            </div>
-
-            <div class="switch-row">
-                <div class="switch-copy">
-                    <div class="switch-title">Activo</div>
-                    <div class="switch-sub">Si esta activo, el doctor queda disponible en la base de datos del sistema.</div>
-                </div>
-
-                <label class="switch" for="activo">
-                    <input id="activo" name="activo" type="checkbox" th:checked="${doctor.activo}">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="actions">
-                <a class="btn" th:href="@{/doctores}" style="border:1px solid var(--border); background:#fff;">
+            <div class="doctor-actions">
+                <a class="btn btn-soft" th:href="@{/doctores}">
                     Cancelar
                 </a>
                 <button type="submit" class="btn btn-primary">Guardar doctor</button>

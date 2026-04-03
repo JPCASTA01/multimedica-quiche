@@ -29,6 +29,30 @@ public class Doctor {
 
     private String especialidad;
 
+    @Column(name = "colegiado")
+    private String colegiado;
+
+    @Column(name = "subespecialidad")
+    private String subespecialidad;
+
+    @Column(name = "clinica")
+    private String clinica;
+
+    @Column(name = "observaciones", length = 1000)
+    private String observaciones;
+
+    @Column(name = "pin_hash")
+    private String pinHash;
+
+    @Column(name = "pin_configurado", nullable = false)
+    private Boolean pinConfigurado = false;
+
+    @Column(name = "firma_path")
+    private String firmaPath;
+
+    @Column(name = "sello_path")
+    private String selloPath;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "color_agenda", nullable = false)
     private ColorAgenda colorAgenda = ColorAgenda.AZUL_OSCURO;
@@ -43,12 +67,28 @@ public class Doctor {
                   String telefono,
                   String correo,
                   String especialidad,
+                  String colegiado,
+                  String subespecialidad,
+                  String clinica,
+                  String observaciones,
+                  String pinHash,
+                  Boolean pinConfigurado,
+                  String firmaPath,
+                  String selloPath,
                   ColorAgenda colorAgenda,
                   Boolean activo) {
         this.nombre = nombre;
         this.telefono = telefono;
         this.correo = correo;
         this.especialidad = especialidad;
+        this.colegiado = colegiado;
+        this.subespecialidad = subespecialidad;
+        this.clinica = clinica;
+        this.observaciones = observaciones;
+        this.pinHash = pinHash;
+        this.pinConfigurado = pinConfigurado != null ? pinConfigurado : Boolean.FALSE;
+        this.firmaPath = firmaPath;
+        this.selloPath = selloPath;
         this.colorAgenda = colorAgenda != null ? colorAgenda : ColorAgenda.AZUL_OSCURO;
         this.activo = activo != null ? activo : Boolean.TRUE;
     }
@@ -68,16 +108,45 @@ public class Doctor {
         if (this.especialidad != null) {
             this.especialidad = this.especialidad.trim();
         }
+        if (this.colegiado != null) {
+            this.colegiado = this.colegiado.trim();
+        }
+        if (this.subespecialidad != null) {
+            this.subespecialidad = this.subespecialidad.trim();
+        }
+        if (this.clinica != null) {
+            this.clinica = this.clinica.trim();
+        }
+        if (this.observaciones != null) {
+            this.observaciones = this.observaciones.trim();
+        }
+        if (this.firmaPath != null) {
+            this.firmaPath = this.firmaPath.trim();
+        }
+        if (this.selloPath != null) {
+            this.selloPath = this.selloPath.trim();
+        }
         if (this.colorAgenda == null) {
             this.colorAgenda = ColorAgenda.AZUL_OSCURO;
         }
         if (this.activo == null) {
             this.activo = Boolean.TRUE;
         }
+        if (this.pinConfigurado == null) {
+            this.pinConfigurado = Boolean.FALSE;
+        }
+        if (this.pinHash == null || this.pinHash.isBlank()) {
+            this.pinHash = null;
+            this.pinConfigurado = Boolean.FALSE;
+        }
     }
 
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getNombre() {
@@ -110,6 +179,74 @@ public class Doctor {
 
     public void setEspecialidad(String especialidad) {
         this.especialidad = especialidad;
+    }
+
+    public String getColegiado() {
+        return colegiado;
+    }
+
+    public void setColegiado(String colegiado) {
+        this.colegiado = colegiado;
+    }
+
+    public String getSubespecialidad() {
+        return subespecialidad;
+    }
+
+    public void setSubespecialidad(String subespecialidad) {
+        this.subespecialidad = subespecialidad;
+    }
+
+    public String getClinica() {
+        return clinica;
+    }
+
+    public void setClinica(String clinica) {
+        this.clinica = clinica;
+    }
+
+    public String getObservaciones() {
+        return observaciones;
+    }
+
+    public void setObservaciones(String observaciones) {
+        this.observaciones = observaciones;
+    }
+
+    public String getPinHash() {
+        return pinHash;
+    }
+
+    public void setPinHash(String pinHash) {
+        this.pinHash = pinHash;
+    }
+
+    public Boolean getPinConfigurado() {
+        return pinConfigurado;
+    }
+
+    public boolean isPinConfigurado() {
+        return Boolean.TRUE.equals(pinConfigurado);
+    }
+
+    public void setPinConfigurado(Boolean pinConfigurado) {
+        this.pinConfigurado = pinConfigurado;
+    }
+
+    public String getFirmaPath() {
+        return firmaPath;
+    }
+
+    public void setFirmaPath(String firmaPath) {
+        this.firmaPath = firmaPath;
+    }
+
+    public String getSelloPath() {
+        return selloPath;
+    }
+
+    public void setSelloPath(String selloPath) {
+        this.selloPath = selloPath;
     }
 
     public ColorAgenda getColorAgenda() {

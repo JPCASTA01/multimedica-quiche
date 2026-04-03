@@ -52,14 +52,14 @@ body::-webkit-scrollbar{
 }
 
 body{
-    min-height:100vh;
+    min-height:100svh;
     -webkit-overflow-scrolling:touch;
     touch-action:auto;
 }
 
 .layout{
     display:flex;
-    min-height:100vh;
+    min-height:100svh;
     height:auto;
     align-items:stretch;
     overflow:visible;
@@ -73,7 +73,9 @@ body{
     position:fixed;
     top:0;
     left:0;
-    bottom:0;
+    bottom:auto;
+    height:100vh;
+    height:100svh;
     z-index:220;
     align-self:stretch;
     overflow-x:hidden;
@@ -114,7 +116,9 @@ body.app-desktop-only .sidebar{
     position:fixed;
     top:0;
     left:0;
-    bottom:0;
+    bottom:auto;
+    height:100vh;
+    height:100svh;
     width:72px;
     flex:0 0 auto;
     align-self:stretch;
@@ -277,7 +281,7 @@ body.app-desktop-only .backdrop{
     flex:1 1 auto;
     min-width:0;
     margin-left:72px;
-    min-height:100vh;
+    min-height:100svh;
     height:auto;
     display:flex;
     flex-direction:column;
@@ -288,7 +292,7 @@ body.app-desktop-only .backdrop{
 
 .page{
     flex:1 1 auto;
-    min-height:0;
+    min-height:calc(100svh - 90px);
     overflow:visible;
     padding:114px 24px 24px !important;
     scrollbar-gutter:stable;
@@ -792,51 +796,89 @@ textarea{ min-height:80px; resize:vertical; }
 }
 
 /* =========================
-   Tabs links (principal + subtabs)
-   - Principal: sombra azul
-   - Subtabs: sombra verde (PDF)
+   Tabs links canonicos MEDIDENT
+   - Fila principal: azul marino
+   - Fila secundaria: verde oscuro
+   - Inactivo: blanco con borde
+   - Activo: fondo completo
    ========================= */
 
-.tabs-links{
-    display:flex;
-    gap:22px;
-    border-bottom:1px solid var(--border);
-    padding-bottom:8px;
-    margin-bottom:10px;
-    flex-wrap:wrap;
-}
-.tab-link{
-    text-decoration:none;
-    color:var(--text);
-    padding:10px 4px;
-    font-weight:500;
-}
-.tab-link.is-active{
-    border-bottom:3px solid var(--primary);
-    font-weight:600;
-    border-radius:12px;
-    box-shadow: inset 0 -12px 0 rgba(25,118,210,0.10);
-}
-
+.tabs-links,
 .subtabs-links{
     display:flex;
-    gap:22px;
-    border-bottom:1px solid var(--border);
-    padding-bottom:8px;
-    margin-bottom:14px;
+    gap:10px;
     flex-wrap:wrap;
+    padding:0;
+    margin:0 0 14px 0;
+    border:none;
 }
+
+.tab-link,
 .subtab-link{
-    text-decoration:none;
-    color:var(--text);
-    padding:10px 4px;
-    font-weight:500;
-}
-.subtab-link.is-active{
-    border-bottom:3px solid var(--pdf);
-    font-weight:600;
+    min-height:44px;
+    padding:10px 16px;
     border-radius:12px;
-    box-shadow: inset 0 -12px 0 rgba(22,163,74,0.10);
+    border:1px solid rgba(15,23,42,.14);
+    background:#ffffff;
+    color:#0f172a;
+    text-decoration:none;
+    font-weight:800;
+    font-size:14px;
+    line-height:1.1;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 4px 12px rgba(15,23,42,.04);
+    transition:
+            background .18s ease,
+            color .18s ease,
+            border-color .18s ease,
+            transform .18s ease,
+            box-shadow .18s ease;
+}
+
+.tab-link:hover,
+.subtab-link:hover{
+    transform:translateY(-1px);
+    box-shadow:0 8px 18px rgba(15,23,42,.08);
+}
+
+/* Primera fila: azul marino */
+.tabs-links--navy .tab-link{
+    border-color:rgba(11,31,58,.18);
+    color:#0b1f3a;
+    background:#ffffff;
+}
+
+.tabs-links--navy .tab-link:hover{
+    border-color:rgba(11,31,58,.34);
+    background:#f8fafc;
+}
+
+.tabs-links--navy .tab-link.is-active{
+    background:#0b1f3a;
+    border-color:#0b1f3a;
+    color:#ffffff;
+    box-shadow:0 10px 22px rgba(11,31,58,.18);
+}
+
+/* Segunda fila: verde oscuro */
+.subtabs-links--green .subtab-link{
+    border-color:rgba(33,69,53,.18);
+    color:#214535;
+    background:#ffffff;
+}
+
+.subtabs-links--green .subtab-link:hover{
+    border-color:rgba(33,69,53,.34);
+    background:#f8fafc;
+}
+
+.subtabs-links--green .subtab-link.is-active{
+    background:#214535;
+    border-color:#214535;
+    color:#ffffff;
+    box-shadow:0 10px 22px rgba(33,69,53,.18);
 }
 
 .empty-state{
@@ -980,15 +1022,12 @@ textarea{ min-height:80px; resize:vertical; }
 }
 
 /* =========================
-   Tab links: activo real
+   Tab links: override final
    ========================= */
-.tab-link.is-active{
-    border-bottom:3px solid var(--primary);
-    font-weight:600;
-}
+.tab-link.is-active,
 .subtab-link.is-active{
-    border-bottom:3px solid var(--primary);
-    font-weight:600;
+    font-weight:800;
+    border-bottom:none;
 }
 
 /* =========================
@@ -1160,7 +1199,12 @@ body.modal-open{
 }
 /* =========================
    MEDIDENT Date Picker Global
+   - Estándar canónico: centrado con blur
    ========================= */
+
+body.md-date-open{
+    overflow:hidden;
+}
 
 .md-date-picker{
     position:relative;
@@ -1181,24 +1225,24 @@ body.modal-open{
     gap:10px;
     padding:10px 14px;
     cursor:pointer;
-    box-shadow: 0 1px 4px rgba(15,23,42,.05);
+    box-shadow:0 1px 4px rgba(15,23,42,.05);
     transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 .md-date-trigger:hover{
-    border-color: rgba(31,43,95,.30);
-    box-shadow: 0 6px 18px rgba(15,23,42,.08);
+    border-color:rgba(31,43,95,.30);
+    box-shadow:0 6px 18px rgba(15,23,42,.08);
 }
 
 .md-date-picker.is-open .md-date-trigger{
-    border-color: rgba(25,118,210,.40);
-    box-shadow: 0 0 0 3px rgba(25,118,210,.10);
+    border-color:rgba(25,118,210,.40);
+    box-shadow:0 0 0 3px rgba(25,118,210,.10);
 }
 
 .md-date-trigger-icon{
     width:20px;
     height:20px;
-    color: var(--navy);
+    color:var(--navy);
     flex:0 0 20px;
     display:inline-flex;
     align-items:center;
@@ -1224,26 +1268,45 @@ body.modal-open{
     font-size:14px;
 }
 
+.md-date-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    border:0;
+    padding:0;
+    margin:0;
+    background:rgba(15,23,42,.22);
+    backdrop-filter:blur(7px);
+    -webkit-backdrop-filter:blur(7px);
+    z-index:9990;
+    cursor:default;
+}
+
+.md-date-picker.is-open .md-date-overlay{
+    display:block;
+}
+
 .md-date-popover{
-    position:absolute;
-    top:calc(100% + 8px);
+    position:fixed;
+    top:50%;
+    left:50%;
+    right:auto;
     bottom:auto;
-    left:0;
-    width:320px;
-    max-width:min(320px, calc(100vw - 36px));
+    width:min(340px, calc(100vw - 32px));
+    max-width:min(340px, calc(100vw - 32px));
+    transform:translate(-50%, -50%);
     background:#fff;
     border:1px solid rgba(15,23,42,.10);
     border-radius:18px;
-    box-shadow: 0 24px 54px rgba(15,23,42,.18);
+    box-shadow:0 24px 60px rgba(15,23,42,.22);
     padding:14px;
-    z-index:500;
-    transform-origin: top center;
+    z-index:9991;
 }
 
 .md-date-picker.is-upward .md-date-popover{
-    top:auto;
-    bottom:calc(100% + 8px);
-    transform-origin: bottom center;
+    top:50%;
+    bottom:auto;
+    transform:translate(-50%, -50%);
 }
 
 .md-date-head{
@@ -1326,7 +1389,7 @@ body.modal-open{
 }
 
 .md-date-day.is-today{
-    box-shadow: inset 0 0 0 2px rgba(22,163,74,.55);
+    box-shadow:inset 0 0 0 2px rgba(22,163,74,.55);
     color:#166534;
     background:rgba(22,163,74,.08);
 }
@@ -1334,7 +1397,7 @@ body.modal-open{
 .md-date-day.is-selected{
     background:linear-gradient(135deg, var(--navy) 0%, #26418b 100%);
     color:#fff;
-    box-shadow: 0 10px 20px rgba(31,43,95,.22);
+    box-shadow:0 10px 20px rgba(31,43,95,.22);
 }
 
 .md-date-actions{
@@ -1351,6 +1414,7 @@ body.modal-open{
 
 @media (max-width: 700px){
     .md-date-popover{
-        width:min(320px, calc(100vw - 30px));
+        width:min(340px, calc(100vw - 24px));
+        max-width:min(340px, calc(100vw - 24px));
     }
 }

@@ -45,6 +45,140 @@
                     font-size:.95rem;
                     margin-top:6px;
                 }
+
+                .dup-alert{
+                    margin:0 0 16px;
+                    padding:14px 16px;
+                    border-radius:14px;
+                    border:1px solid #fecaca;
+                    background:#fff7f7;
+                    color:#7f1d1d;
+                    box-shadow:0 8px 20px rgba(127,29,29,.06);
+                }
+                .dup-alert-title{
+                    font-weight:900;
+                    margin:0 0 6px;
+                }
+                .dup-list{
+                    display:grid;
+                    gap:10px;
+                    margin-top:12px;
+                }
+                .dup-card{
+                    border:1px solid #e5e7eb;
+                    background:#fff;
+                    border-radius:14px;
+                    padding:12px 14px;
+                }
+                .dup-card-top{
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    gap:12px;
+                    flex-wrap:wrap;
+                }
+                .dup-name{
+                    font-weight:900;
+                    color:#111827;
+                }
+                .dup-badge{
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
+                    padding:6px 10px;
+                    border-radius:999px;
+                    background:#fff1f2;
+                    border:1px solid #fecdd3;
+                    color:#be123c;
+                    font-weight:800;
+                    font-size:12px;
+                    white-space:nowrap;
+                }
+                .dup-meta{
+                    display:grid;
+                    grid-template-columns:repeat(2, minmax(0, 1fr));
+                    gap:8px 12px;
+                    margin-top:10px;
+                }
+                .dup-meta div{
+                    color:#475569;
+                    font-size:13px;
+                }
+                .dup-actions{
+                    margin-top:12px;
+                    display:flex;
+                    gap:8px;
+                    flex-wrap:wrap;
+                }
+
+                .md-dup-modal{
+                    position:fixed;
+                    inset:0;
+                    display:none;
+                    z-index:9999;
+                }
+                .md-dup-modal.show{
+                    display:block;
+                }
+                .md-dup-backdrop{
+                    position:absolute;
+                    inset:0;
+                    background:rgba(15,23,42,.35);
+                    backdrop-filter:blur(7px);
+                }
+                .md-dup-dialog{
+                    position:relative;
+                    width:min(680px, calc(100% - 32px));
+                    margin:8vh auto 0;
+                    background:#fff;
+                    border-radius:18px;
+                    box-shadow:0 24px 60px rgba(2,6,23,.24);
+                    border:1px solid #e5e7eb;
+                    overflow:hidden;
+                }
+                .md-dup-head{
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    gap:10px;
+                    padding:16px 18px;
+                    border-bottom:1px solid #eef2f7;
+                }
+                .md-dup-title{
+                    font-size:18px;
+                    font-weight:900;
+                    color:#0f172a;
+                    margin:0;
+                }
+                .md-dup-close{
+                    width:36px;
+                    height:36px;
+                    border-radius:12px;
+                    border:1px solid #e5e7eb;
+                    background:#fff;
+                    cursor:pointer;
+                    font-size:22px;
+                    line-height:1;
+                    color:#334155;
+                }
+                .md-dup-body{
+                    padding:16px 18px;
+                    max-height:70vh;
+                    overflow:auto;
+                }
+                .md-dup-text{
+                    margin:0 0 12px;
+                    color:#475569;
+                    line-height:1.5;
+                }
+                .md-dup-actions{
+                    display:flex;
+                    justify-content:flex-end;
+                    gap:10px;
+                    padding:16px 18px;
+                    border-top:1px solid #eef2f7;
+                    flex-wrap:wrap;
+                }
             </style>
 
             <div class="card-header">
@@ -71,14 +205,32 @@
                 Operación realizada correctamente.
             </div>
 
-            <div th:if="${errMsg != null}"
+            <div th:if="${errMsg != null and (duplicadosDetectados == null or #lists.isEmpty(duplicadosDetectados))}"
                  style="margin:0 0 14px; padding:12px 14px; border-radius:12px; border:1px solid #fecaca; background:#fef2f2; color:#7f1d1d; font-weight:800;"
                  th:text="${errMsg}">
                 Ocurrió un error.
             </div>
 
+            <div th:if="${duplicadosDetectados != null and !#lists.isEmpty(duplicadosDetectados)}" class="dup-alert">
+                <p class="dup-alert-title">Detectamos posibles pacientes duplicados</p>
+                <p style="margin:0;">
+                    Antes de guardar, revisa si alguno de estos registros ya corresponde al paciente.
+                    Así evitamos duplicados en el módulo de Pacientes.
+                </p>
+
+                <div class="dup-actions">
+                    <button type="button" class="btn btn-outline" id="btnVerDuplicados">
+                        Revisar coincidencias
+                    </button>
+                    <button type="button" class="btn btn-primary" id="btnForzarGuardado">
+                        Guardar de todas formas
+                    </button>
+                </div>
+            </div>
+
             <form th:action="@{/pacientes}" method="post" enctype="multipart/form-data" id="frmNuevoPaciente">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="confirmarDuplicado" id="confirmarDuplicado" value="false"/>
 
                 <div class="foto-panel">
                     <div class="foto-avatar" id="fotoPreviewWrap">
@@ -101,67 +253,67 @@
                 <div class="form-grid">
                     <div>
                         <label>Nombres</label>
-                        <input type="text" name="nombres" id="nombres" required>
+                        <input type="text" name="nombres" id="nombres" th:value="${paciente != null ? paciente.nombres : ''}" required>
                     </div>
 
                     <div>
                         <label>Apellidos</label>
-                        <input type="text" name="apellidos" id="apellidos" required>
+                        <input type="text" name="apellidos" id="apellidos" th:value="${paciente != null ? paciente.apellidos : ''}" required>
                     </div>
 
                     <div>
                         <label>DPI</label>
-                        <input type="text" name="dpi" inputmode="numeric" autocomplete="off">
+                        <input type="text" name="dpi" inputmode="numeric" autocomplete="off" th:value="${paciente != null ? paciente.dpi : ''}">
                     </div>
 
                     <div>
                         <label>Telefono</label>
-                        <input type="text" name="telefono">
+                        <input type="text" name="telefono" th:value="${paciente != null ? paciente.telefono : ''}">
                     </div>
 
                     <div class="span2">
                         <label>Email</label>
-                        <input type="email" name="email">
+                        <input type="email" name="email" th:value="${paciente != null ? paciente.email : ''}">
                     </div>
 
                     <div>
                         <label>Fecha nacimiento</label>
-                        <input type="date" name="fechaNacimiento">
+                        <input type="date" name="fechaNacimiento" th:value="${paciente != null ? paciente.fechaNacimiento : ''}">
                     </div>
 
                     <div>
                         <label>Edad</label>
-                        <input type="number" name="edad" min="0">
+                        <input type="number" name="edad" min="0" th:value="${paciente != null ? paciente.edad : ''}">
                     </div>
 
                     <div class="span2">
                         <label>Direccion</label>
-                        <input type="text" name="direccion">
+                        <input type="text" name="direccion" th:value="${paciente != null ? paciente.direccion : ''}">
                     </div>
 
                     <div>
                         <label>Lugar nacimiento</label>
-                        <input type="text" name="lugarNacimiento">
+                        <input type="text" name="lugarNacimiento" th:value="${paciente != null ? paciente.lugarNacimiento : ''}">
                     </div>
 
                     <div>
                         <label>Estado civil</label>
-                        <input type="text" name="estadoCivil">
+                        <input type="text" name="estadoCivil" th:value="${paciente != null ? paciente.estadoCivil : ''}">
                     </div>
 
                     <div>
                         <label>Ocupacion</label>
-                        <input type="text" name="ocupacion">
+                        <input type="text" name="ocupacion" th:value="${paciente != null ? paciente.ocupacion : ''}">
                     </div>
 
                     <div>
                         <label>Religion</label>
-                        <input type="text" name="religion">
+                        <input type="text" name="religion" th:value="${paciente != null ? paciente.religion : ''}">
                     </div>
 
                     <div>
                         <label>NIT</label>
-                        <input type="text" name="nit">
+                        <input type="text" name="nit" th:value="${paciente != null ? paciente.nit : ''}">
                     </div>
                 </div>
 
@@ -170,6 +322,56 @@
                     <button class="btn btn-primary" type="submit" id="btnGuardarPaciente">Guardar paciente</button>
                 </div>
             </form>
+
+            <div class="md-dup-modal"
+                 id="mdDuplicados"
+                 th:classappend="${mostrarAlertaDuplicados} ? ' show' : ''"
+                 aria-hidden="true">
+                <div class="md-dup-backdrop"></div>
+                <div class="md-dup-dialog" role="dialog" aria-modal="true" aria-labelledby="mdDupTitle">
+                    <div class="md-dup-head">
+                        <h3 class="md-dup-title" id="mdDupTitle">Posibles pacientes duplicados</h3>
+                        <button type="button" class="md-dup-close" id="btnCerrarDuplicados" aria-label="Cerrar">×</button>
+                    </div>
+
+                    <div class="md-dup-body">
+                        <p class="md-dup-text">
+                            Encontramos registros que coinciden con la información ingresada. Revisa antes de crear uno nuevo.
+                        </p>
+
+                        <div class="dup-list">
+                            <div class="dup-card" th:each="d : ${duplicadosDetectados}">
+                                <div class="dup-card-top">
+                                    <div class="dup-name" th:text="${d.nombreCompleto}">Paciente</div>
+                                    <div class="dup-badge" th:text="${d.coincidencia}">Coincidencia</div>
+                                </div>
+
+                                <div class="dup-meta">
+                                    <div><b>ID:</b> <span th:text="${d.id}">0</span></div>
+                                    <div><b>DPI:</b> <span th:text="${#strings.isEmpty(d.dpi) ? '—' : d.dpi}">—</span></div>
+                                    <div><b>Telefono:</b> <span th:text="${#strings.isEmpty(d.telefono) ? '—' : d.telefono}">—</span></div>
+                                    <div><b>Email:</b> <span th:text="${#strings.isEmpty(d.email) ? '—' : d.email}">—</span></div>
+                                    <div><b>Fecha nacimiento:</b> <span th:text="${#strings.isEmpty(d.fechaNacimiento) ? '—' : d.fechaNacimiento}">—</span></div>
+                                    <div><b>Edad:</b> <span th:text="${d.edad != null ? d.edad : '—'}">—</span></div>
+                                </div>
+
+                                <div class="dup-actions">
+                                    <a class="btn btn-edit" th:href="@{|/pacientes/${d.id}/info|}">
+                                        Abrir paciente
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="md-dup-actions">
+                        <button type="button" class="btn btn-outline" id="btnCancelarDuplicados">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="btnConfirmarDuplicados">
+                            Guardar de todas formas
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <script>
                 (function () {
@@ -180,6 +382,14 @@
                     const text = document.getElementById('fotoPreviewText');
                     const nombres = document.getElementById('nombres');
                     const apellidos = document.getElementById('apellidos');
+                    const confirmarDuplicado = document.getElementById('confirmarDuplicado');
+
+                    const modal = document.getElementById('mdDuplicados');
+                    const btnVerDuplicados = document.getElementById('btnVerDuplicados');
+                    const btnCerrarDuplicados = document.getElementById('btnCerrarDuplicados');
+                    const btnCancelarDuplicados = document.getElementById('btnCancelarDuplicados');
+                    const btnConfirmarDuplicados = document.getElementById('btnConfirmarDuplicados');
+                    const backdrop = modal ? modal.querySelector('.md-dup-backdrop') : null;
 
                     function iniciales() {
                         const n = (nombres?.value || '').trim();
@@ -195,6 +405,54 @@
                             text.textContent = iniciales();
                         }
                     }
+
+                    function abrirModalDuplicados() {
+                        if (!modal) return;
+                        modal.classList.add('show');
+                        document.body.classList.add('modal-open');
+                    }
+
+                    function cerrarModalDuplicados() {
+                        if (!modal) return;
+                        modal.classList.remove('show');
+                        document.body.classList.remove('modal-open');
+                    }
+
+                    function forzarGuardado() {
+                        if (!confirmarDuplicado || !form) return;
+                        confirmarDuplicado.value = 'true';
+                        form.submit();
+                    }
+
+                    if (btnVerDuplicados) {
+                        btnVerDuplicados.addEventListener('click', abrirModalDuplicados);
+                    }
+
+                    if (btnCerrarDuplicados) {
+                        btnCerrarDuplicados.addEventListener('click', cerrarModalDuplicados);
+                    }
+
+                    if (btnCancelarDuplicados) {
+                        btnCancelarDuplicados.addEventListener('click', cerrarModalDuplicados);
+                    }
+
+                    if (backdrop) {
+                        backdrop.addEventListener('click', cerrarModalDuplicados);
+                    }
+
+                    if (btnConfirmarDuplicados) {
+                        btnConfirmarDuplicados.addEventListener('click', forzarGuardado);
+                    }
+
+                    if (document.querySelector('.dup-alert')) {
+                        abrirModalDuplicados();
+                    }
+
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape') {
+                            cerrarModalDuplicados();
+                        }
+                    });
 
                     if (nombres) nombres.addEventListener('input', refreshFallback);
                     if (apellidos) apellidos.addEventListener('input', refreshFallback);

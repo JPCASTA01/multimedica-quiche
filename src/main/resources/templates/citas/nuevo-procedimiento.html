@@ -262,6 +262,172 @@
             opacity:1;
             background:#ffffff;
         }
+
+        .patient-mode-wrap{
+            display:flex;
+            flex-wrap:wrap;
+            gap:10px;
+        }
+
+        .patient-mode-option{
+            flex:1 1 220px;
+        }
+
+        .patient-mode-input{
+            position:absolute;
+            opacity:0;
+            pointer-events:none;
+        }
+
+        .patient-mode-card{
+            min-height:52px;
+            border-radius:14px;
+            border:1px solid rgba(11,31,58,.18);
+            background:#fff;
+            color:#0b1f3a;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            padding:12px 16px;
+            font-weight:900;
+            cursor:pointer;
+            transition:all .18s ease;
+            box-shadow:0 4px 12px rgba(15,23,42,.04);
+        }
+
+        .patient-mode-input:checked + .patient-mode-card{
+            background:#0b1f3a;
+            color:#fff;
+            border-color:#0b1f3a;
+            box-shadow:0 10px 22px rgba(11,31,58,.18);
+        }
+
+        .patient-panel{
+            border:1px solid var(--border);
+            border-radius:16px;
+            padding:14px;
+            background:#fff;
+        }
+
+        .patient-panel[hidden]{
+            display:none !important;
+        }
+
+        .suggest-box{
+            position:relative;
+        }
+
+        .suggest-list{
+            position:absolute;
+            left:0;
+            right:0;
+            top:calc(100% + 6px);
+            z-index:30;
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:14px;
+            box-shadow:0 16px 40px rgba(15,23,42,.14);
+            max-height:240px;
+            overflow:auto;
+            display:none;
+        }
+
+        .suggest-list.is-open{
+            display:block;
+        }
+
+        .suggest-item{
+            padding:10px 12px;
+            cursor:pointer;
+            border-bottom:1px solid #eef2f7;
+        }
+
+        .suggest-item:last-child{
+            border-bottom:none;
+        }
+
+        .suggest-item:hover{
+            background:#f8fafc;
+        }
+
+        .suggest-name{
+            font-weight:900;
+            color:#111827;
+        }
+
+        .suggest-meta{
+            font-size:12px;
+            color:#64748b;
+            margin-top:2px;
+        }
+
+        .selected-patient{
+            margin-top:10px;
+            padding:12px 14px;
+            border-radius:14px;
+            border:1px solid #dbeafe;
+            background:#eff6ff;
+        }
+
+        .selected-patient-title{
+            font-weight:900;
+            color:#1d4ed8;
+            margin-bottom:6px;
+        }
+
+        dialog.blur-dialog{
+            border:none;
+            border-radius:18px;
+            padding:0;
+            width:min(92vw, 460px);
+            box-shadow:0 30px 80px rgba(0,0,0,.28);
+            overflow:hidden;
+        }
+
+        dialog.blur-dialog::backdrop{
+            background:rgba(15,23,42,.30);
+            backdrop-filter:blur(8px);
+            -webkit-backdrop-filter:blur(8px);
+        }
+
+        .blur-card{
+            background:rgba(255,255,255,.94);
+            backdrop-filter:blur(12px);
+            -webkit-backdrop-filter:blur(12px);
+            padding:22px;
+        }
+
+        .blur-title{
+            margin:0 0 8px 0;
+            font-size:22px;
+            font-weight:900;
+            color:#991b1b;
+        }
+
+        .blur-text{
+            margin:0;
+            color:#334155;
+            font-weight:700;
+            line-height:1.5;
+        }
+
+        .blur-actions{
+            display:flex;
+            justify-content:flex-end;
+            margin-top:18px;
+        }
+
+        .btn-danger-soft{
+            height:40px;
+            border:none;
+            border-radius:12px;
+            padding:0 16px;
+            font-weight:900;
+            background:#166534;
+            color:#fff;
+            cursor:pointer;
+        }
     </style>
 
     <div class="wrap">
@@ -269,17 +435,43 @@
             <div class="head">
                 <div>
                     <h1 th:text="${p != null ? 'Editar Procedimiento' : 'Nuevo Procedimiento'}">Nuevo Procedimiento</h1>
-                    <p>Completa los datos del procedimiento. La asignación por habitación ahora es opcional.</p>
+                    <p>Completa los datos del procedimiento. La asignación por habitación sigue siendo opcional y ahora también puedes usar paciente nuevo o paciente registrado.</p>
                 </div>
             </div>
 
-            <div th:if="${error}" class="alert alert-error" th:text="${error}">
+            <div th:if="${error != null and !(
+        #strings.contains(#strings.toLowerCase(error), 'paciente registrado') or
+        #strings.contains(#strings.toLowerCase(error), 'evitar duplicados') or
+        #strings.contains(#strings.toLowerCase(error), 'ya existe un paciente')
+    )}"
+                 class="alert alert-error"
+                 th:text="${error}">
                 Error
             </div>
 
             <div th:if="${success}" class="alert alert-success" th:text="${success}">
                 Éxito
             </div>
+
+            <dialog id="dlgErrorPaciente"
+                    class="blur-dialog"
+                    th:if="${error != null and (
+            #strings.contains(#strings.toLowerCase(error), 'paciente registrado') or
+            #strings.contains(#strings.toLowerCase(error), 'evitar duplicados') or
+            #strings.contains(#strings.toLowerCase(error), 'ya existe un paciente')
+        )}">
+                <div class="blur-card">
+                    <h3 class="blur-title">Paciente ya registrado</h3>
+                    <p class="blur-text" id="dlgErrorPacienteText" th:text="${error}">
+                        Ya existe un paciente registrado.
+                    </p>
+                    <div class="blur-actions">
+                        <button type="button" class="btn-danger-soft" id="dlgErrorPacienteOk">
+                            Entendido
+                        </button>
+                    </div>
+                </div>
+            </dialog>
 
             <form th:action="${p != null} ? @{/citas/procedimiento/{id}/editar(id=${p.id})} : @{/citas/nuevo-procedimiento}"
                   method="post">
@@ -332,39 +524,119 @@
                         <div class="patient-meta" id="pacienteNombreMeta" style="display:none;"></div>
                     </div>
 
-                    <div>
-                        <label>Nombre del Paciente</label>
-                        <input class="input"
-                               id="pacienteNombreManual"
-                               type="text"
-                               name="pacienteNombreManual"
-                               required
-                               placeholder="Ej: María Reynoso Aguilar"
-                               th:value="${pacienteProcedimientoNombre != null ? pacienteProcedimientoNombre : ''}"/>
+                    <div class="field-span-2">
+                        <label>Paciente</label>
+                        <div class="patient-mode-wrap">
+                            <label class="patient-mode-option">
+                                <input class="patient-mode-input"
+                                       type="radio"
+                                       name="tipoPaciente"
+                                       value="NUEVO"
+                                       th:checked="${tipoPacienteSel == null or tipoPacienteSel == 'NUEVO'}">
+                                <span class="patient-mode-card">Paciente nuevo</span>
+                            </label>
+
+                            <label class="patient-mode-option">
+                                <input class="patient-mode-input"
+                                       type="radio"
+                                       name="tipoPaciente"
+                                       value="REGISTRADO"
+                                       th:checked="${tipoPacienteSel == 'REGISTRADO'}">
+                                <span class="patient-mode-card">Paciente registrado</span>
+                            </label>
+                        </div>
                     </div>
 
-                    <div>
-                        <label>Edad</label>
-                        <input class="input"
-                               id="pacienteEdadManual"
-                               type="number"
-                               min="0"
-                               step="1"
-                               name="pacienteEdadManual"
-                               placeholder="Ej: 18"
-                               th:value="${pacienteProcedimientoEdad != null ? pacienteProcedimientoEdad : ''}"/>
+                    <div class="field-span-2 patient-panel"
+                         id="panelPacienteRegistrado"
+                         th:hidden="${tipoPacienteSel == null or tipoPacienteSel != 'REGISTRADO'}">
+                        <label>Buscar paciente registrado</label>
+
+                        <div class="suggest-box">
+                            <input class="input"
+                                   type="text"
+                                   id="pacienteSearch"
+                                   autocomplete="off"
+                                   placeholder="Escribe nombre, DPI, teléfono o correo"
+                                   th:value="${pacienteSelectedLabel != null ? pacienteSelectedLabel : ''}">
+
+                            <div class="suggest-list" id="pacienteSuggestList"></div>
+                        </div>
+
+                        <input type="hidden" name="pacienteId" id="pacienteId" th:value="${pacienteSelectedId != null ? pacienteSelectedId : ''}">
+
+                        <div class="selected-patient" id="selectedPacienteBox" th:if="${pacienteSelectedId != null}">
+                            <div class="selected-patient-title">Paciente seleccionado</div>
+                            <div id="selectedPacienteText">
+                                <span th:text="${pacienteSelectedLabel}">Paciente</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field-span-2 patient-panel" id="panelPacienteDatos">
+                        <div class="grid" style="margin-top:0;">
+                            <div>
+                                <label>Nombre del Paciente</label>
+                                <input class="input"
+                                       id="pacienteNombreManual"
+                                       type="text"
+                                       name="pacienteNombre"
+                                       required
+                                       placeholder="Ej: María Reynoso Aguilar"
+                                       th:value="${pacienteNombreSel != null ? pacienteNombreSel : ''}"/>
+                            </div>
+
+                            <div>
+                                <label>Edad</label>
+                                <input class="input"
+                                       id="pacienteEdadManual"
+                                       type="number"
+                                       min="0"
+                                       step="1"
+                                       name="pacienteEdad"
+                                       placeholder="Ej: 18"
+                                       th:value="${pacienteEdadSel != null ? pacienteEdadSel : ''}"/>
+                            </div>
+
+                            <div>
+                                <label>Teléfono</label>
+                                <input class="input"
+                                       id="pacienteTelefonoManual"
+                                       type="text"
+                                       name="pacienteTelefono"
+                                       th:value="${pacienteTelefonoSel != null ? pacienteTelefonoSel : ''}"/>
+                            </div>
+
+                            <div>
+                                <label>DPI</label>
+                                <input class="input"
+                                       id="pacienteDpiManual"
+                                       type="text"
+                                       name="pacienteDpi"
+                                       th:value="${pacienteDpiSel != null ? pacienteDpiSel : ''}"/>
+                            </div>
+
+                            <div class="field-span-2">
+                                <label>Correo</label>
+                                <input class="input"
+                                       id="pacienteCorreoManual"
+                                       type="email"
+                                       name="pacienteCorreo"
+                                       th:value="${pacienteCorreoSel != null ? pacienteCorreoSel : ''}"/>
+                            </div>
+                        </div>
                     </div>
 
                     <div>
                         <label># Quirófano</label>
                         <input class="input" name="quirofano" required placeholder="Ej: 2"
-                               th:value="${p != null ? p.quirofano : ''}"/>
+                               th:value="${quirofanoSel != null && !#strings.isEmpty(quirofanoSel) ? quirofanoSel : (p != null ? p.quirofano : '')}"/>
                     </div>
 
                     <div>
                         <label>Fecha</label>
                         <input class="input" type="date" name="fecha" required
-                               th:value="${p != null ? #temporals.format(p.fechaHora, 'yyyy-MM-dd') : ''}"/>
+                               th:value="${fechaSel != null && !#strings.isEmpty(fechaSel) ? fechaSel : (p != null ? #temporals.format(p.fechaHora, 'yyyy-MM-dd') : '')}"/>
                     </div>
 
                     <div class="field-span-2">
@@ -379,7 +651,7 @@
                     <div>
                         <label>Hora</label>
                         <input class="input" type="time" name="hora" required
-                               th:value="${p != null ? #temporals.format(p.fechaHora, 'HH:mm') : ''}"/>
+                               th:value="${horaSel != null && !#strings.isEmpty(horaSel) ? horaSel : (p != null ? #temporals.format(p.fechaHora, 'HH:mm') : '')}"/>
                     </div>
 
                     <div>
@@ -397,31 +669,31 @@
                     <div>
                         <label>Cirujano</label>
                         <input class="input" name="cirujano" placeholder="Opcional"
-                               th:value="${p != null ? p.cirujano : ''}"/>
+                               th:value="${cirujanoSel != null && !#strings.isEmpty(cirujanoSel) ? cirujanoSel : (p != null ? p.cirujano : '')}"/>
                     </div>
 
                     <div>
                         <label>1er Ayudante</label>
                         <input class="input" name="primerAyudante" placeholder="Opcional"
-                               th:value="${p != null ? p.primerAyudante : ''}"/>
+                               th:value="${primerAyudanteSel != null && !#strings.isEmpty(primerAyudanteSel) ? primerAyudanteSel : (p != null ? p.primerAyudante : '')}"/>
                     </div>
 
                     <div>
                         <label>2do Ayudante</label>
                         <input class="input" name="segundoAyudante" placeholder="Opcional"
-                               th:value="${p != null ? p.segundoAyudante : ''}"/>
+                               th:value="${segundoAyudanteSel != null && !#strings.isEmpty(segundoAyudanteSel) ? segundoAyudanteSel : (p != null ? p.segundoAyudante : '')}"/>
                     </div>
 
                     <div>
                         <label>Anestesiólogo</label>
                         <input class="input" name="anestesiologo" placeholder="Opcional"
-                               th:value="${p != null ? p.anestesiologo : ''}"/>
+                               th:value="${anestesiologoSel != null && !#strings.isEmpty(anestesiologoSel) ? anestesiologoSel : (p != null ? p.anestesiologo : '')}"/>
                     </div>
 
                     <div>
                         <label>Enfermería</label>
                         <input class="input" name="enfermeria" placeholder="Opcional"
-                               th:value="${p != null ? p.enfermeria : ''}"/>
+                               th:value="${enfermeriaSel != null && !#strings.isEmpty(enfermeriaSel) ? enfermeriaSel : (p != null ? p.enfermeria : '')}"/>
                     </div>
 
                 </div>
@@ -437,15 +709,42 @@
 
         </div>
     </div>
-
-    <script>
+    <script type="application/json" id="pacientesData" th:utext="${pacientesJson}">[]</script>
+    <script th:inline="javascript">
         (function(){
             const switchEl = document.getElementById('asignarHabitacionSwitch');
             const selectEl = document.getElementById('habitacionSelect');
             const boxEl = document.getElementById('habitacionBox');
             const hint = document.getElementById('habitacionHint');
 
-            if(!switchEl || !selectEl || !boxEl || !hint) return;
+            const radios = Array.from(document.querySelectorAll('input[name="tipoPaciente"]'));
+            const panelRegistrado = document.getElementById('panelPacienteRegistrado');
+
+            const pacienteSearch = document.getElementById('pacienteSearch');
+            const pacienteSuggestList = document.getElementById('pacienteSuggestList');
+            const pacienteId = document.getElementById('pacienteId');
+            const selectedPacienteBox = document.getElementById('selectedPacienteBox');
+            const selectedPacienteText = document.getElementById('selectedPacienteText');
+
+            const nombreManual = document.getElementById('pacienteNombreManual');
+            const edadManual = document.getElementById('pacienteEdadManual');
+            const telefonoManual = document.getElementById('pacienteTelefonoManual');
+            const dpiManual = document.getElementById('pacienteDpiManual');
+            const correoManual = document.getElementById('pacienteCorreoManual');
+
+            const dataEl = document.getElementById('pacientesData');
+
+            let pacientes = [];
+            try {
+                pacientes = JSON.parse((dataEl && dataEl.textContent) ? dataEl.textContent : "[]");
+            } catch(e){
+                pacientes = [];
+            }
+
+            function tipoPacienteActual(){
+                const checked = radios.find(r => r.checked);
+                return checked ? checked.value : 'NUEVO';
+            }
 
             function renderRoomHint(){
                 const enabled = !!switchEl.checked;
@@ -500,9 +799,189 @@
                 text.textContent = paciente ? ('Paciente relacionado: ' + paciente) : 'Sin datos adicionales';
             }
 
-            switchEl.addEventListener('change', renderRoomHint);
-            selectEl.addEventListener('change', renderRoomHint);
-            renderRoomHint();
+            function renderTipoPaciente(){
+                const tipo = tipoPacienteActual();
+                const esRegistrado = tipo === 'REGISTRADO';
+
+                if(panelRegistrado) panelRegistrado.hidden = !esRegistrado;
+
+                if(nombreManual){
+                    nombreManual.required = true;
+                }
+
+                if(!esRegistrado){
+                    pacienteId.value = '';
+                    if(selectedPacienteBox){
+                        selectedPacienteBox.style.display = 'none';
+                    }
+                    closeSuggest();
+                }
+            }
+
+            function closeSuggest(){
+                if(pacienteSuggestList){
+                    pacienteSuggestList.classList.remove('is-open');
+                    pacienteSuggestList.innerHTML = '';
+                }
+            }
+
+            function renderSelectedPaciente(p){
+                if(!selectedPacienteBox || !selectedPacienteText) return;
+
+                if(!p){
+                    selectedPacienteBox.style.display = 'none';
+                    selectedPacienteText.textContent = '';
+                    return;
+                }
+
+                selectedPacienteBox.style.display = 'block';
+                selectedPacienteText.innerHTML =
+                    '<b>' + (p.nombre || 'Paciente') + '</b>' +
+                    ' · Edad: ' + (p.edad ?? '—') +
+                    ' · DPI: ' + (p.dpi || '—') +
+                    ' · Tel: ' + (p.telefono || '—');
+            }
+
+            function selectPaciente(p){
+                pacienteId.value = p.id || '';
+                pacienteSearch.value = p.nombre || '';
+
+                if(nombreManual) nombreManual.value = p.nombre || '';
+                if(edadManual) edadManual.value = (p.edad ?? '');
+                if(telefonoManual) telefonoManual.value = p.telefono || '';
+                if(dpiManual) dpiManual.value = p.dpi || '';
+                if(correoManual) correoManual.value = p.correo || '';
+
+                renderSelectedPaciente(p);
+                closeSuggest();
+            }
+
+            function buscarPacientes(query){
+                const q = (query || '').trim().toLowerCase();
+                if(q.length < 2) return [];
+
+                return pacientes.filter(p => {
+                    const nombre = (p.nombre || '').toLowerCase();
+                    const dpi = (p.dpi || '').toLowerCase();
+                    const telefono = (p.telefono || '').toLowerCase();
+                    const correo = (p.correo || '').toLowerCase();
+                    return nombre.includes(q) || dpi.includes(q) || telefono.includes(q) || correo.includes(q);
+                }).slice(0, 8);
+            }
+
+            function renderSuggest(items){
+                if(!pacienteSuggestList) return;
+
+                if(!items.length){
+                    closeSuggest();
+                    return;
+                }
+
+                pacienteSuggestList.innerHTML = '';
+                items.forEach(p => {
+                    const row = document.createElement('div');
+                    row.className = 'suggest-item';
+                    row.innerHTML =
+                        '<div class="suggest-name">' + (p.nombre || 'Paciente') + '</div>' +
+                        '<div class="suggest-meta">Edad: ' + (p.edad ?? '—') +
+                        ' · DPI: ' + (p.dpi || '—') +
+                        ' · Tel: ' + (p.telefono || '—') + '</div>';
+
+                    row.addEventListener('click', function(){
+                        selectPaciente(p);
+                    });
+
+                    pacienteSuggestList.appendChild(row);
+                });
+
+                pacienteSuggestList.classList.add('is-open');
+            }
+
+            if(switchEl && selectEl && boxEl && hint){
+                switchEl.addEventListener('change', renderRoomHint);
+                selectEl.addEventListener('change', renderRoomHint);
+                renderRoomHint();
+            }
+
+            radios.forEach(r => r.addEventListener('change', renderTipoPaciente));
+            renderTipoPaciente();
+
+            if(pacienteSearch){
+                pacienteSearch.addEventListener('input', function(){
+                    pacienteId.value = '';
+                    renderSelectedPaciente(null);
+                    renderSuggest(buscarPacientes(this.value));
+                });
+
+                pacienteSearch.addEventListener('focus', function(){
+                    renderSuggest(buscarPacientes(this.value));
+                });
+            }
+
+            document.addEventListener('click', function(e){
+                if(!e.target.closest('.suggest-box')){
+                    closeSuggest();
+                }
+            });
+
+            if(pacienteId && pacienteId.value){
+                renderSelectedPaciente({
+                    id: pacienteId.value,
+                    nombre: nombreManual ? nombreManual.value : '',
+                    edad: edadManual && edadManual.value ? Number(edadManual.value) : null,
+                    telefono: telefonoManual ? telefonoManual.value : '',
+                    dpi: dpiManual ? dpiManual.value : '',
+                    correo: correoManual ? correoManual.value : ''
+                });
+            }
+
+            function activarModoRegistradoDesdeDuplicado(){
+                const radioRegistrado = radios.find(r => r.value === 'REGISTRADO');
+                if (!radioRegistrado) return;
+
+                radioRegistrado.checked = true;
+                renderTipoPaciente();
+
+                setTimeout(() => {
+                    if (pacienteSearch) {
+                        pacienteSearch.focus();
+                        pacienteSearch.select?.();
+                    }
+                }, 60);
+            }
+
+            function setupDialogDuplicado(){
+                const dlg = document.getElementById('dlgErrorPaciente');
+                const ok = document.getElementById('dlgErrorPacienteOk');
+
+                if (!dlg || typeof dlg.showModal !== 'function') return;
+
+                const closeAndSwitch = () => {
+                    if (dlg.open) dlg.close();
+                    activarModoRegistradoDesdeDuplicado();
+                };
+
+                if (!dlg.open) {
+                    dlg.showModal();
+                }
+
+                if (ok) {
+                    ok.addEventListener('click', closeAndSwitch);
+                }
+
+                dlg.addEventListener('cancel', function(ev){
+                    ev.preventDefault();
+                    closeAndSwitch();
+                });
+
+                dlg.addEventListener('click', function(ev){
+                    if (ev.target === dlg) {
+                        closeAndSwitch();
+                    }
+                });
+            }
+
+            setupDialogDuplicado();
         })();
     </script>
 

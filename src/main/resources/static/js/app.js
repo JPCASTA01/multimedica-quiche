@@ -545,6 +545,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (popover) popover.hidden = true;
             });
 
+            document.body.classList.remove('md-date-open');
             openPickerApi = null;
         };
 
@@ -563,6 +564,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!hiddenInput || !trigger || !label || !popover || !title || !grid) return;
 
+            let overlayBtn = picker.querySelector('[data-md-date-close-overlay]');
+            if (!overlayBtn) {
+                overlayBtn = document.createElement('button');
+                overlayBtn.type = 'button';
+                overlayBtn.className = 'md-date-overlay';
+                overlayBtn.setAttribute('data-md-date-close-overlay', '');
+                overlayBtn.setAttribute('aria-label', 'Cerrar calendario');
+                picker.insertBefore(overlayBtn, popover);
+            } else {
+                overlayBtn.classList.add('md-date-overlay');
+            }
+
             let selectedDate = parseIsoDate(hiddenInput.value) || new Date();
             let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 12, 0, 0);
 
@@ -576,7 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const rect = trigger.getBoundingClientRect();
                 const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-                const estimatedHeight = Math.max(popover.offsetHeight || 0, 320);
+                const estimatedHeight = Math.max(popover.offsetHeight || 0, 340);
 
                 const spaceBelow = viewportHeight - rect.bottom;
                 const spaceAbove = rect.top;
@@ -642,6 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 picker.classList.add('is-open');
                 popover.hidden = false;
+                document.body.classList.add('md-date-open');
                 openPickerApi = api;
 
                 requestAnimationFrame(() => {
@@ -656,6 +670,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (openPickerApi === api) {
                     openPickerApi = null;
+                }
+
+                if (!document.querySelector('[data-md-date-picker].is-open')) {
+                    document.body.classList.remove('md-date-open');
                 }
             };
 
@@ -724,8 +742,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeBtn.addEventListener('click', close);
             }
 
-            picker.querySelectorAll('[data-md-date-close-overlay]').forEach((overlayBtn) => {
-                overlayBtn.addEventListener('click', (e) => {
+            picker.querySelectorAll('[data-md-date-close-overlay]').forEach((overlay) => {
+                overlay.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     close();

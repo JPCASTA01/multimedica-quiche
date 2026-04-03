@@ -20,6 +20,11 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
 
     List<Cita> findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(Long clinicaId, Long pacienteId);
 
-    // ✅ Calendario (rango)
+    List<Cita> findByClinica_IdAndPaciente_IdAndEstadoOrderByFechaHoraDesc(
+            Long clinicaId,
+            Long pacienteId,
+            EstadoCita estado
+    );
+
     List<Cita> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(Long clinicaId, LocalDateTime start, LocalDateTime end);
 }
