@@ -19,8 +19,23 @@
     - para cada fila del reporte, si existe `doctorId`, el rol se resuelve prioritariamente desde el doctor en BD; si no, se usa `cargo` histórico como fallback.
     - se mantiene compatibilidad con datos legacy y con el flujo actual de exportación Excel/PDF.
     - en UI, el combo `Doctor` ahora depende del `Rol`: al seleccionar un rol, solo muestra doctores de ese rol, manteniendo la opción `Todos` en ambos filtros.
+    - se ajustó layout de filtros para dejar `Doctor` en la misma fila a la derecha de `Rol`, con campo `Fecha` más compacto.
+    - se agregaron filtros rápidos por columna en la cabecera de la tabla (estilo Excel) y separadores visuales `|` centrados entre columnas.
+    - los filtros de tabla ahora persisten al recargar usando URL (`tf0..tf6`) y `localStorage` como fallback.
 - Pendientes:
     - validar en producción que el combo `Rol (Especialidad)` ya liste todos los roles y que al combinar con filtro de doctor devuelva resultados esperados.
+
+### 2026-04-06 - SecurityConfig: hardening de redirección y extracción de IP
+- Objetivo: reducir riesgo de redirección externa y spoof de IP en auditoría/rate-limit sin cambiar flujos funcionales de login.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/SecurityConfig.java
+- Decisiones:
+    - en manejo de `CsrfException`, la redirección por `Referer` ahora solo permite destinos internos validados (mismo host/contexto).
+    - se eliminó la redirección directa a `Referer` sin validación para prevenir open redirect.
+    - `extraerIp(...)` ahora confía `X-Forwarded-For`/`X-Real-IP` únicamente cuando la petición viene de proxy confiable (loopback/private/link-local), con validación de formato IP.
+    - si no hay proxy confiable o cabeceras inválidas, se usa `request.getRemoteAddr()`.
+- Pendientes:
+    - monitorear logs de actividad/login en producción para confirmar que la IP reportada se mantiene consistente detrás del proxy de Render/Cloudflare.
 
 ### 2026-04-06 - Limpieza de warnings de arranque JPA en deploy (sin cambio de comportamiento)
 - Objetivo: reducir alertas de startup en produccion sin riesgo funcional.

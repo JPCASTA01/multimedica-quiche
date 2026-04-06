@@ -42,9 +42,13 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.URI;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 @Configuration
 @EnableWebSecurity
@@ -289,8 +293,9 @@ public class SecurityConfig {
                     return;
                 }
 
-                if (referer != null && !referer.isBlank()) {
-                    response.sendRedirect(referer);
+                String safeBackPath = safeInternalRedirectFromReferer(request, referer);
+                if (safeBackPath != null) {
+                    response.sendRedirect(safeBackPath);
                     return;
                 }
 
@@ -591,11 +596,113 @@ public class SecurityConfig {
     }
 
     private String extraerIp(HttpServletRequest request) {
+        String remoteAddr = request.getRemoteAddr();
+        if (!esProxyConfiable(remoteAddr)) {
+            return remoteAddr;
+        }
+
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+            String candidate = forwarded.split(",")[0].trim();
+            if (esIpValida(candidate)) {
+                return candidate;
+            }
         }
-        return request.getRemoteAddr();
+
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank() && esIpValida(realIp.trim())) {
+            return realIp.trim();
+        }
+
+        return remoteAddr;
+    }
+
+    private boolean esProxyConfiable(String remoteAddr) {
+        if (remoteAddr == null || remoteAddr.isBlank()) {
+            return false;
+        }
+        try {
+            InetAddress ip = InetAddress.getByName(remoteAddr.trim());
+            return ip.isLoopbackAddress()
+                    || ip.isSiteLocalAddress()
+                    || ip.isLinkLocalAddress()
+                    || ip.isAnyLocalAddress();
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private boolean esIpValida(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return false;
+        }
+        try {
+            InetAddress.getByName(raw.trim());
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private String safeInternalRedirectFromReferer(HttpServletRequest request, String referer) {
+        if (referer == null || referer.isBlank()) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(referer.trim());
+
+            String contextPath = request.getContextPath() == null ? "" : request.getContextPath();
+            Set<String> allowedHosts = new HashSet<>();
+            String serverName = normalizarHost(request.getServerName());
+            String hostHeader = normalizarHost(firstHeaderHost(request.getHeader("Host")));
+            String forwardedHost = normalizarHost(firstHeaderHost(request.getHeader("X-Forwarded-Host")));
+            if (serverName != null) allowedHosts.add(serverName);
+            if (hostHeader != null) allowedHosts.add(hostHeader);
+            if (forwardedHost != null) allowedHosts.add(forwardedHost);
+
+            if (uri.isAbsolute()) {
+                String host = normalizarHost(uri.getHost());
+                if (host == null || !allowedHosts.contains(host)) {
+                    return null;
+                }
+            }
+
+            String path = uri.getPath();
+            if (path == null || path.isBlank()) {
+                return null;
+            }
+
+            boolean pathPermitido = contextPath.isBlank()
+                    ? path.startsWith("/")
+                    : (path.equals(contextPath) || path.startsWith(contextPath + "/"));
+            if (!pathPermitido) {
+                return null;
+            }
+
+            String query = uri.getRawQuery();
+            return (query == null || query.isBlank()) ? path : (path + "?" + query);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private String firstHeaderHost(String headerValue) {
+        if (headerValue == null || headerValue.isBlank()) {
+            return null;
+        }
+        String first = headerValue.split(",")[0].trim();
+        int colon = first.indexOf(':');
+        if (colon > -1) {
+            return first.substring(0, colon);
+        }
+        return first;
+    }
+
+    private String normalizarHost(String host) {
+        if (host == null || host.isBlank()) {
+            return null;
+        }
+        return host.trim().toLowerCase(Locale.ROOT);
     }
 
     private void limpiarCookiesSesion(HttpServletRequest request, HttpServletResponse response) {

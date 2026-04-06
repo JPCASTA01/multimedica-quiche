@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page(
         'Contabilidad - Honorarios Medicos',
@@ -14,14 +14,46 @@
         .ch-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
         .ch-head h1{ margin:0; font-size:2rem; font-weight:900; color:#111827; }
         .ch-sub{ margin-top:8px; color:#64748b; }
-        .ch-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+        .ch-grid{ display:grid; grid-template-columns:minmax(180px,1fr) minmax(300px,1.4fr) minmax(220px,1fr) minmax(220px,1fr); gap:12px; }
         .ch-field label{ display:block; font-size:13px; font-weight:900; margin-bottom:6px; color:#0f172a; }
         .input{ width:100%; border-radius:12px; padding:10px 12px; border:1px solid rgba(15,23,42,.14); background:#fff; }
         .input:focus{ outline:none; border-color:rgba(29,78,216,.55); box-shadow:0 0 0 3px rgba(29,78,216,.14); }
         .ch-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
         .ch-table{ width:100%; border-collapse:collapse; margin-top:16px; }
-        .ch-table th,.ch-table td{ border-bottom:1px solid rgba(15,23,42,.08); padding:10px 8px; font-size:13px; }
+        .ch-table th,.ch-table td{ border-bottom:1px solid rgba(15,23,42,.08); padding:10px 16px 10px 8px; font-size:13px; position:relative; }
         .ch-table th{ text-transform:uppercase; letter-spacing:.06em; font-size:12px; color:#475569; }
+        .ch-table th:not(:last-child)::after,
+        .ch-table td:not(:last-child)::after{
+            content:"|";
+            position:absolute;
+            right:2px;
+            top:50%;
+            transform:translateY(-50%);
+            color:#cbd5e1;
+            font-weight:900;
+        }
+        .ch-filter-row th{
+            text-transform:none;
+            letter-spacing:normal;
+            font-size:12px;
+            color:#64748b;
+            padding-top:8px;
+            padding-bottom:8px;
+        }
+        .ch-filter-input{
+            width:100%;
+            min-height:32px;
+            border-radius:9px;
+            border:1px solid rgba(15,23,42,.15);
+            padding:6px 8px;
+            background:#fff;
+            font-size:12px;
+        }
+        .ch-filter-input:focus{
+            outline:none;
+            border-color:rgba(29,78,216,.55);
+            box-shadow:0 0 0 2px rgba(29,78,216,.12);
+        }
         .ch-right{ text-align:right; }
         .ch-total{ display:flex; justify-content:flex-end; margin-top:12px; font-weight:900; font-size:20px; color:#0f172a; }
         .ch-period-box{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
@@ -40,7 +72,7 @@
         .ch-empty{ color:#64748b; font-weight:700; padding:14px 8px; }
         .ch-date-wrap{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
         .ch-date-wrap.is-day{ grid-template-columns:1fr; }
-        @media (max-width: 1080px){ .ch-grid{ grid-template-columns:1fr 1fr; } }
+        @media (max-width: 1180px){ .ch-grid{ grid-template-columns:1fr 1fr; } }
         @media (max-width: 820px){ .ch-grid,.ch-date-wrap,.ch-mode-box{ grid-template-columns:1fr; } }
     </style>
 
@@ -69,7 +101,7 @@
                         </div>
                     </div>
 
-                    <div class="ch-field" style="grid-column:span 2;">
+                    <div class="ch-field">
                         <label>Fecha</label>
                         <div class="ch-date-wrap" id="chDateWrap" th:classappend="${periodo == 'dia'} ? ' is-day' : ''">
                             <div data-md-date-picker data-target-input="#chDesde">
@@ -115,7 +147,7 @@
                     </div>
 
                     <div class="ch-field">
-                        <label>Rol (Especialidad)</label>
+                        <label>Especialidad</label>
                         <select class="input" name="rol" id="chRolSelect">
                             <option value="">Todos</option>
                             <option th:each="r : ${rolesDisponibles}"
@@ -156,12 +188,21 @@
                     <th>Rol</th>
                     <th class="ch-right">Monto (Q.)</th>
                 </tr>
+                <tr class="ch-filter-row">
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar fecha" data-col-filter="0"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar módulo" data-col-filter="1"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar habitación" data-col-filter="2"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar paciente" data-col-filter="3"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar doctor" data-col-filter="4"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar rol" data-col-filter="5"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar monto" data-col-filter="6"></th>
+                </tr>
                 </thead>
                 <tbody>
-                <tr th:if="${filas == null or #lists.isEmpty(filas)}">
+                <tr id="chEmptyRow" th:if="${filas == null or #lists.isEmpty(filas)}">
                     <td colspan="7" class="ch-empty">No hay honorarios médicos vinculados a doctores en el período seleccionado.</td>
                 </tr>
-                <tr th:each="f : ${filas}">
+                <tr th:each="f : ${filas}" class="ch-data-row">
                     <td th:text="${f.fecha != null ? #temporals.format(f.fecha, 'dd/MM/yyyy HH:mm') : ''}"></td>
                     <td th:text="${f.modulo}"></td>
                     <td th:text="${f.habitacionNombre}"></td>
@@ -189,6 +230,10 @@
             const rolSelect = document.getElementById('chRolSelect');
             const doctorSelect = document.getElementById('chDoctorSelect');
             const normalize = (v) => (v || '').trim().toUpperCase();
+            const tableFilters = Array.from(document.querySelectorAll('[data-col-filter]'));
+            const dataRows = Array.from(document.querySelectorAll('.ch-data-row'));
+            const emptyRow = document.getElementById('chEmptyRow');
+            const FILTERS_STORAGE_KEY = 'contabilidad.honorarios.tableFilters.v1';
 
             function syncPeriodo() {
                 const selected = radios.find(r => r.checked);
@@ -234,10 +279,86 @@
                 }
             }
 
+            function applyTableFilters() {
+                if (!dataRows.length) return;
+
+                const filters = tableFilters.map((input) => normalize(input.value));
+                let visibles = 0;
+
+                dataRows.forEach((row) => {
+                    const cells = Array.from(row.cells);
+                    const show = filters.every((f, idx) => {
+                        if (!f) return true;
+                        const cellText = normalize(cells[idx] ? cells[idx].innerText : '');
+                        return cellText.includes(f);
+                    });
+                    row.style.display = show ? '' : 'none';
+                    if (show) visibles++;
+                });
+
+                if (emptyRow) {
+                    emptyRow.style.display = visibles === 0 ? '' : 'none';
+                }
+            }
+
+            function syncUrlFromTableFilters() {
+                const url = new URL(window.location.href);
+                tableFilters.forEach((input) => {
+                    const idx = input.getAttribute('data-col-filter');
+                    const key = `tf${idx}`;
+                    const value = (input.value || '').trim();
+                    if (value) url.searchParams.set(key, value);
+                    else url.searchParams.delete(key);
+                });
+                window.history.replaceState({}, '', url.toString());
+            }
+
+            function saveFiltersToLocalStorage() {
+                const payload = {};
+                tableFilters.forEach((input) => {
+                    const idx = input.getAttribute('data-col-filter');
+                    payload[`tf${idx}`] = input.value || '';
+                });
+                try {
+                    window.localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(payload));
+                } catch (e) {}
+            }
+
+            function loadFiltersFromUrlOrStorage() {
+                const url = new URL(window.location.href);
+                let fromStorage = {};
+                try {
+                    fromStorage = JSON.parse(window.localStorage.getItem(FILTERS_STORAGE_KEY) || '{}') || {};
+                } catch (e) {
+                    fromStorage = {};
+                }
+
+                tableFilters.forEach((input) => {
+                    const idx = input.getAttribute('data-col-filter');
+                    const key = `tf${idx}`;
+                    const fromUrl = url.searchParams.get(key);
+                    if (fromUrl != null) {
+                        input.value = fromUrl;
+                        return;
+                    }
+                    if (fromStorage[key] != null) {
+                        input.value = fromStorage[key];
+                    }
+                });
+            }
+
             radios.forEach(r => r.addEventListener('change', syncPeriodo));
             if (rolSelect) rolSelect.addEventListener('change', syncDoctorByRol);
+            tableFilters.forEach((input) => input.addEventListener('input', () => {
+                applyTableFilters();
+                saveFiltersToLocalStorage();
+                syncUrlFromTableFilters();
+            }));
             syncPeriodo();
             syncDoctorByRol();
+            loadFiltersFromUrlOrStorage();
+            applyTableFilters();
+            syncUrlFromTableFilters();
         })();
     </script>
 
