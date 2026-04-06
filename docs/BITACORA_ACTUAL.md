@@ -37,6 +37,18 @@
 - Pendientes:
     - monitorear logs de actividad/login en producción para confirmar que la IP reportada se mantiene consistente detrás del proxy de Render/Cloudflare.
 
+### 2026-04-06 - Producción Render: robustez de datasource JPA para evitar caída por Dialect/JDBC metadata
+- Objetivo: prevenir fallos de arranque en Render cuando cambian nombres de variables de entorno de base de datos (`Unable to determine Dialect without JDBC metadata`).
+- Archivos tocados:
+    - src/main/resources/application-prod.properties
+    - render.yaml
+- Decisiones:
+    - `spring.datasource.*` en prod ahora acepta fallback por múltiples nombres: `DB_*`, `SPRING_DATASOURCE_*`, `DATABASE_*`, `JDBC_DATABASE_URL`.
+    - se agregó `spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect` como respaldo explícito para Hibernate.
+    - en `render.yaml` se declararon variables alternativas de datasource para evitar desalineación entre dashboard y app.
+- Pendientes:
+    - confirmar en Render que al menos un set completo de variables (`URL`, `USERNAME`, `PASSWORD`) esté configurado con valores válidos.
+
 ### 2026-04-06 - Limpieza de warnings de arranque JPA en deploy (sin cambio de comportamiento)
 - Objetivo: reducir alertas de startup en produccion sin riesgo funcional.
 - Archivos tocados:
