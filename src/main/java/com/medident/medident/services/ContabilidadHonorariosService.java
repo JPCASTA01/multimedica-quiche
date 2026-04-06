@@ -14,8 +14,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class ContabilidadHonorariosService {
@@ -58,8 +59,20 @@ public class ContabilidadHonorariosService {
         List<GmResumenHistorico> resumenes =
                 resumenHistoricoRepository.findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(desdeDt, hastaDt);
 
+        List<Doctor> doctoresCatalogo = doctorRepository.findAllByOrderByNombreAsc().stream()
+                .filter(d -> d != null && d.getId() != null)
+                .toList();
+        Map<Long, Doctor> doctoresPorId = doctoresCatalogo.stream()
+                .collect(Collectors.toMap(Doctor::getId, Function.identity(), (a, b) -> a));
+
         List<HonorarioFila> baseFilas = new ArrayList<>();
         LinkedHashSet<String> rolesDisponibles = new LinkedHashSet<>();
+        for (Doctor doctor : doctoresCatalogo) {
+            String rolDoctor = normalizeText(doctor.getEspecialidad());
+            if (rolDoctor != null) {
+                rolesDisponibles.add(rolDoctor);
+            }
+        }
 
         for (GmResumenHistorico resumen : resumenes) {
             if (resumen == null) continue;
@@ -78,7 +91,15 @@ public class ContabilidadHonorariosService {
                 if (!esVinculadoBd) continue;
 
                 String doctorNombre = normalizeText(firstText(h, "doctorNombre", "doctor", "nombre", "medico"));
-                String cargo = normalizeText(firstText(h, "cargo", "rol", "especialidad", "puesto"));
+                String cargoHistorico = normalizeText(firstText(h, "cargo", "rol", "especialidad", "puesto"));
+                String cargoDoctorBd = null;
+                if (hDoctorId != null) {
+                    Doctor doctorBd = doctoresPorId.get(hDoctorId);
+                    if (doctorBd != null) {
+                        cargoDoctorBd = normalizeText(doctorBd.getEspecialidad());
+                    }
+                }
+                String cargo = (cargoDoctorBd != null) ? cargoDoctorBd : cargoHistorico;
                 BigDecimal monto = asBigDecimal(h.get("monto"));
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) continue;
 
@@ -128,8 +149,7 @@ public class ContabilidadHonorariosService {
         List<String> rolesList = new ArrayList<>(rolesDisponibles);
         rolesList.sort(String.CASE_INSENSITIVE_ORDER);
 
-        List<DoctorFiltro> doctores = doctorRepository.findAllByOrderByNombreAsc().stream()
-                .filter(d -> d != null && d.getId() != null)
+        List<DoctorFiltro> doctores = doctoresCatalogo.stream()
                 .map(d -> new DoctorFiltro(
                         d.getId(),
                         normalizeText(d.getNombre()),

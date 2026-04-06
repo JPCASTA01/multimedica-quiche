@@ -9,6 +9,30 @@
 
 ---
 
+### 2026-04-06 - Contabilidad: filtro RolMedico operativo en Honorarios Médicos
+- Objetivo: hacer que el filtro `Rol (Especialidad)` en `Contabilidad > Honorarios Médicos` muestre y filtre por los roles reales de doctores (`RolMedico`) aunque los históricos no traigan `cargo`.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/ContabilidadHonorariosService.java
+    - src/main/resources/templates/contabilidad/honorarios-medicos.html
+- Decisiones:
+    - `rolesDisponibles` ahora se arma desde el catálogo de doctores en BD (`Doctor.getEspecialidad()`), no solo desde `cargo` del histórico.
+    - para cada fila del reporte, si existe `doctorId`, el rol se resuelve prioritariamente desde el doctor en BD; si no, se usa `cargo` histórico como fallback.
+    - se mantiene compatibilidad con datos legacy y con el flujo actual de exportación Excel/PDF.
+    - en UI, el combo `Doctor` ahora depende del `Rol`: al seleccionar un rol, solo muestra doctores de ese rol, manteniendo la opción `Todos` en ambos filtros.
+- Pendientes:
+    - validar en producción que el combo `Rol (Especialidad)` ya liste todos los roles y que al combinar con filtro de doctor devuelva resultados esperados.
+
+### 2026-04-06 - Limpieza de warnings de arranque JPA en deploy (sin cambio de comportamiento)
+- Objetivo: reducir alertas de startup en produccion sin riesgo funcional.
+- Archivos tocados:
+    - src/main/resources/application-prod.properties
+    - src/main/resources/application-dev.properties
+- Decisiones:
+    - se elimino `spring.jpa.properties.hibernate.dialect` en prod (Hibernate 6 selecciona dialecto automaticamente para PostgreSQL).
+    - se declaro explicitamente `spring.jpa.open-in-view=true` en dev/prod para mantener exactamente el comportamiento actual y evitar warning de configuracion implicita.
+- Pendientes:
+    - en una fase posterior, evaluar migrar a `spring.jpa.open-in-view=false` de forma controlada revisando vistas con carga lazy.
+
 ### 2026-04-06 - Agenda: correccion de doble prefijo Dr./Dra. en selects de medicos
 - Objetivo: evitar que en Nueva Consulta / Editar Consulta / Nuevo Procedimiento se muestre `Dr. Dr.` o `Dr. Dra.` en el selector de medicos.
 - Archivos tocados:

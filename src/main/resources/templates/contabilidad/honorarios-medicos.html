@@ -116,7 +116,7 @@
 
                     <div class="ch-field">
                         <label>Rol (Especialidad)</label>
-                        <select class="input" name="rol">
+                        <select class="input" name="rol" id="chRolSelect">
                             <option value="">Todos</option>
                             <option th:each="r : ${rolesDisponibles}"
                                     th:value="${r}"
@@ -127,9 +127,10 @@
 
                     <div class="ch-field">
                         <label>Doctor</label>
-                        <select class="input" name="doctorId">
+                        <select class="input" name="doctorId" id="chDoctorSelect">
                             <option value="">Todos</option>
                             <option th:each="d : ${doctoresDisponibles}"
+                                    th:attr="data-rol=${d.rol}"
                                     th:value="${d.id}"
                                     th:text="${d.rol != null ? d.nombre + ' | ' + d.rol : d.nombre}"
                                     th:selected="${doctorIdSeleccionado != null and doctorIdSeleccionado == d.id}"></option>
@@ -185,6 +186,9 @@
             const hastaWrap = document.getElementById('chHastaWrap');
             const desdeInput = document.getElementById('chDesde');
             const hastaInput = document.getElementById('chHasta');
+            const rolSelect = document.getElementById('chRolSelect');
+            const doctorSelect = document.getElementById('chDoctorSelect');
+            const normalize = (v) => (v || '').trim().toUpperCase();
 
             function syncPeriodo() {
                 const selected = radios.find(r => r.checked);
@@ -203,8 +207,37 @@
                 }
             }
 
+            function syncDoctorByRol() {
+                if (!rolSelect || !doctorSelect) return;
+
+                const rol = normalize(rolSelect.value);
+                const options = Array.from(doctorSelect.options);
+                let selectedStillVisible = false;
+
+                options.forEach((opt, idx) => {
+                    if (idx === 0) {
+                        opt.hidden = false;
+                        opt.disabled = false;
+                        return;
+                    }
+                    const doctorRol = normalize(opt.getAttribute('data-rol'));
+                    const visible = !rol || doctorRol === rol;
+                    opt.hidden = !visible;
+                    opt.disabled = !visible;
+                    if (visible && opt.selected) {
+                        selectedStillVisible = true;
+                    }
+                });
+
+                if (!selectedStillVisible) {
+                    doctorSelect.value = '';
+                }
+            }
+
             radios.forEach(r => r.addEventListener('change', syncPeriodo));
+            if (rolSelect) rolSelect.addEventListener('change', syncDoctorByRol);
             syncPeriodo();
+            syncDoctorByRol();
         })();
     </script>
 
