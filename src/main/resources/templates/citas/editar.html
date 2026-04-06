@@ -300,13 +300,15 @@
 
           <div>
             <label>Dr. Asignado</label>
-            <input class="input"
-                   id="doctorAsignado"
-                   name="doctorAsignado"
-                   required
-                   placeholder="Ej: Mario"
-                   th:value="${doctorAsignadoSel}" />
-            <div class="hint">Si escriben Mario, se guardará como Dr. Mario.</div>
+            <select class="input" id="doctorAsignadoId" name="doctorAsignadoId" required>
+              <option value="" disabled th:selected="${doctorAsignadoIdSel == null}">-- Selecciona doctor --</option>
+              <option th:each="d : ${doctoresAgenda}"
+                      th:value="${d.id}"
+                      th:selected="${doctorAsignadoIdSel != null and doctorAsignadoIdSel == d.id}"
+                      th:text="${d.nombreConTitulo + (d.especialidad != null and !#strings.isEmpty(d.especialidad) ? ' - ' + d.especialidad : '')}">
+                Dr. Nombre
+              </option>
+            </select>
           </div>
 
           <div>
@@ -316,6 +318,14 @@
                    name="doctorSuplente"
                    placeholder="Llenar solo si hubo cambio de doctor"
                    th:value="${doctorSuplenteSel}" />
+          </div>
+
+          <div style="grid-column:1 / -1;">
+            <label style="display:flex; align-items:center; gap:8px; font-weight:900;">
+              <input type="checkbox" name="jornadaMedica" value="true"
+                     th:checked="${jornadaMedicaSel}" />
+              Jornada Medica (si esta activa, no se enviara correo al doctor)
+            </label>
           </div>
 
           <div style="grid-column:1 / -1;">
@@ -362,8 +372,6 @@
           const inTelefono = document.getElementById('pacienteTelefono');
           const inDpi = document.getElementById('pacienteDpi');
           const inCorreo = document.getElementById('pacienteCorreo');
-
-          const inDoctorAsignado = document.getElementById('doctorAsignado');
           const inDoctorSuplente = document.getElementById('doctorSuplente');
 
           const initialId = hid.value || '';
@@ -579,22 +587,8 @@
                 return;
               }
             }
-
-            const doctorAsignadoNormalizado = normalizarDoctor(inDoctorAsignado.value);
             const doctorSuplenteNormalizado = normalizarDoctor(inDoctorSuplente.value);
-
-            if (!doctorAsignadoNormalizado) {
-              ev.preventDefault();
-              alert('Debes ingresar el Dr. Asignado.');
-              inDoctorAsignado.focus();
-              return;
-            }
-
-            inDoctorAsignado.value = doctorAsignadoNormalizado;
-            inDoctorSuplente.value = (
-                    doctorSuplenteNormalizado &&
-                    doctorSuplenteNormalizado.toLowerCase() !== doctorAsignadoNormalizado.toLowerCase()
-            ) ? doctorSuplenteNormalizado : '';
+            inDoctorSuplente.value = doctorSuplenteNormalizado || '';
           });
 
           const dlg = document.getElementById('dlgErrorPaciente');
@@ -610,3 +604,4 @@
 </section>
 </body>
 </html>
+

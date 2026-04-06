@@ -1,0 +1,370 @@
+# BITACORA_ACTUAL
+
+## Formato
+### YYYY-MM-DD - Titulo corto
+- Objetivo:
+- Archivos tocados:
+- Decisiones:
+- Pendientes:
+
+---
+
+### 2026-04-06 - Agenda: correccion de doble prefijo Dr./Dra. en selects de medicos
+- Objetivo: evitar que en Nueva Consulta / Editar Consulta / Nuevo Procedimiento se muestre `Dr. Dr.` o `Dr. Dra.` en el selector de medicos.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/Doctor.java
+    - src/main/resources/templates/citas/nueva-consulta.html
+    - src/main/resources/templates/citas/editar.html
+    - src/main/resources/templates/citas/nuevo-procedimiento.html
+- Decisiones:
+    - se agrego `getNombreConTitulo()` en `Doctor` para mostrar el nombre con titulo solo cuando haga falta.
+    - si el nombre ya inicia con `Dr.`, `Dra.`, `Doctor` o `Doctora`, se respeta tal cual y no se vuelve a anteponer.
+    - los selects de agenda ahora usan `d.nombreConTitulo` en lugar de concatenar `Dr. ` manualmente.
+- Pendientes:
+    - validar visualmente en UI que todos los nombres se vean correctos en filtros y dropdowns de agenda.
+
+### 2026-04-06 - Doctores: color de agenda automatico por RolMedico + sincronizacion en BD + plantilla Excel actualizada
+- Objetivo: dejar conectado el catalogo de doctores para que el color de agenda se asigne automaticamente por RolMedico (colores oscuros), actualizar datos existentes en BD y ajustar plantilla/importacion Excel para este flujo.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/Doctor.java
+    - src/main/java/com/medident/medident/controllers/DoctorController.java
+    - src/main/java/com/medident/medident/services/DoctorImportService.java
+    - src/main/java/com/medident/medident/config/DoctorRoleColorSyncRunner.java
+    - src/main/resources/templates/doctores/nuevo.html
+    - src/main/resources/templates/doctores/editar.html
+- Decisiones:
+    - se definio regla central `colorAgendaPorRol(...)` en `Doctor` y se aplica automaticamente al asignar `RolMedico`.
+    - mapeo oscuro por rol:
+      `CIRUJANO->VINO`, `MEDICINA_INTERNA->AZUL_OSCURO`, `GINECOLOGO->MORADO_OSCURO`, `PEDIATRA->TEAL_OSCURO`, `TRAUMATOLOGIA->NARANJA_QUEMADO`, `TECNICO_ANESTESIA->GRIS_GRAFITO`, `ANESTESISTA->VERDE_OSCURO`, `TERAPISTA->TEAL_OSCURO`, `OTORRINOLARINGOLOGO->MORADO_OSCURO`.
+    - al crear/editar doctor, el backend fuerza color segun rol para mantener consistencia del sistema.
+    - se agrego sincronizacion al iniciar (`DoctorRoleColorSyncRunner`) para actualizar doctores existentes con rol detectado y color correspondiente.
+    - plantilla/importacion Excel ahora permite `Color Agenda` opcional (vacío o `AUTO`) y, en esos casos, aplica color automatico por rol.
+    - en formularios de doctores se mostro el campo de color como automatico por especialidad para evitar confusion operativa.
+- Pendientes:
+    - validar en entorno real que al arrancar aplicacion se reflejen colores por rol en la lista de doctores.
+    - si se requiere en futura fase, definir override manual por doctor sin perder color base por rol.
+
+### 2026-04-06 - Filtros de medico por especialidad en Consulta/Procedimiento y ajuste de Honorarios Doctor
+- Objetivo: agregar filtro de Especialidad + selector de Medico en Nueva Consulta y Nuevo Procedimiento; reforzar en Honorarios que el selector obligatorio aplica solo al modo Doctor (BD), manteniendo Extra sin cambios.
+- Archivos tocados:
+    - src/main/resources/templates/citas/nueva-consulta.html
+    - src/main/resources/templates/citas/nuevo-procedimiento.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+- Decisiones:
+    - en Nueva Consulta se agrego filtro `Especialidad (filtro)` que filtra el select `Dr. Asignado` del catalogo activo sin tocar backend.
+    - en Nuevo Procedimiento se agrego filtro `Especialidad (filtro)` para el select `Cirujano` usando los doctores cargados en vista.
+    - en Honorarios (Emergencia/Gastos Medicos) se mantuvo `Extra` igual y en modo Doctor se cambio el placeholder de doctor a `-- Selecciona doctor --` para claridad con campo requerido.
+    - se reutiliza la especialidad mostrada en UI (compatibilidad con migracion a `RolMedico`) sin romper filtros existentes.
+- Pendientes:
+    - validar en UI que al filtrar especialidad solo aparezcan medicos de esa especialidad y que al cambiar filtro se limpie seleccion invalida.
+    - confirmar con operacion si se desea preseleccionar automaticamente la especialidad del medico ya seleccionado al editar.
+
+### 2026-04-06 - Doctores: migracion funcional de Especialidad a RolMedico (manteniendo etiqueta Especialidad)
+- Objetivo: normalizar la especialidad medica a un catalogo cerrado (`RolMedico`) para mejorar filtros y consistencia operativa, manteniendo en UI el termino "Especialidad".
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/Doctor.java
+    - src/main/java/com/medident/medident/controllers/DoctorController.java
+    - src/main/java/com/medident/medident/services/DoctorImportService.java
+    - src/main/resources/templates/doctores/nuevo.html
+    - src/main/resources/templates/doctores/editar.html
+- Decisiones:
+    - se agrego `Doctor.RolMedico` con los valores: `CIRUJANO`, `MEDICINA_INTERNA`, `GINECOLOGO`, `PEDIATRA`, `TRAUMATOLOGIA`, `TECNICO_ANESTESIA`, `ANESTESISTA`, `TERAPISTA`, `OTORRINOLARINGOLOGO`.
+    - se agrego columna nueva `rol_medico` (enum string) y se dejo compatibilidad con datos legacy de `especialidad`.
+    - `getEspecialidad()` ahora devuelve la etiqueta del rol medico para no romper filtros y vistas existentes que consumen "Especialidad".
+    - formularios de doctores ahora usan selector de `rolMedico` con etiqueta visual "Especialidad".
+    - importacion Excel mantiene columna "Especialidad", pero valida contra el catalogo de `RolMedico`.
+    - se agregaron alias de compatibilidad para parseo (`GINECOLOGIA` -> `GINECOLOGO`, `TRAUMATOLOGO` -> `TRAUMATOLOGIA`, `OTORRINOLARINGOLOGIA` -> `OTORRINOLARINGOLOGO`).
+    - en UI de doctores se aclaro que PIN/firma/sello quedan en fase futura y que actualmente no se solicita PIN para recetas.
+- Pendientes:
+    - validar con tu archivo `plantilla_doctores.xlsx` la importacion masiva real y corregir filas con especialidad fuera de catalogo si aparecieran.
+    - definir en una fase posterior si `colorAgenda` debe heredarse por rol medico con opcion de override por doctor.
+
+### 2026-04-05 - Layout movil: scroll global libre y viewport natural sin afectar desktop
+- Objetivo: mejorar usabilidad movil habilitando scroll libre de toda la pagina, evitando escala forzada de escritorio y asegurando continuidad visual del rail lateral.
+- Archivos tocados:
+    - src/main/resources/templates/layout/page.html
+    - src/main/resources/templates/layout/topbar.html
+    - src/main/resources/static/js/app.js
+- Decisiones:
+    - se actualizo version estatica a `medident-static-v4`.
+    - en `<=980px` se usa viewport natural (`width=device-width`) y se desactiva el modo `desktop-touch-pan`.
+    - en `<=980px` se eliminaron min-width forzados de 1280 para habilitar scroll nativo de pagina.
+    - se agrego fondo lateral fijo azul marino en movil para que el sidebar se vea continuo en toda la altura visible.
+    - en `<=980px` la fila de modulos de topbar se ancla al inicio (`justify-content:flex-start`) para mantener la secuencia visual igual a desktop.
+    - en movil se fuerza `scrollLeft=0` en `.tb-center` al refrescar layout para evitar que el navegador deje visible una seccion intermedia y parezca desordenada.
+- Pendientes:
+    - validar en telefono real que el scroll sea natural en `/general`, `/gastos-medicos/habitaciones` y `/farmacia/atencion`.
+    - cerrar cualquier proceso que bloquee `app.js` y volver a correr compilacion para verificacion tecnica completa.
+
+### 2026-04-05 - Permiso de lectura de cuentas de transferencia para cobros hospitalarios
+- Objetivo: permitir que usuarios de Gastos Medicos/Emergencia puedan listar cuentas bancarias de transferencia al cobrar, sin habilitar creacion/edicion/eliminacion de cuentas.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/SecurityConfig.java
+- Decisiones:
+    - se habilito solo `GET /farmacia/transferencia/cuentas` para `ROLE_ADMIN`, `MOD_FARMACIA`, `MOD_GASTOS_MEDICOS` y `MOD_EMERGENCIA_247`.
+    - se mantiene `"/farmacia/**"` restringido a `ROLE_ADMIN` y `MOD_FARMACIA`, por lo que `POST/PUT/DELETE` de cuentas siguen bloqueados para perfiles de cobro hospitalario.
+- Pendientes:
+    - validar con usuario operativo (perfil enfermeria/gastos medicos) que ya cargue el dropdown de cuentas al cobrar por transferencia.
+
+### 2026-04-05 - Ajuste de plantillas de correo y switch Jornada Medica en Agenda
+- Objetivo: eliminar menciones de MEDIDENT en correos de agenda/nomina, personalizar saludo con nombre del doctor y agregar switch `Jornada Medica` para omitir notificaciones al crear consulta/procedimiento.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/AgendaNotificacionService.java
+    - src/main/java/com/medident/medident/model/Cita.java
+    - src/main/java/com/medident/medident/model/CalProcedimiento.java
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/resources/templates/citas/nueva-consulta.html
+    - src/main/resources/templates/citas/editar.html
+    - src/main/resources/templates/citas/nuevo-procedimiento.html
+    - src/test/java/com/medident/medident/manual/EnviarCorreosDemo.java
+- Decisiones:
+    - correos de agenda ahora usan saludo con nombre del doctor (`Doctor(a) <Nombre>`) y marca `Multimedica Quiche`.
+    - detalle de correo usa `Ubicacion: Multimedica Quiche` (sin direccion ni enlaces).
+    - se agrego bandera persistente `jornadaMedica` en `Cita` y `CalProcedimiento`.
+    - en altas de consulta/procedimiento, si `jornadaMedica=true`, se omite envio automatico de correo al doctor.
+    - se agrego switch visual en Nueva Consulta, Editar Consulta y Nuevo/Editar Procedimiento para mantener estado al editar.
+- Pendientes:
+    - validar en UI operativa que el switch quede claro para recepcion/agenda.
+
+### 2026-04-05 - Integracion Resend + ICS en Agenda y correo de Nomina desde Personal
+- Objetivo: activar envio productivo de correos con Resend, adjuntar archivos `.ics` al crear consultas/cirugias y resolver boletas de nomina usando correo vigente desde base de Personal.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/CorreoService.java
+    - src/main/java/com/medident/medident/services/IcsService.java
+    - src/main/java/com/medident/medident/services/AgendaNotificacionService.java
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/java/com/medident/medident/services/NominaBoletaEmailService.java
+    - src/main/resources/application-dev.properties
+    - src/main/resources/application-prod.properties
+    - .env.example
+    - render.yaml
+- Decisiones:
+    - `CorreoService` opera por proveedor configurable (`smtp` o `resend`) via `medident.mail.provider`.
+    - agenda notifica solo al doctor asignado (`doctor_agenda_id` / `cirujano_doctor_id`) y omite envio si no hay correo.
+    - al crear consulta/cirugia se adjunta un `.ics` con inicio+duracion y ubicacion fija `Multimedica Quiche`.
+    - envio de boletas resuelve correo desde `Personal` por `personalId` al momento del envio (no desde snapshot historico).
+    - llaves/API secrets quedan solo por variables de entorno, sin hardcode.
+- Pendientes:
+    - cargar variables `RESEND_API_KEY` y `RESEND_FROM_EMAIL` reales en entorno.
+    - prueba funcional de envio real (agenda + nomina) en entorno desplegado.
+
+### 2026-04-05 - Agenda: doctor desde base de doctores y persistencia de doctorId
+- Objetivo: asegurar que Nueva Consulta y Nuevo Procedimiento seleccionen doctor desde catalogo de Doctores y persistan identificador para futuras notificaciones por correo.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/java/com/medident/medident/model/Cita.java
+    - src/main/java/com/medident/medident/model/CalProcedimiento.java
+    - src/main/resources/templates/citas/nueva-consulta.html
+    - src/main/resources/templates/citas/editar.html
+    - src/main/resources/templates/citas/nuevo-procedimiento.html
+- Decisiones:
+    - se agregaron referencias persistentes `doctor_agenda_id` en `Cita` y `cirujano_doctor_id` en `CalProcedimiento`.
+    - `Dr. Asignado` en consultas y `Cirujano` en procedimientos ahora se seleccionan desde `Doctor` activos.
+    - se mantiene snapshot de nombre (`doctorAsignado` / `cirujano`) para compatibilidad visual e historica.
+    - si existe registro historico sin `doctorId`, se intenta resolver por nombre para preseleccionar en edicion.
+- Pendientes:
+    - integrar Resend y archivos `.ics` usando los nuevos `doctorId`.
+    - ajustar envio de boletas para resolver correo desde base `Personal` al momento del envio.
+
+### 2026-04-05 - Vinculo de cierre hospitalario con ID de paciente e historial clinico
+- Objetivo: corregir que los cierres de cuenta de Gastos Medicos y Emergencia se vinculen al `pacienteId` correcto y aparezcan en Historial Clinico.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/PacienteController.java
+    - src/main/java/com/medident/medident/repositories/CobroCuentaHospitalariaRepository.java
+- Decisiones:
+    - la resolucion de `pacienteId` en cierre ahora usa datos normalizados y acotados por clinica (DPI, correo, telefono y nombre).
+    - se agrego compatibilidad en Historial Clinico para incluir cobros antiguos sin `pacienteId` cuando coinciden por DPI o nombre del paciente.
+    - se mantuvo deduplicacion por `id` de cobro para evitar registros repetidos.
+- Pendientes:
+    - validar en entorno funcional el caso reportado hoy (habitacion 6 de Gastos Medicos) y confirmar que ya aparece en Historial Clinico del paciente.
+
+### 2026-04-05 - Nomina solo mensual (se elimina quincenal)
+- Objetivo: simplificar flujo de Nomina para trabajar solo con periodos mensuales
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - src/main/resources/templates/contabilidad/nomina-v2.html
+    - src/main/resources/templates/contabilidad/nomina-historial.html
+- Decisiones:
+    - se retiro la opcion `Quincenal` de Nomina e Historial
+    - quedan `Mensual` y `Rango meses` para consulta acumulada multi-mes
+    - el boton `Historial de pagos` se mantiene en esquina superior derecha de la tarjeta principal
+- Pendientes:
+    - validar en UI con usuarios operativos que el flujo mensual cubre todos los casos
+
+### 2026-04-05 - Envio real de boletas por correo y ajuste de cabecera en Nomina
+- Objetivo: mover el acceso de historial a la cabecera y habilitar envio SMTP real de boletas con servicio reutilizable
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - src/main/java/com/medident/medident/services/CorreoService.java
+    - src/main/java/com/medident/medident/services/NominaBoletaPdfService.java
+    - src/main/java/com/medident/medident/services/NominaBoletaEmailService.java
+    - src/main/resources/templates/contabilidad/nomina-v2.html
+    - src/main/resources/application-dev.properties
+    - src/main/resources/application-prod.properties
+    - pom.xml
+- Decisiones:
+    - `Historial de pagos` se ubico en la esquina superior derecha de la card principal de Nomina
+    - se creo `CorreoService` generico para futuros modulos (adjuntos y cuerpo de texto)
+    - nomina ahora envia PDF de boleta por correo y solo marca enviada cuando el envio SMTP fue exitoso
+    - configuracion SMTP se activa via propiedades `medident.mail.*` y `spring.mail.*` con variables de entorno
+- Pendientes:
+    - configurar credenciales SMTP reales en entorno y validar entrega con cuenta de prueba
+
+### 2026-04-05 - Ajuste de Nomina: periodos quincenal/mensual y historial separado
+- Objetivo: simplificar uso del submodulo Nomina con periodos mas naturales (quincenal/mensual), rango por meses y mover historial a vista independiente
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - src/main/resources/templates/contabilidad/nomina-v2.html
+    - src/main/resources/templates/contabilidad/nomina-historial.html
+- Decisiones:
+    - se reemplazo filtro de dia/rango por `quincenal`, `mensual` y `rango_meses`
+    - quincenal se calcula automaticamente segun fecha base (1-15 o 16-fin de mes)
+    - rango avanzado ahora se maneja por meses (`month`) para rapidez operativa
+    - historial de pagos se movio a una ruta propia con boton verde oscuro de acceso desde nomina
+- Pendientes:
+    - integrar envio real SMTP para boletas (actualmente solo se marca estado enviado)
+
+### 2026-04-05 - Submodulo Personal y Nomina funcional (fase 2)
+- Objetivo: habilitar base de datos de Personal en General y activar flujo operativo de Nomina en Contabilidad con confirmacion, historial y boleta PDF
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/Personal.java
+    - src/main/java/com/medident/medident/repositories/PersonalRepository.java
+    - src/main/java/com/medident/medident/repositories/NominaPagoHistorialRepository.java
+    - src/main/java/com/medident/medident/services/PersonalImportService.java
+    - src/main/java/com/medident/medident/services/ContabilidadNominaService.java
+    - src/main/java/com/medident/medident/controllers/PersonalController.java
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - src/main/java/com/medident/medident/config/SecurityConfig.java
+    - src/main/resources/templates/general/index.html
+    - src/main/resources/templates/personal/lista.html
+    - src/main/resources/templates/personal/nuevo.html
+    - src/main/resources/templates/personal/editar.html
+    - src/main/resources/templates/contabilidad/nomina.html
+- Decisiones:
+    - `Personal` queda como submodulo de `General` con plantilla Excel + importacion por correo como llave de actualizacion
+    - `/personal/**` usa permisos de `MOD_GENERAL` (y `ROLE_ADMIN`)
+    - Nomina calcula sueldo base desde mensual + (turnos * monto por turno), con bonos/horas extra/descuentos configurables por persona
+    - la accion de envio de boletas marca estado `boletaEnviada=true` en historial para control administrativo
+    - cada registro de historial puede imprimir su boleta individual en PDF institucional con logo
+- Pendientes:
+    - integrar envio real por correo SMTP (actualmente se marca envio en historial)
+    - agregar exportacion Excel consolidada de nomina por periodo si se requiere
+
+### 2026-04-05 - Nuevo modulo Contabilidad y reporte de Honorarios Medicos (fase 1)
+- Objetivo: habilitar modulo Contabilidad con acceso exclusivo ADMIN y submodulo funcional de Honorarios Medicos con filtros y exportaciones
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - src/main/java/com/medident/medident/services/ContabilidadHonorariosService.java
+    - src/main/resources/templates/contabilidad/index.html
+    - src/main/resources/templates/contabilidad/honorarios-medicos.html
+    - src/main/resources/templates/contabilidad/nomina.html
+    - src/main/resources/templates/layout/sidebar.html
+    - src/main/java/com/medident/medident/config/SecurityConfig.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/resources/templates/acceso-denegado.html
+- Decisiones:
+    - `/contabilidad/**` queda restringido a `ROLE_ADMIN` sin agregar permisos modulares nuevos
+    - se agrego acceso en sidebar entre Historial Financiero y Certificaciones
+    - el reporte de Honorarios Medicos consume `gm_resumen_historico` y solo incluye items vinculados a base de doctores (`BASE_DOCTORES` o con `doctorId`)
+    - se incorporaron campos `doctorId` y `origen` en el detalle JSON historico de honorarios para trazabilidad
+    - exportaciones Excel/PDF usan logo institucional `logo-multimedica-quiche.png` por compatibilidad de librerias
+- Pendientes:
+    - construir submodulo Nomina completo (personal, calculo, historial y boletas)
+    - extender reporte de honorarios con agrupaciones avanzadas por doctor y resumen mensual
+
+### 2026-04-05 - Honorarios duales (manual y vinculados a base de doctores)
+- Objetivo: habilitar en Gastos Medicos y Emergencia el flujo dual de honorarios con filtros por rol/especialidad y doctor, dejando trazabilidad para Contabilidad
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/java/com/medident/medident/services/GmHabitacionService.java
+    - src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+    - src/main/java/com/medident/medident/model/GmHonorarioMedicoItem.java
+    - src/main/java/com/medident/medident/model/EmHonorarioMedicoItem.java
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+- Decisiones:
+    - manual y BD conviven en la misma tarjeta de honorarios con selector de modo
+    - se agrego filtro por rol (especialidad) y doctor con opcion "Todos" por defecto en dropdowns
+    - honorarios vinculados guardan `doctorId` y `origen=BASE_DOCTORES`
+    - honorarios manuales guardan `origen=MANUAL` para excluirlos del futuro submodulo de Honorarios Medicos en Contabilidad
+- Pendientes:
+    - construir el nuevo submodulo Contabilidad/Honorarios Medicos consumiendo solo items `BASE_DOCTORES`
+    - agregar exportacion Excel/PDF del submodulo con logo institucional
+
+### 2026-04-05 - Base API de doctores para honorarios en Gastos Medicos y Emergencia
+- Objetivo: preparar backend para dropdown de Rol (especialidad) y Doctor en honorarios, reutilizando la base de doctores activos
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se usa `Doctor.especialidad` como fuente de "Rol"
+    - se agregaron endpoints JSON `/api/doctores/roles` y `/api/doctores` en ambos controladores
+    - filtros soportados por rol y búsqueda (`q`) sobre nombre/especialidad
+- Pendientes:
+    - conectar estos endpoints en `detalle.html` y `habitacion.html` con soporte dual manual/BD
+    - persistir `doctorId` en items de honorario para trazabilidad en reportes de Contabilidad
+
+### 2026-04-05 - Ajuste de viewport movil y sidebar en layout global
+- Objetivo: corregir zoom inicial en movil sin alterar desktop y asegurar que la barra azul marino del sidebar llegue al fondo en movil sin scroll independiente del sidebar
+- Archivos tocados:
+    - src/main/resources/templates/layout/page.html
+    - src/main/resources/static/js/app.js
+    - src/main/resources/static/css/app.css
+- Decisiones:
+    - se mantiene base visual desktop (`width=1280`) y se aplica escala controlada solo en dispositivos tactiles con ancho menor a 1280
+    - se aplico ajuste temprano de viewport en `head` para evitar arranque visual agrandado
+    - se restringio el cambio al modo `app-desktop-only.desktop-touch-pan` para no impactar desktop
+    - se forzo sidebar movil a cubrir de `top:0` a `bottom:0` con `min-height:100dvh`
+    - se evito scroll independiente del sidebar en movil (`overflow-y:hidden`)
+    - se incremento version estatica a `medident-static-v3`
+- Pendientes:
+    - validar en dispositivos reales Android/iOS la apertura inicial en modo movil normal y en modo "sitio para computadora"
+    - confirmar en pantallas con notch/barras dinamicas que no quede espacio blanco inferior en sidebar
+
+### 2026-04-04 - Ajuste de regla de concurrencia de sesiones
+- Objetivo: corregir la regla operativa documentada para concurrencia de sesiones por rol
+- Archivos tocados:
+    - codex/skills/medident-spring-security-auditor/SKILL.md
+- Decisiones:
+    - ADMIN queda documentado con hasta 5 sesiones concurrentes
+    - otros usuarios quedan documentados con hasta 3 sesiones concurrentes
+    - AGENTS.md no requeria cambio porque no contenia esos valores numericos
+- Pendientes:
+    - validar en la configuracion real de Spring Security que la implementacion coincida con esta regla
+
+### 2026-04-04 - Base de migracion a Codex
+- Objetivo: dejar reglas permanentes del proyecto para uso en Codex
+- Archivos tocados:
+    - AGENTS.md
+    - docs/CONTEXTO_MEDIDENT.md
+    - docs/BITACORA_ACTUAL.md
+    - docs/ESTANDAR_VISUAL_MEDIDENT.md
+    - docs/MODULO_REPORTES_PLAN.md
+- Decisiones:
+    - usar AGENTS.md como instruccion durable del repo
+    - separar contexto largo en docs
+- Pendientes:
+    - completar comandos reales de build/test del proyecto
+    - actualizar bitacora con siguientes cambios reales
+
+### 2026-04-04 - Arranque funcional del submodulo Recetas
+- Objetivo: habilitar entrada real del submodulo Recetas y dejar operativo el flujo de receta libre sin dependencia de paciente registrado
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/RecetaController.java
+    - src/main/resources/templates/recetas/index.html
+    - src/main/resources/templates/recetas/nueva.html
+- Decisiones:
+    - `/recetas` queda como pantalla de entrada oficial del submodulo
+    - nueva receta usa paciente en texto libre y doctor activo desde base de doctores
+    - se mantiene compatibilidad con ruta antigua desde paciente (`/pacientes/{id}/recetas/nueva`) redirigiendo al flujo libre con nombre sugerido
+    - el PDF incluye logo institucional, marco fino y nombre de archivo oficial `Receta - Nombre del Paciente - DD-MM-YYYY.pdf`
+- Pendientes:
+    - implementar validacion de PIN para firma/generacion de receta
+    - agregar envio por WhatsApp y correo con trazabilidad
+    - evaluar persistencia opcional de recetas libres para historial futuro

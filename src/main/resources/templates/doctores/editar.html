@@ -284,7 +284,14 @@
                     <div class="doctor-grid">
                         <div>
                             <label class="doctor-label" for="especialidad">Especialidad</label>
-                            <input id="especialidad" name="especialidad" type="text" th:value="${doctor.especialidad}">
+                            <select id="especialidad" name="rolMedico" required>
+                                <option th:each="rol : ${rolesMedicos}"
+                                        th:value="${rol}"
+                                        th:selected="${doctor.rolMedico == rol}"
+                                        th:text="${rol.label}">
+                                    MEDICINA INTERNA
+                                </option>
+                            </select>
                         </div>
 
                         <div>
@@ -298,17 +305,10 @@
                         </div>
 
                         <div>
-                            <label class="doctor-label" for="colorAgenda">Color agenda</label>
-                            <select id="colorAgenda" name="colorAgenda" required>
-                                <option th:each="color : ${coloresAgenda}"
-                                        th:value="${color}"
-                                        th:selected="${doctor.colorAgenda == color}"
-                                        th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(color.name(), '_', ' ')))}">
-                                    Azul Oscuro
-                                </option>
-                            </select>
+                            <label class="doctor-label" for="colorAgendaAuto">Color agenda</label>
+                            <input id="colorAgendaAuto" type="text" value="Automatico por Especialidad (Rol Medico)" readonly>
                             <div class="doctor-help">
-                                Este color queda guardado para agenda y referencias visuales futuras.
+                                El sistema asigna automaticamente un color oscuro segun la Especialidad seleccionada.
                             </div>
                         </div>
 
@@ -324,7 +324,7 @@
                     <div class="doctor-section-head">
                         <h2 class="doctor-section-title">Seguridad de firma</h2>
                         <div class="doctor-section-subtitle">
-                            El PIN se utilizará para confirmar acciones sensibles, sin pedirlo innecesariamente a cada rato.
+                            Configuración reservada para fase futura (firma/sello/colegiado validado).
                         </div>
                     </div>
 
@@ -349,7 +349,8 @@
                     </div>
 
                     <div class="doctor-pin-note">
-                        Si dejas ambos campos vacíos, el PIN actual se conserva sin cambios. Solo escribe un nuevo PIN cuando quieras reasignarlo.
+                        Por el momento no se solicitará PIN para generar recetas médicas.
+                        Esta sección quedará disponible para una fase posterior.
                     </div>
                 </section>
 
@@ -390,3 +391,5 @@
 
 </th:block>
 </html>
+
+

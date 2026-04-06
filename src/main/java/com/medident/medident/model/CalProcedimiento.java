@@ -27,6 +27,10 @@ public class CalProcedimiento {
     @Column(nullable = false)
     private LocalDateTime fechaHora;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cirujano_doctor_id")
+    private Doctor cirujanoDoctor;
+
     private String cirujano;
     private String primerAyudante;
     private String segundoAyudante;
@@ -37,6 +41,9 @@ public class CalProcedimiento {
 
     @Column(nullable = false)
     private Integer duracionMinutos = 90;
+
+    @Column(nullable = false)
+    private Boolean jornadaMedica = false;
 
     // =========================================================
     // SNAPSHOT HISTÓRICO DEL PACIENTE
@@ -132,6 +139,14 @@ public class CalProcedimiento {
         this.cirujano = cirujano;
     }
 
+    public Doctor getCirujanoDoctor() {
+        return cirujanoDoctor;
+    }
+
+    public void setCirujanoDoctor(Doctor cirujanoDoctor) {
+        this.cirujanoDoctor = cirujanoDoctor;
+    }
+
     public String getPrimerAyudante() {
         return primerAyudante;
     }
@@ -180,6 +195,18 @@ public class CalProcedimiento {
         this.duracionMinutos = (duracionMinutos != null && duracionMinutos > 0)
                 ? duracionMinutos
                 : 90;
+    }
+
+    public Boolean getJornadaMedica() {
+        return jornadaMedica;
+    }
+
+    public boolean isJornadaMedica() {
+        return Boolean.TRUE.equals(jornadaMedica);
+    }
+
+    public void setJornadaMedica(Boolean jornadaMedica) {
+        this.jornadaMedica = Boolean.TRUE.equals(jornadaMedica);
     }
 
     public String getPacienteNombreSnapshot() {

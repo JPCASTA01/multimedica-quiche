@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Nuevo personal - Multimedica Quiche', 'Personal', 'general', ~{::content})}">
+
+<th:block th:fragment="content">
+
+    <style>
+        .personal-form-wrap{ width:100%; max-width:1320px; margin:0 auto; }
+        .personal-form-card{ padding:24px; border-radius:18px; }
+        .personal-form-header{ display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+        .personal-form-title{ margin:0; color:var(--text); }
+        .personal-form-subtitle{ margin-top:6px; color:var(--muted); }
+        .personal-sections{ display:grid; gap:16px; }
+        .personal-section{ border:1px solid var(--border); border-radius:16px; background:#fff; padding:18px; box-shadow:0 4px 14px rgba(15,23,42,.04); }
+        .personal-section-head{ margin-bottom:14px; }
+        .personal-section-title{ margin:0; font-size:1rem; font-weight:800; color:var(--text); }
+        .personal-section-subtitle{ margin-top:5px; color:var(--muted); font-size:.93rem; }
+        .personal-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; }
+        .personal-label{ display:block; margin:0 0 6px 0; font-weight:800; color:var(--text); }
+        .personal-help{ margin-top:7px; color:var(--muted); font-size:.9rem; line-height:1.4; }
+        .personal-switch-row{ margin-top:4px; padding:14px 16px; border:1px solid var(--border); border-radius:14px; background:#fff; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+        .personal-switch-copy{ display:flex; flex-direction:column; gap:4px; }
+        .personal-switch-title{ font-weight:800; color:var(--text); }
+        .personal-switch-sub{ color:var(--muted); font-size:.93rem; }
+        .switch{ position:relative; display:inline-block; width:58px; height:32px; flex:0 0 auto; }
+        .switch input{ opacity:0; width:0; height:0; }
+        .slider{ position:absolute; inset:0; cursor:pointer; background:#cfd8e3; transition:.2s ease; border-radius:999px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
+        .slider:before{ content:""; position:absolute; height:24px; width:24px; left:4px; top:4px; background:#fff; transition:.2s ease; border-radius:50%; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+        .switch input:checked + .slider{ background:var(--success); }
+        .switch input:checked + .slider:before{ transform:translateX(26px); }
+        .personal-actions{ margin-top:18px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+        .btn-soft{ border:1px solid var(--border); background:#fff; }
+        @media (max-width: 860px){ .personal-grid{ grid-template-columns:1fr; } }
+    </style>
+
+    <div class="card personal-form-wrap personal-form-card">
+        <div class="personal-form-header">
+            <div>
+                <h1 class="personal-form-title">Nuevo personal</h1>
+                <div class="personal-form-subtitle">Registro base de colaboradores para nomina y boletas de pago.</div>
+            </div>
+            <a class="btn btn-soft" th:href="@{/personal}">Volver</a>
+        </div>
+
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">Error</div>
+
+        <form th:action="@{/personal}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+            <div class="personal-sections">
+                <section class="personal-section">
+                    <div class="personal-section-head">
+                        <h2 class="personal-section-title">Datos personales</h2>
+                        <div class="personal-section-subtitle">Datos de identificacion y contacto.</div>
+                    </div>
+
+                    <div class="personal-grid">
+                        <div>
+                            <label class="personal-label" for="nombre">Nombre completo</label>
+                            <input id="nombre" name="nombre" type="text" required th:value="${personal.nombre}">
+                        </div>
+
+                        <div>
+                            <label class="personal-label" for="correo">Correo electronico</label>
+                            <input id="correo" name="correo" type="email" required th:value="${personal.correo}">
+                        </div>
+
+                        <div>
+                            <label class="personal-label" for="edad">Edad</label>
+                            <input id="edad" name="edad" type="number" min="0" max="120" th:value="${personal.edad}">
+                        </div>
+
+                        <div>
+                            <label class="personal-label" for="fechaNacimiento">Fecha de nacimiento</label>
+                            <input id="fechaNacimiento" name="fechaNacimiento" type="date" th:value="${personal.fechaNacimiento}">
+                        </div>
+
+                        <div style="grid-column:1 / -1;">
+                            <label class="personal-label" for="puesto">Puesto</label>
+                            <input id="puesto" name="puesto" type="text" required th:value="${personal.puesto}">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="personal-section">
+                    <div class="personal-section-head">
+                        <h2 class="personal-section-title">Configuracion salarial</h2>
+                        <div class="personal-section-subtitle">Puedes combinar salario mensual y salario por turno para calculo mixto.</div>
+                    </div>
+
+                    <div class="personal-grid">
+                        <div>
+                            <label class="personal-label" for="salarioMensual">Salario mensual (Q.)</label>
+                            <input id="salarioMensual" name="salarioMensual" type="number" min="0" step="0.01" th:value="${personal.salarioMensual}">
+                            <div class="personal-help">Si no aplica, dejalo en 0.</div>
+                        </div>
+
+                        <div>
+                            <label class="personal-label" for="salarioPorTurno">Salario por turno (Q.)</label>
+                            <input id="salarioPorTurno" name="salarioPorTurno" type="number" min="0" step="0.01" th:value="${personal.salarioPorTurno}">
+                            <div class="personal-help">Se usa en Nomina para multiplicar por turnos pagados.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="personal-section">
+                    <div class="personal-section-head">
+                        <h2 class="personal-section-title">Estado</h2>
+                        <div class="personal-section-subtitle">Controla si el colaborador aparece disponible para nomina.</div>
+                    </div>
+
+                    <div class="personal-switch-row">
+                        <div class="personal-switch-copy">
+                            <div class="personal-switch-title">Personal activo</div>
+                            <div class="personal-switch-sub">Solo el personal activo aparece en el submodulo de Nomina.</div>
+                        </div>
+
+                        <label class="switch" for="activo">
+                            <input id="activo" name="activo" type="checkbox" th:checked="${personal.activo}">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </section>
+            </div>
+
+            <div class="personal-actions">
+                <a class="btn btn-soft" th:href="@{/personal}">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Guardar personal</button>
+            </div>
+        </form>
+    </div>
+
+</th:block>
+</html>

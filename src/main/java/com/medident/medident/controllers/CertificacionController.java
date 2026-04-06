@@ -52,6 +52,11 @@ public class CertificacionController {
         return "certificaciones/lista";
     }
 
+    @GetMapping("/certificaciones/receta")
+    public String redirigirRecetas() {
+        return "redirect:/recetas";
+    }
+
     @GetMapping("/certificaciones/buena-salud")
     public String certificadoBuenaSalud(Model model) {
         model.addAttribute("doctorNombre", "");

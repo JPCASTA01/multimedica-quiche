@@ -176,8 +176,10 @@ public class GmHabitacionService {
 
                 GmHonorarioMedicoItem dst = new GmHonorarioMedicoItem();
                 dst.setId(honorarioItemSeq.getAndIncrement());
+                dst.setDoctorId(src.getDoctorId());
                 dst.setDoctorNombre(trimOrNull(src.getDoctorNombre()));
                 dst.setCargo(trimOrNull(src.getCargo()));
+                dst.setOrigen(trimOrNull(src.getOrigen()));
                 dst.setMonto(nz(src.getMonto()));
 
                 gm.getHonorariosMedicos().add(dst);
@@ -844,6 +846,10 @@ public class GmHabitacionService {
     // Honorarios
     // =========================
     public void agregarHonorarioMedico(Long habitacionId, String doctorNombre, String cargo, BigDecimal monto) {
+        agregarHonorarioMedico(habitacionId, null, doctorNombre, cargo, GmHonorarioMedicoItem.ORIGEN_MANUAL, monto);
+    }
+
+    public void agregarHonorarioMedico(Long habitacionId, Long doctorId, String doctorNombre, String cargo, String origen, BigDecimal monto) {
         if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
         if (monto == null) monto = BigDecimal.ZERO;
 
@@ -852,8 +858,11 @@ public class GmHabitacionService {
 
         GmHonorarioMedicoItem item = new GmHonorarioMedicoItem();
         item.setId(honorarioItemSeq.getAndIncrement());
+        item.setDoctorId(doctorId);
         item.setDoctorNombre(trimOrNull(doctorNombre));
         item.setCargo(trimOrNull(cargo));
+        String origenFinal = trimOrNull(origen);
+        item.setOrigen(origenFinal == null ? GmHonorarioMedicoItem.ORIGEN_MANUAL : origenFinal);
         item.setMonto(monto);
 
         h.getHonorariosMedicos().add(item);

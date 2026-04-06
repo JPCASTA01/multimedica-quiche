@@ -109,6 +109,17 @@
         </a>
 
         <a class="nav-item"
+           th:href="@{/contabilidad}"
+           th:classappend="${activeKey}=='contabilidad' ? ' active' : ''">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <path d="M12 2a7 7 0 0 1 7 7v1h1a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-1v1a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7v-1H3a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1V9a7 7 0 0 1 7-7h1zm-1 4a3 3 0 0 0-3 3v1h8V9a3 3 0 0 0-3-3h-2zm5 10H8v1a3 3 0 0 0 3 3h2a3 3 0 0 0 3-3v-1z"/>
+        </svg>
+      </span>
+            <span class="sidebar-text">Contabilidad</span>
+        </a>
+
+        <a class="nav-item"
            th:href="@{/certificaciones}"
            th:classappend="${activeKey}=='certificaciones' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">

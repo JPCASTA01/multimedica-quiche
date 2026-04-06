@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page(
+        'Contabilidad - Nomina',
+        'Contabilidad',
+        'contabilidad',
+        ~{::section}
+      )}">
+<section>
+
+    <style>
+        .no-page{ max-width:1320px; margin:0 auto; }
+        .no-shell{ border-radius:22px; padding:24px; box-shadow:0 10px 28px rgba(15,23,42,.07); }
+        .no-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .no-head h1{ margin:0; font-size:2rem; font-weight:900; color:#111827; }
+        .no-sub{ margin-top:8px; color:#64748b; }
+        .no-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+        .no-field label{ display:block; font-size:13px; font-weight:900; margin-bottom:6px; color:#0f172a; }
+        .input{ width:100%; border-radius:12px; padding:10px 12px; border:1px solid rgba(15,23,42,.14); background:#fff; }
+        .input:focus{ outline:none; border-color:rgba(29,78,216,.55); box-shadow:0 0 0 3px rgba(29,78,216,.14); }
+        .no-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
+        .no-mode-box{ display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; }
+        .no-mode-option{ display:block; margin:0; }
+        .no-mode-input{ display:none; }
+        .no-mode-btn{
+            min-height:46px; border-radius:12px; border:1px solid #d6dbe4; background:#f8fafc; color:#0f172a; font-weight:900;
+            display:flex; align-items:center; justify-content:center; gap:10px; cursor:pointer; transition:.18s ease;
+            box-shadow:0 2px 8px rgba(0,0,0,.04); user-select:none; padding:10px 14px; text-align:center;
+        }
+        .no-mode-input:checked + .no-mode-btn{
+            background:#0B1F3A; color:#fff; border-color:#0B1F3A; box-shadow:0 10px 25px rgba(11,31,58,.20);
+        }
+        .no-mode-dot{ width:10px; height:10px; border-radius:999px; background:currentColor; opacity:.65; }
+        .no-date-wrap{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .no-date-wrap.is-day{ grid-template-columns:1fr; }
+        .no-table{ width:100%; border-collapse:collapse; margin-top:16px; min-width:1220px; }
+        .no-wrap{ overflow-x:auto; }
+        .no-table th,.no-table td{ border-bottom:1px solid rgba(15,23,42,.08); padding:10px 8px; font-size:13px; }
+        .no-table th{ text-transform:uppercase; letter-spacing:.06em; font-size:12px; color:#475569; }
+        .no-table td input{ min-width:110px; }
+        .no-right{ text-align:right; }
+        .no-total{ display:flex; justify-content:flex-end; margin-top:12px; font-weight:900; font-size:20px; color:#0f172a; }
+        .no-empty{ color:#64748b; font-weight:700; padding:14px 8px; }
+        .flash{ margin-bottom:14px; padding:12px 14px; border-radius:14px; font-weight:800; }
+        .flash.ok{ background:rgba(34,197,94,.10); color:#166534; border:1px solid rgba(34,197,94,.20); }
+        .flash.err{ background:rgba(239,68,68,.10); color:#991b1b; border:1px solid rgba(239,68,68,.20); }
+        .no-chip{ display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(15,23,42,.12); background:#f8fafc; border-radius:999px; padding:5px 10px; font-weight:800; font-size:12px; }
+        .no-muted{ color:#64748b; font-size:12px; }
+        .no-history{ margin-top:22px; border-top:1px solid rgba(15,23,42,.08); padding-top:16px; }
+        .no-history h2{ margin:0 0 8px; font-size:20px; font-weight:900; color:#0f172a; }
+        @media (max-width: 1080px){ .no-grid{ grid-template-columns:1fr 1fr; } }
+        @media (max-width: 820px){ .no-grid,.no-date-wrap,.no-mode-box{ grid-template-columns:1fr; } }
+    </style>
+
+    <div class="no-page">
+        <div class="card no-shell">
+            <div th:if="${successMessage != null}" class="flash ok" th:text="${successMessage}">OK</div>
+            <div th:if="${errorMessage != null}" class="flash err" th:text="${errorMessage}">ERROR</div>
+
+            <div class="no-head">
+                <div>
+                    <h1>Nomina</h1>
+                    <div class="no-sub">Control de pagos de personal con bonos, horas extra, descuentos, turnos y boletas PDF.</div>
+                </div>
+            </div>
+
+            <form method="get" th:action="@{/contabilidad/nomina}">
+                <div class="no-grid">
+                    <div class="no-field">
+                        <label>Periodo</label>
+                        <div class="no-mode-box">
+                            <label class="no-mode-option">
+                                <input class="no-mode-input" type="radio" name="periodo" value="dia" th:checked="${periodo == 'dia'}">
+                                <span class="no-mode-btn"><span class="no-mode-dot"></span>Dia</span>
+                            </label>
+                            <label class="no-mode-option">
+                                <input class="no-mode-input" type="radio" name="periodo" value="rango" th:checked="${periodo == 'rango'}">
+                                <span class="no-mode-btn"><span class="no-mode-dot"></span>Rango</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="no-field" style="grid-column:span 2;">
+                        <label>Fecha</label>
+                        <div class="no-date-wrap" id="noDateWrap" th:classappend="${periodo == 'dia'} ? ' is-day' : ''">
+                            <div data-md-date-picker data-target-input="#noDesde">
+                                <input type="hidden" id="noDesde" name="desde" th:value="${desde}">
+                                <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                <div class="md-date-popover" data-md-date-popover hidden>
+                                    <div class="md-date-head">
+                                        <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                        <div class="md-date-title" data-md-date-title>Mes</div>
+                                        <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                    </div>
+                                    <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                    <div class="md-date-grid" data-md-date-grid></div>
+                                    <div class="md-date-actions">
+                                        <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                        <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="noHastaWrap">
+                                <div data-md-date-picker data-target-input="#noHasta">
+                                    <input type="hidden" id="noHasta" name="hasta" th:value="${hasta}">
+                                    <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha final</span></button>
+                                    <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                    <div class="md-date-popover" data-md-date-popover hidden>
+                                        <div class="md-date-head">
+                                            <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                            <div class="md-date-title" data-md-date-title>Mes</div>
+                                            <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                        </div>
+                                        <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                        <div class="md-date-grid" data-md-date-grid></div>
+                                        <div class="md-date-actions">
+                                            <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                            <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="no-actions">
+                    <button class="btn btn-primary" type="submit">Aplicar filtros</button>
+                </div>
+            </form>
+
+            <form method="post" th:action="@{/contabilidad/nomina/confirmar}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <input type="hidden" name="periodo" th:value="${periodo}">
+                <input type="hidden" name="desde" th:value="${desde}">
+                <input type="hidden" name="hasta" th:value="${hasta}">
+
+                <div class="no-wrap">
+                    <table class="no-table" id="nominaPreviewTable">
+                        <thead>
+                        <tr>
+                            <th>Personal</th>
+                            <th>Puesto</th>
+                            <th>Sueldo base</th>
+                            <th>Bono (Q.)</th>
+                            <th>Horas extra (Q.)</th>
+                            <th>Descuentos (Q.)</th>
+                            <th>Turnos</th>
+                            <th>Metodo</th>
+                            <th class="no-right">Total (Q.)</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${preview == null or #lists.isEmpty(preview)}">
+                            <td colspan="9" class="no-empty">No hay personal activo para calcular nomina.</td>
+                        </tr>
+
+                        <tr th:each="p : ${preview}"
+                            th:attr="data-sueldo=${p.salarioMensual},data-turno=${p.montoPorTurno},data-total-target=${'total_' + p.personalId}">
+                            <td>
+                                <input type="hidden" name="personalId" th:value="${p.personalId}">
+                                <strong th:text="${p.nombre}">Nombre</strong>
+                                <div class="no-muted" th:text="${p.correo}">correo@demo.com</div>
+                            </td>
+                            <td th:text="${p.puesto}">Puesto</td>
+                            <td>
+                                <span class="no-chip" th:text="${'Q. ' + #numbers.formatDecimal(p.sueldoBase,1,'COMMA',2,'POINT')}">Q. 0.00</span>
+                                <div class="no-muted" th:text="${'Mensual: Q. ' + #numbers.formatDecimal(p.salarioMensual,1,'COMMA',2,'POINT') + ' | Turno: Q. ' + #numbers.formatDecimal(p.montoPorTurno,1,'COMMA',2,'POINT')}"></div>
+                            </td>
+                            <td><input class="input money-input" type="number" min="0" step="0.01" th:name="${'bono_' + p.personalId}" value="0"></td>
+                            <td><input class="input money-input" type="number" min="0" step="0.01" th:name="${'horasExtra_' + p.personalId}" value="0"></td>
+                            <td><input class="input money-input" type="number" min="0" step="0.01" th:name="${'descuentos_' + p.personalId}" value="0"></td>
+                            <td><input class="input turnos-input" type="number" min="0" step="1" th:name="${'turnos_' + p.personalId}" value="0"></td>
+                            <td><span class="no-chip" th:text="${p.metodoCalculo}">MENSUAL</span></td>
+                            <td class="no-right" th:id="${'total_' + p.personalId}" th:text="${#numbers.formatDecimal(p.totalNeto,1,'COMMA',2,'POINT')}">0.00</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="no-actions">
+                    <button class="btn btn-primary" type="submit">Confirmar nomina</button>
+                </div>
+            </form>
+
+            <form method="post" th:action="@{/contabilidad/nomina/enviar-boletas}" style="margin-top:8px;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <input type="hidden" name="periodo" th:value="${periodo}">
+                <input type="hidden" name="desde" th:value="${desde}">
+                <input type="hidden" name="hasta" th:value="${hasta}">
+                <div class="no-actions" style="justify-content:flex-start;">
+                    <button class="btn btn-secondary" type="submit">Enviar boletas por correo (marcar envio)</button>
+                </div>
+            </form>
+
+            <div class="no-history">
+                <h2>Historial de pagos</h2>
+                <div class="no-wrap">
+                    <table class="no-table">
+                        <thead>
+                        <tr>
+                            <th>Fecha confirmacion</th>
+                            <th>Periodo</th>
+                            <th>Personal</th>
+                            <th>Puesto</th>
+                            <th class="no-right">Total neto (Q.)</th>
+                            <th>Boleta</th>
+                            <th>Accion</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${historial == null or #lists.isEmpty(historial)}">
+                            <td colspan="7" class="no-empty">No hay historial disponible para mostrar.</td>
+                        </tr>
+
+                        <tr th:each="h : ${historial}">
+                            <td th:text="${h.fechaConfirmacion != null ? #temporals.format(h.fechaConfirmacion, 'dd/MM/yyyy HH:mm') : ''}"></td>
+                            <td th:text="${h.periodoDesde + ' a ' + h.periodoHasta}"></td>
+                            <td>
+                                <strong th:text="${h.personalNombre}">Nombre</strong>
+                                <div class="no-muted" th:text="${h.correo}">correo@demo.com</div>
+                            </td>
+                            <td th:text="${h.puesto}">Puesto</td>
+                            <td class="no-right" th:text="${#numbers.formatDecimal(h.totalNeto,1,'COMMA',2,'POINT')}">0.00</td>
+                            <td>
+                                <span class="no-chip" th:text="${h.boletaEnviada} ? 'Enviada' : 'Pendiente'">Pendiente</span>
+                            </td>
+                            <td>
+                                <a class="btn btn-outline" target="_blank" rel="noopener" th:href="@{'/contabilidad/nomina/boleta/' + ${h.id} + '/pdf'}">PDF</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const radios = Array.from(document.querySelectorAll('input[name="periodo"]'));
+            const wrap = document.getElementById('noDateWrap');
+            const hastaWrap = document.getElementById('noHastaWrap');
+            const desdeInput = document.getElementById('noDesde');
+            const hastaInput = document.getElementById('noHasta');
+
+            function syncPeriodo() {
+                const selected = radios.find(r => r.checked);
+                const periodo = selected ? selected.value : 'dia';
+                const isDia = periodo === 'dia';
+
+                if (wrap) {
+                    if (isDia) wrap.classList.add('is-day');
+                    else wrap.classList.remove('is-day');
+                }
+                if (hastaWrap) {
+                    hastaWrap.style.display = isDia ? 'none' : '';
+                }
+                if (isDia && desdeInput && hastaInput) {
+                    hastaInput.value = desdeInput.value || '';
+                }
+            }
+
+            function toNum(value) {
+                const n = parseFloat(value);
+                return Number.isFinite(n) && n > 0 ? n : 0;
+            }
+
+            function updateRowTotal(row) {
+                const salarioMensual = toNum(row.getAttribute('data-sueldo'));
+                const montoTurno = toNum(row.getAttribute('data-turno'));
+                const targetId = row.getAttribute('data-total-target');
+                const target = targetId ? document.getElementById(targetId) : null;
+                if (!target) return;
+
+                const bonoInput = row.querySelector('input[name^="bono_"]');
+                const hxInput = row.querySelector('input[name^="horasExtra_"]');
+                const descInput = row.querySelector('input[name^="descuentos_"]');
+                const turnosInput = row.querySelector('input[name^="turnos_"]');
+
+                const bono = toNum(bonoInput ? bonoInput.value : 0);
+                const horasExtra = toNum(hxInput ? hxInput.value : 0);
+                const descuentos = toNum(descInput ? descInput.value : 0);
+                const turnos = Math.max(0, parseInt(turnosInput ? turnosInput.value : '0', 10) || 0);
+
+                const sueldoBase = salarioMensual + (montoTurno * turnos);
+                let total = sueldoBase + bono + horasExtra - descuentos;
+                if (total < 0) total = 0;
+
+                target.textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function bindPreview() {
+                const rows = Array.from(document.querySelectorAll('#nominaPreviewTable tbody tr[data-total-target]'));
+                rows.forEach(row => {
+                    const inputs = row.querySelectorAll('input');
+                    inputs.forEach(inp => inp.addEventListener('input', () => updateRowTotal(row)));
+                    updateRowTotal(row);
+                });
+            }
+
+            radios.forEach(r => r.addEventListener('change', syncPeriodo));
+            syncPeriodo();
+            bindPreview();
+        })();
+    </script>
+
+</section>
+</html>

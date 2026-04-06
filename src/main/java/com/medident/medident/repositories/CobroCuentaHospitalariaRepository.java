@@ -25,4 +25,6 @@ public interface CobroCuentaHospitalariaRepository extends JpaRepository<CobroCu
             Long clinicaId,
             Long pacienteId
     );
+
+    List<CobroCuentaHospitalaria> findByClinica_IdOrderByFechaHoraDesc(Long clinicaId);
 }

@@ -714,9 +714,37 @@ public class PacienteController {
                     ))
                     .collect(Collectors.toList());
 
-            cuentasHospitalarias = cobroCuentaHospitalariaRepository
+            List<CobroCuentaHospitalaria> cobrosHospitalarios = cobroCuentaHospitalariaRepository
                     .findByClinica_IdAndPacienteIdOrderByFechaHoraDesc(clinicaId, id)
                     .stream()
+                    .collect(Collectors.toCollection(java.util.ArrayList::new));
+
+            // Compatibilidad: recupera cobros antiguos que quedaron sin pacienteId,
+            // pero sí tienen datos que coinciden con el paciente actual.
+            List<CobroCuentaHospitalaria> cobrosSinPacienteId = cobroCuentaHospitalariaRepository
+                    .findByClinica_IdOrderByFechaHoraDesc(clinicaId)
+                    .stream()
+                    .filter(c -> c != null && c.getPacienteId() == null)
+                    .filter(c -> coincideCobroSinPacienteIdConPaciente(c, paciente))
+                    .toList();
+
+            java.util.LinkedHashMap<Long, CobroCuentaHospitalaria> cobrosUnicos = new java.util.LinkedHashMap<>();
+            for (CobroCuentaHospitalaria c : cobrosHospitalarios) {
+                if (c != null && c.getId() != null) {
+                    cobrosUnicos.put(c.getId(), c);
+                }
+            }
+            for (CobroCuentaHospitalaria c : cobrosSinPacienteId) {
+                if (c != null && c.getId() != null) {
+                    cobrosUnicos.putIfAbsent(c.getId(), c);
+                }
+            }
+
+            cuentasHospitalarias = cobrosUnicos.values().stream()
+                    .sorted(Comparator.comparing(
+                            CobroCuentaHospitalaria::getFechaHora,
+                            Comparator.nullsLast(Comparator.naturalOrder())
+                    ).reversed())
                     .map(c -> new CuentaHospitalariaHistorialItem(
                             c.getId(),
                             c.getFechaHora(),
@@ -1946,6 +1974,55 @@ public class PacienteController {
             }
         }
         return "";
+    }
+
+    private boolean coincideCobroSinPacienteIdConPaciente(CobroCuentaHospitalaria cobro, Paciente paciente) {
+        if (cobro == null || paciente == null) {
+            return false;
+        }
+
+        String dpiPaciente = normalizarSoloDigitos(paciente.getDpi());
+        String dpiCobro = normalizarSoloDigitos(cobro.getPacienteDpi());
+
+        if (dpiPaciente != null && dpiCobro != null) {
+            return dpiPaciente.equals(dpiCobro);
+        }
+
+        String nombrePaciente = normalizarTextoComparacion(joinNombrePaciente(paciente.getNombres(), paciente.getApellidos()));
+        String nombreCobro = normalizarTextoComparacion(cobro.getPacienteNombre());
+
+        return nombrePaciente != null
+                && nombreCobro != null
+                && nombrePaciente.equals(nombreCobro);
+    }
+
+    private String joinNombrePaciente(String nombres, String apellidos) {
+        String n = safe(nombres);
+        String a = safe(apellidos);
+        String full = (n + " " + a).trim();
+        return full.isBlank() ? null : full;
+    }
+
+    private String normalizarTextoComparacion(String value) {
+        String input = safe(value);
+        if (input.isBlank()) {
+            return null;
+        }
+        String out = Normalizer.normalize(input, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("\\s+", " ")
+                .trim();
+        return out.isBlank() ? null : out;
+    }
+
+    private String normalizarSoloDigitos(String value) {
+        String input = safe(value);
+        if (input.isBlank()) {
+            return null;
+        }
+        String out = input.replaceAll("\\D+", "");
+        return out.isBlank() ? null : out;
     }
 
     private String buildHistorialCuentaPdfUrl(CobroCuentaHospitalaria cobro) {

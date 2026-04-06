@@ -14,12 +14,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const DESKTOP_BASE_WIDTH = 1280;
+    const MOBILE_BREAKPOINT = 980;
+    const desktopViewportContent = `width=${DESKTOP_BASE_WIDTH}, initial-scale=1, viewport-fit=cover`;
+    const mobileViewportContent = 'width=device-width, initial-scale=1, viewport-fit=cover';
 
     const isDesktopOnly = () => document.body.classList.contains('app-desktop-only');
+    const isMobileViewport = () => window.innerWidth <= MOBILE_BREAKPOINT;
     const isTouchLike = () =>
         window.matchMedia('(pointer: coarse)').matches ||
         'ontouchstart' in window ||
         (navigator.maxTouchPoints || 0) > 0;
+
+    function syncDesktopViewportMeta(shouldUseDesktopPan) {
+        const viewportMeta = document.querySelector('meta[name="viewport"]');
+        if (!viewportMeta) return;
+
+        if (!isDesktopOnly()) {
+            viewportMeta.setAttribute('content', mobileViewportContent);
+            return;
+        }
+
+        if (isMobileViewport()) {
+            viewportMeta.setAttribute('content', mobileViewportContent);
+            return;
+        }
+
+        if (!shouldUseDesktopPan) {
+            viewportMeta.setAttribute('content', desktopViewportContent);
+            return;
+        }
+
+        const scale = Math.min(1, Math.max(0.1, window.innerWidth / DESKTOP_BASE_WIDTH));
+        const normalizedScale = Number(scale.toFixed(4));
+
+        viewportMeta.setAttribute(
+            'content',
+            `width=${DESKTOP_BASE_WIDTH}, initial-scale=${normalizedScale}, minimum-scale=${normalizedScale}, maximum-scale=${normalizedScale}, user-scalable=no, viewport-fit=cover`
+        );
+    }
 
     function syncDesktopViewportMode() {
         if (!isDesktopOnly()) {
@@ -27,10 +59,21 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.style.removeProperty('--desktop-base-width');
             document.body.style.removeProperty('--desktop-stage-width');
             document.body.style.removeProperty('--desktop-stage-height');
+            syncDesktopViewportMeta(false);
+            return;
+        }
+
+        if (isMobileViewport()) {
+            document.body.classList.remove('desktop-touch-pan');
+            document.body.style.removeProperty('--desktop-base-width');
+            document.body.style.setProperty('--desktop-stage-width', '100%');
+            document.body.style.setProperty('--desktop-stage-height', 'auto');
+            syncDesktopViewportMeta(false);
             return;
         }
 
         const shouldUseDesktopPan = isTouchLike() && window.innerWidth < DESKTOP_BASE_WIDTH;
+        syncDesktopViewportMeta(shouldUseDesktopPan);
 
         document.body.style.setProperty('--desktop-base-width', String(DESKTOP_BASE_WIDTH));
         document.body.classList.toggle('desktop-touch-pan', shouldUseDesktopPan);
@@ -98,6 +141,15 @@ document.addEventListener('DOMContentLoaded', () => {
     function handleResponsiveRefresh() {
         syncDesktopViewportMode();
         syncSidebarState();
+        syncTopbarPillsStartPosition();
+    }
+
+    function syncTopbarPillsStartPosition() {
+        if (!isMobileViewport()) return;
+
+        document.querySelectorAll('.tb-center').forEach((nav) => {
+            nav.scrollLeft = 0;
+        });
     }
 
     let responsiveRefreshRaf = null;
@@ -119,6 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     syncDesktopViewportMode();
     syncSidebarState();
+    syncTopbarPillsStartPosition();
 
     const dropdowns = document.querySelectorAll('.dropdown');
     dropdowns.forEach((dd) => {

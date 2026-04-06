@@ -23,3 +23,19 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: MEDIDENT_MAIL_ENABLED
+        value: "true"
+      - key: MEDIDENT_MAIL_PROVIDER
+        value: resend
+      - key: MEDIDENT_MAIL_FROM
+        value: no-reply@notificaciones.multimedicaquiche.com
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_BASE_URL
+        value: https://api.resend.com
+      - key: RESEND_FROM_EMAIL
+        value: no-reply@notificaciones.multimedicaquiche.com
+      - key: RESEND_FROM_NAME
+        value: Multimedica Quiche
+      - key: MEDIDENT_AGENDA_UBICACION_DEFAULT
+        value: Multimedica Quiche

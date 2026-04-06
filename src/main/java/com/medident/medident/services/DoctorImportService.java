@@ -45,7 +45,7 @@ public class DoctorImportService {
 
             Row row0 = sheet.createRow(0);
             row0.setHeightInPoints(26);
-            crearCelda(row0, 0, "Plantilla de importación - Doctores", titleStyle);
+            crearCelda(row0, 0, "Plantilla de importaciÃ³n - Doctores", titleStyle);
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 10));
 
             Row row1 = sheet.createRow(1);
@@ -60,25 +60,28 @@ public class DoctorImportService {
             crearCelda(row3, 0, "1) Nombre es obligatorio.", infoStyle);
 
             Row row4 = sheet.createRow(4);
-            crearCelda(row4, 0, "2) Color Agenda debe coincidir con uno de estos valores: AZUL_OSCURO, VERDE_OSCURO, MORADO_OSCURO, VINO, NARANJA_QUEMADO, TEAL_OSCURO, GRIS_GRAFITO.", infoStyle);
+            crearCelda(row4, 0, "2) Especialidad (Rol Medico) debe ser uno de: CIRUJANO, MEDICINA INTERNA, GINECOLOGO, PEDIATRA, TRAUMATOLOGIA, TECNICO ANESTESIA, ANESTESISTA, TERAPISTA, OTORRINOLARINGOLOGO.", infoStyle);
             sheet.addMergedRegion(new CellRangeAddress(4, 4, 0, 10));
 
             Row row5 = sheet.createRow(5);
-            crearCelda(row5, 0, "3) Activo acepta: SI / NO / TRUE / FALSE / 1 / 0.", infoStyle);
+            crearCelda(row5, 0, "3) Color Agenda es opcional. Si lo dejas vacio o pones AUTO, se asigna automaticamente por Rol Medico. Tambien puedes usar: AZUL_OSCURO, VERDE_OSCURO, MORADO_OSCURO, VINO, NARANJA_QUEMADO, TEAL_OSCURO, GRIS_GRAFITO.", infoStyle);
 
             Row row6 = sheet.createRow(6);
-            crearCelda(row6, 0, "4) PIN es opcional, pero si lo escribes debe tener exactamente 4 dígitos.", infoStyle);
+            crearCelda(row6, 0, "4) Activo acepta: SI / NO / TRUE / FALSE / 1 / 0.", infoStyle);
+
+            Row row7 = sheet.createRow(7);
+            crearCelda(row7, 0, "5) PIN es opcional, pero si lo escribes debe tener exactamente 4 digitos.", infoStyle);
 
             Row headerRow = sheet.createRow(8);
             String[] headers = {
                     "Nombre",
-                    "Teléfono",
+                    "TelÃ©fono",
                     "Correo",
                     "Especialidad",
                     "Subespecialidad",
                     "Colegiado",
-                    "Clínica",
-                    "Color Agenda",
+                    "ClÃ­nica",
+                    "Color Agenda (Opcional)",
                     "Activo",
                     "PIN",
                     "Observaciones"
@@ -90,14 +93,14 @@ public class DoctorImportService {
 
             Row exampleRow = sheet.createRow(9);
             String[] example = {
-                    "Dr. Juan Pérez",
+                    "Dr. Juan PÃ©rez",
                     "5555-0000",
                     "doctor@multimedica.com",
-                    "Ginecología",
-                    "Laparoscopía",
+                    "GINECOLOGO",
+                    "LaparoscopÃ­a",
                     "COL-1001",
                     "Multimedica Quiche",
-                    "AZUL_OSCURO",
+                    "AUTO",
                     "SI",
                     "1234",
                     "Registro de ejemplo"
@@ -143,7 +146,7 @@ public class DoctorImportService {
             }
 
             if (sheet == null) {
-                return ImportacionResultado.conErrorGeneral("No se pudo encontrar una hoja válida en el archivo Excel.");
+                return ImportacionResultado.conErrorGeneral("No se pudo encontrar una hoja vÃ¡lida en el archivo Excel.");
             }
 
             DataFormatter formatter = new DataFormatter();
@@ -179,18 +182,24 @@ public class DoctorImportService {
                     doctor.setNombre(nombre);
                     doctor.setTelefono(telefono.isBlank() ? null : telefono);
                     doctor.setCorreo(correo.isBlank() ? null : correo);
-                    doctor.setEspecialidad(especialidad.isBlank() ? null : especialidad);
+                    Doctor.RolMedico rolMedico = resolverRolMedico(especialidad);
+                    if (rolMedico == null) {
+                        omitidos++;
+                        errores.add("Fila " + (i + 1) + ": Especialidad invalida. Usa uno de los roles medicos permitidos.");
+                        continue;
+                    }
+                    doctor.setRolMedico(rolMedico);
                     doctor.setSubespecialidad(subespecialidad.isBlank() ? null : subespecialidad);
                     doctor.setColegiado(colegiado.isBlank() ? null : colegiado);
                     doctor.setClinica(clinica.isBlank() ? null : clinica);
                     doctor.setObservaciones(observaciones.isBlank() ? null : observaciones);
-                    doctor.setColorAgenda(resolverColorAgenda(colorAgendaRaw));
+                    doctor.setColorAgenda(resolverColorAgenda(colorAgendaRaw, rolMedico));
                     doctor.setActivo(resolverActivo(activoRaw));
 
                     if (!pinRaw.isBlank()) {
                         if (!esPinValido(pinRaw)) {
                             omitidos++;
-                            errores.add("Fila " + (i + 1) + ": el PIN debe tener exactamente 4 dígitos.");
+                            errores.add("Fila " + (i + 1) + ": el PIN debe tener exactamente 4 dÃ­gitos.");
                             continue;
                         }
                         doctor.setPinHash(passwordEncoder.encode(pinRaw));
@@ -236,9 +245,9 @@ public class DoctorImportService {
         return Optional.empty();
     }
 
-    private Doctor.ColorAgenda resolverColorAgenda(String valor) {
+    private Doctor.ColorAgenda resolverColorAgenda(String valor, Doctor.RolMedico rolMedico) {
         if (valor == null || valor.isBlank()) {
-            return Doctor.ColorAgenda.AZUL_OSCURO;
+            return Doctor.colorAgendaPorRol(rolMedico);
         }
 
         String normalizado = valor.trim()
@@ -246,11 +255,19 @@ public class DoctorImportService {
                 .replace(' ', '_')
                 .replace('-', '_');
 
+        if ("AUTO".equals(normalizado)) {
+            return Doctor.colorAgendaPorRol(rolMedico);
+        }
+
         try {
             return Doctor.ColorAgenda.valueOf(normalizado);
         } catch (Exception ex) {
-            throw new IllegalArgumentException("Color Agenda inválido: " + valor);
+            throw new IllegalArgumentException("Color Agenda invÃ¡lido: " + valor);
         }
+    }
+
+    private Doctor.RolMedico resolverRolMedico(String valor) {
+        return Doctor.RolMedico.fromInput(valor);
     }
 
     private boolean resolverActivo(String valor) {
@@ -260,7 +277,7 @@ public class DoctorImportService {
 
         String normalizado = valor.trim().toLowerCase(Locale.ROOT);
         return normalizado.equals("si")
-                || normalizado.equals("sí")
+                || normalizado.equals("sÃ­")
                 || normalizado.equals("true")
                 || normalizado.equals("1")
                 || normalizado.equals("activo");
@@ -437,14 +454,14 @@ public class DoctorImportService {
         }
 
         public String construirMensajeExito() {
-            return "Importación finalizada. Creados: " + creados
+            return "ImportaciÃ³n finalizada. Creados: " + creados
                     + " | Actualizados: " + actualizados
                     + " | Omitidos: " + omitidos + ".";
         }
 
         public String construirMensajeErrores() {
             int limite = Math.min(errores.size(), 8);
-            StringBuilder sb = new StringBuilder("Se encontraron errores en la importación: ");
+            StringBuilder sb = new StringBuilder("Se encontraron errores en la importaciÃ³n: ");
 
             for (int i = 0; i < limite; i++) {
                 if (i > 0) {
@@ -454,10 +471,11 @@ public class DoctorImportService {
             }
 
             if (errores.size() > limite) {
-                sb.append(" | ... y ").append(errores.size() - limite).append(" más.");
+                sb.append(" | ... y ").append(errores.size() - limite).append(" mÃ¡s.");
             }
 
             return sb.toString();
         }
     }
 }
+

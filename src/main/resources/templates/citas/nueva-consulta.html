@@ -134,6 +134,59 @@
 
     .hidden{ display:none !important; }
 
+    .mini-switch-row{
+      grid-column:1 / -1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px 14px;
+      background:#f8fafc;
+    }
+
+    .mini-switch-copy{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+
+    .mini-switch-title{ font-weight:900; font-size:14px; color:#111827; }
+    .mini-switch-sub{ font-size:12px; color:var(--muted); font-weight:800; }
+
+    .md-switch{
+      position:relative;
+      display:inline-flex;
+      width:56px;
+      height:30px;
+      flex:0 0 auto;
+    }
+    .md-switch input{ position:absolute; opacity:0; width:0; height:0; }
+    .md-switch-slider{
+      position:relative;
+      width:56px;
+      height:30px;
+      border-radius:999px;
+      background:#cbd5e1;
+      cursor:pointer;
+      transition:all .2s ease;
+    }
+    .md-switch-slider::after{
+      content:"";
+      position:absolute;
+      top:3px;
+      left:3px;
+      width:24px;
+      height:24px;
+      border-radius:999px;
+      background:#fff;
+      box-shadow:0 2px 8px rgba(0,0,0,.18);
+      transition:all .2s ease;
+    }
+    .md-switch input:checked + .md-switch-slider{ background:#14532d; }
+    .md-switch input:checked + .md-switch-slider::after{ transform:translateX(26px); }
+
     dialog.blur-dialog{
       border:none;
       border-radius:18px;
@@ -307,16 +360,44 @@
           </div>
 
           <div>
+            <label>Especialidad (filtro)</label>
+            <select class="input" id="doctorEspecialidadFiltro">
+              <option value="">Todas</option>
+            </select>
+            <div class="help">Filtra el listado de medicos por especialidad.</div>
+          </div>
+
+          <div>
             <label>Dr. Asignado</label>
-            <input class="input" id="doctorAsignado" name="doctorAsignado" required placeholder="Ej: Mario"
-                   th:value="${doctorAsignadoSel != null ? doctorAsignadoSel : ''}"/>
-            <div class="help">Si escriben Mario, mario o doctor mario, se guardará como Dr. Mario.</div>
+            <select class="input" id="doctorAsignadoId" name="doctorAsignadoId" required>
+              <option value="" disabled th:selected="${doctorAsignadoIdSel == null}">-- Selecciona doctor --</option>
+              <option th:each="d : ${doctoresAgenda}"
+                      th:value="${d.id}"
+                      th:attr="data-rol=${d.especialidad != null ? d.especialidad : ''}"
+                      th:selected="${doctorAsignadoIdSel != null and doctorAsignadoIdSel == d.id}"
+                      th:text="${d.nombreConTitulo + (d.especialidad != null and !#strings.isEmpty(d.especialidad) ? ' - ' + d.especialidad : '')}">
+                Dr. Nombre
+              </option>
+            </select>
+            <div class="help">Selecciona un doctor activo del catalogo.</div>
           </div>
 
           <div>
             <label>Dr. Suplente</label>
             <input class="input" id="doctorSuplente" name="doctorSuplente" placeholder="Llenar solo si cambió el doctor asignado"
                    th:value="${doctorSuplenteSel != null ? doctorSuplenteSel : ''}"/>
+          </div>
+
+          <div class="mini-switch-row">
+            <div class="mini-switch-copy">
+              <div class="mini-switch-title">Jornada Medica</div>
+              <div class="mini-switch-sub">Si esta activa, no se enviara correo al doctor.</div>
+            </div>
+            <label class="md-switch" aria-label="Jornada Medica">
+              <input type="checkbox" name="jornadaMedica" value="true"
+                     th:checked="${jornadaMedicaSel}">
+              <span class="md-switch-slider"></span>
+            </label>
           </div>
 
           <div style="grid-column:1 / -1;">
@@ -382,9 +463,9 @@
           const inTelefono = document.getElementById('pacienteTelefono');
           const inDpi = document.getElementById('pacienteDpi');
           const inCorreo = document.getElementById('pacienteCorreo');
-
-          const doctorAsignado = document.getElementById('doctorAsignado');
           const doctorSuplente = document.getElementById('doctorSuplente');
+          const doctorEspecialidadFiltro = document.getElementById('doctorEspecialidadFiltro');
+          const doctorAsignadoSelect = document.getElementById('doctorAsignadoId');
 
           const dataEl = document.getElementById('pacientesData');
 
@@ -400,6 +481,10 @@
                     .toString()
                     .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
                     .toLowerCase().trim();
+          }
+
+          function normRol(s){
+            return norm(s).replace(/\s+/g, ' ');
           }
 
           function normalizarDoctor(value){
@@ -514,6 +599,56 @@
             });
           }
 
+          function setupFiltroDoctor(){
+            if (!doctorEspecialidadFiltro || !doctorAsignadoSelect) return;
+
+            const doctorOptions = Array.from(doctorAsignadoSelect.options).filter(opt => {
+              return String(opt.value || '').trim() !== '';
+            });
+
+            const roles = new Map();
+            doctorOptions.forEach(opt => {
+              const rol = String(opt.dataset.rol || '').trim();
+              const key = normRol(rol);
+              if (key && !roles.has(key)) {
+                roles.set(key, rol);
+              }
+            });
+
+            doctorEspecialidadFiltro.innerHTML = '<option value="">Todas</option>';
+            Array.from(roles.values())
+                    .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+                    .forEach((rol) => {
+                      const opt = document.createElement('option');
+                      opt.value = rol;
+                      opt.textContent = rol;
+                      doctorEspecialidadFiltro.appendChild(opt);
+                    });
+
+            function applyDoctorFilter(){
+              const filtro = normRol(doctorEspecialidadFiltro.value || '');
+              let selectedVisible = false;
+
+              doctorOptions.forEach((opt) => {
+                const rol = normRol(opt.dataset.rol || '');
+                const visible = !filtro || rol === filtro;
+                opt.hidden = !visible;
+                opt.disabled = !visible;
+
+                if (visible && String(opt.value) === String(doctorAsignadoSelect.value || '')) {
+                  selectedVisible = true;
+                }
+              });
+
+              if (!selectedVisible) {
+                doctorAsignadoSelect.value = '';
+              }
+            }
+
+            doctorEspecialidadFiltro.addEventListener('change', applyDoctorFilter);
+            applyDoctorFilter();
+          }
+
           function selectItem(paciente){
             if (!paciente) return;
 
@@ -626,21 +761,14 @@
                 return;
               }
 
-              if (doctorAsignado) {
-                doctorAsignado.value = normalizarDoctor(doctorAsignado.value);
-              }
-
               if (doctorSuplente) {
                 doctorSuplente.value = normalizarDoctor(doctorSuplente.value);
-
-                if (doctorAsignado && doctorSuplente.value === doctorAsignado.value) {
-                  doctorSuplente.value = '';
-                }
               }
             });
           }
 
           setMode(currentMode(), true);
+          setupFiltroDoctor();
           setupDialogDuplicado();
         })();
       </script>
@@ -650,3 +778,4 @@
 </section>
 </body>
 </html>
+

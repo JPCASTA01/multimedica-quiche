@@ -488,15 +488,21 @@ public class EmergenciaHabitacionService {
     // HONORARIOS
     // =========================
     public void agregarHonorario(Long habitacionId, String doctorNombre, String cargo, BigDecimal monto) {
+        agregarHonorario(habitacionId, null, doctorNombre, cargo, EmHonorarioMedicoItem.ORIGEN_MANUAL, monto);
+    }
+
+    public void agregarHonorario(Long habitacionId, Long doctorId, String doctorNombre, String cargo, String origen, BigDecimal monto) {
         EmHabitacion h = getOrThrow(habitacionId);
 
         BigDecimal m = nz(monto);
-        if (m.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("Monto inválido.");
+        if (m.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("Monto invalido.");
 
         EmHonorarioMedicoItem it = new EmHonorarioMedicoItem();
         it.setId(nextItemId());
+        it.setDoctorId(doctorId);
         it.setDoctorNombre(safe(doctorNombre));
         it.setCargo(safe(cargo));
+        it.setOrigen(safe(origen) == null ? EmHonorarioMedicoItem.ORIGEN_MANUAL : safe(origen));
         it.setMonto(m);
 
         h.getHonorariosMedicos().add(it);
@@ -514,7 +520,11 @@ public class EmergenciaHabitacionService {
     }
 
     public void agregarHonorarioMedico(Long habitacionId, String doctorNombre, String cargo, BigDecimal monto) {
-        agregarHonorario(habitacionId, doctorNombre, cargo, monto);
+        agregarHonorario(habitacionId, null, doctorNombre, cargo, EmHonorarioMedicoItem.ORIGEN_MANUAL, monto);
+    }
+
+    public void agregarHonorarioMedico(Long habitacionId, Long doctorId, String doctorNombre, String cargo, String origen, BigDecimal monto) {
+        agregarHonorario(habitacionId, doctorId, doctorNombre, cargo, origen, monto);
     }
 
     public void eliminarHonorarioMedico(Long habitacionId, Long itemId) {
@@ -699,8 +709,10 @@ public class EmergenciaHabitacionService {
             if (x == null) continue;
             EmHonorarioMedicoItem c = new EmHonorarioMedicoItem();
             c.setId(x.getId());
+            c.setDoctorId(x.getDoctorId());
             c.setDoctorNombre(x.getDoctorNombre());
             c.setCargo(x.getCargo());
+            c.setOrigen(x.getOrigen());
             c.setMonto(x.getMonto());
             out.add(c);
         }
@@ -991,3 +1003,4 @@ public class EmergenciaHabitacionService {
         return null;
     }
 }
+

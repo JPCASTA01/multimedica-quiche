@@ -20,6 +20,10 @@ public class Cita {
     @ManyToOne(optional = false)
     private Usuario doctor;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_agenda_id")
+    private Doctor doctorAgenda;
+
     @Column(name = "doctor_asignado", length = 160)
     private String doctorAsignado;
 
@@ -41,6 +45,9 @@ public class Cita {
 
     @Column(nullable = false)
     private Integer duracionMinutos = 60;
+
+    @Column(nullable = false)
+    private Boolean jornadaMedica = false;
 
     public Long getId() {
         return id;
@@ -68,6 +75,14 @@ public class Cita {
 
     public void setDoctor(Usuario doctor) {
         this.doctor = doctor;
+    }
+
+    public Doctor getDoctorAgenda() {
+        return doctorAgenda;
+    }
+
+    public void setDoctorAgenda(Doctor doctorAgenda) {
+        this.doctorAgenda = doctorAgenda;
     }
 
     public String getDoctorAsignado() {
@@ -126,6 +141,18 @@ public class Cita {
         this.duracionMinutos = (duracionMinutos != null && duracionMinutos > 0)
                 ? duracionMinutos
                 : 60;
+    }
+
+    public Boolean getJornadaMedica() {
+        return jornadaMedica;
+    }
+
+    public boolean isJornadaMedica() {
+        return Boolean.TRUE.equals(jornadaMedica);
+    }
+
+    public void setJornadaMedica(Boolean jornadaMedica) {
+        this.jornadaMedica = Boolean.TRUE.equals(jornadaMedica);
     }
 
     private String normalizeNullable(String value) {

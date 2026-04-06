@@ -2,6 +2,7 @@ package com.medident.medident.controllers;
 
 import com.medident.medident.model.CobroCuentaHospitalaria;
 import com.medident.medident.model.CuentaBancariaFarmacia;
+import com.medident.medident.model.Doctor;
 import com.medident.medident.model.GmGastoFarmaciaItem;
 import com.medident.medident.model.GmHabitacion;
 import com.medident.medident.model.GmHonorarioMedicoItem;
@@ -16,6 +17,7 @@ import com.medident.medident.model.TipoMovimientoCuenta;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.CobroCuentaHospitalariaRepository;
 import com.medident.medident.repositories.CuentaBancariaFarmaciaRepository;
+import com.medident.medident.repositories.DoctorRepository;
 import com.medident.medident.repositories.GmMovimientoCuentaRepository;
 import com.medident.medident.repositories.GmResumenHistoricoRepository;
 import com.medident.medident.repositories.InsumoRepository;
@@ -64,6 +66,7 @@ public class GastosMedicosHabitacionesController {
     private final GmResumenHistoricoRepository resumenHistoricoRepository;
     private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
     private final CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository;
+    private final DoctorRepository doctorRepository;
     private final UsuarioRepository usuarioRepository;
     private final ObjectMapper objectMapper;
 
@@ -82,6 +85,7 @@ public class GastosMedicosHabitacionesController {
             GmResumenHistoricoRepository resumenHistoricoRepository,
             CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository,
             CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository,
+            DoctorRepository doctorRepository,
             UsuarioRepository usuarioRepository
     ) {
         this.habitacionService = habitacionService;
@@ -94,6 +98,7 @@ public class GastosMedicosHabitacionesController {
         this.resumenHistoricoRepository = resumenHistoricoRepository;
         this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
         this.cuentaBancariaFarmaciaRepository = cuentaBancariaFarmaciaRepository;
+        this.doctorRepository = doctorRepository;
         this.usuarioRepository = usuarioRepository;
         this.objectMapper = new ObjectMapper().findAndRegisterModules();
     }
@@ -413,6 +418,77 @@ public class GastosMedicosHabitacionesController {
     }
 
     // =========================
+    // API (JSON) - Doctores
+    // =========================
+    @GetMapping("/api/doctores/roles")
+    @ResponseBody
+    public List<String> apiDoctoresRoles() {
+        List<Doctor> doctores = doctorRepository.findByActivoTrueOrderByNombreAsc();
+        List<String> roles = new ArrayList<>();
+
+        for (Doctor doctor : doctores) {
+            if (doctor == null) continue;
+            String rol = trimOrNull(doctor.getEspecialidad());
+            if (rol == null) continue;
+
+            boolean yaExiste = roles.stream().anyMatch(r -> r.equalsIgnoreCase(rol));
+            if (!yaExiste) {
+                roles.add(rol);
+            }
+        }
+
+        roles.sort(String.CASE_INSENSITIVE_ORDER);
+        return roles;
+    }
+
+    @GetMapping("/api/doctores")
+    @ResponseBody
+    public List<DoctorLite> apiDoctores(
+            @RequestParam(required = false) String rol,
+            @RequestParam(required = false) String q
+    ) {
+        String rolFiltro = trimOrNull(rol);
+        String query = trimOrNull(q);
+
+        List<Doctor> doctores = doctorRepository.findByActivoTrueOrderByNombreAsc();
+        List<DoctorLite> out = new ArrayList<>();
+
+        for (Doctor doctor : doctores) {
+            if (doctor == null || doctor.getId() == null) continue;
+
+            String nombre = trimOrNull(doctor.getNombre());
+            String especialidad = trimOrNull(doctor.getEspecialidad());
+
+            if (rolFiltro != null && !"TODOS".equalsIgnoreCase(rolFiltro)) {
+                if (especialidad == null || !especialidad.equalsIgnoreCase(rolFiltro)) {
+                    continue;
+                }
+            }
+
+            if (query != null) {
+                String qLower = query.toLowerCase(Locale.ROOT);
+                String nombreLower = nombre == null ? "" : nombre.toLowerCase(Locale.ROOT);
+                String especialidadLower = especialidad == null ? "" : especialidad.toLowerCase(Locale.ROOT);
+                if (!nombreLower.contains(qLower) && !especialidadLower.contains(qLower)) {
+                    continue;
+                }
+            }
+
+            DoctorLite dto = new DoctorLite();
+            dto.id = doctor.getId();
+            dto.nombre = nombre;
+            dto.rol = especialidad;
+            out.add(dto);
+        }
+
+        out.sort(Comparator.comparing(
+                d -> d.nombre == null ? "" : d.nombre,
+                String.CASE_INSENSITIVE_ORDER
+        ));
+        return out;
+    }
+
+    // =========================
     // INSUMOS
     // =========================
     @PostMapping("/{id}/hospitalizacion-insumos/agregar")
@@ -593,18 +669,48 @@ public class GastosMedicosHabitacionesController {
     @PostMapping("/{id}/honorarios/agregar")
     public String agregarHonorario(
             @PathVariable Long id,
+            @RequestParam(required = false) String modoHonorario,
+            @RequestParam(required = false) Long doctorId,
             @RequestParam(required = false) String doctorNombre,
             @RequestParam(required = false) String cargo,
             @RequestParam(required = false) BigDecimal monto,
             RedirectAttributes ra
     ) {
         try {
-            habitacionService.agregarHonorarioMedico(
-                    id,
-                    trimOrNull(doctorNombre),
-                    trimOrNull(cargo),
-                    nz(monto)
-            );
+            String modo = trimOrNull(modoHonorario);
+            boolean modoBd = "BD".equalsIgnoreCase(modo) || (doctorId != null && !"MANUAL".equalsIgnoreCase(modo));
+
+            if (modoBd) {
+                if (doctorId == null) {
+                    throw new IllegalArgumentException("Selecciona un doctor de la base de datos.");
+                }
+
+                Doctor doctor = doctorRepository.findById(doctorId)
+                        .orElseThrow(() -> new IllegalArgumentException("Doctor no encontrado en la base de datos."));
+
+                habitacionService.agregarHonorarioMedico(
+                        id,
+                        doctor.getId(),
+                        trimOrNull(doctor.getNombre()),
+                        trimOrNull(doctor.getEspecialidad()),
+                        GmHonorarioMedicoItem.ORIGEN_BASE_DOCTORES,
+                        nz(monto)
+                );
+            } else {
+                String nombreManual = trimOrNull(doctorNombre);
+                if (nombreManual == null) {
+                    throw new IllegalArgumentException("Ingresa el nombre para el honorario manual.");
+                }
+
+                habitacionService.agregarHonorarioMedico(
+                        id,
+                        null,
+                        nombreManual,
+                        trimOrNull(cargo),
+                        GmHonorarioMedicoItem.ORIGEN_MANUAL,
+                        nz(monto)
+                );
+            }
             ra.addFlashAttribute("success", "Honorario agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -1064,33 +1170,85 @@ public class GastosMedicosHabitacionesController {
     private Long resolverPacienteIdPorDatosHabitacion(
             String pacienteDpi,
             String pacienteNombre,
-            String pacienteCorreo
+            String pacienteCorreo,
+            String pacienteTelefono
     ) {
         String dpiNormalizado = trimOrNull(pacienteDpi);
+        String nombreNormalizado = normalizarTextoComparacion(pacienteNombre);
+        String correoNormalizado = normalizarTextoComparacion(pacienteCorreo);
+        String telefonoNormalizado = normalizarTelefono(pacienteTelefono);
+
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual != null && usuarioActual.getClinica() != null)
+                ? usuarioActual.getClinica().getId()
+                : null;
+
+        List<Paciente> candidatos = (clinicaId != null)
+                ? pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId)
+                : pacienteRepository.findAll();
+
         if (dpiNormalizado != null) {
-            Optional<Paciente> paciente = pacienteRepository.findByDpi(dpiNormalizado);
-            if (paciente.isPresent()) {
-                return paciente.get().getId();
+            if (clinicaId != null) {
+                Optional<Paciente> paciente = pacienteRepository.findByDpiAndClinica_Id(dpiNormalizado, clinicaId);
+                if (paciente.isPresent()) {
+                    return paciente.get().getId();
+                }
+            } else {
+                Optional<Paciente> paciente = pacienteRepository.findByDpi(dpiNormalizado);
+                if (paciente.isPresent()) {
+                    return paciente.get().getId();
+                }
+            }
+
+            String dpiSoloDigitos = normalizarTelefono(dpiNormalizado);
+            if (dpiSoloDigitos != null) {
+                for (Paciente p : candidatos) {
+                    if (p == null || p.getId() == null) continue;
+                    String dpiPaciente = normalizarTelefono(p.getDpi());
+                    if (dpiPaciente != null && dpiPaciente.equals(dpiSoloDigitos)) {
+                        return p.getId();
+                    }
+                }
             }
         }
 
-        String correoNormalizado = trimOrNull(pacienteCorreo);
-        String nombreNormalizado = trimOrNull(pacienteNombre);
+        List<Paciente> coincidenciasPorNombre = new ArrayList<>();
+        List<Paciente> coincidenciasPorCorreo = new ArrayList<>();
+        List<Paciente> coincidenciasPorTelefono = new ArrayList<>();
 
-        if (correoNormalizado != null) {
-            List<Paciente> pacientes = pacienteRepository.findAll();
-            for (Paciente p : pacientes) {
-                String correoActual = trimOrNull(p.getEmail());
-                String nombreActual = joinNombre(p.getNombres(), p.getApellidos());
+        for (Paciente p : candidatos) {
+            if (p == null || p.getId() == null) continue;
 
-                if (correoActual != null
-                        && correoActual.equalsIgnoreCase(correoNormalizado)
-                        && nombreNormalizado != null
-                        && nombreActual != null
-                        && nombreActual.equalsIgnoreCase(nombreNormalizado)) {
+            String nombreActual = normalizarTextoComparacion(joinNombre(p.getNombres(), p.getApellidos()));
+            String correoActual = normalizarTextoComparacion(p.getEmail());
+            String telefonoActual = normalizarTelefono(p.getTelefono());
+
+            if (nombreNormalizado != null && nombreNormalizado.equals(nombreActual)) {
+                if (correoNormalizado != null && correoNormalizado.equals(correoActual)) {
                     return p.getId();
                 }
+                if (telefonoNormalizado != null && telefonoNormalizado.equals(telefonoActual)) {
+                    return p.getId();
+                }
+                coincidenciasPorNombre.add(p);
             }
+
+            if (nombreNormalizado == null && correoNormalizado != null && correoNormalizado.equals(correoActual)) {
+                coincidenciasPorCorreo.add(p);
+            }
+            if (nombreNormalizado == null && telefonoNormalizado != null && telefonoNormalizado.equals(telefonoActual)) {
+                coincidenciasPorTelefono.add(p);
+            }
+        }
+
+        if (coincidenciasPorNombre.size() == 1) {
+            return coincidenciasPorNombre.get(0).getId();
+        }
+        if (coincidenciasPorCorreo.size() == 1) {
+            return coincidenciasPorCorreo.get(0).getId();
+        }
+        if (coincidenciasPorTelefono.size() == 1) {
+            return coincidenciasPorTelefono.get(0).getId();
         }
 
         return null;
@@ -1155,8 +1313,10 @@ public class GastosMedicosHabitacionesController {
             if (it == null) continue;
 
             ResumenHonorarioItem x = new ResumenHonorarioItem();
+            x.doctorId = it.getDoctorId();
             x.doctorNombre = it.getDoctorNombre();
             x.cargo = it.getCargo();
+            x.origen = it.getOrigen();
             x.monto = nz(it.getMonto());
 
             totalHon = totalHon.add(x.monto);
@@ -1728,7 +1888,8 @@ public class GastosMedicosHabitacionesController {
         Long pacienteId = resolverPacienteIdPorDatosHabitacion(
                 h.getPacienteDpi(),
                 h.getPacienteNombre(),
-                h.getPacienteCorreo()
+                h.getPacienteCorreo(),
+                h.getPacienteTelefono()
         );
 
         entity.setPacienteId(pacienteId);
@@ -1777,7 +1938,8 @@ public class GastosMedicosHabitacionesController {
         Long pacienteId = resolverPacienteIdPorDatosHabitacion(
                 h.getPacienteDpi(),
                 h.getPacienteNombre(),
-                h.getPacienteCorreo()
+                h.getPacienteCorreo(),
+                h.getPacienteTelefono()
         );
 
         cobro.setPacienteId(pacienteId);
@@ -1920,8 +2082,10 @@ public class GastosMedicosHabitacionesController {
             }
 
             ResumenHonorarioItem item = new ResumenHonorarioItem();
+            item.doctorId = asLong(row.get("doctorId"));
             item.doctorNombre = firstText(row, "doctorNombre", "nombreDoctor", "doctor", "nombre", "medico");
             item.cargo = firstText(row, "cargo", "rol", "especialidad", "puesto");
+            item.origen = firstText(row, "origen", "source", "tipoOrigen");
             item.monto = firstBigDecimal(row, "monto", "subtotal", "total", "importe", "valor");
             out.add(item);
         }
@@ -2075,6 +2239,24 @@ public class GastosMedicosHabitacionesController {
             return new BigDecimal(raw).intValue();
         } catch (Exception ex) {
             return 0;
+        }
+    }
+
+    private Long asLong(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            String raw = String.valueOf(value).trim().replace(",", "");
+            if (raw.isEmpty()) {
+                return null;
+            }
+            return new BigDecimal(raw).longValue();
+        } catch (Exception ex) {
+            return null;
         }
     }
 
@@ -2275,9 +2457,15 @@ public class GastosMedicosHabitacionesController {
     }
 
     public static class ResumenHonorarioItem {
+        private Long doctorId;
         private String doctorNombre;
         private String cargo;
+        private String origen;
         private BigDecimal monto;
+
+        public Long getDoctorId() {
+            return doctorId;
+        }
 
         public String getDoctorNombre() {
             return doctorNombre;
@@ -2285,6 +2473,10 @@ public class GastosMedicosHabitacionesController {
 
         public String getCargo() {
             return cargo;
+        }
+
+        public String getOrigen() {
+            return origen;
         }
 
         public BigDecimal getMonto() {
@@ -2339,6 +2531,12 @@ public class GastosMedicosHabitacionesController {
         public Long getFechaEpoch() {
             return fechaEpoch;
         }
+    }
+
+    public static class DoctorLite {
+        public Long id;
+        public String nombre;
+        public String rol;
     }
 
     private void bindResumenGeneralDia(Model model, String fechaStr) {

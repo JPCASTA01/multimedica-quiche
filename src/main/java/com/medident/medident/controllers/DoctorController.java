@@ -51,8 +51,10 @@ public class DoctorController {
         Doctor doctor = new Doctor();
         doctor.setActivo(true);
         doctor.setPinConfigurado(false);
+        doctor.setRolMedico(Doctor.RolMedico.MEDICINA_INTERNA);
 
         model.addAttribute("doctor", doctor);
+        model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
         model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
         return "doctores/nuevo";
     }
@@ -70,6 +72,7 @@ public class DoctorController {
         String errorPin = validarPin(pin, confirmarPin, false);
         if (errorPin != null) {
             model.addAttribute("doctor", doctor);
+            model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
             model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
             model.addAttribute("errorMessage", errorPin);
             return "doctores/nuevo";
@@ -82,6 +85,11 @@ public class DoctorController {
             doctor.setPinHash(null);
             doctor.setPinConfigurado(false);
         }
+
+        if (doctor.getRolMedico() == null) {
+            doctor.setRolMedico(Doctor.RolMedico.MEDICINA_INTERNA);
+        }
+        doctor.setColorAgenda(Doctor.colorAgendaPorRol(doctor.getRolMedico()));
 
         doctorRepository.save(doctor);
         ra.addFlashAttribute("successMessage", "Doctor creado correctamente.");
@@ -100,6 +108,7 @@ public class DoctorController {
         }
 
         model.addAttribute("doctor", doctor);
+        model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
         model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
         return "doctores/editar";
     }
@@ -128,6 +137,7 @@ public class DoctorController {
             doctorForm.setSelloPath(doctor.getSelloPath());
 
             model.addAttribute("doctor", doctorForm);
+            model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
             model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
             model.addAttribute("errorMessage", errorPin);
             return "doctores/editar";
@@ -136,12 +146,15 @@ public class DoctorController {
         doctor.setNombre(doctorForm.getNombre());
         doctor.setTelefono(doctorForm.getTelefono());
         doctor.setCorreo(doctorForm.getCorreo());
-        doctor.setEspecialidad(doctorForm.getEspecialidad());
+        doctor.setRolMedico(doctorForm.getRolMedico());
         doctor.setColegiado(doctorForm.getColegiado());
         doctor.setSubespecialidad(doctorForm.getSubespecialidad());
         doctor.setClinica(doctorForm.getClinica());
         doctor.setObservaciones(doctorForm.getObservaciones());
-        doctor.setColorAgenda(doctorForm.getColorAgenda());
+        if (doctor.getRolMedico() == null) {
+            doctor.setRolMedico(Doctor.RolMedico.MEDICINA_INTERNA);
+        }
+        doctor.setColorAgenda(Doctor.colorAgendaPorRol(doctor.getRolMedico()));
         doctor.setActivo(activo != null);
 
         if (pin != null && !pin.isBlank()) {

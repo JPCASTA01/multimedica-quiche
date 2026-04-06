@@ -1,23 +1,42 @@
 package com.medident.medident.controllers;
 
-import com.itextpdf.text.*;
+import com.itextpdf.text.BaseColor;
+import com.itextpdf.text.Chunk;
+import com.itextpdf.text.Document;
+import com.itextpdf.text.DocumentException;
+import com.itextpdf.text.Element;
+import com.itextpdf.text.Font;
+import com.itextpdf.text.Image;
+import com.itextpdf.text.PageSize;
+import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.Phrase;
+import com.itextpdf.text.Rectangle;
+import com.itextpdf.text.pdf.PdfContentByte;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
+import com.medident.medident.model.Doctor;
 import com.medident.medident.model.Paciente;
 import com.medident.medident.model.Receta;
 import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.DoctorRepository;
 import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.repositories.RecetaRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriUtils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -25,54 +44,90 @@ import java.util.Locale;
 @Controller
 public class RecetaController {
 
+    private static final Locale LOCALE_GT = new Locale("es", "GT");
+    private static final DateTimeFormatter FECHA_LARGA = DateTimeFormatter.ofPattern("dd 'de' MMMM 'de' yyyy", LOCALE_GT);
+    private static final DateTimeFormatter FECHA_CORTA = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
     private final RecetaRepository recetaRepository;
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final DoctorRepository doctorRepository;
 
     public RecetaController(RecetaRepository recetaRepository,
                             PacienteRepository pacienteRepository,
-                            UsuarioRepository usuarioRepository) {
+                            UsuarioRepository usuarioRepository,
+                            DoctorRepository doctorRepository) {
         this.recetaRepository = recetaRepository;
         this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
+        this.doctorRepository = doctorRepository;
     }
 
-    // ===== FORMULARIO DESDE PACIENTE (PACIENTE REGISTRADO) =====
+    @GetMapping("/recetas")
+    public String recetasInicio(Model model) {
+        model.addAttribute("hoy", LocalDate.now());
+        model.addAttribute("doctoresActivos", doctorRepository.findByActivoTrueOrderByNombreAsc());
+        return "recetas/index";
+    }
+
+    @GetMapping("/recetas/nueva")
+    public String nuevaRecetaLibre(@RequestParam(value = "paciente", required = false) String pacienteSugerido,
+                                   Model model) {
+        model.addAttribute("hoy", LocalDate.now());
+        model.addAttribute("pacienteSugerido", trimToEmpty(pacienteSugerido));
+        model.addAttribute("doctoresActivos", doctorRepository.findByActivoTrueOrderByNombreAsc());
+        return "recetas/nueva";
+    }
 
     @GetMapping("/pacientes/{id}/recetas/nueva")
-    public String nuevaReceta(@PathVariable Long id, Model model) {
-
+    public String nuevaRecetaDesdePaciente(@PathVariable Long id) {
         Paciente paciente = pacienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Paciente no encontrado"));
 
-        Receta receta = new Receta();
-        receta.setPaciente(paciente);
-        receta.setFechaCreacion(LocalDate.now());
-
-        model.addAttribute("paciente", paciente);
-        model.addAttribute("receta", receta);
-        model.addAttribute("modoLibre", false); // viene desde paciente
-
-        return "recetas/nueva";
+        String nombrePaciente = trimToEmpty(paciente.getNombres() + " " + paciente.getApellidos());
+        String encoded = UriUtils.encodeQueryParam(nombrePaciente, StandardCharsets.UTF_8);
+        return "redirect:/recetas/nueva?paciente=" + encoded;
     }
 
-    // ===== FORMULARIO DESDE INICIO (PACIENTE NO REGISTRADO / LIBRE) =====
+    @PostMapping("/recetas/libre")
+    public void generarRecetaLibre(@RequestParam("doctorId") Long doctorId,
+                                   @RequestParam("nombrePaciente") String nombrePaciente,
+                                   @RequestParam(value = "edadPaciente", required = false) String edadPaciente,
+                                   @RequestParam(value = "documentoPaciente", required = false) String documentoPaciente,
+                                   @RequestParam("diagnostico") String diagnostico,
+                                   @RequestParam("indicaciones") String indicaciones,
+                                   @RequestParam(value = "observaciones", required = false) String observaciones,
+                                   @RequestParam(value = "proximaCita", required = false) String proximaCitaStr,
+                                   HttpServletResponse response)
+            throws IOException, DocumentException {
 
-    @GetMapping("/recetas/nueva")
-    public String nuevaRecetaLibre(Model model) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .filter(Doctor::isActivo)
+                .orElseThrow(() -> new RuntimeException("Doctor no encontrado o inactivo"));
 
-        Receta receta = new Receta();
-        receta.setFechaCreacion(LocalDate.now());
+        LocalDate proximaCita = parseLocalDateOrNull(proximaCitaStr);
+        LocalDate fechaEmision = LocalDate.now();
 
-        // en este modo no hay paciente ligado en BD
-        model.addAttribute("paciente", null);
-        model.addAttribute("receta", receta);
-        model.addAttribute("modoLibre", true); // viene desde inicio
+        DoctorProfile doctorProfile = new DoctorProfile(
+                safe(doctor.getNombre()),
+                safe(doctor.getEspecialidad()),
+                safe(doctor.getColegiado()),
+                safe(doctor.getClinica())
+        );
 
-        return "recetas/nueva";
+        generarPdfReceta(
+                response,
+                doctorProfile,
+                safe(nombrePaciente),
+                safe(edadPaciente),
+                safe(documentoPaciente),
+                safe(diagnostico),
+                safe(indicaciones),
+                safe(observaciones),
+                fechaEmision,
+                proximaCita
+        );
     }
-
-    // ===== GUARDAR RECETA NORMAL (PACIENTE REGISTRADO, SE GUARDA EN BD) =====
 
     @PostMapping("/pacientes/{id}/recetas")
     public String guardarReceta(@PathVariable Long id,
@@ -82,8 +137,9 @@ public class RecetaController {
         Paciente paciente = pacienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Paciente no encontrado"));
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String username = auth.getName();
+        String username = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
 
         Usuario doctor = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Doctor no encontrado"));
@@ -93,44 +149,11 @@ public class RecetaController {
         receta.setDoctor(doctor);
         receta.setContenido(contenido);
         receta.setFechaCreacion(LocalDate.now());
-
-        if (proximaCitaStr != null && !proximaCitaStr.isBlank()) {
-            receta.setProximaCita(LocalDate.parse(proximaCitaStr));
-        }
+        receta.setProximaCita(parseLocalDateOrNull(proximaCitaStr));
 
         receta = recetaRepository.save(receta);
-
-        // Después de guardar, abrimos directamente el PDF
         return "redirect:/recetas/" + receta.getId() + "/pdf";
     }
-
-    // ===== "RECETA RÁPIDA" DESDE INICIO (NO SE GUARDA EN BD, SOLO PDF) =====
-
-    @PostMapping("/recetas/libre")
-    public void generarRecetaLibre(@RequestParam("nombrePaciente") String nombrePaciente,
-                                   @RequestParam("contenido") String contenido,
-                                   @RequestParam(name = "proximaCita", required = false) String proximaCitaStr,
-                                   HttpServletResponse response)
-            throws IOException, DocumentException {
-
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String username = auth.getName();
-
-        Usuario doctor = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("Doctor no encontrado"));
-
-        LocalDate fechaCreacion = LocalDate.now();
-        LocalDate proximaCita = null;
-
-        if (proximaCitaStr != null && !proximaCitaStr.isBlank()) {
-            proximaCita = LocalDate.parse(proximaCitaStr);
-        }
-
-        // Generamos el PDF al vuelo sin guardar en BD
-        generarPdfReceta(response, nombrePaciente, contenido, fechaCreacion, proximaCita);
-    }
-
-    // ===== PDF PARA RECETA GUARDADA EN BD =====
 
     @GetMapping("/recetas/{id}/pdf")
     public void verPdf(@PathVariable Long id, HttpServletResponse response)
@@ -139,128 +162,233 @@ public class RecetaController {
         Receta receta = recetaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Receta no encontrada"));
 
-        String nombrePaciente = receta.getPaciente().getNombres() + " " + receta.getPaciente().getApellidos();
-        LocalDate fecha = receta.getFechaCreacion();
-        LocalDate proxima = receta.getProximaCita();
+        String nombrePaciente = safe(receta.getPaciente().getNombres() + " " + receta.getPaciente().getApellidos());
+        String nombreDoctor = receta.getDoctor() != null ? safe(receta.getDoctor().getNombreCompleto()) : "Doctor";
 
-        generarPdfReceta(response, nombrePaciente, receta.getContenido(), fecha, proxima);
+        DoctorProfile doctorProfile = new DoctorProfile(nombreDoctor, "", "", "");
+
+        generarPdfReceta(
+                response,
+                doctorProfile,
+                nombrePaciente,
+                "",
+                "",
+                "",
+                safe(receta.getContenido()),
+                "",
+                receta.getFechaCreacion() != null ? receta.getFechaCreacion() : LocalDate.now(),
+                receta.getProximaCita()
+        );
     }
 
-    // ===== MÉTODO COMÚN PARA GENERAR EL PDF (REUTILIZADO) =====
-
     private void generarPdfReceta(HttpServletResponse response,
+                                  DoctorProfile doctor,
                                   String nombrePaciente,
-                                  String contenido,
-                                  LocalDate fecha,
+                                  String edadPaciente,
+                                  String documentoPaciente,
+                                  String diagnostico,
+                                  String indicaciones,
+                                  String observaciones,
+                                  LocalDate fechaEmision,
                                   LocalDate proximaCita)
             throws IOException, DocumentException {
 
+        String filename = "Receta - " + sanitizeFilenamePart(nombrePaciente) + " - " + FECHA_CORTA.format(fechaEmision) + ".pdf";
+        String encodedFilename = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
+
+        response.reset();
         response.setContentType("application/pdf");
-        response.setHeader("Content-Disposition", "inline; filename=receta.pdf");
+        response.setHeader("Content-Disposition",
+                "inline; filename=\"receta-medica.pdf\"; filename*=UTF-8''" + encodedFilename);
 
-        Document document = new Document(PageSize.LETTER, 50, 50, 50, 60);
-        PdfWriter.getInstance(document, response.getOutputStream());
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        Document document = new Document(PageSize.LETTER, 56f, 56f, 68f, 64f);
+        PdfWriter writer = PdfWriter.getInstance(document, baos);
+
         document.open();
-
-        Font tituloFont = new Font(Font.FontFamily.HELVETICA, 18, Font.BOLD);
-        Font subTituloFont = new Font(Font.FontFamily.HELVETICA, 12, Font.NORMAL);
-        Font normalFont = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL);
-        Font boldFont = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
-        Font footerFont = new Font(Font.FontFamily.HELVETICA, 10, Font.BOLD);
-
-        // ENCABEZADO
-        Paragraph p = new Paragraph("ORTOCLINIK", tituloFont);
-        p.setAlignment(Element.ALIGN_CENTER);
-        document.add(p);
-
-        Paragraph pDoc = new Paragraph("Dr. Byron Leonel López Maldonado", subTituloFont);
-        pDoc.setAlignment(Element.ALIGN_CENTER);
-        document.add(pDoc);
-
-        Paragraph pContacto = new Paragraph("Cel: 502 5337-7663    e-mail: drbloma@yahoo.com", subTituloFont);
-        pContacto.setAlignment(Element.ALIGN_CENTER);
-        document.add(pContacto);
-
+        dibujarMarco(writer, document);
+        agregarLogo(document);
         document.add(Chunk.NEWLINE);
 
-        Paragraph pServ = new Paragraph(
-                "Cirugía de trauma, tratamiento de fracturas, lesiones musculares, esqueléticas y deportivas, " +
-                        "cirugía artroscópica, reemplazos articulares. SERVICIO PERSONALIZADO Y ESPECIALIZADO.",
-                new Font(Font.FontFamily.HELVETICA, 9, Font.NORMAL)
-        );
-        pServ.setAlignment(Element.ALIGN_JUSTIFIED);
-        document.add(pServ);
+        Font tituloFont = new Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, new BaseColor(11, 31, 58));
+        Font textoFont = new Font(Font.FontFamily.HELVETICA, 11f, Font.NORMAL);
+        Font textoBold = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD);
+        Font seccionFont = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, new BaseColor(33, 69, 53));
+        Font footerFont = new Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, BaseColor.DARK_GRAY);
 
+        Paragraph titulo = new Paragraph("RECETA MEDICA", tituloFont);
+        titulo.setAlignment(Element.ALIGN_CENTER);
+        titulo.setSpacingAfter(12f);
+        document.add(titulo);
+
+        Paragraph fecha = new Paragraph("Fecha de emision: " + FECHA_LARGA.format(fechaEmision), textoFont);
+        fecha.setAlignment(Element.ALIGN_RIGHT);
+        fecha.setSpacingAfter(10f);
+        document.add(fecha);
+
+        PdfPTable datosPaciente = new PdfPTable(2);
+        datosPaciente.setWidthPercentage(100f);
+        datosPaciente.setWidths(new float[]{1f, 1f});
+        datosPaciente.setSpacingAfter(12f);
+        datosPaciente.addCell(infoCell("Paciente", nombrePaciente, textoBold, textoFont));
+        datosPaciente.addCell(infoCell("Documento", fallback(documentoPaciente), textoBold, textoFont));
+        datosPaciente.addCell(infoCell("Edad", fallback(edadPaciente), textoBold, textoFont));
+        datosPaciente.addCell(infoCell("Proxima cita", proximaCita != null
+                ? proximaCita.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                : "Sin definir", textoBold, textoFont));
+        document.add(datosPaciente);
+
+        document.add(bloqueSeccion("Diagnostico", fallback(diagnostico), seccionFont, textoFont));
         document.add(Chunk.NEWLINE);
+        document.add(bloqueSeccion("Prescripcion e indicaciones", fallback(indicaciones), seccionFont, textoFont));
 
-        // FECHA
-        DateTimeFormatter mesFormatter = DateTimeFormatter.ofPattern("MMMM", new Locale("es", "ES"));
-        String lineaFecha = String.format("GUATEMALA, %d DE %s DE %d",
-                fecha.getDayOfMonth(),
-                mesFormatter.format(fecha).toUpperCase(),
-                fecha.getYear());
-
-        Paragraph pFecha = new Paragraph(lineaFecha, normalFont);
-        document.add(pFecha);
-
-        // PACIENTE
-        Paragraph pPaciente = new Paragraph("PACIENTE: " + nombrePaciente, normalFont);
-        pPaciente.setSpacingBefore(8);
-        document.add(pPaciente);
-
-        document.add(Chunk.NEWLINE);
-
-        // CUERPO RECETA
-        Paragraph pRp = new Paragraph("Rp.", boldFont);
-        pRp.setSpacingAfter(6);
-        document.add(pRp);
-
-        Paragraph pContenido = new Paragraph(contenido, normalFont);
-        pContenido.setLeading(16f);
-        document.add(pContenido);
-
-        document.add(Chunk.NEWLINE);
-        document.add(Chunk.NEWLINE);
-
-        // PIE: PROXIMA CITA + FIRMA
-        PdfPTable footerTable = new PdfPTable(2);
-        footerTable.setWidthPercentage(100);
-        footerTable.setWidths(new float[]{1f, 1f});
-
-        // Proxima cita
-        PdfPCell citaCell = new PdfPCell();
-        citaCell.setBorder(Rectangle.NO_BORDER);
-
-        citaCell.addElement(new Paragraph("PRÓXIMA CITA:", boldFont));
-
-        if (proximaCita != null) {
-            String fechaProxima = proximaCita.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            citaCell.addElement(new Paragraph(fechaProxima, normalFont));
-        } else {
-            citaCell.addElement(new Paragraph("__________________", normalFont));
+        if (!observaciones.isBlank()) {
+            document.add(Chunk.NEWLINE);
+            document.add(bloqueSeccion("Observaciones", observaciones, seccionFont, textoFont));
         }
 
-        footerTable.addCell(citaCell);
-
-        // Firma
-        PdfPCell firmaCell = new PdfPCell();
-        firmaCell.setBorder(Rectangle.NO_BORDER);
-        firmaCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-
-        firmaCell.addElement(new Paragraph("Firma:", normalFont));
-        firmaCell.addElement(new Paragraph(" ", normalFont));
-        firmaCell.addElement(new Paragraph("______________________________", normalFont));
-
-        footerTable.addCell(firmaCell);
-
-        document.add(footerTable);
-
+        document.add(Chunk.NEWLINE);
         document.add(Chunk.NEWLINE);
 
-        Paragraph aviso = new Paragraph("FAVOR NO CAMBIAR ESTA RECETA", footerFont);
-        aviso.setAlignment(Element.ALIGN_CENTER);
-        document.add(aviso);
+        Paragraph firmaLinea = new Paragraph("__________________________________", textoFont);
+        firmaLinea.setAlignment(Element.ALIGN_RIGHT);
+        firmaLinea.setSpacingAfter(6f);
+        document.add(firmaLinea);
+
+        Paragraph doctorNombre = new Paragraph(doctor.nombre(), textoBold);
+        doctorNombre.setAlignment(Element.ALIGN_RIGHT);
+        doctorNombre.setSpacingAfter(2f);
+        document.add(doctorNombre);
+
+        StringBuilder detalle = new StringBuilder();
+        if (!doctor.especialidad().isBlank()) {
+            detalle.append(doctor.especialidad());
+        }
+        if (!doctor.colegiado().isBlank()) {
+            if (!detalle.isEmpty()) {
+                detalle.append(" | ");
+            }
+            detalle.append("Colegiado ").append(doctor.colegiado());
+        }
+        if (!doctor.clinica().isBlank()) {
+            if (!detalle.isEmpty()) {
+                detalle.append(" | ");
+            }
+            detalle.append(doctor.clinica());
+        }
+
+        Paragraph doctorDetalle = new Paragraph(detalle.isEmpty() ? "Multimedica Quiche" : detalle.toString(), textoFont);
+        doctorDetalle.setAlignment(Element.ALIGN_RIGHT);
+        doctorDetalle.setSpacingAfter(16f);
+        document.add(doctorDetalle);
+
+        Paragraph footer = new Paragraph("Documento generado desde MEDIDENT - Multimedica Quiche", footerFont);
+        footer.setAlignment(Element.ALIGN_CENTER);
+        document.add(footer);
 
         document.close();
+
+        byte[] pdf = baos.toByteArray();
+        response.setContentLength(pdf.length);
+        response.getOutputStream().write(pdf);
+        response.getOutputStream().flush();
+    }
+
+    private PdfPCell infoCell(String label, String value, Font labelFont, Font valueFont) {
+        PdfPCell cell = new PdfPCell();
+        cell.setPaddingTop(8f);
+        cell.setPaddingBottom(8f);
+        cell.setPaddingLeft(10f);
+        cell.setPaddingRight(10f);
+        cell.setBorderColor(new BaseColor(210, 218, 229));
+
+        Paragraph pLabel = new Paragraph(label, labelFont);
+        pLabel.setSpacingAfter(3f);
+        cell.addElement(pLabel);
+        cell.addElement(new Paragraph(value, valueFont));
+
+        return cell;
+    }
+
+    private PdfPTable bloqueSeccion(String titulo, String contenido, Font tituloFont, Font contenidoFont) {
+        PdfPTable table = new PdfPTable(1);
+        table.setWidthPercentage(100f);
+
+        PdfPCell tituloCell = new PdfPCell(new Phrase(titulo, tituloFont));
+        tituloCell.setPadding(8f);
+        tituloCell.setBorderColor(new BaseColor(180, 190, 205));
+        tituloCell.setBackgroundColor(new BaseColor(236, 243, 251));
+        table.addCell(tituloCell);
+
+        PdfPCell contenidoCell = new PdfPCell(new Phrase(contenido, contenidoFont));
+        contenidoCell.setPaddingTop(10f);
+        contenidoCell.setPaddingBottom(12f);
+        contenidoCell.setPaddingLeft(10f);
+        contenidoCell.setPaddingRight(10f);
+        contenidoCell.setBorderColor(new BaseColor(180, 190, 205));
+        contenidoCell.setLeading(0f, 1.35f);
+        table.addCell(contenidoCell);
+
+        return table;
+    }
+
+    private void dibujarMarco(PdfWriter writer, Document document) {
+        PdfContentByte canvas = writer.getDirectContent();
+        canvas.saveState();
+        canvas.setColorStroke(new BaseColor(40, 40, 40));
+        canvas.setLineWidth(1f);
+
+        float padding = 14f;
+        Rectangle page = document.getPageSize();
+        canvas.rectangle(
+                page.getLeft() + padding,
+                page.getBottom() + padding,
+                page.getWidth() - (padding * 2f),
+                page.getHeight() - (padding * 2f)
+        );
+        canvas.stroke();
+        canvas.restoreState();
+    }
+
+    private void agregarLogo(Document document) throws IOException, DocumentException {
+        try (InputStream logoStream = getClass().getResourceAsStream("/static/img/logo-multimedica-quiche.webp")) {
+            if (logoStream == null) {
+                return;
+            }
+
+            Image logo = Image.getInstance(logoStream.readAllBytes());
+            logo.scaleToFit(170f, 62f);
+            logo.setAlignment(Element.ALIGN_CENTER);
+            document.add(logo);
+        }
+    }
+
+    private LocalDate parseLocalDateOrNull(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        return LocalDate.parse(raw);
+    }
+
+    private String fallback(String value) {
+        String clean = safe(value);
+        return clean.isBlank() ? "-" : clean;
+    }
+
+    private String safe(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private String trimToEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private String sanitizeFilenamePart(String value) {
+        String clean = safe(value).replaceAll("[\\\\/:*?\"<>|]", " ");
+        clean = clean.replaceAll("\\s+", " ").trim();
+        return clean.isBlank() ? "Paciente" : clean;
+    }
+
+    private record DoctorProfile(String nombre, String especialidad, String colegiado, String clinica) {
     }
 }

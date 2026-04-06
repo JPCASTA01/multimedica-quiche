@@ -5,8 +5,10 @@ import com.medident.medident.repositories.CalProcedimientoRepository;
 import com.medident.medident.repositories.CirugiaNotaEntryRepository;
 import com.medident.medident.repositories.CitaRepository;
 import com.medident.medident.repositories.ClinicaRepository;
+import com.medident.medident.repositories.DoctorRepository;
 import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.AgendaNotificacionService;
 import com.medident.medident.services.GmHabitacionService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,8 +37,10 @@ public class CitaController {
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final ClinicaRepository clinicaRepository;
+    private final DoctorRepository doctorRepository;
 
     private final GmHabitacionService gmHabitacionService;
+    private final AgendaNotificacionService agendaNotificacionService;
 
     public CitaController(
             CitaRepository citaRepository,
@@ -45,7 +49,9 @@ public class CitaController {
             PacienteRepository pacienteRepository,
             UsuarioRepository usuarioRepository,
             ClinicaRepository clinicaRepository,
-            GmHabitacionService gmHabitacionService
+            DoctorRepository doctorRepository,
+            GmHabitacionService gmHabitacionService,
+            AgendaNotificacionService agendaNotificacionService
     ) {
         this.citaRepository = citaRepository;
         this.procedimientoRepository = procedimientoRepository;
@@ -53,7 +59,9 @@ public class CitaController {
         this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
         this.clinicaRepository = clinicaRepository;
+        this.doctorRepository = doctorRepository;
         this.gmHabitacionService = gmHabitacionService;
+        this.agendaNotificacionService = agendaNotificacionService;
     }
 
     // =========================================================
@@ -192,6 +200,9 @@ public class CitaController {
         List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
         model.addAttribute("pacientes", pacientes);
         model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+        model.addAttribute("doctoresAgenda", doctorRepository.findByActivoTrueOrderByNombreAsc());
+        model.addAttribute("doctorAsignadoIdSel", null);
+        model.addAttribute("jornadaMedicaSel", false);
 
         return "citas/nueva-consulta";
     }
@@ -210,8 +221,9 @@ public class CitaController {
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Integer duracionMinutos,
-            @RequestParam(required = false) String doctorAsignado,
+            @RequestParam(required = false) Long doctorAsignadoId,
             @RequestParam(required = false) String doctorSuplente,
+            @RequestParam(required = false, defaultValue = "false") boolean jornadaMedica,
             @RequestParam(required = false) String returnTo,
             Principal principal,
             RedirectAttributes ra,
@@ -259,14 +271,19 @@ public class CitaController {
                     hora,
                     duracionMinutos,
                     tipoConsulta,
-                    doctorAsignado,
+                    doctorAsignadoId,
+                    "",
                     doctorSuplente,
+                    jornadaMedica,
                     motivo,
                     ex.getMessage()
             );
         }
 
-        String doctorAsignadoNorm = normalizarDoctor(doctorAsignado);
+        Doctor doctorAgenda = resolverDoctorActivoOrNull(doctorAsignadoId);
+        String doctorAsignadoNorm = doctorAgenda != null
+                ? normalizarDoctor(doctorAgenda.getNombre())
+                : "";
         String doctorSuplenteNorm = normalizarDoctor(doctorSuplente);
 
         if (doctorAsignadoNorm.isBlank()) {
@@ -286,8 +303,10 @@ public class CitaController {
                     hora,
                     duracionMinutos,
                     tipoConsulta,
-                    doctorAsignado,
+                    doctorAsignadoId,
+                    "",
                     doctorSuplente,
+                    jornadaMedica,
                     motivo,
                     "Debes ingresar el Dr. Asignado."
             );
@@ -317,8 +336,10 @@ public class CitaController {
                     hora,
                     duracionMinutos,
                     tipoConsulta,
+                    doctorAsignadoId,
                     doctorAsignadoNorm,
                     doctorSuplenteNorm,
+                    jornadaMedica,
                     motivo,
                     "Choque de horario: ya existe una cita/procedimiento en ese rango."
             );
@@ -331,6 +352,7 @@ public class CitaController {
         // Se mantiene el usuario autenticado como doctor responsable interno del registro
         cita.setDoctor(usuario);
 
+        cita.setDoctorAgenda(doctorAgenda);
         cita.setDoctorAsignado(doctorAsignadoNorm);
         cita.setDoctorSuplente(doctorSuplenteNorm);
 
@@ -342,8 +364,12 @@ public class CitaController {
 
         cita.setEstado(EstadoCita.PENDIENTE);
         cita.setDuracionMinutos(minutos);
+        cita.setJornadaMedica(jornadaMedica);
 
         citaRepository.save(cita);
+        if (!cita.isJornadaMedica()) {
+            agendaNotificacionService.notificarConsulta(cita);
+        }
 
         ra.addFlashAttribute("success", "Consulta agendada correctamente.");
         return "redirect:" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
@@ -366,6 +392,7 @@ public class CitaController {
 
         List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
         model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+        List<Doctor> doctoresAgenda = doctorRepository.findByActivoTrueOrderByNombreAsc();
 
         LocalDateTime fh = cita.getFechaHora();
         String fecha = (fh != null) ? fh.toLocalDate().format(ISO_DATE) : "";
@@ -402,9 +429,13 @@ public class CitaController {
             pacienteCorreo = nz(paciente.getEmail()).trim();
         }
 
+        Long doctorAsignadoIdSel = cita.getDoctorAgenda() != null ? cita.getDoctorAgenda().getId() : null;
         String doctorAsignadoSel = nz(cita.getDoctorAsignado()).trim();
         if (doctorAsignadoSel.isBlank() && cita.getDoctor() != null) {
             doctorAsignadoSel = nz(cita.getDoctor().getNombreCompleto()).trim();
+        }
+        if (doctorAsignadoIdSel == null) {
+            doctorAsignadoIdSel = resolverDoctorIdPorNombre(doctorAsignadoSel, doctoresAgenda);
         }
 
         String doctorSuplenteSel = nz(cita.getDoctorSuplente()).trim();
@@ -426,8 +457,11 @@ public class CitaController {
         model.addAttribute("pacienteDpiSel", pacienteDpi);
         model.addAttribute("pacienteCorreoSel", pacienteCorreo);
 
+        model.addAttribute("doctoresAgenda", doctoresAgenda);
+        model.addAttribute("doctorAsignadoIdSel", doctorAsignadoIdSel);
         model.addAttribute("doctorAsignadoSel", doctorAsignadoSel);
         model.addAttribute("doctorSuplenteSel", doctorSuplenteSel);
+        model.addAttribute("jornadaMedicaSel", cita.isJornadaMedica());
 
         return "citas/editar";
     }
@@ -447,8 +481,9 @@ public class CitaController {
             @RequestParam String fecha,
             @RequestParam String hora,
             @RequestParam Integer duracionMinutos,
-            @RequestParam(required = false) String doctorAsignado,
+            @RequestParam(required = false) Long doctorAsignadoId,
             @RequestParam(required = false) String doctorSuplente,
+            @RequestParam(required = false, defaultValue = "false") boolean jornadaMedica,
             @RequestParam(required = false) String returnTo,
             Principal principal,
             RedirectAttributes ra
@@ -478,7 +513,10 @@ public class CitaController {
             return "redirect:/citas/" + id + "/editar?returnTo=" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
         }
 
-        String doctorAsignadoNorm = normalizarDoctor(doctorAsignado);
+        Doctor doctorAgenda = resolverDoctorActivoOrNull(doctorAsignadoId);
+        String doctorAsignadoNorm = doctorAgenda != null
+                ? normalizarDoctor(doctorAgenda.getNombre())
+                : "";
         String doctorSuplenteNorm = normalizarDoctor(doctorSuplente);
 
         if (doctorAsignadoNorm.isBlank()) {
@@ -501,8 +539,10 @@ public class CitaController {
         cita.setPaciente(paciente);
         cita.setFechaHora(fh);
         cita.setDuracionMinutos(minutos);
+        cita.setDoctorAgenda(doctorAgenda);
         cita.setDoctorAsignado(doctorAsignadoNorm);
         cita.setDoctorSuplente(doctorSuplenteNorm);
+        cita.setJornadaMedica(jornadaMedica);
 
         String tipo = nz(tipoConsulta).trim();
         String mot = nz(motivo).trim();
@@ -567,6 +607,8 @@ public class CitaController {
 
         model.addAttribute("pacientes", pacientes);
         model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+        model.addAttribute("doctoresAgenda", doctorRepository.findByActivoTrueOrderByNombreAsc());
+        model.addAttribute("cirujanoDoctorIdSel", null);
 
         model.addAttribute("tipoPacienteSel", "NUEVO");
         model.addAttribute("pacienteSelectedId", null);
@@ -584,6 +626,7 @@ public class CitaController {
 
         model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", "");
+        model.addAttribute("jornadaMedicaSel", false);
 
         return "citas/nuevo-procedimiento";
     }
@@ -604,11 +647,13 @@ public class CitaController {
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
             @RequestParam String diagnostico,
+            @RequestParam(required = false) Long cirujanoDoctorId,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
             @RequestParam(required = false) String anestesiologo,
             @RequestParam(required = false) String enfermeria,
+            @RequestParam(required = false, defaultValue = "false") boolean jornadaMedica,
             @RequestParam(required = false) String returnTo,
             Principal principal,
             RedirectAttributes ra,
@@ -659,11 +704,13 @@ public class CitaController {
                     hora,
                     duracionHoras,
                     diagnostico,
+                    cirujanoDoctorId,
                     cirujano,
                     primerAyudante,
                     segundoAyudante,
                     anestesiologo,
                     enfermeria,
+                    jornadaMedica,
                     ex.getMessage()
             );
         }
@@ -692,11 +739,13 @@ public class CitaController {
                     hora,
                     duracionHoras,
                     diagnostico,
+                    cirujanoDoctorId,
                     cirujano,
                     primerAyudante,
                     segundoAyudante,
                     anestesiologo,
                     enfermeria,
+                    jornadaMedica,
                     "Debes ingresar el diagnóstico / procedimiento de la cirugía."
             );
         }
@@ -721,11 +770,13 @@ public class CitaController {
                     hora,
                     duracionHoras,
                     diagnostico,
+                    cirujanoDoctorId,
                     cirujano,
                     primerAyudante,
                     segundoAyudante,
                     anestesiologo,
                     enfermeria,
+                    jornadaMedica,
                     "Debes seleccionar una habitación cuando el switch está encendido."
             );
         }
@@ -757,11 +808,13 @@ public class CitaController {
                     hora,
                     duracionHoras,
                     diagnostico,
+                    cirujanoDoctorId,
                     cirujano,
                     primerAyudante,
                     segundoAyudante,
                     anestesiologo,
                     enfermeria,
+                    jornadaMedica,
                     "Choque de horario: ya existe un procedimiento en ese rango para el mismo quirófano o la misma habitación."
             );
         }
@@ -779,11 +832,17 @@ public class CitaController {
         p.setFechaHora(fh);
         p.setDuracionMinutos(minutos);
 
-        p.setCirujano(safeTrim(cirujano));
+        Doctor cirujanoDoctor = resolverDoctorActivoOrNull(cirujanoDoctorId);
+        String cirujanoAgenda = cirujanoDoctor != null
+                ? normalizarDoctor(cirujanoDoctor.getNombre())
+                : safeTrim(cirujano);
+        p.setCirujanoDoctor(cirujanoDoctor);
+        p.setCirujano(cirujanoAgenda);
         p.setPrimerAyudante(safeTrim(primerAyudante));
         p.setSegundoAyudante(safeTrim(segundoAyudante));
         p.setAnestesiologo(safeTrim(anestesiologo));
         p.setEnfermeria(safeTrim(enfermeria));
+        p.setJornadaMedica(jornadaMedica);
 
         p.setTituloCirugiaSnapshot(diagnosticoFinal);
         p.setPacienteNombreSnapshot(joinNombre(
@@ -798,6 +857,9 @@ public class CitaController {
         completarSnapshotPacienteDesdeHabitacionSiHaceFalta(p, hab);
 
         procedimientoRepository.save(p);
+        if (!p.isJornadaMedica()) {
+            agendaNotificacionService.notificarCirugia(p);
+        }
 
         ra.addFlashAttribute("success", "Procedimiento agendado correctamente.");
         return "redirect:" + safeReturnTo(returnTo, "/citas/calendario?view=dia");
@@ -827,6 +889,7 @@ public class CitaController {
         }
 
         List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
+        List<Doctor> doctoresAgenda = doctorRepository.findByActivoTrueOrderByNombreAsc();
 
         String pacienteNombreCompleto = buildPacienteProcedimientoNombre(p, habitacionSeleccionada);
         Integer pacienteEdad = buildPacienteProcedimientoEdad(p, habitacionSeleccionada);
@@ -863,6 +926,13 @@ public class CitaController {
 
         model.addAttribute("pacienteHabitacionMeta", buildPacienteHabitacionMeta(habitacionSeleccionada));
         model.addAttribute("diagnosticoProcedimiento", nz(p.getTituloCirugiaSnapshot()));
+        Long cirujanoDoctorIdSel = p.getCirujanoDoctor() != null ? p.getCirujanoDoctor().getId() : null;
+        if (cirujanoDoctorIdSel == null) {
+            cirujanoDoctorIdSel = resolverDoctorIdPorNombre(p.getCirujano(), doctoresAgenda);
+        }
+        model.addAttribute("doctoresAgenda", doctoresAgenda);
+        model.addAttribute("cirujanoDoctorIdSel", cirujanoDoctorIdSel);
+        model.addAttribute("jornadaMedicaSel", p.isJornadaMedica());
 
         return "citas/nuevo-procedimiento";
     }
@@ -884,11 +954,13 @@ public class CitaController {
             @RequestParam String hora,
             @RequestParam Double duracionHoras,
             @RequestParam String diagnostico,
+            @RequestParam(required = false) Long cirujanoDoctorId,
             @RequestParam(required = false) String cirujano,
             @RequestParam(required = false) String primerAyudante,
             @RequestParam(required = false) String segundoAyudante,
             @RequestParam(required = false) String anestesiologo,
             @RequestParam(required = false) String enfermeria,
+            @RequestParam(required = false, defaultValue = "false") boolean jornadaMedica,
             @RequestParam(required = false) String returnTo,
             Principal principal,
             RedirectAttributes ra
@@ -951,11 +1023,17 @@ public class CitaController {
         p.setFechaHora(fh);
         p.setDuracionMinutos(minutos);
 
-        p.setCirujano(safeTrim(cirujano));
+        Doctor cirujanoDoctor = resolverDoctorActivoOrNull(cirujanoDoctorId);
+        String cirujanoAgenda = cirujanoDoctor != null
+                ? normalizarDoctor(cirujanoDoctor.getNombre())
+                : safeTrim(cirujano);
+        p.setCirujanoDoctor(cirujanoDoctor);
+        p.setCirujano(cirujanoAgenda);
         p.setPrimerAyudante(safeTrim(primerAyudante));
         p.setSegundoAyudante(safeTrim(segundoAyudante));
         p.setAnestesiologo(safeTrim(anestesiologo));
         p.setEnfermeria(safeTrim(enfermeria));
+        p.setJornadaMedica(jornadaMedica);
 
         p.setTituloCirugiaSnapshot(diagnosticoFinal);
         p.setPacienteNombreSnapshot(joinNombre(
@@ -1022,7 +1100,13 @@ public class CitaController {
         String motivo = (c.getMotivo() != null && !c.getMotivo().isBlank()) ? c.getMotivo() : "Consulta";
         Long pacienteId = c.getPaciente() != null ? c.getPaciente().getId() : null;
 
-        String doctorAgenda = nz(c.getDoctorAsignado()).trim();
+        String doctorAgenda = "";
+        if (c.getDoctorAgenda() != null) {
+            doctorAgenda = normalizarDoctor(c.getDoctorAgenda().getNombre());
+        }
+        if (doctorAgenda.isBlank()) {
+            doctorAgenda = nz(c.getDoctorAsignado()).trim();
+        }
         if (doctorAgenda.isBlank() && c.getDoctor() != null) {
             doctorAgenda = nz(c.getDoctor().getNombreCompleto()).trim();
         }
@@ -1075,6 +1159,9 @@ public class CitaController {
         String habitacion = "#" + p.getHabitacionId();
         String quirofano = nz(p.getQuirofano());
         String cirujanoAgenda = safeTrim(p.getCirujano());
+        if (p.getCirujanoDoctor() != null) {
+            cirujanoAgenda = normalizarDoctor(p.getCirujanoDoctor().getNombre());
+        }
 
         try {
             GmHabitacion h = gmHabitacionService.getOrThrow(p.getHabitacionId());
@@ -1546,8 +1633,10 @@ public class CitaController {
             String hora,
             Integer duracionMinutos,
             String tipoConsulta,
+            Long doctorAsignadoId,
             String doctorAsignado,
             String doctorSuplente,
+            boolean jornadaMedica,
             String motivo,
             String error
     ) {
@@ -1557,6 +1646,7 @@ public class CitaController {
         List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
         model.addAttribute("pacientes", pacientes);
         model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+        model.addAttribute("doctoresAgenda", doctorRepository.findByActivoTrueOrderByNombreAsc());
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
 
         Paciente seleccionado = (pacienteSelectedId != null)
@@ -1582,8 +1672,10 @@ public class CitaController {
         model.addAttribute("horaSel", nz(hora));
         model.addAttribute("duracionMinutosSel", duracionMinutos);
         model.addAttribute("tipoConsultaSel", nz(tipoConsulta));
+        model.addAttribute("doctorAsignadoIdSel", doctorAsignadoId);
         model.addAttribute("doctorAsignadoSel", nz(doctorAsignado));
         model.addAttribute("doctorSuplenteSel", nz(doctorSuplente));
+        model.addAttribute("jornadaMedicaSel", jornadaMedica);
         model.addAttribute("motivoSel", nz(motivo));
 
         model.addAttribute("error", error);
@@ -1609,11 +1701,13 @@ public class CitaController {
             String hora,
             Double duracionHoras,
             String diagnostico,
+            Long cirujanoDoctorId,
             String cirujano,
             String primerAyudante,
             String segundoAyudante,
             String anestesiologo,
             String enfermeria,
+            boolean jornadaMedica,
             String error
     ) {
         Usuario usuario = usuarioActual(principal);
@@ -1622,6 +1716,8 @@ public class CitaController {
         List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
         model.addAttribute("pacientes", pacientes);
         model.addAttribute("pacientesJson", buildPacientesJson(pacientes));
+        List<Doctor> doctoresAgenda = doctorRepository.findByActivoTrueOrderByNombreAsc();
+        model.addAttribute("doctoresAgenda", doctoresAgenda);
         model.addAttribute("returnTo", safeReturnTo(returnTo, "/citas/calendario?view=dia"));
 
         Paciente seleccionado = (pacienteSelectedId != null)
@@ -1668,11 +1764,13 @@ public class CitaController {
         model.addAttribute("quirofanoSel", nz(quirofano));
         model.addAttribute("fechaSel", nz(fecha));
         model.addAttribute("horaSel", nz(hora));
+        model.addAttribute("cirujanoDoctorIdSel", cirujanoDoctorId);
         model.addAttribute("cirujanoSel", nz(cirujano));
         model.addAttribute("primerAyudanteSel", nz(primerAyudante));
         model.addAttribute("segundoAyudanteSel", nz(segundoAyudante));
         model.addAttribute("anestesiologoSel", nz(anestesiologo));
         model.addAttribute("enfermeriaSel", nz(enfermeria));
+        model.addAttribute("jornadaMedicaSel", jornadaMedica);
 
         return "citas/nuevo-procedimiento";
     }
@@ -1987,6 +2085,44 @@ public class CitaController {
     private String safeReturnTo(String returnTo, String fallback) {
         if (returnTo != null && returnTo.startsWith("/")) return returnTo;
         return fallback;
+    }
+
+    private Doctor resolverDoctorActivoOrNull(Long doctorId) {
+        if (doctorId == null) {
+            return null;
+        }
+        Doctor doctor = doctorRepository.findById(doctorId).orElse(null);
+        return (doctor != null && doctor.isActivo()) ? doctor : null;
+    }
+
+    private Long resolverDoctorIdPorNombre(String nombreDoctor, List<Doctor> doctores) {
+        String objetivo = normalizarDoctorComparable(nombreDoctor);
+        if (objetivo == null || doctores == null || doctores.isEmpty()) {
+            return null;
+        }
+        for (Doctor doctor : doctores) {
+            if (doctor == null || doctor.getId() == null) {
+                continue;
+            }
+            if (objetivo.equals(normalizarDoctorComparable(doctor.getNombre()))) {
+                return doctor.getId();
+            }
+        }
+        return null;
+    }
+
+    private String normalizarDoctorComparable(String value) {
+        String s = safeTrim(value);
+        if (s == null) {
+            return null;
+        }
+        s = s.replaceFirst("(?i)^\\s*(doctor|doctora|dr\\.?|dra\\.?)\\s+", "");
+        s = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\s+", " ")
+                .trim();
+        return s.isBlank() ? null : s;
     }
 
     private String normalizarDoctor(String value) {

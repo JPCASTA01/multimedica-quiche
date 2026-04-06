@@ -412,6 +412,13 @@ public class SecurityConfig {
                         .requestMatchers("/pacientes/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PACIENTES")
                         .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
                         .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
+                        .requestMatchers(HttpMethod.GET, "/farmacia/transferencia/cuentas")
+                        .hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_FARMACIA",
+                                "MOD_GASTOS_MEDICOS",
+                                "MOD_EMERGENCIA_247"
+                        )
                         .requestMatchers("/farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA")
 
                         .requestMatchers("/medicamentos")
@@ -444,6 +451,7 @@ public class SecurityConfig {
                         )
 
                         .requestMatchers("/historial-financiero/**").hasAnyAuthority("ROLE_ADMIN", "MOD_HISTORIAL_FINANCIERO")
+                        .requestMatchers("/contabilidad/**").hasAuthority("ROLE_ADMIN")
                         .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
                         .requestMatchers("/general/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
@@ -455,6 +463,7 @@ public class SecurityConfig {
                         .requestMatchers("/proveedores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PROVEEDORES")
                         .requestMatchers("/clinicas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CLINICAS")
                         .requestMatchers("/doctores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
+                        .requestMatchers("/personal/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
                         .requestMatchers("/recetas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_RECETAS")
 
                         .anyRequest().authenticated()

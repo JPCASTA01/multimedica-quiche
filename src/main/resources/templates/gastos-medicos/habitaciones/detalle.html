@@ -642,6 +642,17 @@
             flex:0 0 auto;
         }
 
+        .gm-honorario-mode .gm-mode-btn:hover{
+            border-color:#0B1F3A;
+        }
+
+        .gm-honorario-mode .gm-mode-input:checked + .gm-mode-btn{
+            background:#0B1F3A;
+            color:#fff;
+            border-color:#0B1F3A;
+            box-shadow:0 10px 25px rgba(11,31,58,.20);
+        }
+
         @media (max-width: 820px){
             .gm-mode-box{
                 grid-template-columns:1fr;
@@ -1218,26 +1229,63 @@
                     </div>
                 </div>
 
-                <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/honorarios/agregar|}" method="post" data-keep-hash="#honorarios">
+                <form th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/honorarios/agregar|}" method="post" data-keep-hash="#honorarios" id="gmHonorarioForm">
                     <div class="gm-grid-2">
                         <div>
-                            <label>Doctor</label>
-                            <input class="input" type="text" name="doctorNombre" placeholder="Nombre del doctor">
+                            <label>Tipo de honorario</label>
+                            <div class="gm-mode-box gm-honorario-mode">
+                                <label class="gm-mode-option">
+                                    <input class="gm-mode-input" type="radio" name="modoHonorario" value="BD" checked>
+                                    <span class="gm-mode-btn">
+                                        <span class="gm-mode-dot"></span>
+                                        Doctores
+                                    </span>
+                                </label>
+
+                                <label class="gm-mode-option">
+                                    <input class="gm-mode-input" type="radio" name="modoHonorario" value="MANUAL">
+                                    <span class="gm-mode-btn">
+                                        <span class="gm-mode-dot"></span>
+                                        Extra
+                                    </span>
+                                </label>
+                            </div>
                         </div>
                         <div>
-                            <label>Rol</label>
-                            <input class="input" type="text" name="cargo" placeholder="Ej: Cirujano / Anestesiologo / Ayudante">
+                            <label>Monto (Q.)</label>
+                            <input class="input" type="number" step="0.01" name="monto" value="0.00" min="0" required>
                         </div>
                     </div>
 
-                    <div class="gm-grid-2" style="margin-top:14px;">
+                    <div id="gmHonorarioManualFields" class="gm-grid-2" style="margin-top:14px;">
                         <div>
-                            <label>Monto (Q.)</label>
-                            <input class="input" type="number" step="0.01" name="monto" value="0.00" min="0">
+                            <label>Nombre manual</label>
+                            <input class="input" type="text" name="doctorNombre" id="gmHonorarioDoctorManual" placeholder="Ej: Dialisis / Honorario externo">
                         </div>
-                        <div style="display:flex; align-items:flex-end; justify-content:flex-end;">
-                            <button class="btn btn-primary" type="submit" style="min-width: 220px;">Agregar honorario</button>
+                        <div>
+                            <label>Rol manual</label>
+                            <input class="input" type="text" name="cargo" id="gmHonorarioRolManual" placeholder="Ej: Cirujano / Servicio / Extra">
                         </div>
+                    </div>
+
+                    <div id="gmHonorarioBdFields" class="gm-grid-2" style="margin-top:14px; display:none;">
+                        <div>
+                            <label>Rol (Especialidad)</label>
+                            <select class="input" id="gmHonorarioRolBd">
+                                <option value="TODOS">Todos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Doctor</label>
+                            <select class="input" id="gmHonorarioDoctorBd">
+                                <option value="">-- Selecciona doctor --</option>
+                            </select>
+                            <input type="hidden" name="doctorId" id="gmHonorarioDoctorId">
+                        </div>
+                    </div>
+
+                    <div style="display:flex; align-items:flex-end; justify-content:flex-end; margin-top:14px;">
+                        <button class="btn btn-primary" type="submit" style="min-width: 220px;">Agregar honorario</button>
                     </div>
                 </form>
 
@@ -1256,7 +1304,10 @@
                     </tr>
 
                     <tr th:each="h : ${habitacion.honorariosMedicos}">
-                        <td th:text="${h.doctorNombre}">Doctor</td>
+                        <td>
+                            <div th:text="${h.doctorNombre}">Doctor</div>
+                            <div class="gm-muted" th:text="${h.origen == 'BASE_DOCTORES' ? 'Vinculado a base de doctores' : 'Manual'}">Manual</div>
+                        </td>
                         <td th:text="${h.cargo}">Rol</td>
                         <td class="gm-right">
                             <div class="gm-money-inline js-inline-money-editor">
@@ -2404,6 +2455,101 @@
                 }
             }
 
+            function setupHonorarioDualMode() {
+                const form = document.getElementById('gmHonorarioForm');
+                if (!form) return;
+
+                const radios = Array.from(form.querySelectorAll('input[name="modoHonorario"]'));
+                const manualWrap = document.getElementById('gmHonorarioManualFields');
+                const bdWrap = document.getElementById('gmHonorarioBdFields');
+                const inputDoctorManual = document.getElementById('gmHonorarioDoctorManual');
+                const inputRolManual = document.getElementById('gmHonorarioRolManual');
+                const selectRolBd = document.getElementById('gmHonorarioRolBd');
+                const selectDoctorBd = document.getElementById('gmHonorarioDoctorBd');
+                const hiddenDoctorId = document.getElementById('gmHonorarioDoctorId');
+
+                if (!manualWrap || !bdWrap || !selectRolBd || !selectDoctorBd || !hiddenDoctorId) return;
+
+                const apiRoles = '/gastos-medicos/habitaciones/api/doctores/roles';
+                const apiDoctores = '/gastos-medicos/habitaciones/api/doctores';
+
+                async function loadRoles() {
+                    try {
+                        const resp = await fetch(apiRoles, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                        if (!resp.ok) return;
+                        const roles = await resp.json();
+                        selectRolBd.innerHTML = '<option value=\"TODOS\">Todos</option>';
+                        (Array.isArray(roles) ? roles : []).forEach((rol) => {
+                            const val = String(rol || '').trim();
+                            if (!val) return;
+                            const opt = document.createElement('option');
+                            opt.value = val;
+                            opt.textContent = val;
+                            selectRolBd.appendChild(opt);
+                        });
+                    } catch (e) {
+                        console.error('No se pudieron cargar roles de doctores (GM).', e);
+                    }
+                }
+
+                async function loadDoctores() {
+                    const rol = (selectRolBd.value || 'TODOS').trim();
+                    const params = new URLSearchParams();
+                    if (rol) params.set('rol', rol);
+
+                    try {
+                        const resp = await fetch(apiDoctores + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                        if (!resp.ok) return;
+                        const doctores = await resp.json();
+                        selectDoctorBd.innerHTML = '<option value=\"\">-- Selecciona doctor --</option>';
+
+                        (Array.isArray(doctores) ? doctores : []).forEach((doc) => {
+                            if (!doc || !doc.id) return;
+                            const opt = document.createElement('option');
+                            opt.value = String(doc.id);
+                            const rolTxt = (doc.rol || '').trim();
+                            opt.textContent = rolTxt ? `${doc.nombre || 'Doctor'} | ${rolTxt}` : (doc.nombre || 'Doctor');
+                            selectDoctorBd.appendChild(opt);
+                        });
+                    } catch (e) {
+                        console.error('No se pudieron cargar doctores (GM).', e);
+                    }
+                }
+
+                function syncModeUI() {
+                    const selected = radios.find((r) => r.checked);
+                    const mode = String(selected ? selected.value : 'BD').toUpperCase();
+                    const isBd = mode === 'BD';
+
+                    manualWrap.style.display = isBd ? 'none' : '';
+                    bdWrap.style.display = isBd ? '' : 'none';
+
+                    if (inputDoctorManual) inputDoctorManual.required = !isBd;
+                    if (inputRolManual) inputRolManual.required = false;
+                    if (selectDoctorBd) selectDoctorBd.required = isBd;
+
+                    if (isBd) {
+                        if (inputDoctorManual) inputDoctorManual.value = '';
+                        if (inputRolManual) inputRolManual.value = '';
+                    } else {
+                        hiddenDoctorId.value = '';
+                        if (selectDoctorBd) selectDoctorBd.value = '';
+                    }
+                }
+
+                radios.forEach((radio) => radio.addEventListener('change', syncModeUI));
+                selectRolBd.addEventListener('change', async () => {
+                    await loadDoctores();
+                    hiddenDoctorId.value = '';
+                });
+                selectDoctorBd.addEventListener('change', () => {
+                    hiddenDoctorId.value = (selectDoctorBd.value || '').trim();
+                });
+
+                syncModeUI();
+                loadRoles().then(loadDoctores).finally(syncModeUI);
+            }
+
             window.addEventListener('hashchange', setActiveTab);
 
                 function isDuplicatePacienteMessage(message) {
@@ -2483,6 +2629,7 @@
                 calcTotales();
 
                 setupCanonicoFechaHora();
+                setupHonorarioDualMode();
                 setupFarmaciaSearch();
                 setupModals();
                 setupPacienteNuevoRegistrado();

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Recetas - Multimedica Quiche', 'Certificaciones', 'certificaciones', ~{::content})}">
+
+<th:block th:fragment="content">
+
+    <style>
+        .recetas-page{
+            max-width:1320px;
+            margin:0 auto;
+        }
+
+        .recetas-shell{
+            border-radius:22px;
+            padding:28px;
+            box-shadow:0 10px 28px rgba(15,23,42,.07);
+        }
+
+        .recetas-header{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-end;
+            gap:14px;
+            flex-wrap:wrap;
+            margin-bottom:20px;
+        }
+
+        .recetas-header h1{
+            margin:0;
+            font-size:2.15rem;
+            font-weight:900;
+            letter-spacing:.2px;
+            color:#111827;
+        }
+
+        .recetas-subtitle{
+            margin:8px 0 0;
+            color:#6b7280;
+            line-height:1.55;
+            max-width:760px;
+            font-size:.98rem;
+        }
+
+        .recetas-badge{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:8px 14px;
+            border-radius:999px;
+            background:rgba(11,31,58,.08);
+            color:#0b1f3a;
+            border:1px solid rgba(11,31,58,.12);
+            font-size:.82rem;
+            font-weight:800;
+            letter-spacing:.02em;
+            white-space:nowrap;
+        }
+
+        .recetas-grid{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            gap:16px;
+        }
+
+        .recetas-item{
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            gap:16px;
+            padding:22px;
+            background:#fff;
+            border:1px solid #dbe2ea;
+            border-radius:24px;
+            box-shadow:0 8px 22px rgba(15,23,42,.05);
+            min-height:168px;
+            transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+        }
+
+        .recetas-item:hover{
+            transform:translateY(-2px);
+            box-shadow:0 14px 30px rgba(15,23,42,.10);
+            border-color:rgba(31,43,95,.22);
+        }
+
+        .recetas-copy h3{
+            margin:0;
+            font-size:1.45rem;
+            color:#0f172a;
+            line-height:1.15;
+        }
+
+        .recetas-copy p{
+            margin:10px 0 0;
+            color:#475569;
+            line-height:1.5;
+        }
+
+        .recetas-meta{
+            margin-top:8px;
+            display:flex;
+            gap:8px;
+            flex-wrap:wrap;
+        }
+
+        .meta-chip{
+            display:inline-flex;
+            align-items:center;
+            padding:5px 10px;
+            border-radius:999px;
+            font-size:.82rem;
+            font-weight:700;
+            border:1px solid rgba(11,31,58,.16);
+            color:#0b1f3a;
+            background:rgba(11,31,58,.06);
+        }
+
+        .recetas-action{
+            align-self:flex-start;
+            min-height:52px;
+            border-radius:18px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            padding:11px 22px;
+            font-size:15px;
+            font-weight:900;
+            letter-spacing:.01em;
+            text-decoration:none;
+            transition:transform .14s ease, filter .14s ease;
+            background:linear-gradient(135deg, #2f5a43, #214535);
+            color:#fff !important;
+            border:2px solid transparent;
+            box-shadow:0 10px 24px rgba(33,69,53,.22);
+        }
+
+        .recetas-item:hover .recetas-action{
+            transform:translateY(-1px);
+            filter:brightness(.96);
+        }
+
+        .recetas-footer{
+            margin-top:16px;
+            padding-top:14px;
+            border-top:1px solid var(--border);
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            flex-wrap:wrap;
+            gap:10px;
+            color:var(--muted);
+            font-size:.93rem;
+        }
+
+        .btn-back-link{
+            background:#0b1f3a;
+            color:#fff !important;
+            border:none;
+            border-radius:12px;
+            padding:10px 16px;
+            text-decoration:none;
+            font-weight:700;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+        }
+
+        @media (max-width: 1040px){
+            .recetas-grid{
+                grid-template-columns:1fr;
+            }
+        }
+    </style>
+
+    <div class="recetas-page">
+        <div class="card recetas-shell">
+
+            <div class="recetas-header">
+                <div>
+                    <h1>Recetas medicas</h1>
+                    <p class="recetas-subtitle">
+                        Submodulo de receta externa para generar documentos medicos profesionales desde Certificaciones,
+                        sin requerir paciente previamente registrado.
+                    </p>
+                </div>
+
+                <div class="recetas-badge">Certificaciones</div>
+            </div>
+
+            <div class="recetas-grid">
+                <article class="recetas-item">
+                    <div class="recetas-copy">
+                        <h3>Nueva receta</h3>
+                        <p>
+                            Formulario rapido con seleccion de doctor, datos libres de paciente y generacion de PDF institucional.
+                        </p>
+                        <div class="recetas-meta">
+                            <span class="meta-chip">PDF institucional</span>
+                            <span class="meta-chip">Paciente libre</span>
+                            <span class="meta-chip" th:text="'Fecha: ' + ${hoy}">Fecha</span>
+                        </div>
+                    </div>
+
+                    <a class="recetas-action" th:href="@{/recetas/nueva}">Entrar</a>
+                </article>
+
+                <article class="recetas-item">
+                    <div class="recetas-copy">
+                        <h3>Base de doctores</h3>
+                        <p>
+                            Las recetas toman datos de doctores activos para colegiado, especialidad y clinica,
+                            manteniendo coherencia con la arquitectura de MEDIDENT.
+                        </p>
+                        <div class="recetas-meta">
+                            <span class="meta-chip" th:text="'Doctores activos: ' + ${#lists.size(doctoresActivos)}">Doctores activos</span>
+                        </div>
+                    </div>
+
+                    <a class="recetas-action" th:href="@{/doctores}">Ver doctores</a>
+                </article>
+            </div>
+
+            <div class="recetas-footer">
+                <a class="btn-back-link" th:href="@{/certificaciones}">Volver a Certificaciones</a>
+            </div>
+
+        </div>
+    </div>
+
+</th:block>
+</html>

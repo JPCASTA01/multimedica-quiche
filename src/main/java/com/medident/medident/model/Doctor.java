@@ -1,10 +1,62 @@
 package com.medident.medident.model;
 
 import jakarta.persistence.*;
+import java.util.Locale;
 
 @Entity
 @Table(name = "doctores")
 public class Doctor {
+
+    public enum RolMedico {
+        CIRUJANO("CIRUJANO"),
+        MEDICINA_INTERNA("MEDICINA INTERNA"),
+        GINECOLOGO("GINECOLOGO"),
+        PEDIATRA("PEDIATRA"),
+        TRAUMATOLOGIA("TRAUMATOLOGIA"),
+        TECNICO_ANESTESIA("TECNICO ANESTESIA"),
+        ANESTESISTA("ANESTESISTA"),
+        TERAPISTA("TERAPISTA"),
+        OTORRINOLARINGOLOGO("OTORRINOLARINGOLOGO");
+
+        private final String label;
+
+        RolMedico(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public static RolMedico fromInput(String raw) {
+            if (raw == null) return null;
+            String v = raw.trim();
+            if (v.isBlank()) return null;
+
+            String normalized = v.toUpperCase()
+                    .replace("Á", "A")
+                    .replace("É", "E")
+                    .replace("Í", "I")
+                    .replace("Ó", "O")
+                    .replace("Ú", "U")
+                    .replace('Ñ', 'N')
+                    .replace('-', '_')
+                    .replace(' ', '_');
+
+            normalized = switch (normalized) {
+                case "GINECOLOGIA" -> "GINECOLOGO";
+                case "TRAUMATOLOGO" -> "TRAUMATOLOGIA";
+                case "OTORRINOLARINGOLOGIA" -> "OTORRINOLARINGOLOGO";
+                default -> normalized;
+            };
+
+            try {
+                return RolMedico.valueOf(normalized);
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+    }
 
     public enum ColorAgenda {
         AZUL_OSCURO,
@@ -27,7 +79,13 @@ public class Doctor {
 
     private String correo;
 
-    private String especialidad;
+    @Deprecated
+    @Column(name = "especialidad")
+    private String especialidadLegacy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rol_medico")
+    private RolMedico rolMedico;
 
     @Column(name = "colegiado")
     private String colegiado;
@@ -80,7 +138,8 @@ public class Doctor {
         this.nombre = nombre;
         this.telefono = telefono;
         this.correo = correo;
-        this.especialidad = especialidad;
+        this.especialidadLegacy = especialidad;
+        this.rolMedico = RolMedico.fromInput(especialidad);
         this.colegiado = colegiado;
         this.subespecialidad = subespecialidad;
         this.clinica = clinica;
@@ -105,8 +164,8 @@ public class Doctor {
         if (this.correo != null) {
             this.correo = this.correo.trim();
         }
-        if (this.especialidad != null) {
-            this.especialidad = this.especialidad.trim();
+        if (this.especialidadLegacy != null) {
+            this.especialidadLegacy = this.especialidadLegacy.trim();
         }
         if (this.colegiado != null) {
             this.colegiado = this.colegiado.trim();
@@ -128,6 +187,12 @@ public class Doctor {
         }
         if (this.colorAgenda == null) {
             this.colorAgenda = ColorAgenda.AZUL_OSCURO;
+        }
+        if (this.rolMedico == null) {
+            this.rolMedico = RolMedico.fromInput(this.especialidadLegacy);
+        }
+        if (this.rolMedico != null) {
+            this.colorAgenda = colorAgendaPorRol(this.rolMedico);
         }
         if (this.activo == null) {
             this.activo = Boolean.TRUE;
@@ -157,6 +222,19 @@ public class Doctor {
         this.nombre = nombre;
     }
 
+    public String getNombreConTitulo() {
+        String base = nombre == null ? "" : nombre.trim();
+        if (base.isBlank()) {
+            return "";
+        }
+
+        String lower = base.toLowerCase(Locale.ROOT);
+        if (lower.matches("^(dr\\.?|dra\\.?|doctor|doctora)\\s+.*")) {
+            return base;
+        }
+        return "Dr. " + base;
+    }
+
     public String getTelefono() {
         return telefono;
     }
@@ -174,11 +252,58 @@ public class Doctor {
     }
 
     public String getEspecialidad() {
-        return especialidad;
+        return getEspecialidadLabel();
     }
 
     public void setEspecialidad(String especialidad) {
-        this.especialidad = especialidad;
+        this.especialidadLegacy = especialidad;
+        RolMedico parsed = RolMedico.fromInput(especialidad);
+        if (parsed != null) {
+            this.rolMedico = parsed;
+        }
+    }
+
+    public RolMedico getRolMedico() {
+        if (rolMedico != null) {
+            return rolMedico;
+        }
+        return RolMedico.fromInput(especialidadLegacy);
+    }
+
+    public void setRolMedico(RolMedico rolMedico) {
+        this.rolMedico = rolMedico;
+        if (rolMedico != null) {
+            this.especialidadLegacy = rolMedico.getLabel();
+            this.colorAgenda = colorAgendaPorRol(rolMedico);
+        }
+    }
+
+    public static ColorAgenda colorAgendaPorRol(RolMedico rolMedico) {
+        if (rolMedico == null) {
+            return ColorAgenda.AZUL_OSCURO;
+        }
+        return switch (rolMedico) {
+            case CIRUJANO -> ColorAgenda.VINO;
+            case MEDICINA_INTERNA -> ColorAgenda.AZUL_OSCURO;
+            case GINECOLOGO -> ColorAgenda.MORADO_OSCURO;
+            case PEDIATRA -> ColorAgenda.TEAL_OSCURO;
+            case TRAUMATOLOGIA -> ColorAgenda.NARANJA_QUEMADO;
+            case TECNICO_ANESTESIA -> ColorAgenda.GRIS_GRAFITO;
+            case ANESTESISTA -> ColorAgenda.VERDE_OSCURO;
+            case TERAPISTA -> ColorAgenda.TEAL_OSCURO;
+            case OTORRINOLARINGOLOGO -> ColorAgenda.MORADO_OSCURO;
+        };
+    }
+
+    public String getEspecialidadLabel() {
+        RolMedico rol = getRolMedico();
+        if (rol != null) {
+            return rol.getLabel();
+        }
+        if (especialidadLegacy == null || especialidadLegacy.isBlank()) {
+            return null;
+        }
+        return especialidadLegacy.trim();
     }
 
     public String getColegiado() {
