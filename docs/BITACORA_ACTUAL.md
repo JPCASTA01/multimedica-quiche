@@ -9,6 +9,33 @@
 
 ---
 
+### 2026-04-07 - Bloqueo de cuenta sin paciente en Habitaciones (Gastos Medicos y Emergencia)
+- Objetivo: impedir que se agreguen consumos/cargos a la cuenta cuando la habitacion aun no tiene paciente guardado o asignado.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+- Decisiones:
+    - se agrego modal bloqueante centrado con blur (`Paciente requerido`) en ambos modulos, reutilizando la base visual canonica de modales.
+    - se agrego guard en frontend para bloquear submit de formularios de `Farmacia`, `Hospitalizacion e insumos`, `Laboratorios` y `Honorarios` cuando no hay paciente asignado.
+    - se mantuvieron sin bloqueo los formularios de eliminacion/actualizacion existentes para no alterar el comportamiento operativo ya establecido.
+    - en Gastos Medicos se reforzo el estado de paciente con `data-has-paciente` para validar tanto por DPI como por nombre guardado.
+- Pendientes:
+    - validar en UI con usuario operativo que el modal aparezca en los cuatro flujos de agregado cuando la habitacion no tiene paciente y que desaparezca al guardar paciente.
+
+### 2026-04-07 - Contabilidad: Honorarios Medicos (fecha mas compacta, navegacion diaria y exportacion segun filtros visibles)
+- Objetivo: mejorar usabilidad del filtro de fecha en modo dia, aplicar fecha automaticamente al seleccionar y hacer que exportaciones Excel/PDF respeten los filtros de tabla tipo Excel visibles en pantalla.
+- Archivos tocados:
+    - src/main/resources/templates/contabilidad/honorarios-medicos.html
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+- Decisiones:
+    - se hizo mas angosto el bloque de fecha y se agregaron flechas compactas `‹` y `›` para avanzar/retroceder por dia en modo `Dia`.
+    - los date pickers ahora usan `data-submit-form="nearest"` para aplicar automaticamente al elegir fecha (sin requerir click adicional en `Aplicar filtros`).
+    - `Exportar Excel` se estandarizo en verde oscuro con texto blanco y `Imprimir PDF` en rojo oscuro con texto blanco.
+    - se conectaron los filtros de cabecera `tf0..tf6` al backend para vista y exportaciones, de modo que Excel/PDF salgan solo con las filas filtradas actualmente.
+    - se sincronizan links de exportacion en cliente al cambiar filtros de tabla para mantener consistencia sin recargar pagina.
+- Pendientes:
+    - validar en produccion que la exportacion coincida con filtros combinados (fecha/rango + especialidad/doctor + filtros por columna).
+
 ### 2026-04-07 - Recetas: doctor manual en Nueva Receta + simplificacion de pantalla + firma PDF sin recuadro
 - Objetivo: ajustar el flujo operativo de Recetas para usar campo manual de doctor en `Nueva Receta`, quitar la tarjeta `Base de doctores` y simplificar la seccion de firma en PDF para favorecer salida en una sola pagina.
 - Archivos tocados:

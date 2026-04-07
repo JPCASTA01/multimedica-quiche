@@ -48,8 +48,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -87,6 +89,13 @@ public class ContabilidadController {
             @RequestParam(value = "hasta", required = false) String hastaStr,
             @RequestParam(value = "rol", required = false) String rol,
             @RequestParam(value = "doctorId", required = false) Long doctorId,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6,
             Model model
     ) {
         String periodoNorm = normalizePeriodo(periodo);
@@ -109,6 +118,11 @@ public class ContabilidadController {
 
         ContabilidadHonorariosService.ReporteResultado reporte =
                 contabilidadHonorariosService.generarReporte(desde, hasta, rol, doctorId);
+        List<ContabilidadHonorariosService.HonorarioFila> filasFiltradas = applyTableFilters(
+                reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6
+        );
+        BigDecimal totalFiltrado = sumMonto(filasFiltradas);
+        Map<String, String> tableFilters = buildTableFiltersMap(tf0, tf1, tf2, tf3, tf4, tf5, tf6);
 
         model.addAttribute("periodo", periodoNorm);
         model.addAttribute("desde", desde);
@@ -117,11 +131,11 @@ public class ContabilidadController {
         model.addAttribute("doctorIdSeleccionado", reporte.doctorIdSeleccionado());
         model.addAttribute("rolesDisponibles", reporte.rolesDisponibles());
         model.addAttribute("doctoresDisponibles", reporte.doctoresDisponibles());
-        model.addAttribute("filas", reporte.filas());
-        model.addAttribute("total", reporte.total() == null ? BigDecimal.ZERO : reporte.total());
+        model.addAttribute("filas", filasFiltradas);
+        model.addAttribute("total", totalFiltrado);
 
-        model.addAttribute("excelUrl", buildExportUrl("excel", periodoNorm, desde, hasta, reporte.rolSeleccionado(), reporte.doctorIdSeleccionado()));
-        model.addAttribute("pdfUrl", buildExportUrl("pdf", periodoNorm, desde, hasta, reporte.rolSeleccionado(), reporte.doctorIdSeleccionado()));
+        model.addAttribute("excelUrl", buildExportUrl("excel", periodoNorm, desde, hasta, reporte.rolSeleccionado(), reporte.doctorIdSeleccionado(), tableFilters));
+        model.addAttribute("pdfUrl", buildExportUrl("pdf", periodoNorm, desde, hasta, reporte.rolSeleccionado(), reporte.doctorIdSeleccionado(), tableFilters));
         return "contabilidad/honorarios-medicos";
     }
 
@@ -269,7 +283,14 @@ public class ContabilidadController {
             @RequestParam(value = "desde", required = false) String desdeStr,
             @RequestParam(value = "hasta", required = false) String hastaStr,
             @RequestParam(value = "rol", required = false) String rol,
-            @RequestParam(value = "doctorId", required = false) Long doctorId
+            @RequestParam(value = "doctorId", required = false) Long doctorId,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6
     ) {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             String periodoNorm = normalizePeriodo(periodo);
@@ -284,6 +305,10 @@ public class ContabilidadController {
 
             ContabilidadHonorariosService.ReporteResultado reporte =
                     contabilidadHonorariosService.generarReporte(desde, hasta, rol, doctorId);
+            List<ContabilidadHonorariosService.HonorarioFila> filasFiltradas = applyTableFilters(
+                    reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6
+            );
+            BigDecimal totalFiltrado = sumMonto(filasFiltradas);
 
             var sheet = workbook.createSheet("Honorarios");
 
@@ -347,7 +372,7 @@ public class ContabilidadController {
                 c.setCellStyle(headerStyle);
             }
 
-            for (ContabilidadHonorariosService.HonorarioFila fila : reporte.filas()) {
+            for (ContabilidadHonorariosService.HonorarioFila fila : filasFiltradas) {
                 var r = sheet.createRow(rowIdx++);
                 r.createCell(0).setCellValue(formatDateTime(fila.fecha()));
                 r.createCell(1).setCellValue(nonNull(fila.modulo()));
@@ -364,7 +389,7 @@ public class ContabilidadController {
             var totalRow = sheet.createRow(rowIdx);
             totalRow.createCell(5).setCellValue("TOTAL");
             var totalCell = totalRow.createCell(6);
-            totalCell.setCellValue((reporte.total() == null ? BigDecimal.ZERO : reporte.total()).doubleValue());
+            totalCell.setCellValue(totalFiltrado.doubleValue());
             totalCell.setCellStyle(moneyStyle);
 
             for (int i = 0; i <= 6; i++) {
@@ -388,7 +413,14 @@ public class ContabilidadController {
             @RequestParam(value = "desde", required = false) String desdeStr,
             @RequestParam(value = "hasta", required = false) String hastaStr,
             @RequestParam(value = "rol", required = false) String rol,
-            @RequestParam(value = "doctorId", required = false) Long doctorId
+            @RequestParam(value = "doctorId", required = false) Long doctorId,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6
     ) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             String periodoNorm = normalizePeriodo(periodo);
@@ -403,6 +435,10 @@ public class ContabilidadController {
 
             ContabilidadHonorariosService.ReporteResultado reporte =
                     contabilidadHonorariosService.generarReporte(desde, hasta, rol, doctorId);
+            List<ContabilidadHonorariosService.HonorarioFila> filasFiltradas = applyTableFilters(
+                    reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6
+            );
+            BigDecimal totalFiltrado = sumMonto(filasFiltradas);
 
             Document document = new Document(PageSize.A4.rotate(), 24, 24, 20, 20);
             PdfWriter.getInstance(document, out);
@@ -442,7 +478,7 @@ public class ContabilidadController {
             addPdfHeader(table, "Rol", headerFont);
             addPdfHeader(table, "Monto", headerFont);
 
-            for (ContabilidadHonorariosService.HonorarioFila fila : reporte.filas()) {
+            for (ContabilidadHonorariosService.HonorarioFila fila : filasFiltradas) {
                 addPdfCell(table, formatDateTime(fila.fecha()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.modulo()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.habitacionNombre()), cellFont, Element.ALIGN_LEFT);
@@ -454,7 +490,7 @@ public class ContabilidadController {
 
             document.add(table);
 
-            Paragraph total = new Paragraph("Total honorarios: " + formatMoney(reporte.total()), totalFont);
+            Paragraph total = new Paragraph("Total honorarios: " + formatMoney(totalFiltrado), totalFont);
             total.setAlignment(Element.ALIGN_RIGHT);
             total.setSpacingBefore(10f);
             document.add(total);
@@ -500,7 +536,7 @@ public class ContabilidadController {
         return out;
     }
 
-    private String buildExportUrl(String formato, String periodo, LocalDate desde, LocalDate hasta, String rol, Long doctorId) {
+    private String buildExportUrl(String formato, String periodo, LocalDate desde, LocalDate hasta, String rol, Long doctorId, Map<String, String> tableFilters) {
         StringBuilder url = new StringBuilder("/contabilidad/honorarios-medicos/")
                 .append(formato)
                 .append("?periodo=").append(periodo)
@@ -512,7 +548,117 @@ public class ContabilidadController {
         if (doctorId != null) {
             url.append("&doctorId=").append(doctorId);
         }
+        if (tableFilters != null && !tableFilters.isEmpty()) {
+            for (Map.Entry<String, String> entry : tableFilters.entrySet()) {
+                String value = entry.getValue();
+                if (value == null || value.isBlank()) {
+                    continue;
+                }
+                url.append("&")
+                        .append(entry.getKey())
+                        .append("=")
+                        .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+            }
+        }
         return url.toString();
+    }
+
+    private Map<String, String> buildTableFiltersMap(String tf0, String tf1, String tf2, String tf3, String tf4, String tf5, String tf6) {
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put("tf0", tf0);
+        out.put("tf1", tf1);
+        out.put("tf2", tf2);
+        out.put("tf3", tf3);
+        out.put("tf4", tf4);
+        out.put("tf5", tf5);
+        out.put("tf6", tf6);
+        return out;
+    }
+
+    private List<ContabilidadHonorariosService.HonorarioFila> applyTableFilters(
+            List<ContabilidadHonorariosService.HonorarioFila> filas,
+            String tf0,
+            String tf1,
+            String tf2,
+            String tf3,
+            String tf4,
+            String tf5,
+            String tf6
+    ) {
+        if (filas == null || filas.isEmpty()) {
+            return List.of();
+        }
+        String[] filters = new String[]{
+                normalizeFilterText(tf0),
+                normalizeFilterText(tf1),
+                normalizeFilterText(tf2),
+                normalizeFilterText(tf3),
+                normalizeFilterText(tf4),
+                normalizeFilterText(tf5),
+                normalizeFilterText(tf6)
+        };
+        boolean hasFilter = false;
+        for (String filter : filters) {
+            if (filter != null && !filter.isBlank()) {
+                hasFilter = true;
+                break;
+            }
+        }
+        if (!hasFilter) {
+            return filas;
+        }
+
+        List<ContabilidadHonorariosService.HonorarioFila> out = new ArrayList<>();
+        for (ContabilidadHonorariosService.HonorarioFila fila : filas) {
+            if (fila == null) continue;
+            String[] values = new String[]{
+                    normalizeFilterText(formatDateTime(fila.fecha())),
+                    normalizeFilterText(nonNull(fila.modulo())),
+                    normalizeFilterText(nonNull(fila.habitacionNombre())),
+                    normalizeFilterText(nonNull(fila.pacienteNombre())),
+                    normalizeFilterText(nonNull(fila.doctorNombre())),
+                    normalizeFilterText(nonNull(fila.cargo())),
+                    normalizeFilterText(formatMoneyNumber(fila.monto()))
+            };
+
+            boolean matches = true;
+            for (int i = 0; i < filters.length; i++) {
+                String filter = filters[i];
+                if (filter == null || filter.isBlank()) {
+                    continue;
+                }
+                String value = values[i];
+                if (value == null || !value.contains(filter)) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) {
+                out.add(fila);
+            }
+        }
+        return out;
+    }
+
+    private BigDecimal sumMonto(List<ContabilidadHonorariosService.HonorarioFila> filas) {
+        if (filas == null || filas.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (ContabilidadHonorariosService.HonorarioFila fila : filas) {
+            if (fila == null || fila.monto() == null) {
+                continue;
+            }
+            total = total.add(fila.monto());
+        }
+        return total;
+    }
+
+    private String normalizeFilterText(String value) {
+        if (value == null) return null;
+        String out = value.trim().replaceAll("\\s+", " ");
+        if (out.isBlank()) return null;
+        return out.toUpperCase(Locale.ROOT);
     }
 
     private String normalizePeriodo(String periodo) {

@@ -1115,7 +1115,8 @@
                 </div>
 
                 <div class="gm-insumos-wrap">
-                    <form th:action="@{|/emergencia/${habitacion.id}/insumos/agregar|}"
+                    <form id="gmInsumosAgregarForm"
+                          th:action="@{|/emergencia/${habitacion.id}/insumos/agregar|}"
                           method="post" data-keep-hash="#insumos">
 
                         <div class="gm-insumos-list">
@@ -1190,7 +1191,8 @@
                 </div>
 
                 <div class="gm-insumos-wrap">
-                    <form th:action="@{|/emergencia/${habitacion.id}/laboratorios/agregar|}"
+                    <form id="gmLaboratoriosAgregarForm"
+                          th:action="@{|/emergencia/${habitacion.id}/laboratorios/agregar|}"
                           method="post" data-keep-hash="#laboratorios">
 
                         <div class="gm-insumos-list">
@@ -1647,6 +1649,21 @@
             <div class="gm-dialog-actions">
                 <button class="btn btn-primary" type="button" id="gmConfirmPacienteDuplicado">
                     Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="gmModalPacienteRequerido">
+        <div class="gm-backdrop" data-close="gmModalPacienteRequerido"></div>
+        <div class="gm-dialog">
+            <h3>Paciente requerido</h3>
+            <p>
+                No puedes agregar items a la cuenta sin guardar o asignar paciente primero.
+            </p>
+            <div class="gm-dialog-actions">
+                <button class="btn btn-primary" type="button" data-close="gmModalPacienteRequerido">
+                    Entendido
                 </button>
             </div>
         </div>
@@ -2393,6 +2410,32 @@
                 });
             }
 
+            function setupBloqueoCuentaSinPaciente() {
+                const pacienteForm = document.getElementById('gmPacienteForm');
+                const modal = document.getElementById('gmModalPacienteRequerido');
+                if (!pacienteForm || !modal) return;
+
+                const hasPacienteAsignado = () => pacienteForm.dataset.hasPaciente === '1';
+
+                const formsToBlock = [
+                    'gmFarmaciaForm',
+                    'gmInsumosAgregarForm',
+                    'gmLaboratoriosAgregarForm',
+                    'gmHonorarioForm'
+                ];
+
+                formsToBlock.forEach((id) => {
+                    const form = document.getElementById(id);
+                    if (!form) return;
+                    form.addEventListener('submit', (ev) => {
+                        if (hasPacienteAsignado()) return;
+                        ev.preventDefault();
+                        ev.stopImmediatePropagation();
+                        openModal(modal);
+                    }, true);
+                });
+            }
+
             function setupPreventDoubleSubmitPaciente(){
                 const form = document.getElementById('gmPacienteForm');
                 const btn = document.getElementById('gmBtnGuardarPaciente');
@@ -2765,6 +2808,7 @@
                 setupHonorarioDualMode();
                 setupFarmaciaSearch();
                 setupModals();
+                setupBloqueoCuentaSinPaciente();
                 setupPacienteNuevoRegistrado();
                 setupPreventDoubleSubmitPaciente();
                 setupAutoSaveDiagnosticoPlanEmergencia();
