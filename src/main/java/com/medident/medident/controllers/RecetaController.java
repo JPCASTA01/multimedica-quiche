@@ -44,6 +44,7 @@ import java.util.Locale;
 @Controller
 public class RecetaController {
 
+    private static final float MM_TO_POINTS = 72f / 25.4f;
     private static final Locale LOCALE_GT = new Locale("es", "GT");
     private static final DateTimeFormatter FECHA_LARGA = DateTimeFormatter.ofPattern("dd 'de' MMMM 'de' yyyy", LOCALE_GT);
     private static final DateTimeFormatter FECHA_CORTA = DateTimeFormatter.ofPattern("dd-MM-yyyy");
@@ -66,7 +67,6 @@ public class RecetaController {
     @GetMapping("/recetas")
     public String recetasInicio(Model model) {
         model.addAttribute("hoy", LocalDate.now());
-        model.addAttribute("doctoresActivos", doctorRepository.findByActivoTrueOrderByNombreAsc());
         return "recetas/index";
     }
 
@@ -75,7 +75,6 @@ public class RecetaController {
                                    Model model) {
         model.addAttribute("hoy", LocalDate.now());
         model.addAttribute("pacienteSugerido", trimToEmpty(pacienteSugerido));
-        model.addAttribute("doctoresActivos", doctorRepository.findByActivoTrueOrderByNombreAsc());
         return "recetas/nueva";
     }
 
@@ -90,7 +89,8 @@ public class RecetaController {
     }
 
     @PostMapping("/recetas/libre")
-    public void generarRecetaLibre(@RequestParam("doctorId") Long doctorId,
+    public void generarRecetaLibre(@RequestParam(value = "doctorId", required = false) Long doctorId,
+                                   @RequestParam(value = "doctorNombre", required = false) String doctorNombreManual,
                                    @RequestParam("nombrePaciente") String nombrePaciente,
                                    @RequestParam(value = "edadPaciente", required = false) String edadPaciente,
                                    @RequestParam(value = "documentoPaciente", required = false) String documentoPaciente,
@@ -101,19 +101,26 @@ public class RecetaController {
                                    HttpServletResponse response)
             throws IOException, DocumentException {
 
-        Doctor doctor = doctorRepository.findById(doctorId)
-                .filter(Doctor::isActivo)
-                .orElseThrow(() -> new RuntimeException("Doctor no encontrado o inactivo"));
-
         LocalDate proximaCita = parseLocalDateOrNull(proximaCitaStr);
         LocalDate fechaEmision = LocalDate.now();
 
-        DoctorProfile doctorProfile = new DoctorProfile(
-                safe(doctor.getNombre()),
-                safe(doctor.getEspecialidad()),
-                safe(doctor.getColegiado()),
-                safe(doctor.getClinica())
-        );
+        DoctorProfile doctorProfile;
+        String doctorManual = safe(doctorNombreManual);
+        if (!doctorManual.isBlank()) {
+            doctorProfile = new DoctorProfile(doctorManual, "", "", "");
+        } else if (doctorId != null) {
+            Doctor doctor = doctorRepository.findById(doctorId)
+                    .filter(Doctor::isActivo)
+                    .orElseThrow(() -> new RuntimeException("Doctor no encontrado o inactivo"));
+            doctorProfile = new DoctorProfile(
+                    safe(doctor.getNombre()),
+                    safe(doctor.getEspecialidad()),
+                    safe(doctor.getColegiado()),
+                    safe(doctor.getClinica())
+            );
+        } else {
+            throw new RuntimeException("Debes ingresar el nombre del doctor");
+        }
 
         generarPdfReceta(
                 response,
@@ -202,7 +209,7 @@ public class RecetaController {
                 "inline; filename=\"receta-medica.pdf\"; filename*=UTF-8''" + encodedFilename);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        Document document = new Document(PageSize.LETTER, 56f, 56f, 68f, 64f);
+        Document document = new Document(PageSize.LETTER, 52f, 52f, 58f, 52f);
         PdfWriter writer = PdfWriter.getInstance(document, baos);
 
         document.open();
@@ -218,18 +225,18 @@ public class RecetaController {
 
         Paragraph titulo = new Paragraph("RECETA MEDICA", tituloFont);
         titulo.setAlignment(Element.ALIGN_CENTER);
-        titulo.setSpacingAfter(12f);
+        titulo.setSpacingAfter(8f);
         document.add(titulo);
 
         Paragraph fecha = new Paragraph("Fecha de emision: " + FECHA_LARGA.format(fechaEmision), textoFont);
         fecha.setAlignment(Element.ALIGN_RIGHT);
-        fecha.setSpacingAfter(10f);
+        fecha.setSpacingAfter(8f);
         document.add(fecha);
 
         PdfPTable datosPaciente = new PdfPTable(2);
         datosPaciente.setWidthPercentage(100f);
         datosPaciente.setWidths(new float[]{1f, 1f});
-        datosPaciente.setSpacingAfter(12f);
+        datosPaciente.setSpacingAfter(8f);
         datosPaciente.addCell(infoCell("Paciente", nombrePaciente, textoBold, textoFont));
         datosPaciente.addCell(infoCell("Documento", fallback(documentoPaciente), textoBold, textoFont));
         datosPaciente.addCell(infoCell("Edad", fallback(edadPaciente), textoBold, textoFont));
@@ -246,43 +253,9 @@ public class RecetaController {
             document.add(Chunk.NEWLINE);
             document.add(bloqueSeccion("Observaciones", observaciones, seccionFont, textoFont));
         }
+        document.add(bloqueFirma(doctor, textoFont, textoBold));
 
-        document.add(Chunk.NEWLINE);
-        document.add(Chunk.NEWLINE);
-
-        Paragraph firmaLinea = new Paragraph("__________________________________", textoFont);
-        firmaLinea.setAlignment(Element.ALIGN_RIGHT);
-        firmaLinea.setSpacingAfter(6f);
-        document.add(firmaLinea);
-
-        Paragraph doctorNombre = new Paragraph(doctor.nombre(), textoBold);
-        doctorNombre.setAlignment(Element.ALIGN_RIGHT);
-        doctorNombre.setSpacingAfter(2f);
-        document.add(doctorNombre);
-
-        StringBuilder detalle = new StringBuilder();
-        if (!doctor.especialidad().isBlank()) {
-            detalle.append(doctor.especialidad());
-        }
-        if (!doctor.colegiado().isBlank()) {
-            if (!detalle.isEmpty()) {
-                detalle.append(" | ");
-            }
-            detalle.append("Colegiado ").append(doctor.colegiado());
-        }
-        if (!doctor.clinica().isBlank()) {
-            if (!detalle.isEmpty()) {
-                detalle.append(" | ");
-            }
-            detalle.append(doctor.clinica());
-        }
-
-        Paragraph doctorDetalle = new Paragraph(detalle.isEmpty() ? "Multimedica Quiche" : detalle.toString(), textoFont);
-        doctorDetalle.setAlignment(Element.ALIGN_RIGHT);
-        doctorDetalle.setSpacingAfter(16f);
-        document.add(doctorDetalle);
-
-        Paragraph footer = new Paragraph("Documento generado desde MEDIDENT - Multimedica Quiche", footerFont);
+        Paragraph footer = new Paragraph("Documento generado desde Multimedica Quiche", footerFont);
         footer.setAlignment(Element.ALIGN_CENTER);
         document.add(footer);
 
@@ -321,8 +294,8 @@ public class RecetaController {
         table.addCell(tituloCell);
 
         PdfPCell contenidoCell = new PdfPCell(new Phrase(contenido, contenidoFont));
-        contenidoCell.setPaddingTop(10f);
-        contenidoCell.setPaddingBottom(12f);
+        contenidoCell.setPaddingTop(8f);
+        contenidoCell.setPaddingBottom(9f);
         contenidoCell.setPaddingLeft(10f);
         contenidoCell.setPaddingRight(10f);
         contenidoCell.setBorderColor(new BaseColor(180, 190, 205));
@@ -332,11 +305,67 @@ public class RecetaController {
         return table;
     }
 
+    private PdfPTable bloqueFirma(DoctorProfile doctor, Font textoFont, Font textoBold) {
+        PdfPTable table = new PdfPTable(1);
+        table.setWidthPercentage(100f);
+        table.setSpacingBefore(4f);
+        table.setSpacingAfter(12f);
+
+        Font tituloFirmaFont = new Font(Font.FontFamily.HELVETICA, 10.5f, Font.BOLD, new BaseColor(33, 69, 53));
+
+        PdfPCell tituloCell = new PdfPCell(new Phrase("Firma y sello del medico", tituloFirmaFont));
+        tituloCell.setBorder(Rectangle.NO_BORDER);
+        tituloCell.setPaddingBottom(4f);
+        table.addCell(tituloCell);
+
+        PdfPCell espacioLibre = new PdfPCell(new Phrase(" "));
+        espacioLibre.setBorder(Rectangle.NO_BORDER);
+        espacioLibre.setMinimumHeight(38f);
+        table.addCell(espacioLibre);
+
+        PdfPCell lineaCell = new PdfPCell(new Phrase("______________________________________________", textoFont));
+        lineaCell.setBorder(Rectangle.NO_BORDER);
+        lineaCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        lineaCell.setPaddingTop(10f);
+        table.addCell(lineaCell);
+
+        PdfPCell nombreCell = new PdfPCell(new Phrase(doctor.nombre(), textoBold));
+        nombreCell.setBorder(Rectangle.NO_BORDER);
+        nombreCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        nombreCell.setPaddingTop(2f);
+        table.addCell(nombreCell);
+
+        StringBuilder detalle = new StringBuilder();
+        if (!doctor.especialidad().isBlank()) {
+            detalle.append(doctor.especialidad());
+        }
+        if (!doctor.colegiado().isBlank()) {
+            if (!detalle.isEmpty()) {
+                detalle.append(" | ");
+            }
+            detalle.append("Colegiado ").append(doctor.colegiado());
+        }
+        if (!doctor.clinica().isBlank()) {
+            if (!detalle.isEmpty()) {
+                detalle.append(" | ");
+            }
+            detalle.append(doctor.clinica());
+        }
+
+        PdfPCell detalleCell = new PdfPCell(new Phrase(detalle.isEmpty() ? "Multimedica Quiche" : detalle.toString(), textoFont));
+        detalleCell.setBorder(Rectangle.NO_BORDER);
+        detalleCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        detalleCell.setPaddingTop(1f);
+        table.addCell(detalleCell);
+
+        return table;
+    }
+
     private void dibujarMarco(PdfWriter writer, Document document) {
         PdfContentByte canvas = writer.getDirectContent();
         canvas.saveState();
         canvas.setColorStroke(new BaseColor(40, 40, 40));
-        canvas.setLineWidth(1f);
+        canvas.setLineWidth(0.25f * MM_TO_POINTS);
 
         float padding = 14f;
         Rectangle page = document.getPageSize();
@@ -351,15 +380,25 @@ public class RecetaController {
     }
 
     private void agregarLogo(Document document) throws IOException, DocumentException {
-        try (InputStream logoStream = getClass().getResourceAsStream("/static/img/logo-multimedica-quiche.webp")) {
+        boolean agregado = intentarAgregarLogo(document, "/static/img/logo-multimedica-quiche.webp");
+        if (!agregado) {
+            intentarAgregarLogo(document, "/static/img/logo-multimedica-quiche.png");
+        }
+    }
+
+    private boolean intentarAgregarLogo(Document document, String classpath) {
+        try (InputStream logoStream = getClass().getResourceAsStream(classpath)) {
             if (logoStream == null) {
-                return;
+                return false;
             }
 
             Image logo = Image.getInstance(logoStream.readAllBytes());
             logo.scaleToFit(170f, 62f);
             logo.setAlignment(Element.ALIGN_CENTER);
             document.add(logo);
+            return true;
+        } catch (Exception ignored) {
+            return false;
         }
     }
 

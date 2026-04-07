@@ -58,7 +58,7 @@
 
         .recetas-grid{
             display:grid;
-            grid-template-columns:repeat(2, minmax(0, 1fr));
+            grid-template-columns:minmax(0, 1fr);
             gap:16px;
         }
 
@@ -192,31 +192,17 @@
                     <div class="recetas-copy">
                         <h3>Nueva receta</h3>
                         <p>
-                            Formulario rapido con seleccion de doctor, datos libres de paciente y generacion de PDF institucional.
+                            Formulario rapido con nombre de doctor manual, datos libres de paciente y generacion de PDF institucional.
                         </p>
                         <div class="recetas-meta">
                             <span class="meta-chip">PDF institucional</span>
                             <span class="meta-chip">Paciente libre</span>
+                            <span class="meta-chip">Doctor manual</span>
                             <span class="meta-chip" th:text="'Fecha: ' + ${hoy}">Fecha</span>
                         </div>
                     </div>
 
                     <a class="recetas-action" th:href="@{/recetas/nueva}">Entrar</a>
-                </article>
-
-                <article class="recetas-item">
-                    <div class="recetas-copy">
-                        <h3>Base de doctores</h3>
-                        <p>
-                            Las recetas toman datos de doctores activos para colegiado, especialidad y clinica,
-                            manteniendo coherencia con la arquitectura de MEDIDENT.
-                        </p>
-                        <div class="recetas-meta">
-                            <span class="meta-chip" th:text="'Doctores activos: ' + ${#lists.size(doctoresActivos)}">Doctores activos</span>
-                        </div>
-                    </div>
-
-                    <a class="recetas-action" th:href="@{/doctores}">Ver doctores</a>
                 </article>
             </div>
 

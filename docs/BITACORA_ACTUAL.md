@@ -9,6 +9,32 @@
 
 ---
 
+### 2026-04-07 - Recetas: doctor manual en Nueva Receta + simplificacion de pantalla + firma PDF sin recuadro
+- Objetivo: ajustar el flujo operativo de Recetas para usar campo manual de doctor en `Nueva Receta`, quitar la tarjeta `Base de doctores` y simplificar la seccion de firma en PDF para favorecer salida en una sola pagina.
+- Archivos tocados:
+    - src/main/resources/templates/recetas/index.html
+    - src/main/resources/templates/recetas/nueva.html
+    - src/main/java/com/medident/medident/controllers/RecetaController.java
+- Decisiones:
+    - en `/recetas` se dejo solo la tarjeta `Nueva receta` y se elimino el recuadro `Base de doctores`.
+    - en `/recetas/nueva` se reemplazo el selector de doctor por campo manual `Dr.` (`doctorNombre`) y se habilito generacion de PDF sin dependencia de doctores activos en BD.
+    - en backend (`/recetas/libre`) se prioriza `doctorNombre` manual y se mantiene compatibilidad con `doctorId` como fallback.
+    - en PDF se retiro el cuadro con texto `Espacio libre para firma y sello`, dejando solo espacio en blanco sobre la linea del nombre del doctor.
+    - se compactaron margenes/espaciados del PDF para mejorar probabilidad de salida en una sola pagina.
+- Pendientes:
+    - validar con recetas reales de texto largo que sigan saliendo en una pagina; si un caso excede por contenido extenso, evaluar recorte adicional de espaciados o limite visual por seccion.
+
+### 2026-04-07 - Recetas: robustez PDF para evitar 500 + ajuste visual institucional de firma/sello
+- Objetivo: corregir error 500 al generar receta libre y dejar el PDF final con presentacion elegante institucional (marco fino, logo principal y zona de firma/sello lista para entrega al paciente).
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/RecetaController.java
+- Decisiones:
+    - se reforzo `agregarLogo(...)` para intentar primero `logo-multimedica-quiche.webp` y, si la lectura falla por compatibilidad del motor PDF, aplicar fallback automatico a `logo-multimedica-quiche.png` sin romper la generacion del documento.
+    - se ajusto el marco de pagina a grosor real `0.25mm` (conversion a puntos PDF) para un acabado mas fino y elegante.
+    - se reemplazo el cierre anterior por un bloque dedicado de `Firma y sello del medico`, dejando espacio libre visible debajo del contenido medico para firma y sello.
+- Pendientes:
+    - validar en produccion con una receta real que el PDF abre en la pestaña nueva sin 500 y que el bloque de firma/sello cumple el flujo operativo del doctor.
+
 ### 2026-04-06 - Contabilidad: filtro RolMedico operativo en Honorarios Médicos
 - Objetivo: hacer que el filtro `Rol (Especialidad)` en `Contabilidad > Honorarios Médicos` muestre y filtre por los roles reales de doctores (`RolMedico`) aunque los históricos no traigan `cargo`.
 - Archivos tocados:
@@ -54,10 +80,9 @@
 - Archivos tocados:
     - render.yaml
 - Decisiones:
-    - se cambió el nombre del servicio blueprint de `medident` a `multimedica-quiche`.
-    - se mantiene un único bloque `services` (sin duplicados).
+    - se desactivó el blueprint en repo dejando `render.yaml` sin servicios (`services: []`) para evitar creación automática de servicios en Render.
 - Pendientes:
-    - en Render, confirmar que el blueprint (si está activo) apunte al servicio correcto y no intente crear un servicio nuevo adicional.
+    - en Render, desactivar/eliminar el Blueprint activo y conservar solo el servicio manual `Multimedica Quiche`.
 
 ### 2026-04-06 - Limpieza de warnings de arranque JPA en deploy (sin cambio de comportamiento)
 - Objetivo: reducir alertas de startup en produccion sin riesgo funcional.
