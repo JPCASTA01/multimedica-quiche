@@ -49,6 +49,16 @@
 - Pendientes:
     - confirmar en Render que al menos un set completo de variables (`URL`, `USERNAME`, `PASSWORD`) esté configurado con valores válidos.
 
+### 2026-04-06 - Render blueprint: alineación de nombre de servicio único
+- Objetivo: evitar recreación/despliegue accidental del servicio legado `medident` y dejar un único servicio objetivo para producción.
+- Archivos tocados:
+    - render.yaml
+- Decisiones:
+    - se cambió el nombre del servicio blueprint de `medident` a `multimedica-quiche`.
+    - se mantiene un único bloque `services` (sin duplicados).
+- Pendientes:
+    - en Render, confirmar que el blueprint (si está activo) apunte al servicio correcto y no intente crear un servicio nuevo adicional.
+
 ### 2026-04-06 - Limpieza de warnings de arranque JPA en deploy (sin cambio de comportamiento)
 - Objetivo: reducir alertas de startup en produccion sin riesgo funcional.
 - Archivos tocados:

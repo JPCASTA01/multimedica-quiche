@@ -3,7 +3,7 @@ services:
   # PRODUCCION
   # =========================
   - type: web
-    name: medident
+    name: multimedica-quiche
     runtime: docker
     plan: free
     branch: main
