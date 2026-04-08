@@ -562,6 +562,10 @@ public class CitaController {
             RedirectAttributes ra
     ) {
         Usuario usuario = usuarioActual(principal);
+        if (!usuario.esAdmin()) {
+            ra.addFlashAttribute("error", "No es posible esta accion sin Administrador.");
+            return redirectTo(returnTo, "/citas/consultas");
+        }
         Long clinicaId = usuario.getClinica().getId();
 
         Cita cita = citaRepository.findById(id).orElseThrow();
@@ -1061,6 +1065,10 @@ public class CitaController {
             RedirectAttributes ra
     ) {
         Usuario usuario = usuarioActual(principal);
+        if (!usuario.esAdmin()) {
+            ra.addFlashAttribute("error", "No es posible esta accion sin Administrador.");
+            return redirectTo(returnTo, "/cirugias");
+        }
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId).orElseThrow();

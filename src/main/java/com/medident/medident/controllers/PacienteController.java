@@ -881,6 +881,11 @@ public class PacienteController {
     // ========= ELIMINAR PACIENTE =========
     @PostMapping("/pacientes/{id}/eliminar")
     public String eliminarPaciente(@PathVariable Long id, RedirectAttributes ra) {
+        Usuario usuarioActual = getUsuarioActual();
+        if (usuarioActual == null || !usuarioActual.esAdmin()) {
+            ra.addFlashAttribute("errMsg", "No es posible esta accion sin Administrador.");
+            return "redirect:/pacientes";
+        }
 
         Paciente paciente = getPacienteDeClinicaOrThrow(id);
 
@@ -888,7 +893,7 @@ public class PacienteController {
             if (paciente.isTieneFotoPerfil()) {
                 pacienteArchivoStorageService.eliminarFotoPerfil(
                         paciente,
-                        getUsuarioActual().getUsername()
+                        usuarioActual.getUsername()
                 );
             }
         } catch (Exception ignored) {
@@ -902,7 +907,7 @@ public class PacienteController {
                 try {
                     pacienteArchivoStorageService.eliminarAdjunto(
                             img,
-                            getUsuarioActual().getUsername(),
+                            usuarioActual.getUsername(),
                             uploadRoot
                     );
                 } catch (IOException ignored) {

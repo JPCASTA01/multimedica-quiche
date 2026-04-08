@@ -2200,7 +2200,18 @@
                         openModal(modalDel);
                     });
                 }
-                if (btnDelOk && submitDel) btnDelOk.addEventListener('click', () => submitDel.click());
+                if (btnDelOk && submitDel) {
+                    btnDelOk.addEventListener('click', () => {
+                        const form = submitDel.form;
+                        if (form && typeof form.requestSubmit === 'function') {
+                            form.requestSubmit(submitDel);
+                            return;
+                        }
+                        if (form) {
+                            form.submit();
+                        }
+                    });
+                }
 
                 const modalFin = document.getElementById('gmModalFinalizar');
                 const btnFin = document.getElementById('btnFinalizar');

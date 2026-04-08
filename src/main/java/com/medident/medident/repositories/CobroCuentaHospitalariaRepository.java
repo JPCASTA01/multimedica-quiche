@@ -12,6 +12,8 @@ public interface CobroCuentaHospitalariaRepository extends JpaRepository<CobroCu
 
     Optional<CobroCuentaHospitalaria> findTopByResumenUuidOrderByFechaHoraDesc(String resumenUuid);
 
+    long deleteByResumenUuid(String resumenUuid);
+
     List<CobroCuentaHospitalaria> findByHabitacionIdOrderByFechaHoraDesc(Long habitacionId);
 
     List<CobroCuentaHospitalaria> findByFechaHoraBetweenOrderByFechaHoraDesc(LocalDateTime desde, LocalDateTime hasta);

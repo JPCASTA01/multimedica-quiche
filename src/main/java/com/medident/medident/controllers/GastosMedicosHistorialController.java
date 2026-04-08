@@ -31,10 +31,16 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.DocumentException;
@@ -98,6 +104,80 @@ public class GastosMedicosHistorialController {
         HistorialVM vm = buildViewModel(vista, periodo, desdeStr, hastaStr, habitacionId, modulo);
         bindModel(model, vm);
         return "gastos-medicos/habitaciones/historial/lista";
+    }
+
+    @PostMapping("/gastos-medicos/historial/cuentas/{resumenUuid}/eliminar")
+    @Transactional
+    public String eliminarCuentaFinalizada(
+            @PathVariable String resumenUuid,
+            @RequestParam(value = "vista", required = false, defaultValue = "habitaciones") String vista,
+            @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "habitacionId", required = false) Long habitacionId,
+            @RequestParam(value = "modulo", required = false) String modulo,
+            RedirectAttributes ra
+    ) {
+        String redirectUrl = buildHistorialRedirect(vista, periodo, desdeStr, hastaStr, habitacionId, modulo);
+        String uuid = safe(resumenUuid);
+
+        if (!usuarioActualEsAdmin()) {
+            ra.addFlashAttribute("error", "No es posible esta accion sin Administrador.");
+            return redirectUrl;
+        }
+
+        if (isBlank(uuid)) {
+            ra.addFlashAttribute("error", "No se encontro la cuenta seleccionada para eliminar.");
+            return redirectUrl;
+        }
+
+        Optional<GmResumenHistorico> resumenOpt = resumenHistoricoRepository.findByResumenUuid(uuid);
+        if (resumenOpt.isEmpty()) {
+            ra.addFlashAttribute("error", "No se encontro la cuenta seleccionada para eliminar.");
+            return redirectUrl;
+        }
+
+        GmResumenHistorico resumen = resumenOpt.get();
+
+        long cobrosEliminados = cobroCuentaHospitalariaRepository.deleteByResumenUuid(uuid);
+
+        LocalDateTime marcaCierre = resumen.getFechaFinalizacion() != null
+                ? resumen.getFechaFinalizacion()
+                : LocalDateTime.now();
+
+        LocalDateTime desdeMov = marcaCierre.minusMinutes(10);
+        LocalDateTime hastaMov = marcaCierre.plusMinutes(10);
+
+        List<GmMovimientoCuenta> candidatos = safeList(
+                movimientoRepo.listarPorRango(desdeMov, hastaMov, resumen.getHabitacionId())
+        );
+
+        List<GmMovimientoCuenta> movimientosACancelar = new ArrayList<>();
+        for (GmMovimientoCuenta mov : candidatos) {
+            if (!correspondeMovimientoACuenta(mov, resumen)) {
+                continue;
+            }
+            movimientosACancelar.add(mov);
+        }
+
+        int movimientosEliminados = movimientosACancelar.size();
+        if (!movimientosACancelar.isEmpty()) {
+            movimientoRepo.deleteAll(movimientosACancelar);
+        }
+
+        long resumenesEliminados = resumenHistoricoRepository.deleteByResumenUuid(uuid);
+
+        ra.addFlashAttribute(
+                "success",
+                "Cuenta eliminada correctamente. Resumenes: "
+                        + resumenesEliminados
+                        + ", movimientos: "
+                        + movimientosEliminados
+                        + ", cobros: "
+                        + cobrosEliminados
+                        + "."
+        );
+        return redirectUrl;
     }
 
     @GetMapping("/gastos-medicos/historial/pdf")
@@ -2652,6 +2732,78 @@ public class GastosMedicosHistorialController {
     private String sortKeyText(String value) {
         String limpio = cleanDisplayName(value);
         return limpio == null ? "" : limpio.toLowerCase(Locale.ROOT);
+    }
+
+    private String buildHistorialRedirect(
+            String vista,
+            String periodo,
+            String desdeStr,
+            String hastaStr,
+            Long habitacionId,
+            String modulo
+    ) {
+        StringBuilder sb = new StringBuilder("redirect:/gastos-medicos/historial?vista=");
+        sb.append(urlEncode(isBlank(vista) ? "habitaciones" : vista));
+        sb.append("&periodo=").append(urlEncode(isBlank(periodo) ? "dia" : periodo));
+
+        if (!isBlank(desdeStr)) {
+            sb.append("&desde=").append(urlEncode(desdeStr));
+        }
+        if (!isBlank(hastaStr)) {
+            sb.append("&hasta=").append(urlEncode(hastaStr));
+        }
+        if (habitacionId != null) {
+            sb.append("&habitacionId=").append(habitacionId);
+        }
+        if (!isBlank(modulo)) {
+            sb.append("&modulo=").append(urlEncode(modulo));
+        }
+        return sb.toString();
+    }
+
+    private boolean correspondeMovimientoACuenta(GmMovimientoCuenta movimiento, GmResumenHistorico resumen) {
+        if (movimiento == null || resumen == null) {
+            return false;
+        }
+
+        if (!Objects.equals(movimiento.getHabitacionId(), resumen.getHabitacionId())) {
+            return false;
+        }
+
+        String descripcion = safe(movimiento.getDescripcion()).toLowerCase(Locale.ROOT);
+        if (!descripcion.contains("(cierre)")) {
+            return false;
+        }
+
+        String pacienteMov = safe(movimiento.getPacienteNombre());
+        String pacienteResumen = safe(resumen.getPacienteNombre());
+        if (!isBlank(pacienteResumen) && !pacienteResumen.equalsIgnoreCase(pacienteMov)) {
+            return false;
+        }
+
+        String dxMov = safe(movimiento.getDiagnostico());
+        String dxResumen = safe(resumen.getDiagnostico());
+        if (!isBlank(dxResumen) && !dxResumen.equalsIgnoreCase(dxMov)) {
+            return false;
+        }
+
+        Integer edadMov = movimiento.getPacienteEdad();
+        Integer edadResumen = resumen.getPacienteEdad();
+        if (edadResumen != null && edadMov != null && !Objects.equals(edadMov, edadResumen)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private boolean usuarioActualEsAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        return auth.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .anyMatch("ROLE_ADMIN"::equalsIgnoreCase);
     }
 
     private boolean isBlank(String value) {

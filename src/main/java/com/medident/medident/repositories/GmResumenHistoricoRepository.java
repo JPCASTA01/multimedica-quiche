@@ -11,6 +11,8 @@ public interface GmResumenHistoricoRepository extends JpaRepository<GmResumenHis
 
     Optional<GmResumenHistorico> findByResumenUuid(String resumenUuid);
 
+    long deleteByResumenUuid(String resumenUuid);
+
     Optional<GmResumenHistorico> findTopByHabitacionIdOrderByFechaFinalizacionDesc(Long habitacionId);
 
     List<GmResumenHistorico> findByHabitacionIdOrderByFechaFinalizacionDesc(Long habitacionId);

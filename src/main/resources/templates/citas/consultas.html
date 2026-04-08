@@ -114,7 +114,8 @@
 
                                     <span class="action-sep">|</span>
 
-                                    <form th:id="${'delForm-' + r.citaId}"
+                                    <form th:if="${esAdmin}"
+                                          th:id="${'delForm-' + r.citaId}"
                                           th:action="@{/citas/{id}/eliminar(id=${r.citaId})}"
                                           method="post"
                                           class="action-form">
@@ -130,6 +131,14 @@
                                             <span class="delete-x">✕</span>
                                         </button>
                                     </form>
+
+                                    <button th:if="${!esAdmin}"
+                                            type="button"
+                                            class="action-delete-circle js-admin-only-delete"
+                                            title="Eliminar consulta"
+                                            aria-label="Eliminar consulta">
+                                        <span class="delete-x">✕</span>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -154,6 +163,16 @@
                     <div class="md-dialog-actions">
                         <button class="btn btn-ghost" value="cancel">Cancelar</button>
                         <button class="btn btn-danger" id="dlgConfirm" value="ok">Eliminar</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="dlgAdminOnly" class="md-dialog">
+                <form method="dialog" class="md-dialog-card">
+                    <h3 class="md-dialog-title">Accion restringida</h3>
+                    <p class="md-dialog-text">No es posible esta accion sin Administrador.</p>
+                    <div class="md-dialog-actions">
+                        <button class="btn btn-primary" value="ok">Entendido</button>
                     </div>
                 </form>
             </dialog>
@@ -453,6 +472,7 @@
             <script>
                 (function () {
                     const dlg = document.getElementById('dlgDelete');
+                    const dlgAdmin = document.getElementById('dlgAdminOnly');
                     const dlgPaciente = document.getElementById('dlgPaciente');
                     const btnConfirm = document.getElementById('dlgConfirm');
                     let currentFormId = null;
@@ -468,6 +488,13 @@
                         dlgPaciente.textContent = paciente;
 
                         dlg.showModal();
+                    });
+
+                    document.querySelectorAll('.js-admin-only-delete').forEach(btn => {
+                        btn.addEventListener('click', function(ev){
+                            ev.preventDefault();
+                            if (dlgAdmin) dlgAdmin.showModal();
+                        });
                     });
 
                     btnConfirm.addEventListener('click', function (ev) {

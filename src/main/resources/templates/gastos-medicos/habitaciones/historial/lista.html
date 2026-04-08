@@ -611,6 +611,91 @@
             justify-content:center;
         }
 
+        .action-form{
+            margin:0;
+            display:inline-flex;
+            align-items:center;
+        }
+
+        .action-delete-circle{
+            width:30px;
+            height:30px;
+            border-radius:999px;
+            border:1px solid #fecaca;
+            background:#fee2e2;
+            color:#991b1b;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            transition:all .18s ease;
+        }
+
+        .action-delete-circle:hover{
+            background:#fecaca;
+            border-color:#fca5a5;
+            box-shadow:0 0 0 3px rgba(185,28,28,.16);
+        }
+
+        .delete-x{
+            font-size:13px;
+            font-weight:900;
+            line-height:1;
+        }
+
+        .gmh-modal{
+            position:fixed;
+            inset:0;
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:9999;
+        }
+
+        .gmh-modal.show{
+            display:flex;
+        }
+
+        .gmh-modal-backdrop{
+            position:absolute;
+            inset:0;
+            background:rgba(15,23,42,.38);
+            backdrop-filter:blur(7px);
+            -webkit-backdrop-filter:blur(7px);
+        }
+
+        .gmh-modal-card{
+            position:relative;
+            width:min(540px, calc(100% - 32px));
+            background:#fff;
+            border-radius:16px;
+            border:1px solid rgba(15,23,42,.12);
+            box-shadow:0 24px 60px rgba(2,6,23,.28);
+            overflow:hidden;
+        }
+
+        .gmh-modal-head{
+            padding:14px 16px;
+            border-bottom:1px solid #eef2f7;
+            font-weight:900;
+            color:#0f172a;
+        }
+
+        .gmh-modal-body{
+            padding:14px 16px;
+            color:#334155;
+            line-height:1.4;
+        }
+
+        .gmh-modal-actions{
+            padding:14px 16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            border-top:1px solid #eef2f7;
+            flex-wrap:wrap;
+        }
+
         .gmh-badge{
             display:inline-flex;
             align-items:center;
@@ -1089,6 +1174,34 @@
                                                th:href="@{${r.pdfUrl}}">
                                                 PDF
                                             </a>
+                                            <form th:if="${esAdmin and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                  th:id="${'gmhDelCuentaForm-' + r.resumenUuid}"
+                                                  th:action="@{/gastos-medicos/historial/cuentas/{resumenUuid}/eliminar(resumenUuid=${r.resumenUuid})}"
+                                                  method="post"
+                                                  class="action-form">
+                                                <input type="hidden" name="vista" th:value="${vista}">
+                                                <input type="hidden" name="periodo" th:value="${periodo}">
+                                                <input type="hidden" name="desde" th:value="${desde}">
+                                                <input type="hidden" name="hasta" th:value="${hasta}">
+                                                <input type="hidden" name="habitacionId" th:value="${habitacionId}">
+                                                <input type="hidden" name="modulo" th:value="${modulo}">
+                                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                <button type="button"
+                                                        class="action-delete-circle js-gmh-delete-account"
+                                                        th:attr="data-form-id=${'gmhDelCuentaForm-' + r.resumenUuid},
+                                                                 data-paciente=${r.pacienteNombre != null ? r.pacienteNombre : 'esta cuenta'}"
+                                                        title="Eliminar cuenta finalizada"
+                                                        aria-label="Eliminar cuenta finalizada">
+                                                    <span class="delete-x">X</span>
+                                                </button>
+                                            </form>
+                                            <button type="button"
+                                                    th:if="${!esAdmin and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                    class="action-delete-circle js-gmh-admin-only"
+                                                    title="Eliminar cuenta finalizada"
+                                                    aria-label="Eliminar cuenta finalizada">
+                                                <span class="delete-x">X</span>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -1176,6 +1289,33 @@
                     </div>
 
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="gmh-modal no-print" id="gmhModalDeleteCuenta" aria-hidden="true">
+        <div class="gmh-modal-backdrop"></div>
+        <div class="gmh-modal-card" role="dialog" aria-modal="true" aria-labelledby="gmhDeleteCuentaTitle">
+            <div class="gmh-modal-head" id="gmhDeleteCuentaTitle">Confirmar eliminacion</div>
+            <div class="gmh-modal-body" id="gmhDeleteCuentaText">
+                Se eliminara esta cuenta finalizada y sus registros relacionados.
+            </div>
+            <div class="gmh-modal-actions">
+                <button type="button" class="btn btn-outline" id="gmhDeleteCuentaCancel">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="gmhDeleteCuentaOk">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="gmh-modal no-print" id="gmhModalSoloAdmin" aria-hidden="true">
+        <div class="gmh-modal-backdrop"></div>
+        <div class="gmh-modal-card" role="dialog" aria-modal="true" aria-labelledby="gmhSoloAdminTitle">
+            <div class="gmh-modal-head" id="gmhSoloAdminTitle">Accion restringida</div>
+            <div class="gmh-modal-body">
+                No es posible esta accion sin Administrador.
+            </div>
+            <div class="gmh-modal-actions">
+                <button type="button" class="btn btn-primary" id="gmhSoloAdminClose">Entendido</button>
             </div>
         </div>
     </div>
@@ -1281,6 +1421,83 @@
             });
 
             openDetalles();
+        })();
+
+        (function(){
+            const modalDelete = document.getElementById('gmhModalDeleteCuenta');
+            const modalAdmin = document.getElementById('gmhModalSoloAdmin');
+            const deleteText = document.getElementById('gmhDeleteCuentaText');
+            const deleteOk = document.getElementById('gmhDeleteCuentaOk');
+            const deleteCancel = document.getElementById('gmhDeleteCuentaCancel');
+            const adminClose = document.getElementById('gmhSoloAdminClose');
+
+            let pendingFormId = null;
+
+            function openModal(modal){
+                if (!modal) return;
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeModal(modal){
+                if (!modal) return;
+                modal.classList.remove('show');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+
+            document.querySelectorAll('.js-gmh-delete-account').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    pendingFormId = btn.getAttribute('data-form-id');
+                    const paciente = btn.getAttribute('data-paciente') || 'esta cuenta';
+                    if (deleteText) {
+                        deleteText.textContent =
+                                `Se eliminara la cuenta finalizada de ${paciente}. Tambien se eliminaran resumen, movimientos y cobro relacionados.`;
+                    }
+                    openModal(modalDelete);
+                });
+            });
+
+            document.querySelectorAll('.js-gmh-admin-only').forEach(btn => {
+                btn.addEventListener('click', () => openModal(modalAdmin));
+            });
+
+            if (deleteCancel) {
+                deleteCancel.addEventListener('click', () => {
+                    pendingFormId = null;
+                    closeModal(modalDelete);
+                });
+            }
+
+            if (deleteOk) {
+                deleteOk.addEventListener('click', () => {
+                    if (!pendingFormId) {
+                        closeModal(modalDelete);
+                        return;
+                    }
+                    const form = document.getElementById(pendingFormId);
+                    closeModal(modalDelete);
+                    pendingFormId = null;
+                    if (form) form.submit();
+                });
+            }
+
+            if (adminClose) {
+                adminClose.addEventListener('click', () => closeModal(modalAdmin));
+            }
+
+            [modalDelete, modalAdmin].forEach(modal => {
+                if (!modal) return;
+                const backdrop = modal.querySelector('.gmh-modal-backdrop');
+                if (backdrop) {
+                    backdrop.addEventListener('click', () => closeModal(modal));
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                closeModal(modalDelete);
+                closeModal(modalAdmin);
+            });
         })();
     </script>
 

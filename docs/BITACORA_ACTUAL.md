@@ -9,6 +9,35 @@
 
 ---
 
+### 2026-04-08 - Hardening de eliminaciones: solo ADMIN + blur + borrado integral en historial por habitacion
+- Objetivo: corregir boton de limpiar habitacion (Gastos Medicos/Emergencia), restringir eliminaciones sensibles a ADMIN con alerta blur y agregar eliminacion integral de cuentas finalizadas en Historial por habitacion.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java
+    - src/main/java/com/medident/medident/repositories/GmResumenHistoricoRepository.java
+    - src/main/java/com/medident/medident/repositories/CobroCuentaHospitalariaRepository.java
+    - src/main/resources/templates/pacientes/lista.html
+    - src/main/java/com/medident/medident/controllers/PacienteController.java
+    - src/main/resources/templates/citas/consultas.html
+    - src/main/resources/templates/cirugias/index.html
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/resources/templates/layout/topbar.html
+    - src/main/java/com/medident/medident/controllers/MedicamentoController.java
+    - src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java
+    - src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java
+- Decisiones:
+    - en detalle de habitacion (GM y Emergencia) se corrigio el submit del modal de limpiar usando `requestSubmit(...)` para evitar fallas al disparar click sobre boton oculto.
+    - se agrego endpoint `POST /gastos-medicos/historial/cuentas/{resumenUuid}/eliminar` con restriccion ADMIN y borrado en cascada de `gm_resumen_historico`, `cobro_cuenta_hospitalaria` y movimientos de cierre relacionados en `gm_movimiento_cuenta`.
+    - en Historial por habitacion (tabla de cuentas finalizadas / pagos) se agrego boton de eliminar circular rojo junto a PDF bajo `Acciones`, con confirmacion blur y modal de restriccion para no-admin.
+    - se restringio eliminacion de paciente, consulta y procedimiento/cirugia a ADMIN en backend y frontend (modal blur de accion restringida para no-admin).
+    - en topbar de alertas de inventario, los botones de descartar (individual y masivo) ahora son operables solo por ADMIN; para no-admin se muestra modal blur de accion restringida.
+    - se agrego manejo masivo para farmacia en `POST /medicamentos/alertas/{inventarioOrigen}/descartar-todas` con control ADMIN.
+- Pendientes:
+    - validar en navegador (ADMIN y no-admin) los flujos: limpiar habitacion, eliminar en historial por habitacion, eliminar paciente/consulta/cirugia y descartar alertas de topbar.
+    - correr compilacion completa cuando se libere el bloqueo de archivo local (`AccessDenied` sobre `templates/cirugias/index.html` al copiar recursos).
+
 ### 2026-04-08 - Reporte Mensual: cierre final de UX (auto-filtros) + export institucional
 - Objetivo: aplicar los ajustes finales de experiencia solicitados para dejar el submodulo listo para operacion diaria y entregables gerenciales.
 - Archivos tocados:

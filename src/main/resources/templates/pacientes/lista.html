@@ -100,13 +100,19 @@
                                     Ver Historial
                                 </a>
 
-                                <form th:action="@{|/pacientes/${p.id}/eliminar|}"
+                                <form th:if="${esAdmin}"
+                                      th:action="@{|/pacientes/${p.id}/eliminar|}"
                                       method="post"
                                       onsubmit="return openConfirm(this, 'Vas a eliminar este paciente y todo su historial. Esta accion no se puede deshacer.');"
                                       style="margin:0; display:inline-flex;">
                                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                     <button type="submit" class="btn btn-danger">Eliminar</button>
                                 </form>
+                                <button th:if="${!esAdmin}"
+                                        type="button"
+                                        class="btn btn-danger js-admin-only-delete">
+                                    Eliminar
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -136,6 +142,22 @@
             <div class="md-actions">
                 <button type="button" class="btn btn-outline" onclick="closeConfirm()">Cancelar</button>
                 <button type="button" class="btn btn-danger" onclick="confirmSubmit()">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="md-admin-only" class="md-modal" aria-hidden="true">
+        <div class="md-backdrop"></div>
+        <div class="md-dialog" role="dialog" aria-modal="true" aria-labelledby="md-admin-title">
+            <div class="md-head">
+                <div class="md-title" id="md-admin-title">Accion restringida</div>
+                <button type="button" class="md-x" onclick="closeAdminOnly()" aria-label="Cerrar">X</button>
+            </div>
+            <div class="md-body">
+                No es posible esta accion sin Administrador.
+            </div>
+            <div class="md-actions">
+                <button type="button" class="btn btn-primary" onclick="closeAdminOnly()">Entendido</button>
             </div>
         </div>
     </div>
@@ -246,10 +268,37 @@
             if(_pendingForm) _pendingForm.submit();
         }
 
+        function openAdminOnly(){
+            const modal = document.getElementById('md-admin-only');
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeAdminOnly(){
+            const modal = document.getElementById('md-admin-only');
+            modal.classList.remove('show');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        document.querySelectorAll('.js-admin-only-delete').forEach(btn => {
+            btn.addEventListener('click', openAdminOnly);
+        });
+
+        (function(){
+            const adminModal = document.getElementById('md-admin-only');
+            if(!adminModal) return;
+            const adminBackdrop = adminModal.querySelector('.md-backdrop');
+            if(adminBackdrop){
+                adminBackdrop.addEventListener('click', closeAdminOnly);
+            }
+        })();
+
         document.addEventListener('keydown', (e) => {
             if(e.key === 'Escape'){
                 const m = document.getElementById('md-confirm');
                 if(m.classList.contains('show')) closeConfirm();
+                const mAdmin = document.getElementById('md-admin-only');
+                if(mAdmin.classList.contains('show')) closeAdminOnly();
             }
         });
 

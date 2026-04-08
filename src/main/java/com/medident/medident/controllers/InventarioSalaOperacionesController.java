@@ -305,6 +305,10 @@ public class InventarioSalaOperacionesController {
                                   RedirectAttributes ra) {
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        if (usuario == null || !usuario.esAdmin()) {
+            ra.addFlashAttribute("error", "No es posible esta accion sin Administrador.");
+            return redirectBackOrSala(request);
+        }
 
         InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
         if (item == null) {
@@ -348,6 +352,10 @@ public class InventarioSalaOperacionesController {
                                            RedirectAttributes ra) {
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        if (usuario == null || !usuario.esAdmin()) {
+            ra.addFlashAttribute("error", "No es posible esta accion sin Administrador.");
+            return redirectBackOrSala(request);
+        }
 
         List<InventarioSalaOperaciones> items = inventarioSalaOperacionesRepository.findAlertasStockActivas();
         int descartadas = 0;

@@ -750,6 +750,10 @@ public class InventarioEnfermeriaController {
                                   RedirectAttributes ra) {
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        if (usuario == null || !usuario.esAdmin()) {
+            ra.addFlashAttribute("msgError", "No es posible esta accion sin Administrador.");
+            return redirectBackOrEnfermeria(request);
+        }
         Long clinicaId = obtenerClinicaId(usuario);
 
         Medicamento medicamento = medicamentoRepository.findByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.INTERNA)
@@ -802,6 +806,10 @@ public class InventarioEnfermeriaController {
                                            RedirectAttributes ra) {
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        if (usuario == null || !usuario.esAdmin()) {
+            ra.addFlashAttribute("msgError", "No es posible esta accion sin Administrador.");
+            return redirectBackOrEnfermeria(request);
+        }
         Long clinicaId = obtenerClinicaId(usuario);
 
         List<InventarioEnfermeriaItem> items = inventarioEnfermeriaItemRepository.findAllConMedicamento().stream()

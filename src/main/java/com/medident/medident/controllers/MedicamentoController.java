@@ -312,6 +312,10 @@ public class MedicamentoController {
                                   RedirectAttributes ra) {
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        if (usuario == null || !usuario.esAdmin()) {
+            ra.addFlashAttribute("msgError", "No es posible esta accion sin Administrador.");
+            return redirectBackOrTipo(request, TipoFarmacia.INTERNA);
+        }
         Long clinicaId = usuario.getClinica().getId();
 
         AlertaStockDescartada.InventarioOrigen origen = parseInventarioOrigen(inventarioOrigen);
@@ -357,6 +361,67 @@ public class MedicamentoController {
 
         ra.addFlashAttribute("msgOk", "Alerta descartada correctamente.");
         return redirectBackOrTipo(request, medicamento.getTipoFarmacia());
+    }
+
+    @PostMapping("/alertas/{inventarioOrigen}/descartar-todas")
+    public String descartarTodasLasAlertasFarmacia(@PathVariable String inventarioOrigen,
+                                                   @AuthenticationPrincipal UserDetails userDetails,
+                                                   HttpServletRequest request,
+                                                   RedirectAttributes ra) {
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        if (usuario == null || !usuario.esAdmin()) {
+            ra.addFlashAttribute("msgError", "No es posible esta accion sin Administrador.");
+            return redirectBackOrTipo(request, TipoFarmacia.INTERNA);
+        }
+
+        AlertaStockDescartada.InventarioOrigen origen = parseInventarioOrigen(inventarioOrigen);
+        TipoFarmacia tipoFarmacia = (origen == AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO)
+                ? TipoFarmacia.PUBLICO
+                : TipoFarmacia.INTERNA;
+
+        if (origen != AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA
+                && origen != AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO) {
+            ra.addFlashAttribute("msgError", "Este descarte no corresponde al modulo de farmacia.");
+            return redirectBackOrTipo(request, tipoFarmacia);
+        }
+
+        Long clinicaId = usuario.getClinica().getId();
+        List<Medicamento> medicamentos = medicamentoRepository.findByClinica_IdAndTipoFarmacia(clinicaId, tipoFarmacia);
+        int descartadas = 0;
+
+        for (Medicamento medicamento : medicamentos) {
+            if (medicamento == null || medicamento.getId() == null || !medicamento.isActivo()) {
+                continue;
+            }
+            int stockActual = medicamento.getStockActual() != null ? medicamento.getStockActual() : 0;
+            int stockMinimo = medicamento.getStockMinimo() != null ? medicamento.getStockMinimo() : 0;
+            if (stockMinimo <= 0 || stockActual > stockMinimo) {
+                limpiarDescarte(origen, medicamento.getId());
+                continue;
+            }
+
+            String alertaKey = AlertaStockDescartada.buildAlertaKey(origen, medicamento.getId());
+            AlertaStockDescartada alerta = alertaStockDescartadaRepository.findByAlertaKey(alertaKey)
+                    .orElseGet(AlertaStockDescartada::new);
+
+            alerta.setAlertaKey(alertaKey);
+            alerta.setInventarioOrigen(origen);
+            alerta.setReferenciaId(medicamento.getId());
+            alerta.setUsuario(usuario);
+            alerta.setNombreItemSnapshot(medicamento.getNombre());
+            alerta.setPresentacionSnapshot(medicamento.getPresentacion());
+            alerta.setStockActualSnapshot(stockActual);
+            alerta.setStockMinimoSnapshot(stockMinimo);
+            alertaStockDescartadaRepository.save(alerta);
+            descartadas++;
+        }
+
+        if (descartadas == 0) {
+            ra.addFlashAttribute("msgError", "No habia alertas activas para descartar.");
+        } else {
+            ra.addFlashAttribute("msgOk", "Alertas descartadas: " + descartadas + ".");
+        }
+        return redirectBackOrTipo(request, tipoFarmacia);
     }
 
     public enum ImportMode { REPLACE, ADD }
