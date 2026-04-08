@@ -115,6 +115,7 @@ public class EmergenciaHabitacionesController {
     public String lista(@RequestParam(value = "fecha", required = false) String fechaStr, Model model) {
         model.addAttribute("habitaciones", habitacionService.listarHabitaciones());
         model.addAttribute("creditos", habitacionService.listarCreditosPorCerrar());
+        model.addAttribute("esAdmin", usuarioActualEsAdmin());
         bindResumenGeneralDia(model, fechaStr);
         return VIEWS_BASE + "/lista";
     }
@@ -132,9 +133,10 @@ public class EmergenciaHabitacionesController {
     @PostMapping("/nueva")
     public String crear(@RequestParam(required = false) String nombre,
                         @RequestParam(required = false) Integer orden,
+                        @RequestParam(required = false, defaultValue = "false") boolean mostrarBotonEliminarEnLista,
                         RedirectAttributes ra) {
         try {
-            habitacionService.crear(trimOrNull(nombre), orden);
+            habitacionService.crear(trimOrNull(nombre), orden, mostrarBotonEliminarEnLista);
             ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/emergencia";
         } catch (Exception ex) {
@@ -166,18 +168,19 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false) Long id,
             @RequestParam(required = false) String nombre,
             @RequestParam(required = false) Integer orden,
+            @RequestParam(required = false, defaultValue = "false") boolean mostrarBotonEliminarEnLista,
             RedirectAttributes ra
     ) {
         try {
             String n = trimOrNull(nombre);
 
             if (id != null) {
-                habitacionService.actualizarBase(id, n, orden);
+                habitacionService.actualizarBase(id, n, orden, mostrarBotonEliminarEnLista);
                 ra.addFlashAttribute("success", "Habitación actualizada.");
                 return "redirect:/emergencia/" + id;
             }
 
-            habitacionService.crear(n, orden);
+            habitacionService.crear(n, orden, mostrarBotonEliminarEnLista);
             ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/emergencia";
 

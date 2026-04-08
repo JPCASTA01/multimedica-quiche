@@ -112,6 +112,7 @@ public class GastosMedicosHabitacionesController {
         habitaciones.sort(compararHabitacionesPorNombre());
 
         model.addAttribute("habitaciones", habitaciones);
+        model.addAttribute("esAdmin", usuarioActualEsAdmin());
         bindResumenGeneralDia(model, fechaStr);
         return VIEWS_BASE + "/lista";
     }
@@ -185,18 +186,19 @@ public class GastosMedicosHabitacionesController {
     public String guardarBase(
             @RequestParam(required = false) Long id,
             @RequestParam(required = false) String nombre,
+            @RequestParam(required = false, defaultValue = "false") boolean mostrarBotonEliminarEnLista,
             RedirectAttributes ra
     ) {
         try {
             String n = trimOrNull(nombre);
 
             if (id != null) {
-                habitacionService.actualizar(id, n);
+                habitacionService.actualizar(id, n, mostrarBotonEliminarEnLista);
                 ra.addFlashAttribute("success", "Habitación actualizada.");
                 return "redirect:/gastos-medicos/habitaciones/" + id;
             }
 
-            habitacionService.crear(n);
+            habitacionService.crear(n, mostrarBotonEliminarEnLista);
             ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/gastos-medicos/habitaciones";
 

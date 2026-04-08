@@ -370,16 +370,21 @@ public class EmergenciaHabitacionService {
     }
 
     public void crear(String nombre) {
-        crear(nombre, null);
+        crear(nombre, null, false);
     }
 
     public void crear(String nombre, Integer orden) {
+        crear(nombre, orden, false);
+    }
+
+    public void crear(String nombre, Integer orden, boolean mostrarBotonEliminarEnLista) {
         long id = habitacionSeq.incrementAndGet();
         EmHabitacion h = new EmHabitacion();
         h.setId(id);
         h.setNombre(defaultNombre(nombre, id));
         h.setOrden(normalizarOrden(orden) != null ? normalizarOrden(orden) : siguienteOrdenHabitacion());
         h.setEstado(EmHabitacion.Estado.DISPONIBLE);
+        h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
         ensureCollections(h);
         safeRecalcular(h, "crear");
         db.put(h.getId(), h);
@@ -402,6 +407,10 @@ public class EmergenciaHabitacionService {
     }
 
     public void actualizarBase(Long id, String nombre, Integer orden) {
+        actualizarBase(id, nombre, orden, null);
+    }
+
+    public void actualizarBase(Long id, String nombre, Integer orden, Boolean mostrarBotonEliminarEnLista) {
         EmHabitacion h = getOrThrow(id);
         h.setNombre(defaultNombre(nombre, h.getId()));
 
@@ -410,6 +419,9 @@ public class EmergenciaHabitacionService {
             h.setOrden(ordenNormalizado);
         } else if (h.getOrden() == null) {
             h.setOrden(ordenVisualHabitacion(h));
+        }
+        if (mostrarBotonEliminarEnLista != null) {
+            h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
         }
 
         persist(h);

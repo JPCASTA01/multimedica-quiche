@@ -289,11 +289,16 @@ public class GmHabitacionService {
     }
 
     public void crear(String nombre) {
+        crear(nombre, false);
+    }
+
+    public void crear(String nombre, boolean mostrarBotonEliminarEnLista) {
         Long id = habitacionSeq.incrementAndGet();
         GmHabitacion h = new GmHabitacion();
         h.setId(id);
         h.setNombre((nombre == null || nombre.isBlank()) ? ("Habitacion " + id) : nombre.trim());
         h.setEstado(GmHabitacion.Estado.DISPONIBLE);
+        h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
 
         ensureCollections(h);
         ensureNumericDefaults(h);
@@ -308,8 +313,15 @@ public class GmHabitacionService {
     }
 
     public void actualizar(Long id, String nombre) {
+        actualizar(id, nombre, null);
+    }
+
+    public void actualizar(Long id, String nombre, Boolean mostrarBotonEliminarEnLista) {
         GmHabitacion h = getOrThrow(id);
         h.setNombre((nombre == null || nombre.isBlank()) ? h.getNombre() : nombre.trim());
+        if (mostrarBotonEliminarEnLista != null) {
+            h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
+        }
 
         h.setCostoHabitacion(BigDecimal.ZERO);
         h.setDiasHabitacion(0);

@@ -24,37 +24,54 @@
 
     .gm-room-card {
       background: #fff;
+      color: #0f172a;
       border-radius: 16px;
       padding: 16px 16px 14px;
-      border: 1px solid rgba(37, 99, 235, 0.18);
+      border: 0.7mm solid #0B1F3A;
       box-shadow:
-              0 0 0 1px rgba(37, 99, 235, 0.10),
-              0 18px 60px rgba(37, 99, 235, 0.14);
-      transition: transform .15s ease, box-shadow .15s ease;
-
+        inset 0 0 0 0.35mm rgba(11, 31, 58, 0.92),
+        0 12px 34px rgba(15, 23, 42, 0.08);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease, color .15s ease;
       display: flex;
       flex-direction: column;
       height: 100%;
-      min-height: 210px;
+      min-height: 228px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
     }
 
     .gm-room-card:hover {
       transform: translateY(-2px);
+      background: #fff;
+      color: #0f172a;
       box-shadow:
-              0 0 0 1px rgba(37, 99, 235, 0.16),
-              0 22px 70px rgba(37, 99, 235, 0.18);
+        inset 0 0 0 0.35mm rgba(11, 31, 58, 0.92),
+        0 0 0 3px rgba(96, 165, 250, 0.28),
+        0 20px 52px rgba(59, 130, 246, 0.20);
+    }
+
+    .gm-room-card.is-selected {
+      transform: translateY(-2px);
+      background: #fff;
+      color: #0f172a;
+      box-shadow:
+        inset 0 0 0 0.35mm rgba(11, 31, 58, 0.92),
+        0 0 0 3px rgba(96, 165, 250, 0.34),
+        0 20px 52px rgba(59, 130, 246, 0.24);
     }
 
     .gm-room-head {
       display:flex;
-      align-items:flex-start;
+      align-items:center;
       justify-content:space-between;
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .gm-room-title-wrap{
       min-width: 0;
+      flex: 1 1 auto;
     }
 
     .gm-room-title {
@@ -65,13 +82,17 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
+      color:#0f172a;
+      display:inline-block;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(11,31,58,.35);
     }
 
     .gm-room-meta {
       color: #64748b;
       font-size: 13px;
       line-height: 1.35;
-      margin-top: 6px;
+      margin-top: 0;
       display: grid;
       gap: 6px;
     }
@@ -87,14 +108,14 @@
       white-space: nowrap;
     }
     .gm-badge.ocupada {
-      background: rgba(34,197,94,.12);
-      border-color: rgba(34,197,94,.22);
-      color: #166534;
+      background: rgba(127,29,29,.14);
+      border-color: rgba(127,29,29,.30);
+      color: #7f1d1d;
     }
     .gm-badge.disponible {
-      background: rgba(59,130,246,.12);
-      border-color: rgba(59,130,246,.22);
-      color: #1e40af;
+      background: rgba(33,69,53,.14);
+      border-color: rgba(33,69,53,.30);
+      color: #214535;
     }
 
     .gm-ellipsis{
@@ -113,40 +134,131 @@
     .gm-proc-line b{
       color:#0f172a;
     }
+    .gm-proc-text{
+      display:-webkit-box;
+      -webkit-box-orient:vertical;
+      -webkit-line-clamp:2;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:normal;
+      line-height:1.28;
+      max-width: 260px;
+      vertical-align:top;
+    }
 
     .gm-room-total {
       display:flex;
       justify-content:space-between;
       align-items:center;
       margin-top: auto;
-      padding-top: 12px;
-      border-top: 1px solid rgba(15,23,42,.08);
+      margin-left: -16px;
+      margin-right: -16px;
+      margin-bottom: -14px;
+      padding: 10px 12px;
+      border-top: 0;
+      border-radius: 0 0 14px 14px;
+      background:#0B1F3A;
+      color:#fff;
       font-weight: 800;
       gap: 10px;
     }
     .gm-room-total .v{
       font-weight: 900;
       font-size: 16px;
+      color:#fff;
     }
 
-    .gm-room-actions {
+    .gm-room-head-right{
       display:flex;
-      gap: 10px;
-      margin-top: 12px;
-      flex-wrap: nowrap;
-      align-items: center;
-    }
-    .gm-room-actions .btn{
-      flex: 1 1 0;
-      min-width: 0;
-      padding-left: 12px;
-      padding-right: 12px;
-      white-space: nowrap;
+      align-items:center;
+      gap:8px;
+      position: relative;
+      z-index: 2;
+      flex: 0 0 auto;
     }
 
-    @media (max-width: 420px){
-      .gm-room-actions{ flex-wrap: wrap; }
-      .gm-room-actions .btn{ flex: 1 1 100%; }
+    .gm-btn-new-room{
+      background:#214535 !important;
+      border-color:#214535 !important;
+      color:#fff !important;
+    }
+    .gm-btn-new-room:hover,
+    .gm-btn-new-room:focus{
+      background:#1b3a2f !important;
+      border-color:#1b3a2f !important;
+      color:#fff !important;
+    }
+
+    .gm-circle-icon{
+      width:30px;
+      height:30px;
+      border-radius:999px;
+      border:1px solid transparent;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      text-decoration:none;
+      cursor:pointer;
+      font-weight:900;
+      line-height:1;
+    }
+
+    .gm-edit-circle{
+      background:#dbeafe;
+      border-color:#bfdbfe;
+      color:#1e40af;
+      font-size:13px;
+    }
+
+    .gm-delete-circle{
+      background:#fee2e2;
+      border-color:#fecaca;
+      color:#991b1b;
+      font-size:13px;
+    }
+
+    .gm-modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:9999;
+    }
+    .gm-modal.show{ display:flex; }
+    .gm-modal-backdrop{
+      position:absolute;
+      inset:0;
+      background:rgba(15,23,42,.40);
+      backdrop-filter:blur(7px);
+      -webkit-backdrop-filter:blur(7px);
+    }
+    .gm-modal-card{
+      position:relative;
+      width:min(520px, calc(100% - 32px));
+      background:#fff;
+      border-radius:16px;
+      border:1px solid rgba(15,23,42,.12);
+      box-shadow:0 24px 60px rgba(2,6,23,.30);
+      overflow:hidden;
+    }
+    .gm-modal-head{
+      padding:14px 16px;
+      border-bottom:1px solid #eef2f7;
+      font-weight:900;
+      color:#0f172a;
+    }
+    .gm-modal-body{
+      padding:14px 16px;
+      color:#334155;
+      line-height:1.4;
+    }
+    .gm-modal-actions{
+      padding:14px 16px;
+      display:flex;
+      justify-content:flex-end;
+      gap:10px;
+      border-top:1px solid #eef2f7;
     }
 
     /* =========================
@@ -340,7 +452,7 @@
         </div>
 
         <div class="module-actions">
-          <a class="btn btn-primary" th:href="@{/gastos-medicos/habitaciones/nueva}">Nueva habitacion</a>
+          <a class="btn gm-btn-new-room" th:href="@{/gastos-medicos/habitaciones/nueva}">Nueva habitacion</a>
         </div>
       </div>
 
@@ -353,53 +465,67 @@
 
         <div th:if="${!#lists.isEmpty(habitaciones)}" class="gm-room-grid">
 
-          <div th:each="h : ${habitaciones}" class="gm-room-card">
+          <div th:each="h : ${habitaciones}" class="gm-room-card js-room-card"
+               th:attr="data-open-url=@{|/gastos-medicos/habitaciones/${h.id}|}">
 
             <div class="gm-room-head">
               <div class="gm-room-title-wrap">
                 <h2 class="gm-room-title" th:text="${h.nombre}">Habitacion 101</h2>
+              </div>
+              <div class="gm-room-head-right">
+                <a class="gm-circle-icon gm-edit-circle"
+                   th:href="@{|/gastos-medicos/habitaciones/${h.id}/editar|}"
+                   title="Editar habitación"
+                   aria-label="Editar habitación">
+                  ✎
+                </a>
+                <form th:if="${h.mostrarBotonEliminarEnLista and esAdmin}"
+                      th:id="${'gmDelRoomForm-' + h.id}"
+                      th:action="@{|/gastos-medicos/habitaciones/${h.id}/eliminar|}"
+                      method="post"
+                      style="margin:0;">
+                  <button type="button"
+                          class="gm-circle-icon gm-delete-circle js-gm-room-delete"
+                          th:attr="data-form-id=${'gmDelRoomForm-' + h.id},
+                                   data-room=${h.nombre}"
+                          title="Eliminar habitación"
+                          aria-label="Eliminar habitación">
+                    X
+                  </button>
+                </form>
+                <button type="button"
+                        th:if="${h.mostrarBotonEliminarEnLista and !esAdmin}"
+                        class="gm-circle-icon gm-delete-circle js-gm-admin-only"
+                        title="Eliminar habitación"
+                        aria-label="Eliminar habitación">
+                  X
+                </button>
+              </div>
+            </div>
 
-                <div class="gm-room-meta">
-                  <div>
-                    Estado:
-                    <span class="gm-badge"
-                          th:classappend="${h.estado.name() == 'OCUPADA' ? ' ocupada' : ' disponible'}"
-                          th:text="${h.estado.name()}">DISPONIBLE</span>
-                  </div>
+            <div class="gm-room-meta">
+              <div>
+                Estado:
+                <span class="gm-badge"
+                      th:classappend="${h.estado.name() == 'OCUPADA' ? ' ocupada' : ' disponible'}"
+                      th:text="${h.estado.name()}">DISPONIBLE</span>
+              </div>
 
-                  <div th:if="${h.pacienteNombre != null and !#strings.isEmpty(h.pacienteNombre)}">
-                    Paciente:
-                    <b class="gm-ellipsis" th:text="${h.pacienteNombre}">Paciente</b>
-                  </div>
+              <div th:if="${h.pacienteNombre != null and !#strings.isEmpty(h.pacienteNombre)}">
+                Paciente:
+                <b class="gm-ellipsis" th:text="${h.pacienteNombre}">Paciente</b>
+              </div>
 
-                  <div class="gm-proc-line"
-                       th:if="${h.tituloProcedimiento != null and !#strings.isEmpty(h.tituloProcedimiento)}">
-                    Procedimiento:
-                    <b class="gm-ellipsis" th:text="${h.tituloProcedimiento}">Inyeccion de Plasma</b>
-                  </div>
-
-                </div>
+              <div class="gm-proc-line"
+                   th:if="${h.tituloProcedimiento != null and !#strings.isEmpty(h.tituloProcedimiento)}">
+                Procedimiento:
+                <b class="gm-proc-text" th:text="${h.tituloProcedimiento}">Inyeccion de Plasma</b>
               </div>
             </div>
 
             <div class="gm-room-total">
               <div>Total:</div>
               <div class="v">Q. <span th:text="${#numbers.formatDecimal(h.totalCuenta,1,'COMMA',2,'POINT')}">0.00</span></div>
-            </div>
-
-            <div class="gm-room-actions">
-              <a class="btn btn-primary" th:href="@{|/gastos-medicos/habitaciones/${h.id}|}">Abrir</a>
-              <a class="btn btn-secondary" th:href="@{|/gastos-medicos/habitaciones/${h.id}/editar|}">Editar</a>
-
-              <form th:action="@{|/gastos-medicos/habitaciones/${h.id}/eliminar|}" method="post" style="margin:0; flex:1 1 0;">
-                <button type="button" class="btn btn-danger"
-                        style="width:100%;"
-                        data-confirm
-                        data-confirm-message="Eliminar esta habitacion? Solo se permite si no tiene cuenta activa."
-                        data-confirm-confirmtext="Eliminar">
-                  Eliminar
-                </button>
-              </form>
             </div>
 
           </div>
@@ -414,7 +540,7 @@
             <div class="rf-toolbar-left">
               <div class="rf-date-box">
                 <label>Fecha</label>
-                <input type="date" name="fecha" th:value="${rfFecha}" />
+                <input type="date" name="fecha" th:value="${rfFecha}" onchange="this.form.submit()" />
               </div>
 
               <div class="rf-day-nav">
@@ -426,8 +552,6 @@
             </div>
 
             <div class="rf-actions">
-              <button class="btn btn-primary" type="submit">Aplicar</button>
-
               <a class="btn btn-secondary"
                  th:href="@{/gastos-medicos/habitaciones}">
                 Hoy
@@ -435,7 +559,7 @@
 
               <a class="btn rf-btn-excel"
                  th:href="@{${rfExcelUrl}}">
-                Excel
+                Exportar a Excel
               </a>
             </div>
           </div>
@@ -472,6 +596,123 @@
 
     </div>
   </div>
+
+  <div class="gm-modal" id="gmModalDeleteRoom" aria-hidden="true">
+    <div class="gm-modal-backdrop"></div>
+    <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="gmDeleteRoomTitle">
+      <div class="gm-modal-head" id="gmDeleteRoomTitle">Confirmar eliminación</div>
+      <div class="gm-modal-body" id="gmDeleteRoomText">
+        Se eliminará esta habitación.
+      </div>
+      <div class="gm-modal-actions">
+        <button type="button" class="btn btn-outline" id="gmDeleteRoomCancel">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="gmDeleteRoomOk">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="gm-modal" id="gmModalSoloAdmin" aria-hidden="true">
+    <div class="gm-modal-backdrop"></div>
+    <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="gmSoloAdminTitle">
+      <div class="gm-modal-head" id="gmSoloAdminTitle">Acción restringida</div>
+      <div class="gm-modal-body">
+        No es posible esta acción sin Administrador.
+      </div>
+      <div class="gm-modal-actions">
+        <button type="button" class="btn btn-primary" id="gmSoloAdminClose">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const cards = Array.from(document.querySelectorAll('.js-room-card'));
+      function clearSelection() {
+        cards.forEach(c => c.classList.remove('is-selected'));
+      }
+      clearSelection();
+      window.addEventListener('pageshow', clearSelection);
+      cards.forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('a, button, form')) return;
+          clearSelection();
+          card.classList.add('is-selected');
+          const url = card.getAttribute('data-open-url');
+          if (url) window.location.href = url;
+        });
+      });
+    })();
+
+    (function(){
+      const modalDelete = document.getElementById('gmModalDeleteRoom');
+      const modalAdmin = document.getElementById('gmModalSoloAdmin');
+      const deleteText = document.getElementById('gmDeleteRoomText');
+      const deleteOk = document.getElementById('gmDeleteRoomOk');
+      const deleteCancel = document.getElementById('gmDeleteRoomCancel');
+      const adminClose = document.getElementById('gmSoloAdminClose');
+      let pendingFormId = null;
+
+      function openModal(modal){
+        if (!modal) return;
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+      }
+      function closeModal(modal){
+        if (!modal) return;
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+
+      document.querySelectorAll('.js-gm-room-delete').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pendingFormId = btn.getAttribute('data-form-id');
+          const room = btn.getAttribute('data-room') || 'esta habitación';
+          if (deleteText) {
+            deleteText.textContent = `¿Eliminar ${room}? Solo se permite si no tiene cuenta activa.`;
+          }
+          openModal(modalDelete);
+        });
+      });
+
+      document.querySelectorAll('.js-gm-admin-only').forEach(btn => {
+        btn.addEventListener('click', () => openModal(modalAdmin));
+      });
+
+      if (deleteCancel) {
+        deleteCancel.addEventListener('click', () => {
+          pendingFormId = null;
+          closeModal(modalDelete);
+        });
+      }
+
+      if (deleteOk) {
+        deleteOk.addEventListener('click', () => {
+          const form = pendingFormId ? document.getElementById(pendingFormId) : null;
+          pendingFormId = null;
+          closeModal(modalDelete);
+          if (form) form.submit();
+        });
+      }
+
+      if (adminClose) {
+        adminClose.addEventListener('click', () => closeModal(modalAdmin));
+      }
+
+      [modalDelete, modalAdmin].forEach(modal => {
+        if (!modal) return;
+        const backdrop = modal.querySelector('.gm-modal-backdrop');
+        if (backdrop) {
+          backdrop.addEventListener('click', () => closeModal(modal));
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        closeModal(modalDelete);
+        closeModal(modalAdmin);
+      });
+    })();
+  </script>
 
 </div>
 

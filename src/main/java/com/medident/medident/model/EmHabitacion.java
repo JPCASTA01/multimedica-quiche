@@ -83,6 +83,7 @@ public class EmHabitacion {
     private Long id;
     private String nombre;
     private Integer orden;
+    private Boolean mostrarBotonEliminarEnLista = Boolean.FALSE;
     private Estado estado;
 
     /**
@@ -303,6 +304,14 @@ public class EmHabitacion {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public boolean isMostrarBotonEliminarEnLista() {
+        return Boolean.TRUE.equals(mostrarBotonEliminarEnLista);
+    }
+
+    public void setMostrarBotonEliminarEnLista(Boolean mostrarBotonEliminarEnLista) {
+        this.mostrarBotonEliminarEnLista = Boolean.TRUE.equals(mostrarBotonEliminarEnLista);
+    }
 
     public Integer getOrden() { return orden; }
     public void setOrden(Integer orden) {

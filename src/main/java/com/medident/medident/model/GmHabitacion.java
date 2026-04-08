@@ -82,6 +82,7 @@ public class GmHabitacion {
 
     private Long id;
     private String nombre;
+    private Boolean mostrarBotonEliminarEnLista = Boolean.FALSE;
 
     private Estado estado = Estado.DISPONIBLE;
 
@@ -268,6 +269,14 @@ public class GmHabitacion {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public boolean isMostrarBotonEliminarEnLista() {
+        return Boolean.TRUE.equals(mostrarBotonEliminarEnLista);
+    }
+
+    public void setMostrarBotonEliminarEnLista(Boolean mostrarBotonEliminarEnLista) {
+        this.mostrarBotonEliminarEnLista = Boolean.TRUE.equals(mostrarBotonEliminarEnLista);
+    }
 
     public Estado getEstado() { return estado; }
     public void setEstado(Estado estado) { this.estado = estado; }

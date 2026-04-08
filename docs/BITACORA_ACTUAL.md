@@ -9,6 +9,103 @@
 
 ---
 
+### 2026-04-08 - Pulido final de tarjetas en listas de Habitaciones/Emergencia (marco doble, contraste y legibilidad)
+- Objetivo: ajustar detalle visual de tarjetas para mejorar legibilidad y orden, corrigiendo además el estado visual al volver desde detalle.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se aplicó marco doble azul marino por tarjeta usando borde exterior de `0.4mm` y borde interior de `0.2mm`.
+    - se suavizó la tonalidad del contraste azul en `hover/selección` para evitar un cambio demasiado agresivo.
+    - se reforzó el script de listas para limpiar `is-selected` en `pageshow`, evitando que la tarjeta quede marcada al regresar con el navegador.
+    - en gastos médicos, el texto de `Procedimiento` ahora permite hasta 2 líneas para mostrar mejor descripciones largas.
+    - se dejó consistente emergencia con fecha auto-aplicable, botón `Exportar a Excel` y símbolo de cama en encamamiento.
+- Pendientes:
+    - validar en navegador real (con botón Atrás) que el contraste ya no se perciba “pegado”.
+    - confirmar si la tonalidad azul actual requiere un punto más claro u oscuro según preferencia visual final.
+
+### 2026-04-08 - Ajuste final solicitado: marco doble más grueso + retorno de contraste azul marino
+- Objetivo: reforzar presencia visual del marco en tarjetas y volver al azul marino institucional para estado hover/selección.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se aumentó el doble marco por tarjeta a borde exterior `0.7mm` e interior `0.35mm`.
+    - se restauró el fondo de contraste en `hover/selección` al azul marino `#0B1F3A`.
+- Pendientes:
+    - validación visual final en navegador para confirmar grosor y contraste en desktop/móvil.
+
+### 2026-04-08 - Encabezado institucional en tarjetas (Habitaciones y Emergencia)
+- Objetivo: mejorar orden visual colocando título y acciones dentro de un encabezado azul marino redondeado, y dar un poco más de altura a las tarjetas de gastos médicos.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - en ambas vistas, `gm-room-head` ahora usa fondo `#0B1F3A`, borde redondeado y padding interno para separar visualmente el encabezado de la información.
+    - los títulos de habitación se fijaron en color blanco dentro del encabezado.
+    - en gastos médicos se aumentó ligeramente la altura mínima de tarjeta (`min-height`) para mejorar respiración del contenido.
+- Pendientes:
+    - validar en navegador que el nuevo encabezado mantenga buen contraste en hover/selección y en mobile.
+
+### 2026-04-08 - Corrección visual del encabezado: solo nombre + acciones (estado en fondo blanco)
+- Objetivo: ajustar el encabezado azul para que cubra únicamente nombre de habitación y botones, dejando `Estado` y resto de datos en el cuerpo blanco de la tarjeta.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se movió el bloque `gm-room-meta` fuera de `gm-room-head` en ambas vistas.
+    - el encabezado azul conserva únicamente título + acciones, con margen blanco natural por el padding de la tarjeta.
+    - se alineó verticalmente el encabezado (`align-items:center`) y se mantuvo título en blanco.
+- Pendientes:
+    - validación visual rápida con datos largos para confirmar truncado y espaciado final.
+
+### 2026-04-08 - Refinamiento final de contraste en tarjetas (línea de título + sombra azul + barra total)
+- Objetivo: limpiar el encabezado visual de tarjetas eliminando relleno, mover el contraste a contorno/sombra azul clara y destacar únicamente la barra de total en azul marino.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se retiró el fondo azul del encabezado (`gm-room-head`), dejando solo el título subrayado con línea fina.
+    - el estado de `hover/selección` ahora usa sombra azul clara alrededor de la tarjeta, sin cambiar el fondo principal a oscuro.
+    - la barra `Total` pasó a fondo azul marino con tipografía blanca para concentrar el contraste en esa franja.
+    - se removieron overrides que forzaban blancos en meta/íconos al seleccionar la tarjeta.
+- Pendientes:
+    - validación visual de intensidad de la sombra azul en distintos monitores (si se desea más suave o más fuerte).
+
+### 2026-04-08 - Habitaciones/Emergencia: tarjetas por selección + switch de eliminación en lista + ajuste de totales en historial
+- Objetivo: simplificar la vista de listas (abrir por selección de tarjeta), mover acciones a íconos compactos, ocultar limpieza directa en detalle y corregir residuos en totales de historial al eliminar cuentas finalizadas.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/GmHabitacion.java
+    - src/main/java/com/medident/medident/model/EmHabitacion.java
+    - src/main/java/com/medident/medident/services/GmHabitacionService.java
+    - src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java
+    - src/main/resources/templates/gastos-medicos/habitaciones/form.html
+    - src/main/resources/templates/emergencia/form.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+- Decisiones:
+    - se agregó switch persistente `mostrarBotonEliminarEnLista` en creación/edición de habitación (GM/Emergencia) para activar o ocultar la `X` de eliminar en las listas.
+    - se removieron botones grandes `Abrir/Editar/Eliminar` en listas; ahora abrir es por clic en tarjeta con contraste (hover/selección: fondo azul marino, texto blanco).
+    - `Editar` pasa a ícono circular pequeño superior derecho y en Emergencia se añadió círculo verde de encamamiento a la izquierda del lápiz.
+    - la `X` de eliminación en lista solo aparece cuando el switch está activo; para no-admin muestra modal blur con mensaje de restricción.
+    - se retiró el botón de `Limpiar habitación` en vistas de detalle (GM/Emergencia) para reducir riesgo operativo desde esa pantalla.
+    - al eliminar cuenta finalizada en historial, se relajó el filtro de movimientos vinculados (ya no depende de `"(cierre)"` en descripción) para evitar residuos en totales generales.
+- Pendientes:
+    - validar visualmente en navegador (desktop/móvil) la experiencia de selección de tarjeta y clic de apertura.
+    - validar en datos reales que la eliminación de cuenta finalizada retire completamente los montos de totales del historial general.
+    - confirmar si desean reemplazar la letra `B` del círculo de encamamiento por un ícono SVG institucional del sistema.
+    - ajuste aplicado posterior: `vista=general` en Historial ahora consolida desde `gm_resumen_historico` (no desde `gm_movimiento_cuenta`) para evitar que movimientos residuales reinyecten montos después de eliminar una cuenta finalizada.
+
 ### 2026-04-08 - Hardening de eliminaciones: solo ADMIN + blur + borrado integral en historial por habitacion
 - Objetivo: corregir boton de limpiar habitacion (Gastos Medicos/Emergencia), restringir eliminaciones sensibles a ADMIN con alerta blur y agregar eliminacion integral de cuentas finalizadas en Historial por habitacion.
 - Archivos tocados:

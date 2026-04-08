@@ -1185,49 +1185,62 @@ public class GastosMedicosHistorialController {
                 byId.putIfAbsent(o.id, fila);
             }
 
-            for (GmMovimientoCuenta m : safeList(movs)) {
-                if (m == null || m.getMonto() == null || m.getTipo() == null || m.getHabitacionId() == null) {
+            List<GmResumenHistorico> historicosGeneral = safeList(
+                    resumenHistoricoRepository.findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(
+                            desdeDT, hastaDT
+                    )
+            );
+
+            for (GmResumenHistorico h : historicosGeneral) {
+                if (h == null || h.getHabitacionId() == null) {
                     continue;
                 }
 
-                BigDecimal monto = m.getMonto();
-                TipoMovimientoCuenta tipoMov = m.getTipo();
-
-                totalGeneral = totalGeneral.add(monto);
-
-                if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
-                    totalFarmacia = totalFarmacia.add(monto);
-                    if (movimientoFarmaciaEsPublico(m)) {
-                        totalFarmaciaPublico = totalFarmaciaPublico.add(monto);
-                    } else {
-                        totalFarmaciaGlobal = totalFarmaciaGlobal.add(monto);
-                    }
-                }
-                if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
-                    totalHonorarios = totalHonorarios.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.INSUMO || tipoMov == TipoMovimientoCuenta.HOSPITALIZACION) {
-                    totalHospInsumos = totalHospInsumos.add(monto);
-                }
-                if (tipoMov == TipoMovimientoCuenta.LABORATORIO) {
-                    totalLaboratorios = totalLaboratorios.add(monto);
+                if (!matchesResumenModulo(h, moduloNorm)) {
+                    continue;
                 }
 
-                Fila f = byId.computeIfAbsent(m.getHabitacionId(), id -> {
+                FarmaciaTotales farmaciaTotales = calcularTotalesFarmaciaHistorico(
+                        h.getFarmaciaDetalleJson(),
+                        zeroIfNull(h.getTotalFarmacia())
+                );
+                BigDecimal montoFarmacia = farmaciaTotales.total();
+                BigDecimal montoFarmaciaGlobal = farmaciaTotales.totalGlobal();
+                BigDecimal montoFarmaciaPublico = farmaciaTotales.totalPublico();
+                BigDecimal montoHospInsumos = zeroIfNull(h.getTotalInsumos());
+                BigDecimal montoLaboratorios = zeroIfNull(h.getTotalLaboratorios());
+                BigDecimal montoHonorarios = zeroIfNull(h.getTotalHonorarios());
+                BigDecimal montoGeneral = zeroIfNull(h.getTotalGeneral());
+
+                totalFarmacia = totalFarmacia.add(montoFarmacia);
+                totalFarmaciaGlobal = totalFarmaciaGlobal.add(montoFarmaciaGlobal);
+                totalFarmaciaPublico = totalFarmaciaPublico.add(montoFarmaciaPublico);
+                totalHospInsumos = totalHospInsumos.add(montoHospInsumos);
+                totalLaboratorios = totalLaboratorios.add(montoLaboratorios);
+                totalHonorarios = totalHonorarios.add(montoHonorarios);
+                totalGeneral = totalGeneral.add(montoGeneral);
+
+                Fila f = byId.computeIfAbsent(h.getHabitacionId(), id -> {
                     Fila nueva = new Fila();
                     nueva.habitacionId = id;
-                    nueva.habitacionNombre = fallbackHabitacionNombre(id, normalizeHabitacionDisplayName(m.getHabitacionNombre(), id));
+                    nueva.habitacionNombre = fallbackHabitacionNombre(id, normalizeHabitacionDisplayName(h.getHabitacionNombre(), id));
                     return nueva;
                 });
 
                 if (isBlank(f.habitacionNombre)) {
                     f.habitacionNombre = fallbackHabitacionNombre(
-                            m.getHabitacionId(),
-                            normalizeHabitacionDisplayName(m.getHabitacionNombre(), m.getHabitacionId())
+                            h.getHabitacionId(),
+                            normalizeHabitacionDisplayName(h.getHabitacionNombre(), h.getHabitacionId())
                     );
                 }
 
-                acumularMonto(f, tipoMov, monto, m);
+                f.totalFarmacia = f.totalFarmacia.add(montoFarmacia);
+                f.totalFarmaciaGlobal = f.totalFarmaciaGlobal.add(montoFarmaciaGlobal);
+                f.totalFarmaciaPublico = f.totalFarmaciaPublico.add(montoFarmaciaPublico);
+                f.totalHospInsumos = f.totalHospInsumos.add(montoHospInsumos);
+                f.totalLaboratorios = f.totalLaboratorios.add(montoLaboratorios);
+                f.totalHonorarios = f.totalHonorarios.add(montoHonorarios);
+                f.totalGeneral = f.totalGeneral.add(montoGeneral);
             }
 
             List<Fila> em = new ArrayList<>();
@@ -1806,6 +1819,29 @@ public class GastosMedicosHistorialController {
             case EMERGENCIA -> "emergencia".equals(moduloNorm);
             case GASTOS_MEDICOS -> "gastos-medicos".equals(moduloNorm);
         };
+    }
+
+    private boolean matchesResumenModulo(GmResumenHistorico resumen, String moduloNorm) {
+        if (resumen == null) {
+            return false;
+        }
+
+        if ("todos".equals(moduloNorm)) {
+            return true;
+        }
+
+        Long habitacionId = resumen.getHabitacionId();
+        String nombre = cleanDisplayName(resumen.getHabitacionNombre());
+        boolean esEmergencia = isEmergenciaId(habitacionId)
+                || (!isBlank(nombre) && startsWithEmergencia(nombre));
+
+        if ("emergencia".equals(moduloNorm)) {
+            return esEmergencia;
+        }
+        if ("gastos-medicos".equals(moduloNorm)) {
+            return !esEmergencia;
+        }
+        return true;
     }
 
     private void applyCobroToFila(Fila fila, CobroCuentaHospitalaria cobro) {
@@ -2767,11 +2803,6 @@ public class GastosMedicosHistorialController {
         }
 
         if (!Objects.equals(movimiento.getHabitacionId(), resumen.getHabitacionId())) {
-            return false;
-        }
-
-        String descripcion = safe(movimiento.getDescripcion()).toLowerCase(Locale.ROOT);
-        if (!descripcion.contains("(cierre)")) {
             return false;
         }
 
