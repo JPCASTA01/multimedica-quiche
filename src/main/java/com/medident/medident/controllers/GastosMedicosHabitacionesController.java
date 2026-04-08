@@ -227,8 +227,11 @@ public class GastosMedicosHabitacionesController {
         model.addAttribute("laboratoriosAgregados", laboratorios);
         model.addAttribute("totalInsumos", nz(habitacion.getTotalInsumos()));
         model.addAttribute("totalLaboratorios", nz(habitacion.getTotalLaboratorios()));
+        model.addAttribute("totalFarmaciaGlobal", calcularTotalFarmaciaGlobal(habitacion));
+        model.addAttribute("totalFarmaciaPublico", calcularTotalFarmaciaPublico(habitacion));
         model.addAttribute("pagosParciales", pagos);
         model.addAttribute("totalPagado", totalPagado);
+        model.addAttribute("gmPuedeLimpiarHabitacion", usuarioActualEsAdmin());
 
         return VIEWS_BASE + "/detalle";
     }
@@ -925,7 +928,7 @@ public class GastosMedicosHabitacionesController {
                 if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
 
                 BigDecimal subtotal = pu.multiply(BigDecimal.valueOf(qty));
-                String desc = joinDesc(it.getNombre(), it.getPresentacion(), qty);
+                String desc = joinFarmaciaDesc(it.getNombre(), it.getPresentacion(), qty, it.getOrigen());
 
                 movimientoCuentaService.registrar(TipoMovimientoCuenta.FARMACIA, subtotal, desc, h);
                 if (subtotal.compareTo(BigDecimal.ZERO) > 0) registrados++;
@@ -1002,6 +1005,11 @@ public class GastosMedicosHabitacionesController {
     // =========================
     @PostMapping("/{id}/eliminar")
     public String eliminarHabitacion(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
+        if (!usuarioActualEsAdmin()) {
+            ra.addFlashAttribute("error", "No es posible realizar esta acción sin Administrador.");
+            return "redirect:/gastos-medicos/habitaciones/" + id + "#paciente";
+        }
+
         try {
             habitacionService.limpiarHabitacion(id);
             session.removeAttribute(resumenSessionKey(id));
@@ -1288,6 +1296,8 @@ public class GastosMedicosHabitacionesController {
 
         r.farmacia = new ArrayList<>();
         BigDecimal totalFarm = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaGlobal = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaPublico = BigDecimal.ZERO;
         List<GmGastoFarmaciaItem> gf = (h.getGastosFarmacia() == null) ? List.of() : h.getGastosFarmacia();
 
         for (GmGastoFarmaciaItem it : gf) {
@@ -1296,14 +1306,22 @@ public class GastosMedicosHabitacionesController {
             ResumenFarmaciaItem x = new ResumenFarmaciaItem();
             x.nombre = it.getNombre();
             x.presentacion = it.getPresentacion();
+            x.origen = it.getOrigen();
             x.precioUnitario = nz(it.getPrecioUnitario());
             x.cantidad = (it.getCantidad() == null ? 0 : it.getCantidad());
             x.subtotal = x.precioUnitario.multiply(BigDecimal.valueOf(x.cantidad));
 
             totalFarm = totalFarm.add(x.subtotal);
+            if (isFarmaciaPublicoOrigen(x.origen)) {
+                totalFarmaciaPublico = totalFarmaciaPublico.add(x.subtotal);
+            } else {
+                totalFarmaciaGlobal = totalFarmaciaGlobal.add(x.subtotal);
+            }
             r.farmacia.add(x);
         }
         r.totalFarmacia = totalFarm;
+        r.totalFarmaciaGlobal = totalFarmaciaGlobal;
+        r.totalFarmaciaPublico = totalFarmaciaPublico;
 
         r.honorarios = new ArrayList<>();
         BigDecimal totalHon = BigDecimal.ZERO;
@@ -1503,6 +1521,15 @@ public class GastosMedicosHabitacionesController {
         String base = ((nombre == null ? "" : nombre.trim()) + " " + (presentacion == null ? "" : presentacion.trim())).trim();
         if (base.isBlank()) return "x" + qty;
         return base + " x" + qty;
+    }
+
+    private static String joinFarmaciaDesc(String nombre, String presentacion, int qty, String origen) {
+        String base = joinDesc(nombre, presentacion, qty);
+        String origenNorm = origen == null ? "" : origen.trim().toUpperCase(Locale.ROOT);
+        if (origenNorm.isBlank()) {
+            return base;
+        }
+        return base + " [ORIGEN=" + origenNorm + "]";
     }
 
     private static String joinHonorarioDesc(String doctor, String cargo) {
@@ -2036,6 +2063,8 @@ public class GastosMedicosHabitacionesController {
         r.totalIntervencion = nz(historico.getTotalGeneral());
 
         r.farmacia = readFarmaciaItems(historico.getFarmaciaDetalleJson());
+        r.totalFarmaciaGlobal = calcularTotalFarmaciaGlobalDesdeResumen(r.farmacia);
+        r.totalFarmaciaPublico = calcularTotalFarmaciaPublicoDesdeResumen(r.farmacia);
         r.insumos = readInsumoItems(historico.getInsumosDetalleJson());
         r.laboratorios = readInsumoItems(historico.getLaboratoriosDetalleJson());
         r.honorarios = readHonorarioItems(historico.getHonorariosDetalleJson());
@@ -2063,6 +2092,7 @@ public class GastosMedicosHabitacionesController {
             ResumenFarmaciaItem item = new ResumenFarmaciaItem();
             item.nombre = firstText(row, "nombre", "item", "medicamento", "producto", "descripcion");
             item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
+            item.origen = firstText(row, "origen", "source", "tipoOrigen");
             item.precioUnitario = firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario");
             item.cantidad = firstInteger(row, "cantidad", "cant", "unidades");
             item.subtotal = firstBigDecimal(row, "subtotal", "total", "importe", "monto");
@@ -2260,6 +2290,59 @@ public class GastosMedicosHabitacionesController {
         }
     }
 
+    private boolean usuarioActualEsAdmin() {
+        Usuario usuario = getUsuarioActual();
+        return usuario != null && usuario.esAdmin();
+    }
+
+    private BigDecimal calcularTotalFarmaciaGlobal(GmHabitacion habitacion) {
+        if (habitacion == null || habitacion.getGastosFarmacia() == null) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (GmGastoFarmaciaItem item : habitacion.getGastosFarmacia()) {
+            if (item == null || esOrigenFarmaciaPublico(item.getOrigen())) {
+                continue;
+            }
+
+            BigDecimal precio = nz(item.getPrecioUnitario());
+            int cantidad = item.getCantidad() == null ? 0 : item.getCantidad();
+            if (cantidad <= 0 || precio.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            total = total.add(precio.multiply(BigDecimal.valueOf(cantidad)));
+        }
+        return total;
+    }
+
+    private BigDecimal calcularTotalFarmaciaPublico(GmHabitacion habitacion) {
+        if (habitacion == null || habitacion.getGastosFarmacia() == null) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (GmGastoFarmaciaItem item : habitacion.getGastosFarmacia()) {
+            if (item == null || !esOrigenFarmaciaPublico(item.getOrigen())) {
+                continue;
+            }
+
+            BigDecimal precio = nz(item.getPrecioUnitario());
+            int cantidad = item.getCantidad() == null ? 0 : item.getCantidad();
+            if (cantidad <= 0 || precio.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            total = total.add(precio.multiply(BigDecimal.valueOf(cantidad)));
+        }
+        return total;
+    }
+
+    private boolean esOrigenFarmaciaPublico(String origen) {
+        return "EXTERNA".equalsIgnoreCase(trimOrNull(origen));
+    }
+
     private BigDecimal asBigDecimal(Object value) {
         if (value == null) {
             return BigDecimal.ZERO;
@@ -2286,6 +2369,32 @@ public class GastosMedicosHabitacionesController {
 
     private List<ResumenFarmaciaItem> safeListFarmacia(List<ResumenFarmaciaItem> items) {
         return items == null ? new ArrayList<>() : items;
+    }
+
+    private BigDecimal calcularTotalFarmaciaGlobalDesdeResumen(List<ResumenFarmaciaItem> items) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (ResumenFarmaciaItem it : safeListFarmacia(items)) {
+            if (it == null || isFarmaciaPublicoOrigen(it.origen)) {
+                continue;
+            }
+            total = total.add(nz(it.subtotal));
+        }
+        return total;
+    }
+
+    private BigDecimal calcularTotalFarmaciaPublicoDesdeResumen(List<ResumenFarmaciaItem> items) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (ResumenFarmaciaItem it : safeListFarmacia(items)) {
+            if (it == null || !isFarmaciaPublicoOrigen(it.origen)) {
+                continue;
+            }
+            total = total.add(nz(it.subtotal));
+        }
+        return total;
+    }
+
+    private boolean isFarmaciaPublicoOrigen(String origen) {
+        return "EXTERNA".equalsIgnoreCase(trimOrNull(origen));
     }
 
     private List<ResumenHonorarioItem> safeListHonorarios(List<ResumenHonorarioItem> items) {
@@ -2317,6 +2426,8 @@ public class GastosMedicosHabitacionesController {
         private String tituloProcedimiento;
 
         private BigDecimal totalFarmacia;
+        private BigDecimal totalFarmaciaGlobal;
+        private BigDecimal totalFarmaciaPublico;
         private BigDecimal totalHonorarios;
         private BigDecimal totalInsumos;
         private BigDecimal costoPorDia;
@@ -2375,6 +2486,14 @@ public class GastosMedicosHabitacionesController {
             return totalFarmacia;
         }
 
+        public BigDecimal getTotalFarmaciaGlobal() {
+            return totalFarmaciaGlobal;
+        }
+
+        public BigDecimal getTotalFarmaciaPublico() {
+            return totalFarmaciaPublico;
+        }
+
         public BigDecimal getTotalHonorarios() {
             return totalHonorarios;
         }
@@ -2431,6 +2550,7 @@ public class GastosMedicosHabitacionesController {
     public static class ResumenFarmaciaItem {
         private String nombre;
         private String presentacion;
+        private String origen;
         private BigDecimal precioUnitario;
         private Integer cantidad;
         private BigDecimal subtotal;
@@ -2445,6 +2565,10 @@ public class GastosMedicosHabitacionesController {
 
         public BigDecimal getPrecioUnitario() {
             return precioUnitario;
+        }
+
+        public String getOrigen() {
+            return origen;
         }
 
         public Integer getCantidad() {

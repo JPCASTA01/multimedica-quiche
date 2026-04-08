@@ -28,7 +28,7 @@
 
         .totals4{
             display:grid;
-            grid-template-columns: repeat(4, minmax(0,1fr));
+            grid-template-columns: repeat(5, minmax(0,1fr));
             gap:10px;
             margin-bottom:10px;
         }
@@ -78,18 +78,19 @@
         thead th{
             background:#0b1220;
             color:#e2e8f0;
-            font-size:11px;
+            font-size:10px;
             text-transform:uppercase;
             letter-spacing:.08em;
             padding:10px 10px;
-            text-align:left;
+            text-align:center;
         }
 
         tbody td{
             padding:9px 10px;
             border-top:1px solid rgba(15,23,42,.08);
-            font-size:12px;
+            font-size:11px;
             vertical-align:top;
+            text-align:center;
         }
 
         .muted{ color:#64748b; font-size:11px; }
@@ -130,8 +131,13 @@
 
     <div class="totals4" th:if="${not (vista == 'habitaciones' and habitacionId == null)}">
         <div class="total">
-            <div class="k">Total Farmacia</div>
-            <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalFarmacia, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+            <div class="k">Farmacia Global</div>
+            <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalFarmaciaGlobal, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+        </div>
+
+        <div class="total">
+            <div class="k">Farmacia al Público</div>
+            <div class="v">Q. <span th:text="${#numbers.formatDecimal(totalFarmaciaPublico, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
         </div>
 
         <div class="total">
@@ -162,24 +168,25 @@
     <table th:if="${not (vista == 'habitaciones' and habitacionId == null)}">
         <thead>
         <tr>
-            <th>Habitación</th>
+            <th th:if="${vista != 'habitaciones'}">Habitación</th>
             <th th:if="${vista == 'habitaciones'}">Paciente</th>
             <th th:if="${vista == 'habitaciones'}">Diagnóstico</th>
 
-            <th class="right">Farmacia</th>
-            <th class="right">Hospitalización</th>
-            <th class="right">Labs</th>
-            <th class="right">Honorarios</th>
-            <th class="right">Total</th>
+            <th>Farmacia Global</th>
+            <th>Farmacia al Público</th>
+            <th>Hospitalización</th>
+            <th>Labs</th>
+            <th>Honorarios</th>
+            <th>Total</th>
         </tr>
         </thead>
         <tbody>
         <tr th:if="${filas == null || #lists.isEmpty(filas)}">
-            <td th:colspan="${vista == 'habitaciones'} ? 8 : 6" class="muted">No hay información para mostrar.</td>
+            <td th:colspan="${vista == 'habitaciones'} ? 8 : 7" class="muted">No hay información para mostrar.</td>
         </tr>
 
         <tr th:each="r : ${filas}">
-            <td>
+            <td th:if="${vista != 'habitaciones'}">
                 <div style="font-weight:900;" th:text="${r.habitacionNombre != null ? r.habitacionNombre : '—'}">Habitación</div>
                 <div class="muted" th:text="'ID: ' + ${r.habitacionId}">ID</div>
             </td>
@@ -191,11 +198,12 @@
 
             <td th:if="${vista == 'habitaciones'}" th:text="${r.diagnostico != null ? r.diagnostico : '—'}">Diagnóstico</td>
 
-            <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalFarmacia, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
-            <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalHospInsumos, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
-            <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalLaboratorios, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
-            <td class="right">Q. <span th:text="${#numbers.formatDecimal(r.totalHonorarios, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
-            <td class="right money">Q. <span th:text="${#numbers.formatDecimal(r.totalGeneral, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+            <td>Q. <span th:text="${#numbers.formatDecimal(r.totalFarmaciaGlobal, 1, 'COMMA', 2, 'POINT')}">0.00</span> <span class="muted">|</span></td>
+            <td>Q. <span th:text="${#numbers.formatDecimal(r.totalFarmaciaPublico, 1, 'COMMA', 2, 'POINT')}">0.00</span> <span class="muted">|</span></td>
+            <td>Q. <span th:text="${#numbers.formatDecimal(r.totalHospInsumos, 1, 'COMMA', 2, 'POINT')}">0.00</span> <span class="muted">|</span></td>
+            <td>Q. <span th:text="${#numbers.formatDecimal(r.totalLaboratorios, 1, 'COMMA', 2, 'POINT')}">0.00</span> <span class="muted">|</span></td>
+            <td>Q. <span th:text="${#numbers.formatDecimal(r.totalHonorarios, 1, 'COMMA', 2, 'POINT')}">0.00</span> <span class="muted">|</span></td>
+            <td class="money">Q. <span th:text="${#numbers.formatDecimal(r.totalGeneral, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
         </tr>
         </tbody>
     </table>

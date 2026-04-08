@@ -9,6 +9,105 @@
 
 ---
 
+### 2026-04-08 - Reporte Mensual: cierre final de UX (auto-filtros) + export institucional
+- Objetivo: aplicar los ajustes finales de experiencia solicitados para dejar el submodulo listo para operacion diaria y entregables gerenciales.
+- Archivos tocados:
+    - src/main/resources/templates/contabilidad/index.html
+    - src/main/resources/templates/contabilidad/reporte-mensual.html
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+- Decisiones:
+    - en `contabilidad/index` se retiro el centrado de `Reporte Mensual` para dejarlo debajo de `Honorarios Medicos` (segunda fila, columna izquierda).
+    - en `reporte-mensual` se elimino la busqueda de paciente, filtro de metodo de pago y los botones de aplicar/descargar del bloque superior.
+    - `Excel` y `PDF` se movieron a la esquina superior derecha de la tarjeta principal, con estilos institucionales (`Excel` verde oscuro, `PDF` rojo oscuro).
+    - se reemplazo picker modal de mes por dos `droplist` (`Mes` y `Ano`) con valor por defecto en curso.
+    - la vista ahora se actualiza automaticamente al cambiar `Mes`, `Ano` o `Modulo` (submit automatico del formulario).
+    - se ajusto alineacion vertical de cards inferiores para que los recuadros de `Distribucion` queden alineados horizontalmente con los de `Ingresos por Dia`; se redujo tamano de etiqueta para evitar desborde de texto.
+    - export Excel refinado con nombre institucional: `Reporte Mensual - Multimedica Quiche - <Mes> <Ano>.xlsx` (tambien aplicado a PDF).
+    - se conservaron hojas detalladas (`Resumen`, `Detalle`, `Honorarios`) y se reforzo estilo con cabeceras oscuras y layout limpio para lectura operativa.
+- Pendientes:
+    - validar visualmente en navegador real que la posicion del tercer card en `Contabilidad` coincida exactamente con la expectativa en todos los breakpoints.
+    - validar con operacion que el rango de anos en droplist (actual -5 a +1) cubra todos los escenarios historicos deseados.
+
+### 2026-04-08 - Contabilidad Reporte Mensual: ajustes visuales de UX + picker mensual + Excel honorarios detallado
+- Objetivo: refinar el submodulo `Reporte Mensual` con UI mas clara y exportacion Excel de mayor detalle segun referencia operativa.
+- Archivos tocados:
+    - src/main/resources/templates/contabilidad/index.html
+    - src/main/resources/templates/contabilidad/reporte-mensual.html
+    - src/main/java/com/medident/medident/services/ContabilidadReporteMensualService.java
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+- Decisiones:
+    - en `contabilidad/index` se movio `Reporte Mensual` a una segunda fila (tarjeta full-width centrada) para evitar colision visual.
+    - en `reporte-mensual` se reemplazo selector de modulo por dos botones tipo switch (`Habitaciones` / `Emergencia`) con estilo verde oscuro.
+    - se incorporo picker mensual modal centrado con blur de fondo.
+    - se ajustaron acciones superiores y dropdown `Descargar` con estilos institucionales: `Excel` verde oscuro y `PDF` rojo oscuro (texto blanco).
+    - se corrigio grafica de ingresos por dia usando altura en pixeles para evitar barras planas.
+    - se removio columna `Modulo` de tabla web, reordenando columnas con `Paciente` como segunda y `Procedimiento` como tercera; el modulo activo ahora se refleja en un titulo superior azul oscuro.
+    - el Excel se amplió a 3 hojas (`Resumen`, `Detalle`, `Honorarios`) con formato de bordes/cabeceras oscuras y listado detallado de honorarios por doctor/cargo/origen/monto por paciente.
+- Pendientes:
+    - validar en UI real que el picker de mes y los botones de modulo cubran completamente el flujo operativo en desktop y movil.
+    - confirmar con contabilidad si desean mantener tambien detalle de honorarios agrupado por paciente en una cuarta hoja opcional.
+
+### 2026-04-08 - Contabilidad: nuevo submodulo Reporte Mensual (dashboard + listado + exportaciones)
+- Objetivo: crear en Contabilidad un submodulo para consolidar ingresos mensuales por paciente (mes completo o mes en curso), con dashboard visual, listado detallado y exportacion a Excel/PDF.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/ContabilidadReporteMensualService.java
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - src/main/java/com/medident/medident/repositories/CobroCuentaHospitalariaRepository.java
+    - src/main/resources/templates/contabilidad/reporte-mensual.html
+    - src/main/resources/templates/contabilidad/index.html
+- Decisiones:
+    - se agrego servicio especializado `ContabilidadReporteMensualService` para mantener logica desacoplada del controller.
+    - el reporte mensual toma base de `GmResumenHistorico` y cruza cobros por `resumenUuid` para mostrar metodo de pago y referencia de boleta/transaccion.
+    - se agrego dashboard con KPI (total ingresado, pacientes unicos, registros, ticket promedio), grafica de ingresos por dia y distribucion por rubro.
+    - se incluyo clasificacion operativa de atencion (consulta/cirugia/emergencia) para visualizacion rapida en dashboard.
+    - el listado incluye filtros generales y filtros por columna tipo Excel (`tf0..tf11`), y las exportaciones Excel/PDF respetan dichos filtros visibles.
+    - en `contabilidad/index` se agrego tarjeta de acceso a `Reporte Mensual`.
+- Pendientes:
+    - validar en UI con datos reales que la clasificacion de `consulta/cirugia` por texto de procedimiento sea suficiente; si hace falta, mover a campo estructurado.
+    - confirmar con operacion si `No. Boleta` debe mapearse a `numero_transaccion` o a un correlativo adicional.
+
+### 2026-04-07 - Cierre visual/contable final: Resumen + PDF + Historial con Farmacia Global y Farmacia al Publico
+- Objetivo: completar el cierre de cambios contables para mostrar en resumen, PDF e historial financiero la separacion de farmacia (`Global` y `al Publico`), manteniendo `TOTAL CUENTA` destacado en verde oscuro y tablas centradas con separadores visuales.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java
+    - src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+    - src/main/resources/templates/gastos-medicos/habitaciones/resumen.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/resumen-pdf.html
+    - src/main/resources/templates/emergencia/resumen.html
+    - src/main/resources/templates/emergencia/resumen-pdf.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/historial/historial-pdf.html
+- Decisiones:
+    - se extendieron DTOs de resumen (GM y Emergencia) para exponer `totalFarmaciaGlobal` y `totalFarmaciaPublico`, conservando `totalFarmacia` como suma total para compatibilidad.
+    - los items de farmacia de resumen ahora guardan/leen `origen`, permitiendo etiquetar correctamente (`Farmacia Global` vs `Farmacia al Publico`) en resumen web y PDF.
+    - en historial financiero se agregaron acumulados y columnas por fila para `Farmacia Global` y `Farmacia al Publico` en vista general y por habitacion; los totales globales pasaron a una fila de 5 tarjetas antes del `Total General`.
+    - para mejorar trazabilidad futura en vista general desde movimientos, la descripcion de movimientos de farmacia ahora incluye marca de origen (`[ORIGEN=...]`) al cerrar cuenta.
+    - se reforzo presentacion visual de tablas en historial (centrado, separadores `|` y tipografia ligeramente mas compacta) y se mantuvo `TOTAL CUENTA / Total General` destacado en verde oscuro.
+- Pendientes:
+    - validar en UI con datos reales (incluyendo historicos antiguos sin `origen`) que la distribucion entre `Farmacia Global` y `Farmacia al Publico` se interprete como esperado.
+    - liberar bloqueo de archivo en entorno local para permitir `mvn compile` completo con copia de recursos (fallo puntual por `AccessDenied` en `templates/emergencia/resumen-pdf.html`).
+
+### 2026-04-07 - Habitaciones (Gastos Medicos y Emergencia): limpiar solo ADMIN + separacion Farmacia Global / Farmacia al Publico
+- Objetivo: restringir `Limpiar habitacion` a perfil `ADMIN` y separar operativa/contable de farmacia en dos grupos visibles (`Farmacia Global` y `Farmacia al Publico`) con total independiente para cada uno.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+- Decisiones:
+    - backend: `POST /{id}/eliminar` en ambos controladores ahora valida usuario actual y bloquea accion cuando no es `ADMIN`, retornando mensaje `No es posible realizar esta acción sin Administrador.`.
+    - frontend: el boton `Limpiar habitacion` conserva posicion/estilo, pero usa flag de permiso (`gmPuedeLimpiarHabitacion`) y muestra modal con blur de accion restringida para no-admin.
+    - farmacia: se renombro `Farmacia Interna` a `Farmacia de Uso Interno` y `Farmacia Externa` a `Farmacia al Publico` en dropdowns, etiquetas de items y metadatos de busqueda.
+    - se agrego nueva tarjeta de ingreso exclusiva para `Farmacia al Publico` (origen fijo `EXTERNA`) para operacion separada dentro de la misma seccion.
+    - ajuste posterior de UX: `Farmacia al Publico` se movio a una tarjeta/seccion independiente entre `Farmacia Global` y `Hospitalizacion e insumos` (ya no anidada dentro de la tarjeta de Farmacia Global).
+    - totales: se exponen y consumen dos acumulados separados (`totalFarmaciaGlobal`, `totalFarmaciaPublico`) y el `TOTAL Cuenta` ahora se muestra como tile verde oscuro en la cuadricula 2x3.
+- Pendientes:
+    - validar en UI con usuario ADMIN y no-admin que el modal de restriccion aparezca al intentar limpiar habitacion sin permisos.
+    - validar que los dos formularios de farmacia agreguen correctamente items y que los totales (Global/Publico/TOTAL Cuenta) reflejen los cambios esperados.
+    - liberar bloqueo de archivo en entorno local (AccessDenied sobre `templates/emergencia/habitacion.html`) para completar compilacion Maven.
+
 ### 2026-04-07 - Bloqueo de cuenta sin paciente en Habitaciones (Gastos Medicos y Emergencia)
 - Objetivo: impedir que se agreguen consumos/cargos a la cuenta cuando la habitacion aun no tiene paciente guardado o asignado.
 - Archivos tocados:

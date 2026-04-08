@@ -72,6 +72,17 @@
             padding:12px;
             background: rgba(15,23,42,.02);
         }
+        .em-card-total{
+            background:#0b3b2e;
+            border-color:rgba(11,59,46,.35);
+        }
+        .em-card-total .em-k{
+            color:rgba(255,255,255,.85);
+        }
+        .em-card-total .em-v{
+            color:#ffffff;
+            font-size:18px;
+        }
         .em-k{
             font-size:12px;
             color:#64748b;
@@ -486,9 +497,16 @@
 
             <div class="em-grid-2x2" style="margin-top:12px;">
                 <div class="em-card">
-                    <div class="em-k">Total Farmacia</div>
+                    <div class="em-k">Farmacia Global</div>
                     <div class="em-v">
-                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span>
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaGlobal != null ? resumen.totalFarmaciaGlobal : 0,1,'COMMA',2,'POINT')}">0.00</span>
+                    </div>
+                </div>
+
+                <div class="em-card">
+                    <div class="em-k">Farmacia al público</div>
+                    <div class="em-v">
+                        Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaPublico != null ? resumen.totalFarmaciaPublico : 0,1,'COMMA',2,'POINT')}">0.00</span>
                     </div>
                 </div>
 
@@ -513,7 +531,7 @@
                     </div>
                 </div>
 
-                <div class="em-card" style="grid-column:1/-1;">
+                <div class="em-card em-card-total" style="grid-column:1/-1;">
                     <div class="em-k">TOTAL CUENTA</div>
                     <div class="em-v" style="font-size:18px;">
                         Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span>
@@ -529,7 +547,7 @@
             </div>
 
             <div style="margin-top: 12px;">
-                <div class="em-k">Detalle Farmacia</div>
+                <div class="em-k">Detalle Farmacia Global y al Público</div>
                 <table class="em-table">
                     <thead>
                     <tr>
@@ -546,7 +564,11 @@
                     <tr th:each="it : ${resumen.farmacia}">
                         <td>
                             <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
-                            <div class="em-muted" th:text="${it.presentacion}">Presentación</div>
+                            <div class="em-muted">
+                                <span th:text="${it.presentacion}">Presentación</span>
+                                <span> | </span>
+                                <span th:text="${it.origen == 'EXTERNA' ? 'Farmacia al Público' : 'Farmacia Global'}">Farmacia Global</span>
+                            </div>
                         </td>
                         <td class="em-right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
                         <td class="em-right" th:text="${it.cantidad}">0</td>

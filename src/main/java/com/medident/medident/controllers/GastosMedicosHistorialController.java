@@ -989,6 +989,8 @@ public class GastosMedicosHistorialController {
         model.addAttribute("totalTransferencia", vm.totalTransferencia);
 
         model.addAttribute("totalFarmacia", vm.totalFarmacia);
+        model.addAttribute("totalFarmaciaGlobal", vm.totalFarmaciaGlobal);
+        model.addAttribute("totalFarmaciaPublico", vm.totalFarmaciaPublico);
         model.addAttribute("totalHospInsumos", vm.totalHospInsumos);
         model.addAttribute("totalLaboratorios", vm.totalLaboratorios);
         model.addAttribute("totalHonorarios", vm.totalHonorarios);
@@ -1045,6 +1047,8 @@ public class GastosMedicosHistorialController {
             vm.habitacionesGastosMedicos = habitacionesGastosMedicos;
 
             vm.totalFarmacia = BigDecimal.ZERO;
+            vm.totalFarmaciaGlobal = BigDecimal.ZERO;
+            vm.totalFarmaciaPublico = BigDecimal.ZERO;
             vm.totalHospInsumos = BigDecimal.ZERO;
             vm.totalLaboratorios = BigDecimal.ZERO;
             vm.totalHonorarios = BigDecimal.ZERO;
@@ -1068,6 +1072,8 @@ public class GastosMedicosHistorialController {
         movs = filtrarMovimientosPorModulo(movs, moduloNorm);
 
         BigDecimal totalFarmacia = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaGlobal = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaPublico = BigDecimal.ZERO;
         BigDecimal totalHospInsumos = BigDecimal.ZERO;
         BigDecimal totalLaboratorios = BigDecimal.ZERO;
         BigDecimal totalHonorarios = BigDecimal.ZERO;
@@ -1111,6 +1117,11 @@ public class GastosMedicosHistorialController {
 
                 if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
                     totalFarmacia = totalFarmacia.add(monto);
+                    if (movimientoFarmaciaEsPublico(m)) {
+                        totalFarmaciaPublico = totalFarmaciaPublico.add(monto);
+                    } else {
+                        totalFarmaciaGlobal = totalFarmaciaGlobal.add(monto);
+                    }
                 }
                 if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
                     totalHonorarios = totalHonorarios.add(monto);
@@ -1136,7 +1147,7 @@ public class GastosMedicosHistorialController {
                     );
                 }
 
-                acumularMonto(f, tipoMov, monto);
+                acumularMonto(f, tipoMov, monto, m);
             }
 
             List<Fila> em = new ArrayList<>();
@@ -1268,7 +1279,13 @@ public class GastosMedicosHistorialController {
                 r.pacienteEdad = h.getPacienteEdad();
                 r.diagnostico = safe(h.getDiagnostico());
 
-                r.totalFarmacia = zeroIfNull(h.getTotalFarmacia());
+                FarmaciaTotales farmaciaTotales = calcularTotalesFarmaciaHistorico(
+                        h.getFarmaciaDetalleJson(),
+                        zeroIfNull(h.getTotalFarmacia())
+                );
+                r.totalFarmacia = farmaciaTotales.total();
+                r.totalFarmaciaGlobal = farmaciaTotales.totalGlobal();
+                r.totalFarmaciaPublico = farmaciaTotales.totalPublico();
                 r.totalHospInsumos = zeroIfNull(h.getTotalInsumos());
                 r.totalLaboratorios = zeroIfNull(h.getTotalLaboratorios());
                 r.totalHonorarios = zeroIfNull(h.getTotalHonorarios());
@@ -1290,6 +1307,8 @@ public class GastosMedicosHistorialController {
                 applyCobroToFila(r, cobro);
 
                 totalFarmacia = totalFarmacia.add(r.totalFarmacia);
+                totalFarmaciaGlobal = totalFarmaciaGlobal.add(r.totalFarmaciaGlobal);
+                totalFarmaciaPublico = totalFarmaciaPublico.add(r.totalFarmaciaPublico);
                 totalHospInsumos = totalHospInsumos.add(r.totalHospInsumos);
                 totalLaboratorios = totalLaboratorios.add(r.totalLaboratorios);
                 totalHonorarios = totalHonorarios.add(r.totalHonorarios);
@@ -1342,6 +1361,8 @@ public class GastosMedicosHistorialController {
         vm.filasCobro = filasCobro;
 
         vm.totalFarmacia = totalFarmacia;
+        vm.totalFarmaciaGlobal = totalFarmaciaGlobal;
+        vm.totalFarmaciaPublico = totalFarmaciaPublico;
         vm.totalHospInsumos = totalHospInsumos;
         vm.totalLaboratorios = totalLaboratorios;
         vm.totalHonorarios = totalHonorarios;
@@ -1459,12 +1480,21 @@ public class GastosMedicosHistorialController {
 
 
     private void acumularMonto(Fila fila, TipoMovimientoCuenta tipoMov, BigDecimal monto) {
+        acumularMonto(fila, tipoMov, monto, null);
+    }
+
+    private void acumularMonto(Fila fila, TipoMovimientoCuenta tipoMov, BigDecimal monto, GmMovimientoCuenta mov) {
         if (fila == null || tipoMov == null || monto == null) {
             return;
         }
 
         if (tipoMov == TipoMovimientoCuenta.FARMACIA) {
             fila.totalFarmacia = fila.totalFarmacia.add(monto);
+            if (movimientoFarmaciaEsPublico(mov)) {
+                fila.totalFarmaciaPublico = fila.totalFarmaciaPublico.add(monto);
+            } else {
+                fila.totalFarmaciaGlobal = fila.totalFarmaciaGlobal.add(monto);
+            }
         }
         if (tipoMov == TipoMovimientoCuenta.HONORARIO) {
             fila.totalHonorarios = fila.totalHonorarios.add(monto);
@@ -1612,7 +1642,7 @@ public class GastosMedicosHistorialController {
                 rows.put(key, r);
             }
 
-            acumularMonto(r, m.getTipo(), m.getMonto());
+            acumularMonto(r, m.getTipo(), m.getMonto(), m);
         }
 
         List<Fila> out = new ArrayList<>(rows.values());
@@ -1636,6 +1666,47 @@ public class GastosMedicosHistorialController {
         });
 
         return out;
+    }
+
+    private FarmaciaTotales calcularTotalesFarmaciaHistorico(String farmaciaDetalleJson, BigDecimal totalFallback) {
+        BigDecimal totalGlobal = BigDecimal.ZERO;
+        BigDecimal totalPublico = BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (Map<String, Object> row : readJsonList(farmaciaDetalleJson)) {
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+
+            BigDecimal subtotal = firstBigDecimal(row, "subtotal", "total", "importe", "monto");
+            String origen = firstText(row, "origen", "source", "tipoOrigen");
+            total = total.add(subtotal);
+
+            if ("EXTERNA".equalsIgnoreCase(safe(origen))) {
+                totalPublico = totalPublico.add(subtotal);
+            } else {
+                totalGlobal = totalGlobal.add(subtotal);
+            }
+        }
+
+        if (total.compareTo(BigDecimal.ZERO) == 0 && zeroIfNull(totalFallback).compareTo(BigDecimal.ZERO) > 0) {
+            total = zeroIfNull(totalFallback);
+            totalGlobal = total;
+            totalPublico = BigDecimal.ZERO;
+        }
+
+        if (total.compareTo(BigDecimal.ZERO) == 0) {
+            total = totalGlobal.add(totalPublico);
+        }
+
+        return new FarmaciaTotales(totalGlobal, totalPublico, total);
+    }
+
+    private boolean movimientoFarmaciaEsPublico(GmMovimientoCuenta mov) {
+        if (mov == null || mov.getTipo() != TipoMovimientoCuenta.FARMACIA) {
+            return false;
+        }
+        return safe(mov.getDescripcion()).toUpperCase(Locale.ROOT).contains("[ORIGEN=EXTERNA]");
     }
 
     private boolean matchesCobroModulo(CobroCuentaHospitalaria cobro, String moduloNorm) {
@@ -1825,13 +1896,33 @@ public class GastosMedicosHistorialController {
         setField(r, "diasHabitacion", 0);
         setField(r, "totalHabitacion", BigDecimal.ZERO);
 
+        BigDecimal totalFarmaciaGlobal = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaPublico = BigDecimal.ZERO;
+        List<GastosMedicosHabitacionesController.ResumenFarmaciaItem> farmacia =
+                readFarmaciaItems(historico.getFarmaciaDetalleJson());
+        for (GastosMedicosHabitacionesController.ResumenFarmaciaItem item : safeList(farmacia)) {
+            if (item == null) continue;
+            BigDecimal subtotal = readFieldAsBigDecimal(item, "subtotal");
+            String origen = readFieldAsString(item, "origen");
+            if ("EXTERNA".equalsIgnoreCase(safe(origen))) {
+                totalFarmaciaPublico = totalFarmaciaPublico.add(subtotal);
+            } else {
+                totalFarmaciaGlobal = totalFarmaciaGlobal.add(subtotal);
+            }
+        }
+        if (totalFarmaciaGlobal.add(totalFarmaciaPublico).compareTo(BigDecimal.ZERO) == 0) {
+            totalFarmaciaGlobal = zeroIfNull(historico.getTotalFarmacia());
+        }
+
         setField(r, "totalFarmacia", zeroIfNull(historico.getTotalFarmacia()));
+        setField(r, "totalFarmaciaGlobal", totalFarmaciaGlobal);
+        setField(r, "totalFarmaciaPublico", totalFarmaciaPublico);
         setField(r, "totalInsumos", zeroIfNull(historico.getTotalInsumos()));
         setField(r, "totalLaboratorios", zeroIfNull(historico.getTotalLaboratorios()));
         setField(r, "totalHonorarios", zeroIfNull(historico.getTotalHonorarios()));
         setField(r, "totalIntervencion", zeroIfNull(historico.getTotalGeneral()));
 
-        setField(r, "farmacia", readFarmaciaItems(historico.getFarmaciaDetalleJson()));
+        setField(r, "farmacia", farmacia);
         setField(r, "insumos", readInsumoItems(historico.getInsumosDetalleJson()));
         setField(r, "laboratorios", readInsumoItems(historico.getLaboratoriosDetalleJson()));
         setField(r, "honorarios", readHonorarioItems(historico.getHonorariosDetalleJson()));
@@ -1856,7 +1947,27 @@ public class GastosMedicosHistorialController {
         setField(r, "tituloProcedimiento", historico.getDiagnostico());
         setField(r, "planTratamiento", historico.getPlanTratamiento());
 
+        List<EmergenciaHabitacionesController.ResumenFarmaciaItem> farmaciaEmergencia =
+                readResumenFarmaciaEmergencia(historico.getFarmaciaDetalleJson());
+        BigDecimal totalFarmaciaGlobalEmergencia = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaPublicoEmergencia = BigDecimal.ZERO;
+        for (EmergenciaHabitacionesController.ResumenFarmaciaItem item : safeList(farmaciaEmergencia)) {
+            if (item == null) continue;
+            BigDecimal subtotal = readFieldAsBigDecimal(item, "subtotal");
+            String origen = readFieldAsString(item, "origen");
+            if ("EXTERNA".equalsIgnoreCase(safe(origen))) {
+                totalFarmaciaPublicoEmergencia = totalFarmaciaPublicoEmergencia.add(subtotal);
+            } else {
+                totalFarmaciaGlobalEmergencia = totalFarmaciaGlobalEmergencia.add(subtotal);
+            }
+        }
+        if (totalFarmaciaGlobalEmergencia.add(totalFarmaciaPublicoEmergencia).compareTo(BigDecimal.ZERO) == 0) {
+            totalFarmaciaGlobalEmergencia = zeroIfNull(historico.getTotalFarmacia());
+        }
+
         setField(r, "totalFarmacia", zeroIfNull(historico.getTotalFarmacia()));
+        setField(r, "totalFarmaciaGlobal", totalFarmaciaGlobalEmergencia);
+        setField(r, "totalFarmaciaPublico", totalFarmaciaPublicoEmergencia);
         setField(r, "totalMedicamentos", zeroIfNull(historico.getTotalFarmacia()));
         setField(r, "totalInsumos", zeroIfNull(historico.getTotalInsumos()));
         setField(r, "totalLaboratorios", zeroIfNull(historico.getTotalLaboratorios()));
@@ -1867,8 +1978,8 @@ public class GastosMedicosHistorialController {
         setField(r, "saldoPendiente", BigDecimal.ZERO);
         setField(r, "tipoCierre", "RESUMEN");
 
-        setField(r, "farmacia", readResumenFarmaciaEmergencia(historico.getFarmaciaDetalleJson()));
-        setField(r, "medicamentos", readResumenFarmaciaEmergencia(historico.getFarmaciaDetalleJson()));
+        setField(r, "farmacia", farmaciaEmergencia);
+        setField(r, "medicamentos", farmaciaEmergencia);
         setField(r, "insumos", readResumenInsumoEmergencia(historico.getInsumosDetalleJson()));
         setField(r, "laboratorios", readResumenInsumoEmergencia(historico.getLaboratoriosDetalleJson()));
         setField(r, "honorarios", readResumenHonorarioEmergencia(historico.getHonorariosDetalleJson()));
@@ -1890,6 +2001,7 @@ public class GastosMedicosHistorialController {
 
             setField(item, "nombre", firstText(row, "nombre", "item", "medicamento", "producto", "descripcion"));
             setField(item, "presentacion", firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
+            setField(item, "origen", firstText(row, "origen", "source", "tipoOrigen"));
             setField(item, "precioUnitario", firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario"));
             setField(item, "cantidad", firstInteger(row, "cantidad", "cant", "unidades"));
             setField(item, "subtotal", firstBigDecimal(row, "subtotal", "total", "importe", "monto"));
@@ -2065,6 +2177,7 @@ public class GastosMedicosHistorialController {
 
             setField(item, "nombre", firstText(row, "nombre", "item", "medicamento", "producto", "descripcion"));
             setField(item, "presentacion", firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
+            setField(item, "origen", firstText(row, "origen", "source", "tipoOrigen"));
             setField(item, "precioUnitario", firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario"));
             setField(item, "cantidad", firstInteger(row, "cantidad", "cant", "unidades"));
             setField(item, "subtotal", firstBigDecimal(row, "subtotal", "total", "importe", "monto"));
@@ -2295,6 +2408,34 @@ public class GastosMedicosHistorialController {
                 return;
             }
         }
+    }
+
+    private String readFieldAsString(Object target, String fieldName) {
+        Object value = readField(target, fieldName);
+        return value == null ? "" : String.valueOf(value).trim();
+    }
+
+    private BigDecimal readFieldAsBigDecimal(Object target, String fieldName) {
+        return asBigDecimal(readField(target, fieldName));
+    }
+
+    private Object readField(Object target, String fieldName) {
+        if (target == null || fieldName == null) {
+            return null;
+        }
+        Class<?> type = target.getClass();
+        while (type != null) {
+            try {
+                java.lang.reflect.Field field = type.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException ex) {
+                type = type.getSuperclass();
+            } catch (Exception ex) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private void addInfoCell(PdfPTable table,
@@ -2539,6 +2680,8 @@ public class GastosMedicosHistorialController {
         List<FilaCobro> filasCobro;
 
         BigDecimal totalFarmacia;
+        BigDecimal totalFarmaciaGlobal;
+        BigDecimal totalFarmaciaPublico;
         BigDecimal totalHospInsumos;
         BigDecimal totalLaboratorios;
         BigDecimal totalHonorarios;
@@ -2613,6 +2756,8 @@ public class GastosMedicosHistorialController {
         public String diagnostico;
 
         public BigDecimal totalFarmacia = BigDecimal.ZERO;
+        public BigDecimal totalFarmaciaGlobal = BigDecimal.ZERO;
+        public BigDecimal totalFarmaciaPublico = BigDecimal.ZERO;
         public BigDecimal totalHospInsumos = BigDecimal.ZERO;
         public BigDecimal totalLaboratorios = BigDecimal.ZERO;
         public BigDecimal totalHonorarios = BigDecimal.ZERO;
@@ -2630,5 +2775,8 @@ public class GastosMedicosHistorialController {
         public BigDecimal totalCobrado = BigDecimal.ZERO;
 
         public String pdfUrl;
+    }
+
+    private record FarmaciaTotales(BigDecimal totalGlobal, BigDecimal totalPublico, BigDecimal total) {
     }
 }

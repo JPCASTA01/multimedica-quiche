@@ -15,6 +15,7 @@ import com.medident.medident.model.NominaPagoHistorial;
 import com.medident.medident.repositories.NominaPagoHistorialRepository;
 import com.medident.medident.services.ContabilidadHonorariosService;
 import com.medident.medident.services.ContabilidadNominaService;
+import com.medident.medident.services.ContabilidadReporteMensualService;
 import com.medident.medident.services.NominaBoletaEmailService;
 import com.medident.medident.services.NominaBoletaPdfService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,6 +55,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/contabilidad")
@@ -61,17 +63,20 @@ public class ContabilidadController {
 
     private final ContabilidadHonorariosService contabilidadHonorariosService;
     private final ContabilidadNominaService contabilidadNominaService;
+    private final ContabilidadReporteMensualService contabilidadReporteMensualService;
     private final NominaPagoHistorialRepository nominaPagoHistorialRepository;
     private final NominaBoletaPdfService nominaBoletaPdfService;
     private final NominaBoletaEmailService nominaBoletaEmailService;
 
     public ContabilidadController(ContabilidadHonorariosService contabilidadHonorariosService,
                                   ContabilidadNominaService contabilidadNominaService,
+                                  ContabilidadReporteMensualService contabilidadReporteMensualService,
                                   NominaPagoHistorialRepository nominaPagoHistorialRepository,
                                   NominaBoletaPdfService nominaBoletaPdfService,
                                   NominaBoletaEmailService nominaBoletaEmailService) {
         this.contabilidadHonorariosService = contabilidadHonorariosService;
         this.contabilidadNominaService = contabilidadNominaService;
+        this.contabilidadReporteMensualService = contabilidadReporteMensualService;
         this.nominaPagoHistorialRepository = nominaPagoHistorialRepository;
         this.nominaBoletaPdfService = nominaBoletaPdfService;
         this.nominaBoletaEmailService = nominaBoletaEmailService;
@@ -80,6 +85,464 @@ public class ContabilidadController {
     @GetMapping
     public String index() {
         return "contabilidad/index";
+    }
+
+    @GetMapping("/reporte-mensual")
+    public String reporteMensual(
+            @RequestParam(value = "mes", required = false) String mesStr,
+            @RequestParam(value = "anio", required = false) Integer anio,
+            @RequestParam(value = "mesNumero", required = false) Integer mesNumero,
+            @RequestParam(value = "modulo", required = false, defaultValue = "gastos-medicos") String modulo,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6,
+            @RequestParam(value = "tf7", required = false) String tf7,
+            @RequestParam(value = "tf8", required = false) String tf8,
+            @RequestParam(value = "tf9", required = false) String tf9,
+            @RequestParam(value = "tf10", required = false) String tf10,
+            @RequestParam(value = "tf11", required = false) String tf11,
+            Model model
+    ) {
+        YearMonth mes = resolveReporteMensualYearMonth(mesStr, anio, mesNumero);
+        ContabilidadReporteMensualService.ReporteMensualResultado reporte =
+                contabilidadReporteMensualService.generarReporte(mes, modulo, null, null);
+
+        List<ContabilidadReporteMensualService.ReporteMensualFila> filas = applyTableFiltersReporteMensual(
+                reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11
+        );
+        BigDecimal totalFiltrado = sumTotalPacienteReporteMensual(filas);
+        Map<String, String> filtrosTabla = buildTableFiltersMapReporteMensual(tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11);
+
+        model.addAttribute("mes", reporte.mes().toString());
+        model.addAttribute("anioSeleccionado", reporte.mes().getYear());
+        model.addAttribute("mesSeleccionado", reporte.mes().getMonthValue());
+        model.addAttribute("aniosDisponibles", buildAniosDisponibles(reporte.mes().getYear()));
+        model.addAttribute("desde", reporte.desde());
+        model.addAttribute("hasta", reporte.hasta());
+        model.addAttribute("moduloSeleccionado", reporte.moduloSeleccionado());
+        model.addAttribute("moduloTitulo", reporteMensualModuloLabel(reporte.moduloSeleccionado()));
+
+        model.addAttribute("dashboard", reporte.dashboard());
+        model.addAttribute("volumenPorTipo", reporte.volumenPorTipo());
+
+        model.addAttribute("filas", filas);
+        model.addAttribute("totalFiltrado", totalFiltrado);
+        model.addAttribute("registrosFiltrados", filas.size());
+
+        model.addAttribute("excelUrl", buildReporteMensualExportUrl("excel", reporte.mes(), reporte.moduloSeleccionado(), filtrosTabla));
+        model.addAttribute("pdfUrl", buildReporteMensualExportUrl("pdf", reporte.mes(), reporte.moduloSeleccionado(), filtrosTabla));
+        return "contabilidad/reporte-mensual";
+    }
+
+    @GetMapping("/reporte-mensual/excel")
+    public ResponseEntity<byte[]> exportarReporteMensualExcel(
+            @RequestParam(value = "mes", required = false) String mesStr,
+            @RequestParam(value = "anio", required = false) Integer anio,
+            @RequestParam(value = "mesNumero", required = false) Integer mesNumero,
+            @RequestParam(value = "modulo", required = false, defaultValue = "gastos-medicos") String modulo,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6,
+            @RequestParam(value = "tf7", required = false) String tf7,
+            @RequestParam(value = "tf8", required = false) String tf8,
+            @RequestParam(value = "tf9", required = false) String tf9,
+            @RequestParam(value = "tf10", required = false) String tf10,
+            @RequestParam(value = "tf11", required = false) String tf11
+    ) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            YearMonth mes = resolveReporteMensualYearMonth(mesStr, anio, mesNumero);
+            ContabilidadReporteMensualService.ReporteMensualResultado reporte =
+                    contabilidadReporteMensualService.generarReporte(mes, modulo, null, null);
+            List<ContabilidadReporteMensualService.ReporteMensualFila> filas = applyTableFiltersReporteMensual(
+                    reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11
+            );
+            BigDecimal totalFiltrado = sumTotalPacienteReporteMensual(filas);
+
+            var sheetResumen = workbook.createSheet("Resumen");
+            var sheetDetalle = workbook.createSheet("Detalle");
+            var sheetHonorarios = workbook.createSheet("Honorarios");
+
+            CellStyle titleStyle = workbook.createCellStyle();
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 14);
+            titleStyle.setFont(titleFont);
+
+            CellStyle sectionTitleStyle = workbook.createCellStyle();
+            sectionTitleStyle.setAlignment(HorizontalAlignment.LEFT);
+            sectionTitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            sectionTitleStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.DARK_BLUE.getIndex());
+            sectionTitleStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font sectionTitleFont = workbook.createFont();
+            sectionTitleFont.setBold(true);
+            sectionTitleFont.setColor(org.apache.poi.ss.usermodel.IndexedColors.WHITE.getIndex());
+            sectionTitleFont.setFontHeightInPoints((short) 11);
+            sectionTitleStyle.setFont(sectionTitleFont);
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.DARK_BLUE.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(org.apache.poi.ss.usermodel.IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+            headerStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            CellStyle greenHeaderStyle = workbook.createCellStyle();
+            greenHeaderStyle.cloneStyleFrom(headerStyle);
+            greenHeaderStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.DARK_GREEN.getIndex());
+            greenHeaderStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            CellStyle redHeaderStyle = workbook.createCellStyle();
+            redHeaderStyle.cloneStyleFrom(headerStyle);
+            redHeaderStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.DARK_RED.getIndex());
+            redHeaderStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            CellStyle moneyStyle = workbook.createCellStyle();
+            moneyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
+            moneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            moneyStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            moneyStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            moneyStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            moneyStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            CellStyle textCellStyle = workbook.createCellStyle();
+            textCellStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            textCellStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            textCellStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            textCellStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            try {
+                byte[] logo = readLogoPngBytes();
+                int picIdx = workbook.addPicture(logo, XSSFWorkbook.PICTURE_TYPE_PNG);
+                var drawing = sheetResumen.createDrawingPatriarch();
+                var anchor = workbook.getCreationHelper().createClientAnchor();
+                anchor.setCol1(5);
+                anchor.setRow1(0);
+                anchor.setCol2(7);
+                anchor.setRow2(3);
+                drawing.createPicture(anchor, picIdx).resize(1.0);
+            } catch (Exception ignored) {
+            }
+
+            int rr = 0;
+            var t1 = sheetResumen.createRow(rr++);
+            t1.createCell(0).setCellValue("Reporte Mensual de Ingresos por Paciente");
+            t1.getCell(0).setCellStyle(titleStyle);
+            sheetResumen.addMergedRegion(new CellRangeAddress(0, 0, 0, 4));
+
+            var t2 = sheetResumen.createRow(rr++);
+            t2.createCell(0).setCellValue("Periodo: " + reporte.desde() + " a " + reporte.hasta());
+            sheetResumen.addMergedRegion(new CellRangeAddress(1, 1, 0, 4));
+
+            var t3 = sheetResumen.createRow(rr++);
+            t3.createCell(0).setCellValue("Modulo: " + reporteMensualModuloLabel(reporte.moduloSeleccionado()));
+            sheetResumen.addMergedRegion(new CellRangeAddress(2, 2, 0, 4));
+
+            rr++;
+            String[] resumeCols = {"KPI", "Valor"};
+            var rh = sheetResumen.createRow(rr++);
+            for (int i = 0; i < resumeCols.length; i++) {
+                var c = rh.createCell(i);
+                c.setCellValue(resumeCols[i]);
+                c.setCellStyle(headerStyle);
+            }
+
+            rr = writeResumenRow(sheetResumen, rr, "Total ingresado", reporte.dashboard().totalIngresado(), moneyStyle);
+            rr = writeResumenRow(sheetResumen, rr, "Registros", BigDecimal.valueOf(reporte.dashboard().registros()), moneyStyle);
+            rr = writeResumenRow(sheetResumen, rr, "Pacientes unicos", BigDecimal.valueOf(reporte.dashboard().pacientesUnicos()), moneyStyle);
+            rr = writeResumenRow(sheetResumen, rr, "Ticket promedio", reporte.dashboard().ticketPromedio(), moneyStyle);
+            rr = writeResumenRow(sheetResumen, rr, "Consultas", BigDecimal.valueOf(reporte.dashboard().consultas()), moneyStyle);
+            rr = writeResumenRow(sheetResumen, rr, "Cirugias", BigDecimal.valueOf(reporte.dashboard().cirugias()), moneyStyle);
+            rr = writeResumenRow(sheetResumen, rr, "Emergencias", BigDecimal.valueOf(reporte.dashboard().emergencias()), moneyStyle);
+            rr = writeResumenRow(sheetResumen, rr, "Hospitalizaciones", BigDecimal.valueOf(reporte.dashboard().hospitalizaciones()), moneyStyle);
+
+            rr++;
+            var rubroTitle = sheetResumen.createRow(rr++);
+            var rubroTitleCell = rubroTitle.createCell(0);
+            rubroTitleCell.setCellValue("Desglose por Rubro");
+            rubroTitleCell.setCellStyle(sectionTitleStyle);
+            sheetResumen.addMergedRegion(new CellRangeAddress(rubroTitle.getRowNum(), rubroTitle.getRowNum(), 0, 4));
+
+            var rubroHeader = sheetResumen.createRow(rr++);
+            var rubroH1 = rubroHeader.createCell(0);
+            rubroH1.setCellValue("Rubro");
+            rubroH1.setCellStyle(greenHeaderStyle);
+            var rubroH2 = rubroHeader.createCell(1);
+            rubroH2.setCellValue("Monto");
+            rubroH2.setCellStyle(greenHeaderStyle);
+
+            for (ContabilidadReporteMensualService.RubroBarra rubro : reporte.dashboard().rubros()) {
+                var row = sheetResumen.createRow(rr++);
+                var c0 = row.createCell(0);
+                c0.setCellValue(rubro.nombre());
+                c0.setCellStyle(textCellStyle);
+                var c1 = row.createCell(1);
+                c1.setCellValue(rubro.monto().doubleValue());
+                c1.setCellStyle(moneyStyle);
+            }
+
+            int rd = 0;
+            String[] cols = {
+                    "Fecha", "Paciente", "Procedimiento", "Habitacion",
+                    "Metodo Pago", "No. Boleta", "Hospitalizacion", "Honorarios",
+                    "Laboratorios", "Farmacia Global", "Farmacia Publico", "Total Paciente"
+            };
+            var detailTitle = sheetDetalle.createRow(rd++);
+            var detailTitleCell = detailTitle.createCell(0);
+            detailTitleCell.setCellValue("Detalle de Ingresos por Paciente");
+            detailTitleCell.setCellStyle(sectionTitleStyle);
+            sheetDetalle.addMergedRegion(new CellRangeAddress(0, 0, 0, cols.length - 1));
+
+            var detailInfo = sheetDetalle.createRow(rd++);
+            detailInfo.createCell(0).setCellValue("Periodo: " + reporte.desde() + " a " + reporte.hasta() + " | Modulo: " + reporteMensualModuloLabel(reporte.moduloSeleccionado()));
+            sheetDetalle.addMergedRegion(new CellRangeAddress(1, 1, 0, cols.length - 1));
+
+            var hd = sheetDetalle.createRow(rd++);
+            for (int i = 0; i < cols.length; i++) {
+                var c = hd.createCell(i);
+                c.setCellValue(cols[i]);
+                c.setCellStyle(headerStyle);
+            }
+
+            for (ContabilidadReporteMensualService.ReporteMensualFila fila : filas) {
+                var r = sheetDetalle.createRow(rd++);
+                r.createCell(0).setCellValue(formatDateTime(fila.fecha()));
+                r.createCell(1).setCellValue(nonNull(fila.pacienteNombre()));
+                r.createCell(2).setCellValue(nonNull(fila.procedimiento()));
+                r.createCell(3).setCellValue(nonNull(fila.habitacionNombre()));
+                r.createCell(4).setCellValue(nonNull(fila.metodoPago()));
+                r.createCell(5).setCellValue(nonNull(fila.boletaNumero()));
+                setMoneyCell(r, 6, fila.hospitalizacion(), moneyStyle);
+                setMoneyCell(r, 7, fila.honorarios(), moneyStyle);
+                setMoneyCell(r, 8, fila.laboratorios(), moneyStyle);
+                setMoneyCell(r, 9, fila.farmaciaGlobal(), moneyStyle);
+                setMoneyCell(r, 10, fila.farmaciaPublico(), moneyStyle);
+                setMoneyCell(r, 11, fila.totalPaciente(), moneyStyle);
+                for (int i = 0; i <= 5; i++) {
+                    var c = r.getCell(i);
+                    if (c != null) {
+                        c.setCellStyle(textCellStyle);
+                    }
+                }
+            }
+
+            var totalRow = sheetDetalle.createRow(rd++);
+            var totalLabel = totalRow.createCell(10);
+            totalLabel.setCellValue("TOTAL");
+            totalLabel.setCellStyle(headerStyle);
+            setMoneyCell(totalRow, 11, totalFiltrado, moneyStyle);
+
+            int rhd = 0;
+            var hTitle = sheetHonorarios.createRow(rhd++);
+            var hTitleCell = hTitle.createCell(0);
+            hTitleCell.setCellValue("Listado Detallado de Honorarios");
+            hTitleCell.setCellStyle(sectionTitleStyle);
+            sheetHonorarios.addMergedRegion(new CellRangeAddress(0, 0, 0, 8));
+
+            var hInfo = sheetHonorarios.createRow(rhd++);
+            hInfo.createCell(0).setCellValue("Periodo: " + reporte.desde() + " a " + reporte.hasta() + " | Modulo: " + reporteMensualModuloLabel(reporte.moduloSeleccionado()));
+            sheetHonorarios.addMergedRegion(new CellRangeAddress(1, 1, 0, 8));
+
+            String[] honorarioCols = {"Fecha", "Paciente", "Procedimiento", "Habitacion", "Doctor", "Rol/Cargo", "Origen", "Monto Honorario", "Metodo Pago"};
+            var hHeader = sheetHonorarios.createRow(rhd++);
+            for (int i = 0; i < honorarioCols.length; i++) {
+                var c = hHeader.createCell(i);
+                c.setCellValue(honorarioCols[i]);
+                c.setCellStyle(redHeaderStyle);
+            }
+
+            BigDecimal totalHonorariosDetalle = BigDecimal.ZERO;
+            for (ContabilidadReporteMensualService.ReporteMensualFila fila : filas) {
+                List<ContabilidadReporteMensualService.HonorarioDetalle> honorarios = fila.honorariosDetalle();
+                if (honorarios == null || honorarios.isEmpty()) {
+                    var r = sheetHonorarios.createRow(rhd++);
+                    r.createCell(0).setCellValue(formatDateTime(fila.fecha()));
+                    r.createCell(1).setCellValue(nonNull(fila.pacienteNombre()));
+                    r.createCell(2).setCellValue(nonNull(fila.procedimiento()));
+                    r.createCell(3).setCellValue(nonNull(fila.habitacionNombre()));
+                    r.createCell(4).setCellValue("SIN DETALLE");
+                    r.createCell(5).setCellValue("");
+                    r.createCell(6).setCellValue("");
+                    setMoneyCell(r, 7, fila.honorarios(), moneyStyle);
+                    r.createCell(8).setCellValue(nonNull(fila.metodoPago()));
+                    totalHonorariosDetalle = totalHonorariosDetalle.add(fila.honorarios() == null ? BigDecimal.ZERO : fila.honorarios());
+                    for (int i = 0; i <= 6; i++) {
+                        var c = r.getCell(i);
+                        if (c != null) {
+                            c.setCellStyle(textCellStyle);
+                        }
+                    }
+                    var c8 = r.getCell(8);
+                    if (c8 != null) {
+                        c8.setCellStyle(textCellStyle);
+                    }
+                    continue;
+                }
+                for (ContabilidadReporteMensualService.HonorarioDetalle honorario : honorarios) {
+                    var r = sheetHonorarios.createRow(rhd++);
+                    r.createCell(0).setCellValue(formatDateTime(fila.fecha()));
+                    r.createCell(1).setCellValue(nonNull(fila.pacienteNombre()));
+                    r.createCell(2).setCellValue(nonNull(fila.procedimiento()));
+                    r.createCell(3).setCellValue(nonNull(fila.habitacionNombre()));
+                    r.createCell(4).setCellValue(nonNull(honorario.doctorNombre()));
+                    r.createCell(5).setCellValue(nonNull(honorario.cargo()));
+                    r.createCell(6).setCellValue(nonNull(honorario.origen()));
+                    setMoneyCell(r, 7, honorario.monto(), moneyStyle);
+                    r.createCell(8).setCellValue(nonNull(fila.metodoPago()));
+                    totalHonorariosDetalle = totalHonorariosDetalle.add(honorario.monto() == null ? BigDecimal.ZERO : honorario.monto());
+                    for (int i = 0; i <= 6; i++) {
+                        var c = r.getCell(i);
+                        if (c != null) {
+                            c.setCellStyle(textCellStyle);
+                        }
+                    }
+                    var c8 = r.getCell(8);
+                    if (c8 != null) {
+                        c8.setCellStyle(textCellStyle);
+                    }
+                }
+            }
+
+            var hTotal = sheetHonorarios.createRow(rhd++);
+            var hTotalLabel = hTotal.createCell(6);
+            hTotalLabel.setCellValue("TOTAL HONORARIOS");
+            hTotalLabel.setCellStyle(redHeaderStyle);
+            setMoneyCell(hTotal, 7, totalHonorariosDetalle, moneyStyle);
+
+            sheetDetalle.createFreezePane(0, 3);
+            sheetHonorarios.createFreezePane(0, 3);
+            for (int i = 0; i < cols.length; i++) {
+                sheetDetalle.autoSizeColumn(i);
+            }
+            for (int i = 0; i < honorarioCols.length; i++) {
+                sheetHonorarios.autoSizeColumn(i);
+            }
+            sheetResumen.autoSizeColumn(0);
+            sheetResumen.autoSizeColumn(1);
+
+            workbook.write(out);
+            String filename = buildReporteMensualFileName(mes) + ".xlsx";
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(out.toByteArray());
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @GetMapping("/reporte-mensual/pdf")
+    public ResponseEntity<byte[]> exportarReporteMensualPdf(
+            @RequestParam(value = "mes", required = false) String mesStr,
+            @RequestParam(value = "anio", required = false) Integer anio,
+            @RequestParam(value = "mesNumero", required = false) Integer mesNumero,
+            @RequestParam(value = "modulo", required = false, defaultValue = "gastos-medicos") String modulo,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6,
+            @RequestParam(value = "tf7", required = false) String tf7,
+            @RequestParam(value = "tf8", required = false) String tf8,
+            @RequestParam(value = "tf9", required = false) String tf9,
+            @RequestParam(value = "tf10", required = false) String tf10,
+            @RequestParam(value = "tf11", required = false) String tf11
+    ) {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            YearMonth mes = resolveReporteMensualYearMonth(mesStr, anio, mesNumero);
+            ContabilidadReporteMensualService.ReporteMensualResultado reporte =
+                    contabilidadReporteMensualService.generarReporte(mes, modulo, null, null);
+            List<ContabilidadReporteMensualService.ReporteMensualFila> filas = applyTableFiltersReporteMensual(
+                    reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11
+            );
+            BigDecimal totalFiltrado = sumTotalPacienteReporteMensual(filas);
+
+            Document document = new Document(PageSize.A3.rotate(), 20, 20, 16, 16);
+            PdfWriter.getInstance(document, out);
+            document.open();
+
+            try {
+                Image logo = Image.getInstance(readLogoPngBytes());
+                logo.scaleToFit(120, 50);
+                logo.setAlignment(Element.ALIGN_LEFT);
+                document.add(logo);
+            } catch (Exception ignored) {
+            }
+
+            var titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, BaseColor.BLACK);
+            var textFont = FontFactory.getFont(FontFactory.HELVETICA, 9, BaseColor.DARK_GRAY);
+            var headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, BaseColor.WHITE);
+            var cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, BaseColor.BLACK);
+
+            Paragraph title = new Paragraph("Reporte Mensual de Ingresos por Paciente", titleFont);
+            title.setAlignment(Element.ALIGN_CENTER);
+            document.add(title);
+            Paragraph subtitle = new Paragraph("Periodo: " + reporte.desde() + " a " + reporte.hasta(), textFont);
+            subtitle.setAlignment(Element.ALIGN_CENTER);
+            subtitle.setSpacingAfter(8f);
+            document.add(subtitle);
+
+            PdfPTable table = new PdfPTable(new float[]{
+                    1.2f, 1.1f, 1.1f, 1.6f, 2.0f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.2f
+            });
+            table.setWidthPercentage(100f);
+            String[] headers = {
+                    "Fecha", "Módulo", "Hab.", "Paciente", "Procedimiento", "Pago", "Boleta",
+                    "Hosp.", "Honor.", "Lab.", "Farm. G", "Farm. P", "Total"
+            };
+            for (String h : headers) {
+                addPdfHeader(table, h, headerFont);
+            }
+
+            for (ContabilidadReporteMensualService.ReporteMensualFila fila : filas) {
+                addPdfCell(table, formatDateTime(fila.fecha()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, reporteMensualModuloLabel(fila.modulo()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.habitacionNombre()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.pacienteNombre()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.procedimiento()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.metodoPago()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.boletaNumero()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, formatMoney(fila.hospitalizacion()), cellFont, Element.ALIGN_RIGHT);
+                addPdfCell(table, formatMoney(fila.honorarios()), cellFont, Element.ALIGN_RIGHT);
+                addPdfCell(table, formatMoney(fila.laboratorios()), cellFont, Element.ALIGN_RIGHT);
+                addPdfCell(table, formatMoney(fila.farmaciaGlobal()), cellFont, Element.ALIGN_RIGHT);
+                addPdfCell(table, formatMoney(fila.farmaciaPublico()), cellFont, Element.ALIGN_RIGHT);
+                addPdfCell(table, formatMoney(fila.totalPaciente()), cellFont, Element.ALIGN_RIGHT);
+            }
+            document.add(table);
+
+            Paragraph total = new Paragraph("Total filtrado: " + formatMoney(totalFiltrado), titleFont);
+            total.setAlignment(Element.ALIGN_RIGHT);
+            total.setSpacingBefore(8f);
+            document.add(total);
+
+            document.close();
+
+            String filename = buildReporteMensualFileName(mes) + ".pdf";
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(out.toByteArray());
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @GetMapping("/honorarios-medicos")
@@ -507,6 +970,157 @@ public class ContabilidadController {
         }
     }
 
+    private int writeResumenRow(org.apache.poi.ss.usermodel.Sheet sheet, int rowIdx, String label, BigDecimal value, CellStyle moneyStyle) {
+        var row = sheet.createRow(rowIdx++);
+        row.createCell(0).setCellValue(label);
+        var cell = row.createCell(1);
+        cell.setCellValue(value == null ? 0D : value.doubleValue());
+        cell.setCellStyle(moneyStyle);
+        return rowIdx;
+    }
+
+    private void setMoneyCell(org.apache.poi.ss.usermodel.Row row, int idx, BigDecimal value, CellStyle moneyStyle) {
+        var cell = row.createCell(idx);
+        cell.setCellValue((value == null ? BigDecimal.ZERO : value).doubleValue());
+        cell.setCellStyle(moneyStyle);
+    }
+
+    private String reporteMensualModuloLabel(String modulo) {
+        if (modulo == null) {
+            return "";
+        }
+        return "emergencia".equalsIgnoreCase(modulo) ? "Emergencia" : "Gastos Médicos";
+    }
+
+    private String buildReporteMensualExportUrl(String formato,
+                                                YearMonth mes,
+                                                String modulo,
+                                                Map<String, String> tableFilters) {
+        int anio = mes == null ? YearMonth.now().getYear() : mes.getYear();
+        int mesNumero = mes == null ? YearMonth.now().getMonthValue() : mes.getMonthValue();
+        StringBuilder url = new StringBuilder("/contabilidad/reporte-mensual/")
+                .append(formato)
+                .append("?mes=").append(mes)
+                .append("&anio=").append(anio)
+                .append("&mesNumero=").append(mesNumero)
+                .append("&modulo=").append(URLEncoder.encode(modulo == null ? "gastos-medicos" : modulo, StandardCharsets.UTF_8));
+        if (tableFilters != null) {
+            for (Map.Entry<String, String> entry : tableFilters.entrySet()) {
+                if (entry.getValue() == null || entry.getValue().isBlank()) {
+                    continue;
+                }
+                url.append("&")
+                        .append(entry.getKey())
+                        .append("=")
+                        .append(URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+            }
+        }
+        return url.toString();
+    }
+
+    private YearMonth resolveReporteMensualYearMonth(String mesRaw, Integer anio, Integer mesNumero) {
+        if (anio != null && mesNumero != null && mesNumero >= 1 && mesNumero <= 12) {
+            try {
+                return YearMonth.of(anio, mesNumero);
+            } catch (Exception ignored) {
+            }
+        }
+        return parseYearMonthOrDefault(mesRaw, YearMonth.now());
+    }
+
+    private List<Integer> buildAniosDisponibles(int anioSeleccionado) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 2026; i <= 2030; i++) {
+            out.add(i);
+        }
+        return out;
+    }
+
+    private String buildReporteMensualFileName(YearMonth mes) {
+        YearMonth value = mes == null ? YearMonth.now() : mes;
+        String monthName = value.getMonth().getDisplayName(java.time.format.TextStyle.FULL, new Locale("es", "GT"));
+        String formattedMonth = monthName.substring(0, 1).toUpperCase(Locale.ROOT) + monthName.substring(1);
+        return "Reporte Mensual - Multimedica Quiche - " + formattedMonth + " " + value.getYear();
+    }
+
+    private Map<String, String> buildTableFiltersMapReporteMensual(String... values) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (int i = 0; i < values.length; i++) {
+            out.put("tf" + i, values[i]);
+        }
+        return out;
+    }
+
+    private List<ContabilidadReporteMensualService.ReporteMensualFila> applyTableFiltersReporteMensual(
+            List<ContabilidadReporteMensualService.ReporteMensualFila> filas,
+            String... filtersRaw
+    ) {
+        if (filas == null || filas.isEmpty()) {
+            return List.of();
+        }
+        String[] filters = new String[filtersRaw.length];
+        boolean hasFilter = false;
+        for (int i = 0; i < filtersRaw.length; i++) {
+            filters[i] = normalizeFilterText(filtersRaw[i]);
+            if (filters[i] != null && !filters[i].isBlank()) {
+                hasFilter = true;
+            }
+        }
+        if (!hasFilter) {
+            return filas;
+        }
+
+        List<ContabilidadReporteMensualService.ReporteMensualFila> out = new ArrayList<>();
+        for (ContabilidadReporteMensualService.ReporteMensualFila fila : filas) {
+            String[] values = new String[]{
+                    normalizeFilterText(formatDateTime(fila.fecha())),
+                    normalizeFilterText(nonNull(fila.pacienteNombre())),
+                    normalizeFilterText(nonNull(fila.procedimiento())),
+                    normalizeFilterText(nonNull(fila.habitacionNombre())),
+                    normalizeFilterText(nonNull(fila.metodoPago())),
+                    normalizeFilterText(nonNull(fila.boletaNumero())),
+                    normalizeFilterText(formatMoneyNumber(fila.hospitalizacion())),
+                    normalizeFilterText(formatMoneyNumber(fila.honorarios())),
+                    normalizeFilterText(formatMoneyNumber(fila.laboratorios())),
+                    normalizeFilterText(formatMoneyNumber(fila.farmaciaGlobal())),
+                    normalizeFilterText(formatMoneyNumber(fila.farmaciaPublico())),
+                    normalizeFilterText(formatMoneyNumber(fila.totalPaciente()))
+            };
+
+            boolean matches = true;
+            int totalCols = Math.min(filters.length, values.length);
+            for (int i = 0; i < totalCols; i++) {
+                String filter = filters[i];
+                if (filter == null || filter.isBlank()) {
+                    continue;
+                }
+                String value = values[i];
+                if (value == null || !value.contains(filter)) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) {
+                out.add(fila);
+            }
+        }
+        return out;
+    }
+
+    private BigDecimal sumTotalPacienteReporteMensual(List<ContabilidadReporteMensualService.ReporteMensualFila> filas) {
+        if (filas == null || filas.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (ContabilidadReporteMensualService.ReporteMensualFila fila : filas) {
+            if (fila == null || fila.totalPaciente() == null) {
+                continue;
+            }
+            total = total.add(fila.totalPaciente());
+        }
+        return total;
+    }
+
     private Map<Long, ContabilidadNominaService.AjusteNomina> parseAjustes(HttpServletRequest request) {
         Map<Long, ContabilidadNominaService.AjusteNomina> out = new LinkedHashMap<>();
         String[] ids = request.getParameterValues("personalId");
@@ -845,3 +1459,4 @@ public class ContabilidadController {
     ) {
     }
 }
+

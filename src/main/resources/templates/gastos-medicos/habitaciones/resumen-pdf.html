@@ -30,6 +30,17 @@
             border-radius: 10px;
             padding:10px;
         }
+        .card-total{
+            background:#0b3b2e;
+            border-color: rgba(11,59,46,.35);
+        }
+        .card-total .k{
+            color:rgba(255,255,255,.85);
+        }
+        .card-total .v{
+            color:#ffffff;
+            font-size:16px;
+        }
         .k{
             font-size:11px;
             color:#64748b;
@@ -126,8 +137,13 @@
 
 <div class="grid" style="margin-top:10px;">
     <div class="card">
-        <div class="k">Farmacia</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
+        <div class="k">Farmacia Global</div>
+        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaGlobal != null ? resumen.totalFarmaciaGlobal : 0,1,'COMMA',2,'POINT')}">0.00</span></div>
+    </div>
+
+    <div class="card">
+        <div class="k">Farmacia al Público</div>
+        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaPublico != null ? resumen.totalFarmaciaPublico : 0,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
 
     <div class="card">
@@ -144,9 +160,14 @@
         <div class="k">Honorarios</div>
         <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
     </div>
+
+    <div class="card card-total" style="grid-column:1/-1;">
+        <div class="k">TOTAL CUENTA</div>
+        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span></div>
+    </div>
 </div>
 
-<h2 style="margin-top:14px; font-size:14px;">Farmacia</h2>
+<h2 style="margin-top:14px; font-size:14px;">Farmacia Global y al Público</h2>
 <table>
     <thead>
     <tr>
@@ -163,7 +184,11 @@
     <tr th:each="it : ${resumen.farmacia}">
         <td>
             <b th:text="${it.nombre}">Item</b><br/>
-            <span class="muted" th:text="${it.presentacion}">Presentacion</span>
+            <span class="muted">
+                <span th:text="${it.presentacion}">Presentacion</span>
+                <span> | </span>
+                <span th:text="${it.origen == 'EXTERNA' ? 'Farmacia al Público' : 'Farmacia Global'}">Farmacia Global</span>
+            </span>
         </td>
         <td class="right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
         <td class="right" th:text="${it.cantidad}">0</td>

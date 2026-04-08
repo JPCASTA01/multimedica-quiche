@@ -271,14 +271,14 @@
 
         .gmh-tiles{
             display:grid;
-            grid-template-columns:repeat(4, minmax(0,1fr));
+            grid-template-columns:repeat(5, minmax(0,1fr));
             gap:14px;
             margin-bottom:14px;
         }
 
-        @media(max-width: 1100px){
+        @media(max-width: 1200px){
             .gmh-tiles{
-                grid-template-columns:repeat(2, minmax(0,1fr));
+                grid-template-columns:repeat(3, minmax(0,1fr));
             }
         }
 
@@ -476,7 +476,7 @@
         .gmh-table td{
             padding:10px 8px;
             border-bottom:1px solid rgba(15,23,42,.08);
-            font-size:13px;
+            font-size:12px;
             vertical-align:top;
             text-align:center;
         }
@@ -488,7 +488,7 @@
         .gmh-table th{
             text-transform:uppercase;
             letter-spacing:.06em;
-            font-size:12px;
+            font-size:11px;
             color:#fff;
             background:transparent;
             border-bottom:1px solid rgba(255,255,255,.10);
@@ -532,44 +532,46 @@
         .gmh-table--habitaciones td:nth-child(5),
         .gmh-table--habitaciones td:nth-child(6),
         .gmh-table--habitaciones td:nth-child(7),
-        .gmh-table--habitaciones td:nth-child(8){
+        .gmh-table--habitaciones td:nth-child(8),
+        .gmh-table--habitaciones td:nth-child(9){
             white-space:nowrap;
+        }
+
+        .gmh-table--habitaciones th:first-child,
+        .gmh-table--habitaciones td:first-child{
+            width:240px;
+            max-width:240px;
+        }
+
+        .gmh-table--habitaciones th:nth-child(2),
+        .gmh-table--habitaciones td:nth-child(2){
+            width:190px;
         }
 
         .gmh-table--pagos th:nth-child(1),
         .gmh-table--pagos td:nth-child(1){
-            width:160px;
-            max-width:160px;
+            width:250px;
+            max-width:250px;
         }
 
         .gmh-table--pagos th:nth-child(2),
         .gmh-table--pagos td:nth-child(2){
-            width:230px;
+            width:280px;
         }
 
         .gmh-table--pagos th:nth-child(3),
         .gmh-table--pagos td:nth-child(3){
-            width:210px;
+            width:150px;
         }
 
         .gmh-table--pagos th:nth-child(4),
         .gmh-table--pagos td:nth-child(4){
-            width:140px;
-        }
-
-        .gmh-table--pagos th:nth-child(5),
-        .gmh-table--pagos td:nth-child(5){
-            width:150px;
-        }
-
-        .gmh-table--pagos th:nth-child(6),
-        .gmh-table--pagos td:nth-child(6){
             width:180px;
         }
 
         .muted{
             color:#64748b;
-            font-size:12px;
+            font-size:11px;
         }
 
         .center{
@@ -822,8 +824,13 @@
                     <div class="gmh-summary-panel" id="gmhSummaryDetalles">
                         <div class="gmh-tiles">
                             <div class="gmh-tile">
-                                <div class="gmh-k">Total farmacia</div>
-                                <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
+                                <div class="gmh-k">Farmacia global</div>
+                                <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="gmh-tile">
+                                <div class="gmh-k">Farmacia al público</div>
+                                <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></div>
                             </div>
 
                             <div class="gmh-tile">
@@ -907,7 +914,8 @@
                                 <thead>
                                 <tr>
                                     <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Farmacia</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia Global</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia al Público</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
@@ -916,18 +924,21 @@
                                 </thead>
                                 <tbody>
                                 <tr th:if="${filasEmergencia == null || #lists.isEmpty(filasEmergencia)}">
-                                    <td colspan="6" class="muted center">No hay movimientos de emergencia para mostrar.</td>
+                                    <td colspan="7" class="muted center">No hay movimientos de emergencia para mostrar.</td>
                                 </tr>
 
                                 <tr th:each="r : ${filasEmergencia}">
-                                    <td class="center"
-                                        th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">
-                                        Habitación
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">Habitación</span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
                                     </td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
                                     <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></td>
                                 </tr>
                                 </tbody>
@@ -947,7 +958,8 @@
                                 <thead>
                                 <tr>
                                     <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Farmacia</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia Global</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia al Público</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
@@ -956,18 +968,21 @@
                                 </thead>
                                 <tbody>
                                 <tr th:if="${filasGastosMedicos == null || #lists.isEmpty(filasGastosMedicos)}">
-                                    <td colspan="6" class="muted center">No hay movimientos de gastos médicos para mostrar.</td>
+                                    <td colspan="7" class="muted center">No hay movimientos de gastos médicos para mostrar.</td>
                                 </tr>
 
                                 <tr th:each="r : ${filasGastosMedicos}">
-                                    <td class="center"
-                                        th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">
-                                        Habitación
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">Habitación</span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
                                     </td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></td>
-                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
                                     <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></td>
                                 </tr>
                                 </tbody>
@@ -986,11 +1001,11 @@
                             <table class="gmh-table gmh-table--habitaciones">
                                 <thead>
                                 <tr>
-                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Paciente</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Diagnóstico</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Farmacia</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>F. Global</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>F. Público</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Hospital</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Total</span><span class="gmh-th-sep">|</span></span></th>
@@ -1006,15 +1021,6 @@
                                 </tr>
 
                                 <tr th:each="r : ${filas}">
-                                    <td class="center">
-                                        <div class="gmh-cell-wrap">
-                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">
-                                                Habitación
-                                            </span>
-                                            <span class="gmh-cell-sep">|</span>
-                                        </div>
-                                    </td>
-
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
                                             <div>
@@ -1035,7 +1041,14 @@
 
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1087,7 +1100,6 @@
                             <table class="gmh-table gmh-table--pagos">
                                 <thead>
                                 <tr>
-                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Paciente</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Método de Pago</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Total</span><span class="gmh-th-sep">|</span></span></th>
@@ -1096,21 +1108,12 @@
                                 </thead>
                                 <tbody>
                                 <tr th:if="${filasCobro == null || #lists.isEmpty(filasCobro)}">
-                                    <td colspan="5" class="muted center">
+                                    <td colspan="4" class="muted center">
                                         No hay cobros registrados para mostrar.
                                     </td>
                                 </tr>
 
                                 <tr th:each="c : ${filasCobro}">
-                                    <td class="center">
-                                        <div class="gmh-cell-wrap">
-                                            <span th:text="${c.habitacionNombre != null ? c.habitacionNombre : (c.habitacionId != null ? ('Habitación ' + c.habitacionId) : '—')}">
-                                                Habitación
-                                            </span>
-                                            <span class="gmh-cell-sep">|</span>
-                                        </div>
-                                    </td>
-
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
                                             <div>

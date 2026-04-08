@@ -796,7 +796,7 @@ public class EmergenciaHabitacionService {
             if (qty <= 0 || pu.compareTo(BigDecimal.ZERO) <= 0) continue;
 
             BigDecimal sub = pu.multiply(BigDecimal.valueOf(qty));
-            String desc = joinDesc(it.getNombre(), it.getPresentacion(), qty);
+            String desc = joinFarmaciaDesc(it.getNombre(), it.getPresentacion(), qty, it.getOrigen());
 
             movimientoCuentaService.registrar(TipoMovimientoCuenta.FARMACIA, sub, desc, gm);
         }
@@ -991,6 +991,15 @@ public class EmergenciaHabitacionService {
         String base = (safe(nombre) + " " + safe(presentacion)).trim();
         if (base.isBlank()) return "x" + qty;
         return base + " x" + qty;
+    }
+
+    private static String joinFarmaciaDesc(String nombre, String presentacion, int qty, String origen) {
+        String base = joinDesc(nombre, presentacion, qty);
+        String origenNorm = safe(origen).trim().toUpperCase(Locale.ROOT);
+        if (origenNorm.isBlank()) {
+            return base;
+        }
+        return base + " [ORIGEN=" + origenNorm + "]";
     }
 
     private static String joinHonorarioDesc(String doctor, String cargo) {
