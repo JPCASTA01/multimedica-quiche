@@ -881,7 +881,7 @@
                         </div>
                     </div>
 
-                    <div class="gm-grid-3" style="grid-template-columns: 2fr 1fr; gap:14px; margin-top:14px;">
+                    <div class="gm-grid-3" style="grid-template-columns: 2fr 1fr 1fr; gap:14px; margin-top:14px;">
                         <div class="gm-field">
                             <label>Nombre</label>
                             <input class="input" type="text" id="gmPacienteNombre" name="pacienteNombre"
@@ -889,9 +889,16 @@
                         </div>
 
                         <div class="gm-field">
-                            <label>Edad</label>
+                            <label>Edad (años)</label>
                             <input class="input" type="number" id="gmPacienteEdad" name="pacienteEdad"
+                                   min="0" step="1"
                                    th:value="${habitacion.pacienteEdad}" />
+                        </div>
+                        <div class="gm-field">
+                            <label>Meses</label>
+                            <input class="input" type="number" id="gmPacienteEdadMeses" name="pacienteEdadMeses"
+                                   min="0" step="1"
+                                   th:value="${habitacion.pacienteEdadMeses}" />
                         </div>
                     </div>
 
@@ -1378,20 +1385,13 @@
                         </div>
                     </div>
 
-                    <div id="gmHonorarioBdFields" class="gm-grid-2" style="margin-top:14px; display:none;">
-                        <div>
-                            <label>Rol (Especialidad)</label>
-                            <select class="input" id="gmHonorarioRolBd">
-                                <option value="TODOS">Todos</option>
-                            </select>
+                    <div id="gmHonorarioBdFields" style="margin-top:14px; display:none; max-width:560px;">
+                        <label for="gmHonorarioDoctorBuscar">Buscar doctor</label>
+                        <div class="gm-ac-wrap">
+                            <input class="input" type="text" id="gmHonorarioDoctorBuscar" placeholder="Escribe nombre o especialidad" autocomplete="off">
+                            <div class="gm-ac-panel" id="gmHonorarioDoctorSug"></div>
                         </div>
-                        <div>
-                            <label>Doctor</label>
-                            <select class="input" id="gmHonorarioDoctorBd">
-                                <option value="">-- Selecciona doctor --</option>
-                            </select>
-                            <input type="hidden" name="doctorId" id="gmHonorarioDoctorId">
-                        </div>
+                        <input type="hidden" name="doctorId" id="gmHonorarioDoctorId">
                     </div>
 
                     <div style="display:flex; align-items:flex-end; justify-content:flex-end; margin-top:14px;">
@@ -2366,6 +2366,7 @@
 
                 const inNombre = document.getElementById('gmPacienteNombre');
                 const inEdad = document.getElementById('gmPacienteEdad');
+                const inEdadMeses = document.getElementById('gmPacienteEdadMeses');
                 const inTel = document.getElementById('gmPacienteTelefono');
                 const inDpi = document.getElementById('gmPacienteDpi');
                 const inCorreo = document.getElementById('gmPacienteCorreo');
@@ -2385,7 +2386,7 @@
                     return checked ? String(checked.value || '').toUpperCase() : 'NUEVO';
                 };
 
-                const camposPersonales = [inNombre, inEdad, inTel, inDpi, inCorreo];
+                const camposPersonales = [inNombre, inEdad, inEdadMeses, inTel, inDpi, inCorreo];
 
                 function setPersonalReadonly(locked) {
                     camposPersonales.forEach((el) => {
@@ -2419,6 +2420,24 @@
                         accionPaciente.value = 'GUARDAR_NUEVO';
                     }
                 }
+
+                const enforceNonNegativeInteger = (inputEl) => {
+                    if (!inputEl) return;
+                    const fix = () => {
+                        const raw = String(inputEl.value || '').trim();
+                        if (raw === '') return;
+                        const n = Number(raw);
+                        if (!Number.isFinite(n) || n < 0) {
+                            inputEl.value = '';
+                            return;
+                        }
+                        inputEl.value = String(Math.trunc(n));
+                    };
+                    inputEl.addEventListener('input', fix);
+                    inputEl.addEventListener('change', fix);
+                };
+                enforceNonNegativeInteger(inEdad);
+                enforceNonNegativeInteger(inEdadMeses);
 
                 const setMode = (mode) => {
                     const isReg = (mode === 'REGISTRADO');
@@ -2517,6 +2536,7 @@
                                 const fullName = ((p.nombres || '') + ' ' + (p.apellidos || '')).trim();
                                 if (inNombre) inNombre.value = fullName;
                                 if (inEdad) inEdad.value = (p.edad != null ? p.edad : '');
+                                if (inEdadMeses) inEdadMeses.value = '';
                                 if (inTel) inTel.value = (p.telefono || '');
                                 if (inDpi) inDpi.value = (p.dpi || '');
                                 if (inCorreo) inCorreo.value = (p.email || '');
@@ -2751,61 +2771,98 @@
                 const bdWrap = document.getElementById('gmHonorarioBdFields');
                 const inputDoctorManual = document.getElementById('gmHonorarioDoctorManual');
                 const inputRolManual = document.getElementById('gmHonorarioRolManual');
-                const selectRolBd = document.getElementById('gmHonorarioRolBd');
-                const selectDoctorBd = document.getElementById('gmHonorarioDoctorBd');
+                const inputDoctorBuscar = document.getElementById('gmHonorarioDoctorBuscar');
+                const panelDoctorSug = document.getElementById('gmHonorarioDoctorSug');
                 const hiddenDoctorId = document.getElementById('gmHonorarioDoctorId');
 
-                if (!manualWrap || !bdWrap || !selectRolBd || !selectDoctorBd || !hiddenDoctorId) return;
+                if (!manualWrap || !bdWrap || !hiddenDoctorId) return;
 
-                const apiRoles = '/gastos-medicos/habitaciones/api/doctores/roles';
                 const apiDoctores = '/gastos-medicos/habitaciones/api/doctores';
 
-                async function loadRoles() {
-                    try {
-                        const resp = await fetch(apiRoles, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                        if (!resp.ok) return;
-                        const roles = await resp.json();
-                        selectRolBd.innerHTML = '<option value=\"TODOS\">Todos</option>';
-                        (Array.isArray(roles) ? roles : []).forEach((rol) => {
-                            const val = String(rol || '').trim();
-                            if (!val) return;
-                            const opt = document.createElement('option');
-                            opt.value = val;
-                            opt.textContent = val;
-                            selectRolBd.appendChild(opt);
-                        });
-                    } catch (e) {
-                        console.error('No se pudieron cargar roles de doctores (GM).', e);
+                const closeDoctorPanel = () => {
+                    if (!panelDoctorSug) return;
+                    panelDoctorSug.style.display = 'none';
+                    panelDoctorSug.innerHTML = '';
+                };
+
+                const getMode = () => {
+                    const selected = radios.find((r) => r.checked);
+                    return String(selected ? selected.value : 'BD').toUpperCase();
+                };
+
+                function formatDoctorLabel(doc) {
+                    const rolTxt = (doc && doc.rol ? String(doc.rol).trim() : '');
+                    const nombreTxt = (doc && doc.nombre ? String(doc.nombre).trim() : '');
+                    return rolTxt ? `${nombreTxt || 'Doctor'} | ${rolTxt}` : (nombreTxt || 'Doctor');
+                }
+
+                function escapeHtml(value) {
+                    return String(value || '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                }
+
+                async function fetchDoctores(query) {
+                    const params = new URLSearchParams();
+                    if (query) params.set('q', query);
+
+                    const resp = await fetch(apiDoctores + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!resp.ok) return [];
+                    const doctores = await resp.json();
+                    return Array.isArray(doctores) ? doctores : [];
+                }
+
+                function selectDoctor(doc) {
+                    const id = doc && doc.id != null ? String(doc.id).trim() : '';
+                    hiddenDoctorId.value = id;
+                    if (inputDoctorBuscar) {
+                        inputDoctorBuscar.value = id ? formatDoctorLabel(doc) : '';
                     }
                 }
 
-                async function loadDoctores() {
-                    const rol = (selectRolBd.value || 'TODOS').trim();
-                    const params = new URLSearchParams();
-                    if (rol) params.set('rol', rol);
+                function renderDoctorSuggestions(doctores) {
+                    if (!panelDoctorSug) return;
 
-                    try {
-                        const resp = await fetch(apiDoctores + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                        if (!resp.ok) return;
-                        const doctores = await resp.json();
-                        selectDoctorBd.innerHTML = '<option value=\"\">-- Selecciona doctor --</option>';
-
-                        (Array.isArray(doctores) ? doctores : []).forEach((doc) => {
-                            if (!doc || !doc.id) return;
-                            const opt = document.createElement('option');
-                            opt.value = String(doc.id);
-                            const rolTxt = (doc.rol || '').trim();
-                            opt.textContent = rolTxt ? `${doc.nombre || 'Doctor'} | ${rolTxt}` : (doc.nombre || 'Doctor');
-                            selectDoctorBd.appendChild(opt);
-                        });
-                    } catch (e) {
-                        console.error('No se pudieron cargar doctores (GM).', e);
+                    const items = (Array.isArray(doctores) ? doctores : []).filter((doc) => doc && doc.id);
+                    if (!items.length) {
+                        panelDoctorSug.innerHTML = '<div class="gm-muted" style="padding:10px 12px;">No se encontraron doctores.</div>';
+                        panelDoctorSug.style.display = 'block';
+                        return;
                     }
+
+                    panelDoctorSug.style.display = 'block';
+                    panelDoctorSug.innerHTML = items.slice(0, 12).map((doc) => {
+                        const id = escapeHtml(doc.id);
+                        const nombre = escapeHtml(doc.nombre);
+                        const rol = escapeHtml(doc.rol);
+                        const label = escapeHtml(formatDoctorLabel(doc));
+                        return `
+                            <button type="button" class="gm-ac-item" data-id="${id}" data-nombre="${nombre}" data-rol="${rol}">
+                                <div>
+                                    <div class="gm-ac-name">${label}</div>
+                                    <div class="gm-ac-sub">Seleccionar doctor</div>
+                                </div>
+                                <div class="gm-ac-meta">Usar</div>
+                            </button>
+                        `;
+                    }).join('');
+
+                    panelDoctorSug.querySelectorAll('button.gm-ac-item[data-id]').forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const id = (btn.getAttribute('data-id') || '').trim();
+                            const nombre = (btn.getAttribute('data-nombre') || '').trim();
+                            const rol = (btn.getAttribute('data-rol') || '').trim();
+                            selectDoctor({ id, nombre, rol });
+                            closeDoctorPanel();
+                        });
+                    });
                 }
 
                 function syncModeUI() {
-                    const selected = radios.find((r) => r.checked);
-                    const mode = String(selected ? selected.value : 'BD').toUpperCase();
+                    const mode = getMode();
                     const isBd = mode === 'BD';
 
                     manualWrap.style.display = isBd ? 'none' : '';
@@ -2813,28 +2870,79 @@
 
                     if (inputDoctorManual) inputDoctorManual.required = !isBd;
                     if (inputRolManual) inputRolManual.required = false;
-                    if (selectDoctorBd) selectDoctorBd.required = isBd;
+                    if (inputDoctorBuscar) inputDoctorBuscar.required = isBd;
 
                     if (isBd) {
                         if (inputDoctorManual) inputDoctorManual.value = '';
                         if (inputRolManual) inputRolManual.value = '';
                     } else {
                         hiddenDoctorId.value = '';
-                        if (selectDoctorBd) selectDoctorBd.value = '';
+                        if (inputDoctorBuscar) inputDoctorBuscar.value = '';
+                        closeDoctorPanel();
                     }
                 }
 
                 radios.forEach((radio) => radio.addEventListener('change', syncModeUI));
-                selectRolBd.addEventListener('change', async () => {
-                    await loadDoctores();
+
+                const debounce = (fn, ms) => {
+                    let t = null;
+                    return (...args) => {
+                        if (t) window.clearTimeout(t);
+                        t = window.setTimeout(() => fn(...args), ms);
+                    };
+                };
+
+                const onDoctorSearchInput = debounce(async () => {
+                    if (!inputDoctorBuscar || !panelDoctorSug) return;
+                    if (getMode() !== 'BD') return;
+                    const q = (inputDoctorBuscar.value || '').trim();
                     hiddenDoctorId.value = '';
+                    if (q.length < 2) {
+                        closeDoctorPanel();
+                        return;
+                    }
+
+                    try {
+                        const doctores = await fetchDoctores(q);
+                        renderDoctorSuggestions(doctores);
+                    } catch (e) {
+                        console.error('No se pudieron buscar doctores (GM).', e);
+                        closeDoctorPanel();
+                    }
+                }, 180);
+
+                if (inputDoctorBuscar) {
+                    inputDoctorBuscar.addEventListener('input', onDoctorSearchInput);
+                    inputDoctorBuscar.addEventListener('focus', () => {
+                        const q = (inputDoctorBuscar.value || '').trim();
+                        if (q.length >= 2) onDoctorSearchInput();
+                    });
+                }
+
+                document.addEventListener('click', (ev) => {
+                    if (!panelDoctorSug || !inputDoctorBuscar) return;
+                    if (!panelDoctorSug.contains(ev.target) && ev.target !== inputDoctorBuscar) {
+                        closeDoctorPanel();
+                    }
                 });
-                selectDoctorBd.addEventListener('change', () => {
-                    hiddenDoctorId.value = (selectDoctorBd.value || '').trim();
+                document.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Escape') closeDoctorPanel();
+                });
+
+                form.addEventListener('submit', (ev) => {
+                    if (getMode() !== 'BD') return;
+                    const doctorId = String(hiddenDoctorId.value || '').trim();
+                    if (doctorId) return;
+
+                    ev.preventDefault();
+                    alert('Selecciona un doctor de la lista antes de agregar el honorario.');
+                    if (inputDoctorBuscar) {
+                        inputDoctorBuscar.focus();
+                        inputDoctorBuscar.select?.();
+                    }
                 });
 
                 syncModeUI();
-                loadRoles().then(loadDoctores).finally(syncModeUI);
             }
 
             window.addEventListener('hashchange', setActiveTab);

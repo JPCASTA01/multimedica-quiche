@@ -133,6 +133,7 @@ public class GmHabitacionService {
 
         gm.setPacienteNombre(trimOrNull(em.getPacienteNombre()));
         gm.setPacienteEdad(em.getPacienteEdad());
+        gm.setPacienteEdadMeses(em.getPacienteEdadMeses());
         gm.setPacienteDpi(trimOrNull(em.getPacienteDpi()));
         gm.setPacienteTelefono(trimOrNull(em.getPacienteTelefono()));
         gm.setPacienteCorreo(trimOrNull(em.getPacienteCorreo()));
@@ -383,6 +384,7 @@ public class GmHabitacionService {
             Long habitacionId,
             String pacienteNombre,
             Integer pacienteEdad,
+            Integer pacienteEdadMeses,
             String pacienteDpi,
             String pacienteTelefono,
             String pacienteCorreo,
@@ -393,6 +395,7 @@ public class GmHabitacionService {
                 habitacionId,
                 pacienteNombre,
                 pacienteEdad,
+                pacienteEdadMeses,
                 pacienteDpi,
                 pacienteTelefono,
                 pacienteCorreo,
@@ -407,6 +410,34 @@ public class GmHabitacionService {
             Long habitacionId,
             String pacienteNombre,
             Integer pacienteEdad,
+            String pacienteDpi,
+            String pacienteTelefono,
+            String pacienteCorreo,
+            String tituloProcedimiento,
+            String planTratamiento,
+            java.time.LocalDateTime fechaHoraIngreso,
+            java.time.LocalDateTime fechaHoraEgreso
+    ) {
+        guardarPaciente(
+                habitacionId,
+                pacienteNombre,
+                pacienteEdad,
+                null,
+                pacienteDpi,
+                pacienteTelefono,
+                pacienteCorreo,
+                tituloProcedimiento,
+                planTratamiento,
+                fechaHoraIngreso,
+                fechaHoraEgreso
+        );
+    }
+
+    public void guardarPaciente(
+            Long habitacionId,
+            String pacienteNombre,
+            Integer pacienteEdad,
+            Integer pacienteEdadMeses,
             String pacienteDpi,
             String pacienteTelefono,
             String pacienteCorreo,
@@ -433,6 +464,12 @@ public class GmHabitacionService {
             h.setPacienteEdad(null);
         } else {
             h.setPacienteEdad(pacienteEdad);
+        }
+
+        if (pacienteEdadMeses != null && pacienteEdadMeses < 0) {
+            h.setPacienteEdadMeses(null);
+        } else {
+            h.setPacienteEdadMeses(pacienteEdadMeses);
         }
 
         if (h.getEstado() == null) {
@@ -930,6 +967,7 @@ public class GmHabitacionService {
             x.setEstado(h.getEstado());
             x.setPacienteNombre(h.getPacienteNombre());
             x.setPacienteEdad(h.getPacienteEdad());
+            x.setPacienteEdadMeses(h.getPacienteEdadMeses());
             x.setPacienteDpi(h.getPacienteDpi());
             x.setPacienteTelefono(h.getPacienteTelefono());
             x.setPacienteCorreo(h.getPacienteCorreo());

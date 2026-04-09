@@ -47,13 +47,15 @@
         .rm-card{ border:1px solid #e2e8f0; border-radius:18px; padding:14px; background:#fff; box-shadow:0 8px 20px rgba(15,23,42,.04); display:flex; flex-direction:column; min-height:100%; }
         .rm-card h3{ margin:0 0 8px; font-size:14px; font-weight:900; color:#0f172a; text-transform:uppercase; letter-spacing:.04em; }
 
-        .rm-bars-wrap{ overflow-x:auto; padding-bottom:6px; }
-        .rm-bars{ display:flex; align-items:flex-end; gap:7px; height:190px; min-width:760px; border-bottom:1px solid #cbd5e1; padding:6px 2px 8px; }
-        .rm-bar-col{ width:20px; }
-        .rm-bar{ width:20px; border-radius:8px 8px 0 0; background:linear-gradient(180deg,#1d4ed8,#0b1f3a); position:relative; min-height:12px; }
+        .rm-bars-wrap{ overflow-x:auto; padding:18px 0 6px; }
+        .rm-bars{ display:flex; align-items:flex-end; gap:7px; height:204px; min-width:760px; border-bottom:1px solid #cbd5e1; padding:10px 2px 8px; overflow:visible; }
+        .rm-bar-col{ width:20px; position:relative; overflow:visible; }
+        .rm-bar{ width:20px; border-radius:8px 8px 0 0; background:linear-gradient(180deg,#1d4ed8,#0b1f3a); position:relative; min-height:12px; z-index:1; }
+        .rm-bar:hover{ z-index:12; }
         .rm-bar:hover::after{
             content:attr(data-value); position:absolute; left:50%; bottom:100%; transform:translateX(-50%);
-            background:#0f172a; color:#fff; font-size:11px; font-weight:800; padding:4px 6px; border-radius:6px; margin-bottom:4px; white-space:nowrap;
+            background:#0f172a; color:#fff; font-size:11px; font-weight:800; padding:4px 6px; border-radius:6px; margin-bottom:8px; white-space:nowrap;
+            z-index:13; box-shadow:0 10px 18px rgba(15,23,42,.25);
         }
         .rm-bar-day{ margin-top:6px; font-size:10px; color:#64748b; text-align:center; }
 

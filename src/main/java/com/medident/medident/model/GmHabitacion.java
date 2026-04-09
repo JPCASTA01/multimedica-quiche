@@ -91,6 +91,7 @@ public class GmHabitacion {
     // =========================
     private String pacienteNombre;
     private Integer pacienteEdad;
+    private Integer pacienteEdadMeses;
     private String pacienteDpi;
     private String pacienteCorreo;
     private String pacienteTelefono;
@@ -287,6 +288,9 @@ public class GmHabitacion {
     public Integer getPacienteEdad() { return pacienteEdad; }
     public void setPacienteEdad(Integer pacienteEdad) { this.pacienteEdad = pacienteEdad; }
 
+    public Integer getPacienteEdadMeses() { return pacienteEdadMeses; }
+    public void setPacienteEdadMeses(Integer pacienteEdadMeses) { this.pacienteEdadMeses = pacienteEdadMeses; }
+
     public String getPacienteDpi() { return pacienteDpi; }
     public void setPacienteDpi(String pacienteDpi) { this.pacienteDpi = pacienteDpi; }
 
@@ -383,6 +387,7 @@ public class GmHabitacion {
     public void limpiarParaNuevoPaciente() {
         this.pacienteNombre = null;
         this.pacienteEdad = null;
+        this.pacienteEdadMeses = null;
         this.pacienteDpi = null;
         this.pacienteTelefono = null;
         this.pacienteCorreo = null;

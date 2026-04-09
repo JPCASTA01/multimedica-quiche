@@ -396,7 +396,7 @@
 
         .rf-tiles{
             display:grid;
-            grid-template-columns: repeat(4, minmax(0,1fr));
+            grid-template-columns: repeat(5, minmax(0,1fr));
             gap:14px;
             margin-top: 14px;
         }
@@ -685,8 +685,13 @@
 
                         <div class="rf-tiles">
                             <div class="rf-tile">
-                                <div class="rf-k">Total farmacia</div>
-                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalFarmacia,1,'COMMA',2,'POINT')}">0.00</span></div>
+                                <div class="rf-k">Farmacia global</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Farmacia al publico</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></div>
                             </div>
 
                             <div class="rf-tile">

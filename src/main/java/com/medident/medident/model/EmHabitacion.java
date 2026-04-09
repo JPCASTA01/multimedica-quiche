@@ -95,6 +95,7 @@ public class EmHabitacion {
     private String pacienteApellidos;
 
     private Integer pacienteEdad;
+    private Integer pacienteEdadMeses;
     private String pacienteDpi;
     private String pacienteTelefono;
     private String pacienteCorreo;
@@ -217,6 +218,7 @@ public class EmHabitacion {
         this.pacienteApellidos = null;
 
         this.pacienteEdad = null;
+        this.pacienteEdadMeses = null;
         this.pacienteDpi = null;
         this.pacienteTelefono = null;
         this.pacienteCorreo = null;
@@ -349,6 +351,9 @@ public class EmHabitacion {
 
     public Integer getPacienteEdad() { return pacienteEdad; }
     public void setPacienteEdad(Integer pacienteEdad) { this.pacienteEdad = pacienteEdad; }
+
+    public Integer getPacienteEdadMeses() { return pacienteEdadMeses; }
+    public void setPacienteEdadMeses(Integer pacienteEdadMeses) { this.pacienteEdadMeses = pacienteEdadMeses; }
 
     public String getPacienteDpi() { return pacienteDpi; }
     public void setPacienteDpi(String pacienteDpi) { this.pacienteDpi = trimOrNull(pacienteDpi); }

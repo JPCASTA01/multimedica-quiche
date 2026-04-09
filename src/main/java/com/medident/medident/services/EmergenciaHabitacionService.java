@@ -441,6 +441,7 @@ public class EmergenciaHabitacionService {
             String pacienteNombres,
             String pacienteApellidos,
             Integer pacienteEdad,
+            Integer pacienteEdadMeses,
             String pacienteDpi,
             String pacienteTelefono,
             String pacienteCorreo,
@@ -452,6 +453,7 @@ public class EmergenciaHabitacionService {
                 pacienteNombres,
                 pacienteApellidos,
                 pacienteEdad,
+                pacienteEdadMeses,
                 pacienteDpi,
                 pacienteTelefono,
                 pacienteCorreo,
@@ -475,11 +477,50 @@ public class EmergenciaHabitacionService {
             java.time.LocalDateTime fechaHoraIngreso,
             java.time.LocalDateTime fechaHoraEgreso
     ) {
+        guardarPaciente(
+                id,
+                pacienteNombres,
+                pacienteApellidos,
+                pacienteEdad,
+                null,
+                pacienteDpi,
+                pacienteTelefono,
+                pacienteCorreo,
+                diagnostico,
+                planTratamiento,
+                fechaHoraIngreso,
+                fechaHoraEgreso
+        );
+    }
+
+    public void guardarPaciente(
+            Long id,
+            String pacienteNombres,
+            String pacienteApellidos,
+            Integer pacienteEdad,
+            Integer pacienteEdadMeses,
+            String pacienteDpi,
+            String pacienteTelefono,
+            String pacienteCorreo,
+            String diagnostico,
+            String planTratamiento,
+            java.time.LocalDateTime fechaHoraIngreso,
+            java.time.LocalDateTime fechaHoraEgreso
+    ) {
         EmHabitacion h = getOrThrow(id);
 
         h.setPacienteNombres(trimOrNull(pacienteNombres));
         h.setPacienteApellidos(trimOrNull(pacienteApellidos));
-        h.setPacienteEdad(pacienteEdad);
+        if (pacienteEdad != null && pacienteEdad < 0) {
+            h.setPacienteEdad(null);
+        } else {
+            h.setPacienteEdad(pacienteEdad);
+        }
+        if (pacienteEdadMeses != null && pacienteEdadMeses < 0) {
+            h.setPacienteEdadMeses(null);
+        } else {
+            h.setPacienteEdadMeses(pacienteEdadMeses);
+        }
         h.setPacienteDpi(trimOrNull(pacienteDpi));
         h.setPacienteTelefono(trimOrNull(pacienteTelefono));
         h.setPacienteCorreo(trimOrNull(pacienteCorreo));
@@ -680,6 +721,7 @@ public class EmergenciaHabitacionService {
 
         c.setPacienteNombre(origen.getPacienteNombre());
         c.setPacienteEdad(origen.getPacienteEdad());
+        c.setPacienteEdadMeses(origen.getPacienteEdadMeses());
         c.setPacienteDpi(origen.getPacienteDpi());
         c.setPacienteTelefono(origen.getPacienteTelefono());
         c.setPacienteCorreo(origen.getPacienteCorreo());
@@ -799,6 +841,7 @@ public class EmergenciaHabitacionService {
         gm.setNombre(buildEmergenciaDisplayName(h));
         gm.setPacienteNombre(h.getPacienteNombre());
         gm.setPacienteEdad(h.getPacienteEdad());
+        gm.setPacienteEdadMeses(h.getPacienteEdadMeses());
         gm.setTituloProcedimiento(h.getDiagnostico());
 
         for (EmGastoFarmaciaItem it : safeList(h.getGastosFarmacia())) {

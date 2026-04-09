@@ -9,6 +9,111 @@
 
 ---
 
+### 2026-04-09 - Reporte mensual: totales de barras en primer plano (Ingresos por dia)
+- Objetivo: evitar que el total del dia se recorte cuando una barra queda alta en la grafica de `Ingresos por dia`.
+- Archivos tocados:
+    - src/main/resources/templates/contabilidad/reporte-mensual.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se dio mas espacio superior al contenedor de barras para que el tooltip del total no quede pegado al borde.
+    - se reforzo el apilado visual (`z-index`) del tooltip y de la barra en hover para que el total quede al frente.
+    - se mantuvo la logica de calculo de montos/alturas sin cambios; el ajuste fue solo visual.
+- Pendientes:
+    - validar en navegador con dias de monto alto que el tooltip se lea completo en desktop y en resoluciones angostas.
+
+### 2026-04-09 - Paciente en cuenta: edad sin negativos + nuevo campo meses (Gastos Medicos y Emergencia)
+- Objetivo: impedir edades negativas y permitir capturar `Meses` en la cuenta del paciente (solo snapshot de la cuenta, sin persistir en maestro de Pacientes).
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - src/main/java/com/medident/medident/model/GmHabitacion.java
+    - src/main/java/com/medident/medident/model/EmHabitacion.java
+    - src/main/java/com/medident/medident/services/GmHabitacionService.java
+    - src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se agrego `pacienteEdadMeses` al snapshot de cuenta en `GmHabitacion` y `EmHabitacion`.
+    - en UI se agrego campo `Meses` y la edad se etiqueto como `Edad (años)` con `min=0`, permitiendo usar solo años, solo meses o ambos.
+    - en frontend se agrego saneamiento para evitar negativos en `Edad` y `Meses`.
+    - en backend se bloquearon negativos con validacion y mensaje de error en ambos controladores.
+    - `pacienteEdadMeses` se guarda/actualiza solo en la cuenta; al confirmar paciente registrado desde modulo Pacientes se deja en `null`.
+    - autoguardado de diagnostico/plan conserva el valor de meses ya guardado en la cuenta.
+- Pendientes:
+    - validar en navegador ambos modulos: guardar con solo años, solo meses, ambos y con negativos (debe rechazar).
+    - compilar nuevamente sin `maven.resources.skip` cuando se libere el lock local de `templates/emergencia/habitacion.html`.
+
+### 2026-04-09 - Honorarios por doctor: retiro de droplists y busqueda en vivo unica
+- Objetivo: simplificar el flujo de seleccion de doctor dejando solo buscador en vivo y eliminando los dos droplists de especialidad/doctor en Gastos Medicos y Emergencia.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se removieron de UI los selects `Rol (Especialidad)` y `Doctor` en modo BD de Honorarios.
+    - se mantiene un unico campo `Buscar doctor` con dropdown en vivo por nombre o especialidad.
+    - al escribir se invalida la seleccion previa y solo se permite enviar cuando el usuario selecciona un doctor desde la lista (se valida en submit).
+    - se conserva el `doctorId` oculto como fuente oficial para persistir honorario de base de doctores.
+- Pendientes:
+    - validar en navegador ambos modulos que el flujo sea: escribir -> seleccionar en dropdown -> agregar honorario, sin necesidad de droplists.
+
+### 2026-04-09 - Hardening de arranque: DoctorRoleColorSyncRunner no bloquea inicio por fallo transitorio de BD
+- Objetivo: evitar que el sistema completo falle al iniciar cuando la sincronizacion de rol/color de doctores encuentra una caida momentanea de PostgreSQL.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/DoctorRoleColorSyncRunner.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se agrego manejo defensivo de excepciones en `DoctorRoleColorSyncRunner` para registrar warning y continuar el arranque.
+    - se incorporaron logs de estado (sincronizacion deshabilitada, completada y fallo controlado).
+    - se mantiene la sincronizacion cuando la BD responde, pero deja de ser un bloqueo fatal del startup.
+- Pendientes:
+    - reiniciar aplicacion y validar que, ante una reconexion/intermitencia de BD, el contexto web pueda terminar de iniciar.
+
+### 2026-04-09 - Ajuste buscador de honorarios: dropdown seleccionable de doctores
+- Objetivo: convertir el buscador de doctor en un autocompletado independiente que despliegue resultados clicables sin depender del select principal.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - el campo `Buscar doctor` ahora muestra un panel desplegable (`gm-ac-panel`) con coincidencias en vivo por nombre/especialidad.
+    - al seleccionar un resultado del dropdown, se asigna automaticamente el `doctorId` y se sincroniza el select de doctor.
+    - el select de doctor se mantiene como respaldo por especialidad y ya no depende del texto escrito en el buscador.
+    - se mantiene cierre del panel por click fuera o tecla `Esc`.
+- Pendientes:
+    - validar en navegador que al escribir 2+ letras se abra el dropdown y que al elegir un doctor se pueda agregar honorario inmediatamente.
+
+### 2026-04-09 - Honorarios medicos: buscador en vivo por doctor en Habitaciones y Emergencia
+- Objetivo: agilizar la seleccion de doctores en Honorarios Medicos agregando un buscador en vivo debajo de Especialidad en los formularios de detalle.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se agrego el campo `Buscar doctor` debajo de `Especialidad`, alineado a la izquierda dentro de los campos BD de Honorarios.
+    - el buscador en vivo reutiliza el endpoint existente con parametro `q`, manteniendo el filtro por especialidad (`rol`).
+    - se aplico debounce de 220ms para reducir solicitudes y mejorar fluidez al escribir.
+    - al refrescar la lista de doctores se preserva la seleccion si el doctor sigue en resultados; si no, se limpia el `doctorId` para evitar envios inconsistentes.
+- Pendientes:
+    - validar en navegador ambos modulos que el buscador responda en vivo por nombre/especialidad y que la seleccion final se guarde correctamente.
+
+### 2026-04-09 - Totales en listas: separacion de Farmacia Global y Farmacia al Publico
+- Objetivo: mostrar en la fila de totales de las listas de Habitaciones y Emergencia el monto de Farmacia al Publico por separado, manteniendo 5 rubros en una sola fila.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se separo el acumulado diario de farmacia en dos totales para lista: `rfTotalFarmaciaGlobal` y `rfTotalFarmaciaPublico`.
+    - la deteccion de farmacia al publico en movimientos diarios se toma desde `descripcion` cuando contiene `[ORIGEN=EXTERNA]`.
+    - en ambas vistas se cambio la grilla de `rf-tiles` a 5 columnas y se agrego la tarjeta `Farmacia al publico`.
+    - se mantiene `Total general` como tarjeta destacada en fila inferior.
+- Pendientes:
+    - validar en navegador (Gastos Medicos y Emergencia) que la fila de 5 totales no haga salto de linea en resolucion desktop habitual.
+
 ### 2026-04-09 - Estandarizacion de separador `|` centrado en listados + aplicacion en Usuarios
 - Objetivo: unificar visualmente los listados usando el separador vertical `|` centrado entre datos, tomando como referencia la lista de Pacientes y aplicandolo en Usuarios.
 - Archivos tocados:

@@ -430,6 +430,7 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteEdadMeses,
             @RequestParam(required = false) String pacienteDpi,
             @RequestParam(required = false) String pacienteCorreo,
             @RequestParam(required = false) String pacienteTelefono,
@@ -445,8 +446,18 @@ public class EmergenciaHabitacionesController {
         if (accion != null) accion = accion.toUpperCase(Locale.ROOT);
 
         Integer edadParsed = parseIntegerOrNull(pacienteEdad);
+        Integer edadMesesParsed = parseIntegerOrNull(pacienteEdadMeses);
         LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
         LocalDateTime egreso = parseDateTimeOrNull(fechaHoraEgreso);
+
+        if (edadParsed != null && edadParsed < 0) {
+            ra.addFlashAttribute("error", "La edad no puede ser negativa.");
+            return redirectDetalle(id, "paciente");
+        }
+        if (edadMesesParsed != null && edadMesesParsed < 0) {
+            ra.addFlashAttribute("error", "Los meses no pueden ser negativos.");
+            return redirectDetalle(id, "paciente");
+        }
 
         String diag = firstNonBlank(diagnostico, tituloProcedimiento);
         String plan = trimOrNull(planTratamiento);
@@ -493,7 +504,8 @@ public class EmergenciaHabitacionesController {
                         id,
                         trimOrNull(pacienteNombre) != null ? trimOrNull(pacienteNombre) : actual.getPacienteNombres(),
                         trimOrNull(pacienteApellidos) != null ? trimOrNull(pacienteApellidos) : actual.getPacienteApellidos(),
-                        edadParsed != null ? edadParsed : actual.getPacienteEdad(),
+                        edadParsed,
+                        edadMesesParsed,
                         trimOrNull(pacienteDpi) != null ? trimOrNull(pacienteDpi) : actual.getPacienteDpi(),
                         trimOrNull(pacienteTelefono) != null ? trimOrNull(pacienteTelefono) : actual.getPacienteTelefono(),
                         trimOrNull(pacienteCorreo) != null ? trimOrNull(pacienteCorreo) : actual.getPacienteCorreo(),
@@ -540,6 +552,7 @@ public class EmergenciaHabitacionesController {
                         trimOrNull(p.getNombres()),
                         trimOrNull(p.getApellidos()),
                         edad,
+                        null,
                         trimOrNull(p.getDpi()),
                         trimOrNull(p.getTelefono()),
                         trimOrNull(p.getEmail()),
@@ -602,6 +615,7 @@ public class EmergenciaHabitacionesController {
                     trimOrNull(pacienteNombre),
                     trimOrNull(pacienteApellidos),
                     edadParsed,
+                    edadMesesParsed,
                     trimOrNull(pacienteDpi),
                     trimOrNull(pacienteTelefono),
                     trimOrNull(pacienteCorreo),
@@ -650,6 +664,7 @@ public class EmergenciaHabitacionesController {
                     actual.getPacienteNombres(),
                     actual.getPacienteApellidos(),
                     actual.getPacienteEdad(),
+                    actual.getPacienteEdadMeses(),
                     actual.getPacienteDpi(),
                     actual.getPacienteTelefono(),
                     actual.getPacienteCorreo(),
@@ -2670,6 +2685,15 @@ public class EmergenciaHabitacionesController {
         return "EXTERNA".equalsIgnoreCase(trimOrNull(origen));
     }
 
+    private boolean isFarmaciaPublicoMovimiento(GmMovimientoCuenta mov) {
+        if (mov == null || mov.getTipo() != TipoMovimientoCuenta.FARMACIA) {
+            return false;
+        }
+        String descripcion = mov.getDescripcion();
+        return descripcion != null
+                && descripcion.toUpperCase(Locale.ROOT).contains("[ORIGEN=EXTERNA]");
+    }
+
     private List<ResumenInsumoItem> safeListResumenInsumo(List<ResumenInsumoItem> items) {
         return items == null ? new ArrayList<>() : items;
     }
@@ -2684,6 +2708,8 @@ public class EmergenciaHabitacionesController {
         LocalDateTime hasta = fecha.plusDays(1).atStartOfDay().minusNanos(1);
 
         BigDecimal totalFarmacia = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaGlobal = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaPublico = BigDecimal.ZERO;
         BigDecimal totalHospInsumos = BigDecimal.ZERO;
         BigDecimal totalLaboratorios = BigDecimal.ZERO;
         BigDecimal totalHonorarios = BigDecimal.ZERO;
@@ -2709,6 +2735,11 @@ public class EmergenciaHabitacionesController {
 
             if (mov.getTipo() == TipoMovimientoCuenta.FARMACIA) {
                 totalFarmacia = totalFarmacia.add(monto);
+                if (isFarmaciaPublicoMovimiento(mov)) {
+                    totalFarmaciaPublico = totalFarmaciaPublico.add(monto);
+                } else {
+                    totalFarmaciaGlobal = totalFarmaciaGlobal.add(monto);
+                }
             }
             if (mov.getTipo() == TipoMovimientoCuenta.HOSPITALIZACION || mov.getTipo() == TipoMovimientoCuenta.INSUMO) {
                 totalHospInsumos = totalHospInsumos.add(monto);
@@ -2726,6 +2757,8 @@ public class EmergenciaHabitacionesController {
         model.addAttribute("rfFechaSiguiente", fecha.plusDays(1));
 
         model.addAttribute("rfTotalFarmacia", totalFarmacia);
+        model.addAttribute("rfTotalFarmaciaGlobal", totalFarmaciaGlobal);
+        model.addAttribute("rfTotalFarmaciaPublico", totalFarmaciaPublico);
         model.addAttribute("rfTotalHospInsumos", totalHospInsumos);
         model.addAttribute("rfTotalLaboratorios", totalLaboratorios);
         model.addAttribute("rfTotalHonorarios", totalHonorarios);

@@ -839,8 +839,8 @@
                         <span>Mostrando desde <b th:text="${desde}">-</b> hasta <b th:text="${hasta}">-</b>.</span>
 
                         <div class="gmh-day-nav" th:if="${periodo == 'dia'}">
-                            <button class="btn btn-secondary" type="button" id="gmhPrevDay">?</button>
-                            <button class="btn btn-secondary" type="button" id="gmhNextDay">?</button>
+                            <button class="btn btn-secondary" type="button" id="gmhPrevDay"><-</button>
+                            <button class="btn btn-secondary" type="button" id="gmhNextDay">-></button>
                         </div>
                     </div>
 
@@ -914,7 +914,7 @@
                             </div>
 
                             <div class="gmh-tile">
-                                <div class="gmh-k">Farmacia al p-blico</div>
+                                <div class="gmh-k">Farmacia al publico</div>
                                 <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></div>
                             </div>
 

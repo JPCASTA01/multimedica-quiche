@@ -250,6 +250,7 @@ public class GastosMedicosHabitacionesController {
             @RequestParam(required = false) Long pacienteId,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteEdadMeses,
             @RequestParam(required = false) String pacienteDpi,
             @RequestParam(required = false) String pacienteCorreo,
             @RequestParam(required = false) String pacienteTelefono,
@@ -260,8 +261,18 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         Integer edadParsed = parseIntegerOrNull(pacienteEdad);
+        Integer edadMesesParsed = parseIntegerOrNull(pacienteEdadMeses);
         LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
         LocalDateTime egreso = parseDateTimeOrNull(fechaHoraEgreso);
+
+        if (edadParsed != null && edadParsed < 0) {
+            ra.addFlashAttribute("error", "La edad no puede ser negativa.");
+            return redirectDetalle(id, "paciente");
+        }
+        if (edadMesesParsed != null && edadMesesParsed < 0) {
+            ra.addFlashAttribute("error", "Los meses no pueden ser negativos.");
+            return redirectDetalle(id, "paciente");
+        }
 
         try {
             GmHabitacion actual = habitacionService.getOrThrow(id);
@@ -280,6 +291,7 @@ public class GastosMedicosHabitacionesController {
 
             String nombreFinal = trimOrNull(pacienteNombre);
             Integer edadFinal = edadParsed;
+            Integer edadMesesFinal = edadMesesParsed;
             String dpiFinal = trimOrNull(pacienteDpi);
             String telefonoFinal = trimOrNull(pacienteTelefono);
             String correoFinal = trimOrNull(pacienteCorreo);
@@ -330,6 +342,7 @@ public class GastosMedicosHabitacionesController {
 
                 nombreFinal = joinNombre(nombres, apellidos);
                 edadFinal = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
+                edadMesesFinal = null;
                 dpiFinal = trimOrNull(p.getDpi());
                 telefonoFinal = trimOrNull(p.getTelefono());
                 correoFinal = trimOrNull(p.getEmail());
@@ -350,7 +363,8 @@ public class GastosMedicosHabitacionesController {
                 habitacionService.guardarPaciente(
                         id,
                         nombreFinal != null ? nombreFinal : actual.getPacienteNombre(),
-                        edadFinal != null ? edadFinal : actual.getPacienteEdad(),
+                        edadFinal,
+                        edadMesesFinal,
                         dpiFinal != null ? dpiFinal : actual.getPacienteDpi(),
                         telefonoFinal != null ? telefonoFinal : actual.getPacienteTelefono(),
                         correoFinal != null ? correoFinal : actual.getPacienteCorreo(),
@@ -387,6 +401,7 @@ public class GastosMedicosHabitacionesController {
                     id,
                     nombreFinal,
                     edadFinal,
+                    edadMesesFinal,
                     dpiFinal,
                     telefonoFinal,
                     correoFinal,
@@ -437,6 +452,7 @@ public class GastosMedicosHabitacionesController {
                     id,
                     actual.getPacienteNombre(),
                     actual.getPacienteEdad(),
+                    actual.getPacienteEdadMeses(),
                     actual.getPacienteDpi(),
                     actual.getPacienteTelefono(),
                     actual.getPacienteCorreo(),
@@ -2875,12 +2891,23 @@ public class GastosMedicosHabitacionesController {
         public String rol;
     }
 
+    private boolean isFarmaciaPublicoMovimiento(GmMovimientoCuenta mov) {
+        if (mov == null || mov.getTipo() != TipoMovimientoCuenta.FARMACIA) {
+            return false;
+        }
+        String descripcion = mov.getDescripcion();
+        return descripcion != null
+                && descripcion.toUpperCase(Locale.ROOT).contains("[ORIGEN=EXTERNA]");
+    }
+
     private void bindResumenGeneralDia(Model model, String fechaStr) {
         LocalDate fecha = parseFechaOrHoy(fechaStr);
         LocalDateTime desde = fecha.atStartOfDay();
         LocalDateTime hasta = fecha.plusDays(1).atStartOfDay().minusNanos(1);
 
         BigDecimal totalFarmacia = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaGlobal = BigDecimal.ZERO;
+        BigDecimal totalFarmaciaPublico = BigDecimal.ZERO;
         BigDecimal totalHospInsumos = BigDecimal.ZERO;
         BigDecimal totalLaboratorios = BigDecimal.ZERO;
         BigDecimal totalHonorarios = BigDecimal.ZERO;
@@ -2906,6 +2933,11 @@ public class GastosMedicosHabitacionesController {
 
             if (mov.getTipo() == TipoMovimientoCuenta.FARMACIA) {
                 totalFarmacia = totalFarmacia.add(monto);
+                if (isFarmaciaPublicoMovimiento(mov)) {
+                    totalFarmaciaPublico = totalFarmaciaPublico.add(monto);
+                } else {
+                    totalFarmaciaGlobal = totalFarmaciaGlobal.add(monto);
+                }
             }
             if (mov.getTipo() == TipoMovimientoCuenta.HOSPITALIZACION || mov.getTipo() == TipoMovimientoCuenta.INSUMO) {
                 totalHospInsumos = totalHospInsumos.add(monto);
@@ -2923,6 +2955,8 @@ public class GastosMedicosHabitacionesController {
         model.addAttribute("rfFechaSiguiente", fecha.plusDays(1));
 
         model.addAttribute("rfTotalFarmacia", totalFarmacia);
+        model.addAttribute("rfTotalFarmaciaGlobal", totalFarmaciaGlobal);
+        model.addAttribute("rfTotalFarmaciaPublico", totalFarmaciaPublico);
         model.addAttribute("rfTotalHospInsumos", totalHospInsumos);
         model.addAttribute("rfTotalLaboratorios", totalLaboratorios);
         model.addAttribute("rfTotalHonorarios", totalHonorarios);
