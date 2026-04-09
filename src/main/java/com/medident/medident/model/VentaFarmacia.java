@@ -61,6 +61,9 @@ public class VentaFarmacia {
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VentaFarmaciaDetalle> detalles = new ArrayList<>();
 
+    @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<VentaFarmaciaPagoDetalle> pagosDetalle = new ArrayList<>();
+
     public Long getId() { return id; }
 
     public Clinica getClinica() { return clinica; }
@@ -98,4 +101,7 @@ public class VentaFarmacia {
 
     public List<VentaFarmaciaDetalle> getDetalles() { return detalles; }
     public void setDetalles(List<VentaFarmaciaDetalle> detalles) { this.detalles = detalles; }
+
+    public List<VentaFarmaciaPagoDetalle> getPagosDetalle() { return pagosDetalle; }
+    public void setPagosDetalle(List<VentaFarmaciaPagoDetalle> pagosDetalle) { this.pagosDetalle = pagosDetalle; }
 }

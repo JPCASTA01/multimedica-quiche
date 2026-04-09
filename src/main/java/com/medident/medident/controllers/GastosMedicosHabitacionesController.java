@@ -1,6 +1,7 @@
 package com.medident.medident.controllers;
 
 import com.medident.medident.model.CobroCuentaHospitalaria;
+import com.medident.medident.model.CobroCuentaHospitalariaPagoDetalle;
 import com.medident.medident.model.CuentaBancariaFarmacia;
 import com.medident.medident.model.Doctor;
 import com.medident.medident.model.GmGastoFarmaciaItem;
@@ -245,6 +246,7 @@ public class GastosMedicosHabitacionesController {
     public String guardarPaciente(
             @PathVariable Long id,
             @RequestParam(required = false, name = "gmTipoPaciente") String gmTipoPaciente,
+            @RequestParam(required = false) String accionPaciente,
             @RequestParam(required = false) Long pacienteId,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
@@ -271,19 +273,56 @@ public class GastosMedicosHabitacionesController {
             String modo = trimOrNull(gmTipoPaciente);
             if (modo != null) modo = modo.toUpperCase(Locale.ROOT);
 
+            String accion = trimOrNull(accionPaciente);
+            if (accion != null) accion = accion.toUpperCase(Locale.ROOT);
+
+            Long pacienteIdFinal = pacienteId;
+
             String nombreFinal = trimOrNull(pacienteNombre);
             Integer edadFinal = edadParsed;
             String dpiFinal = trimOrNull(pacienteDpi);
             String telefonoFinal = trimOrNull(pacienteTelefono);
             String correoFinal = trimOrNull(pacienteCorreo);
 
-            if ("REGISTRADO".equals(modo)) {
-                if (pacienteId == null) {
+            // Hardening: si viene DPI de un paciente existente, tratarlo como REGISTRADO
+            // para no disparar validacion/creacion de "Paciente nuevo" por desalineacion de UI.
+            if (!yaTienePaciente && pacienteIdFinal == null && dpiFinal != null) {
+                Optional<Paciente> existentePorDpi = buscarPacientePorDpiEnClinica(dpiFinal);
+                if (existentePorDpi.isPresent()) {
+                    pacienteIdFinal = existentePorDpi.get().getId();
+                    accion = "CONFIRMAR_REGISTRADO";
+                }
+            }
+
+            if (accion == null) {
+                if (yaTienePaciente) {
+                    accion = "ACTUALIZAR_CUENTA";
+                } else if (pacienteIdFinal != null || "REGISTRADO".equals(modo)) {
+                    accion = "CONFIRMAR_REGISTRADO";
+                } else {
+                    accion = "GUARDAR_NUEVO";
+                }
+            }
+
+            if ("GUARDAR_NUEVO".equals(accion) && pacienteIdFinal != null) {
+                accion = "CONFIRMAR_REGISTRADO";
+            }
+
+            if ("CONFIRMAR_REGISTRADO".equals(accion)) {
+                if (pacienteIdFinal == null) {
+                    pacienteIdFinal = resolverPacienteIdPorDatosHabitacion(
+                            dpiFinal,
+                            nombreFinal,
+                            correoFinal,
+                            telefonoFinal
+                    );
+                }
+                if (pacienteIdFinal == null) {
                     ra.addFlashAttribute("error", "Selecciona un paciente registrado.");
                     return redirectDetalle(id, "paciente");
                 }
 
-                Paciente p = pacienteRepository.findById(pacienteId)
+                Paciente p = pacienteRepository.findById(pacienteIdFinal)
                         .orElseThrow(() -> new IllegalArgumentException("Paciente no encontrado."));
 
                 String nombres = trimOrNull(p.getNombres());
@@ -294,33 +333,38 @@ public class GastosMedicosHabitacionesController {
                 dpiFinal = trimOrNull(p.getDpi());
                 telefonoFinal = trimOrNull(p.getTelefono());
                 correoFinal = trimOrNull(p.getEmail());
+
+                if (yaTienePaciente) {
+                    ra.addFlashAttribute("error",
+                            "Esta habitacion ya tiene un paciente guardado. Para cambiarlo, primero finaliza/limpia la habitacion.");
+                    return redirectDetalle(id, "paciente");
+                }
             }
 
-            if (yaTienePaciente) {
-                if (dpiActual != null && dpiFinal != null && !dpiActual.equalsIgnoreCase(dpiFinal)) {
-                    ra.addFlashAttribute("error",
-                            "Esta habitación ya tiene un paciente guardado. Para cambiarlo, primero finaliza/limpia la habitación.");
+            if ("ACTUALIZAR_CUENTA".equals(accion)) {
+                if (!yaTienePaciente) {
+                    ra.addFlashAttribute("error", "Primero debes guardar o confirmar un paciente para la cuenta.");
                     return redirectDetalle(id, "paciente");
                 }
 
                 habitacionService.guardarPaciente(
                         id,
-                        actual.getPacienteNombre(),
-                        actual.getPacienteEdad(),
-                        actual.getPacienteDpi(),
-                        actual.getPacienteTelefono(),
-                        actual.getPacienteCorreo(),
+                        nombreFinal != null ? nombreFinal : actual.getPacienteNombre(),
+                        edadFinal != null ? edadFinal : actual.getPacienteEdad(),
+                        dpiFinal != null ? dpiFinal : actual.getPacienteDpi(),
+                        telefonoFinal != null ? telefonoFinal : actual.getPacienteTelefono(),
+                        correoFinal != null ? correoFinal : actual.getPacienteCorreo(),
                         trimOrNull(tituloProcedimiento),
                         trimOrNull(planTratamiento),
                         ingreso,
                         egreso
                 );
 
-                ra.addFlashAttribute("success", "Paciente ya asignado. Se actualizó diagnóstico/plan e ingreso/egreso.");
+                ra.addFlashAttribute("success", "Informacion del paciente actualizada en esta cuenta.");
                 return redirectDetalle(id, "paciente");
             }
 
-            if (!"REGISTRADO".equals(modo)) {
+            if ("GUARDAR_NUEVO".equals(accion)) {
                 if (nombreFinal == null) {
                     ra.addFlashAttribute("error", "Ingresa el nombre del paciente.");
                     return redirectDetalle(id, "paciente");
@@ -352,7 +396,7 @@ public class GastosMedicosHabitacionesController {
                     egreso
             );
 
-            if (!"REGISTRADO".equals(modo)) {
+            if ("GUARDAR_NUEVO".equals(accion)) {
                 crearPacienteDesdeGm(
                         nombreFinal,
                         edadFinal,
@@ -360,9 +404,9 @@ public class GastosMedicosHabitacionesController {
                         telefonoFinal,
                         correoFinal
                 );
-                ra.addFlashAttribute("success", "Paciente guardado y creado en módulo Pacientes.");
+                ra.addFlashAttribute("success", "Paciente guardado y creado en modulo Pacientes.");
             } else {
-                ra.addFlashAttribute("success", "Paciente registrado asignado a la habitación.");
+                ra.addFlashAttribute("success", "Paciente registrado asignado a la habitacion.");
             }
 
             return redirectDetalle(id, "paciente");
@@ -837,12 +881,13 @@ public class GastosMedicosHabitacionesController {
         }
     }
 
-    @PostMapping("/{id}/cobrar")
+        @PostMapping("/{id}/cobrar")
     public String cobrarYFinalizar(
             @PathVariable Long id,
             @RequestParam("metodoPago") MetodoPagoHospitalario metodoPago,
             @RequestParam(value = "numeroTransaccion", required = false) String numeroTransaccion,
             @RequestParam(value = "cuentaBancariaId", required = false) Long cuentaBancariaId,
+            @RequestParam(value = "pagosMixtosJson", required = false) String pagosMixtosJson,
             @RequestParam(value = "voucher", required = false) MultipartFile voucher,
             HttpSession session,
             RedirectAttributes ra
@@ -852,7 +897,7 @@ public class GastosMedicosHabitacionesController {
 
             Object obj = session.getAttribute(resumenSessionKey(id));
             if (!(obj instanceof ResumenCuenta resumen)) {
-                ra.addFlashAttribute("error", "No se encontró un resumen pendiente de cobro.");
+                ra.addFlashAttribute("error", "No se encontro un resumen pendiente de cobro.");
                 return "redirect:/gastos-medicos/habitaciones/" + id + "/resumen";
             }
 
@@ -860,29 +905,27 @@ public class GastosMedicosHabitacionesController {
                 resumen.resumenUuid = UUID.randomUUID().toString();
             }
 
-            validarDatosCobro(metodoPago, numeroTransaccion, cuentaBancariaId);
-
             Usuario usuario = getUsuarioActual();
             if (usuario == null || usuario.getClinica() == null) {
-                throw new IllegalStateException("No se pudo identificar la clínica del usuario actual.");
+                throw new IllegalStateException("No se pudo identificar la clinica del usuario actual.");
             }
 
-            CuentaBancariaFarmacia cuentaBancaria = null;
-            if (metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
-                cuentaBancaria = cuentaBancariaFarmaciaRepository
-                        .findByIdAndClinica_Id(cuentaBancariaId, usuario.getClinica().getId())
-                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es válida."));
-            }
+            List<PagoSplitHospitalario> pagosAplicados = resolvePagosHospitalarios(
+                    metodoPago,
+                    numeroTransaccion,
+                    cuentaBancariaId,
+                    pagosMixtosJson,
+                    voucher,
+                    usuario.getClinica().getId(),
+                    nz(resumen.getTotalIntervencion())
+            );
 
             persistResumenHistorico(h, resumen, resumen.resumenUuid);
             guardarCobroCuentaHospitalaria(
                     h,
                     resumen,
                     usuario,
-                    metodoPago,
-                    trimOrNull(numeroTransaccion),
-                    cuentaBancaria,
-                    voucher
+                    pagosAplicados
             );
 
             registrarMovimientosCierre(h);
@@ -1078,12 +1121,12 @@ public class GastosMedicosHabitacionesController {
         String dpi = trimOrNull(paciente.getDpi());
 
         if (dpi != null) {
-            return "Ya existe un paciente registrado con este DPI (" + dpi + "). Cambia a “Paciente registrado” y selecciónalo.";
+            return "Ya existe un paciente registrado con este DPI (" + dpi + "). Cambia a \"Paciente registrado\" y selecciónalo.";
         }
 
         return "Ya existe un paciente muy similar en módulo Pacientes"
                 + (nombre != null ? ": " + nombre : "")
-                + ". Cambia a “Paciente registrado” y selecciónalo para evitar duplicados.";
+                + ". Cambia a \"Paciente registrado\" y selecciónalo para evitar duplicados.";
     }
 
     private Paciente crearPacienteDesdeGm(
@@ -1262,6 +1305,23 @@ public class GastosMedicosHabitacionesController {
         }
 
         return null;
+    }
+
+    private Optional<Paciente> buscarPacientePorDpiEnClinica(String dpi) {
+        String dpiNormalizado = trimOrNull(dpi);
+        if (dpiNormalizado == null) {
+            return Optional.empty();
+        }
+
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual != null && usuarioActual.getClinica() != null)
+                ? usuarioActual.getClinica().getId()
+                : null;
+
+        if (clinicaId != null) {
+            return pacienteRepository.findByDpiAndClinica_Id(dpiNormalizado, clinicaId);
+        }
+        return pacienteRepository.findByDpi(dpiNormalizado);
     }
 
     private LocalDateTime parseDateTimeOrNull(String value) {
@@ -1948,11 +2008,10 @@ public class GastosMedicosHabitacionesController {
             GmHabitacion h,
             ResumenCuenta resumen,
             Usuario usuario,
-            MetodoPagoHospitalario metodoPago,
-            String numeroTransaccion,
-            CuentaBancariaFarmacia cuentaBancaria,
-            MultipartFile voucher
+            List<PagoSplitHospitalario> pagosAplicados
     ) throws Exception {
+        MetodoPagoHospitalario metodoPrincipal = resolveMetodoPrincipal(pagosAplicados);
+
         CobroCuentaHospitalaria cobro = new CobroCuentaHospitalaria();
         cobro.setClinica(usuario.getClinica());
         cobro.setModulo(CobroCuentaHospitalaria.ModuloCuentaHospitalaria.GASTOS_MEDICOS);
@@ -1977,11 +2036,16 @@ public class GastosMedicosHabitacionesController {
         cobro.setPacienteDpi(safe(h.getPacienteDpi()));
         cobro.setDiagnostico(safe(h.getTituloProcedimiento()));
 
-        cobro.setMetodoPago(metodoPago);
+        cobro.setMetodoPago(metodoPrincipal);
         cobro.setTotal(nz(resumen.getTotalIntervencion()));
-        cobro.setNumeroTransaccion(numeroTransaccion);
+        cobro.setNumeroTransaccion(buildNumeroTransaccionResumen(pagosAplicados));
 
-        if (cuentaBancaria != null) {
+        PagoSplitHospitalario primeraTransferencia = pagosAplicados.stream()
+                .filter(p -> p.metodoPago == MetodoPagoHospitalario.TRANSFERENCIA)
+                .findFirst()
+                .orElse(null);
+        if (primeraTransferencia != null && primeraTransferencia.cuentaBancaria != null) {
+            CuentaBancariaFarmacia cuentaBancaria = primeraTransferencia.cuentaBancaria;
             cobro.setCuentaBancaria(cuentaBancaria);
             cobro.setCuentaBanco(cuentaBancaria.getBanco());
             cobro.setCuentaTipo(cuentaBancaria.getTipo());
@@ -1989,33 +2053,169 @@ public class GastosMedicosHabitacionesController {
             cobro.setCuentaNumero(cuentaBancaria.getNumeroCuenta());
         }
 
-        if (voucher != null && !voucher.isEmpty()) {
-            cobro.setVoucherImagen(voucher.getBytes());
-            cobro.setVoucherNombreArchivo(trimOrNull(voucher.getOriginalFilename()));
-            cobro.setVoucherTipoContenido(trimOrNull(voucher.getContentType()));
+        if (pagosAplicados.size() == 1) {
+            PagoSplitHospitalario split = pagosAplicados.get(0);
+            cobro.setVoucherImagen(split.voucherImagen);
+            cobro.setVoucherNombreArchivo(split.voucherNombreArchivo);
+            cobro.setVoucherTipoContenido(split.voucherTipoContenido);
+        }
+
+        if (cobro.getPagosDetalle() == null) {
+            cobro.setPagosDetalle(new ArrayList<>());
+        }
+        for (PagoSplitHospitalario split : pagosAplicados) {
+            CobroCuentaHospitalariaPagoDetalle detalle = new CobroCuentaHospitalariaPagoDetalle();
+            detalle.setCobro(cobro);
+            detalle.setMetodoPago(split.metodoPago);
+            detalle.setMonto(split.monto);
+            detalle.setNumeroTransaccion(split.numeroTransaccion);
+            detalle.setCuentaBancaria(split.cuentaBancaria);
+            if (split.cuentaBancaria != null) {
+                detalle.setCuentaBanco(split.cuentaBancaria.getBanco());
+                detalle.setCuentaTipo(split.cuentaBancaria.getTipo());
+                detalle.setCuentaNombre(split.cuentaBancaria.getNombre());
+                detalle.setCuentaNumero(split.cuentaBancaria.getNumeroCuenta());
+            }
+            detalle.setVoucherImagen(split.voucherImagen);
+            detalle.setVoucherNombreArchivo(split.voucherNombreArchivo);
+            detalle.setVoucherTipoContenido(split.voucherTipoContenido);
+            cobro.getPagosDetalle().add(detalle);
         }
 
         cobroCuentaHospitalariaRepository.save(cobro);
     }
 
-    private void validarDatosCobro(
+    private List<PagoSplitHospitalario> resolvePagosHospitalarios(
             MetodoPagoHospitalario metodoPago,
             String numeroTransaccion,
-            Long cuentaBancariaId
+            Long cuentaBancariaId,
+            String pagosMixtosJson,
+            MultipartFile voucher,
+            Long clinicaId,
+            BigDecimal totalCobro
     ) {
         if (metodoPago == null) {
             throw new IllegalArgumentException("Debes seleccionar un método de pago.");
         }
 
-        if (metodoPago == MetodoPagoHospitalario.TARJETA || metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
-            if (trimOrNull(numeroTransaccion) == null) {
-                throw new IllegalArgumentException("Debes ingresar el número de transacción.");
-            }
+        BigDecimal total = nz(totalCobro).setScale(2, java.math.RoundingMode.HALF_UP);
+        if (total.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El total de la cuenta debe ser mayor a 0.");
         }
 
-        if (metodoPago == MetodoPagoHospitalario.TRANSFERENCIA && cuentaBancariaId == null) {
-            throw new IllegalArgumentException("Debes seleccionar una cuenta bancaria.");
+        if (metodoPago != MetodoPagoHospitalario.MIXTO) {
+            PagoSplitHospitalario split = new PagoSplitHospitalario();
+            split.metodoPago = metodoPago;
+            split.monto = total;
+
+            if (metodoPago == MetodoPagoHospitalario.TARJETA || metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
+                split.numeroTransaccion = trimOrNull(numeroTransaccion);
+                if (split.numeroTransaccion == null) {
+                    throw new IllegalArgumentException("Debes ingresar el número de transacción.");
+                }
+                if (voucher != null && !voucher.isEmpty()) {
+                    try {
+                        split.voucherImagen = voucher.getBytes();
+                    } catch (Exception ex) {
+                        throw new IllegalArgumentException("No se pudo leer el voucher cargado.");
+                    }
+                    split.voucherNombreArchivo = trimOrNull(voucher.getOriginalFilename());
+                    split.voucherTipoContenido = trimOrNull(voucher.getContentType());
+                }
+            }
+
+            if (metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
+                if (cuentaBancariaId == null) {
+                    throw new IllegalArgumentException("Debes seleccionar una cuenta bancaria.");
+                }
+                split.cuentaBancaria = cuentaBancariaFarmaciaRepository
+                        .findByIdAndClinica_Id(cuentaBancariaId, clinicaId)
+                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es válida."));
+            }
+            return List.of(split);
         }
+
+        List<Map<String, Object>> raw = readJsonList(pagosMixtosJson);
+        if (raw.isEmpty()) {
+            throw new IllegalArgumentException("Debes ingresar el desglose del pago mixto.");
+        }
+
+        List<PagoSplitHospitalario> out = new ArrayList<>();
+        BigDecimal acumulado = BigDecimal.ZERO;
+
+        for (Map<String, Object> row : raw) {
+            if (row == null || row.isEmpty()) continue;
+
+            PagoSplitHospitalario split = new PagoSplitHospitalario();
+            String metodoTxt = trimOrNull(firstText(row, "metodoPago", "metodo", "tipo"));
+            if (metodoTxt == null) continue;
+
+            try {
+                split.metodoPago = MetodoPagoHospitalario.valueOf(metodoTxt.toUpperCase(Locale.ROOT));
+            } catch (Exception ex) {
+                continue;
+            }
+            if (split.metodoPago == MetodoPagoHospitalario.MIXTO) continue;
+
+            split.monto = nz(firstBigDecimal(row, "monto", "amount")).setScale(2, java.math.RoundingMode.HALF_UP);
+            if (split.monto.compareTo(BigDecimal.ZERO) <= 0) continue;
+
+            split.numeroTransaccion = trimOrNull(firstText(row, "numeroTransaccion", "tx", "referencia"));
+            if ((split.metodoPago == MetodoPagoHospitalario.TARJETA || split.metodoPago == MetodoPagoHospitalario.TRANSFERENCIA)
+                    && split.numeroTransaccion == null) {
+                throw new IllegalArgumentException("Cada pago con tarjeta o transferencia en mixto requiere transacción.");
+            }
+
+            if (split.metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
+                Long cuentaId = firstLong(row, "cuentaBancariaId", "cuentaId", "bankAccountId");
+                if (cuentaId == null) {
+                    throw new IllegalArgumentException("Cada transferencia en mixto requiere cuenta bancaria.");
+                }
+                split.cuentaBancaria = cuentaBancariaFarmaciaRepository
+                        .findByIdAndClinica_Id(cuentaId, clinicaId)
+                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es válida."));
+            }
+
+            out.add(split);
+            acumulado = acumulado.add(split.monto);
+        }
+
+        if (out.size() < 2) {
+            throw new IllegalArgumentException("El cobro mixto requiere al menos dos métodos con monto.");
+        }
+        if (acumulado.compareTo(total) != 0) {
+            throw new IllegalArgumentException("La suma del cobro mixto debe coincidir con el total de la cuenta.");
+        }
+
+        return out;
+    }
+
+    private MetodoPagoHospitalario resolveMetodoPrincipal(List<PagoSplitHospitalario> pagos) {
+        if (pagos == null || pagos.isEmpty()) {
+            return MetodoPagoHospitalario.EFECTIVO;
+        }
+        return pagos.size() > 1 ? MetodoPagoHospitalario.MIXTO : pagos.get(0).metodoPago;
+    }
+
+    private String buildNumeroTransaccionResumen(List<PagoSplitHospitalario> pagos) {
+        if (pagos == null || pagos.isEmpty()) return null;
+        List<String> txs = new ArrayList<>();
+        for (PagoSplitHospitalario p : pagos) {
+            String tx = trimOrNull(p.numeroTransaccion);
+            if (tx == null) continue;
+            txs.add(p.metodoPago + ":" + tx);
+        }
+        return txs.isEmpty() ? null : String.join(" | ", txs);
+    }
+
+    private static class PagoSplitHospitalario {
+        MetodoPagoHospitalario metodoPago;
+        BigDecimal monto = BigDecimal.ZERO;
+        String numeroTransaccion;
+        CuentaBancariaFarmacia cuentaBancaria;
+        byte[] voucherImagen;
+        String voucherNombreArchivo;
+        String voucherTipoContenido;
     }
 
     private Usuario getUsuarioActual() {
@@ -2236,6 +2436,16 @@ public class GastosMedicosHabitacionesController {
             }
         }
         return 0;
+    }
+
+    private Long firstLong(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value != null) {
+                return asLong(value);
+            }
+        }
+        return null;
     }
 
     private BigDecimal firstBigDecimal(Map<String, Object> row, String... keys) {
@@ -2736,3 +2946,6 @@ public class GastosMedicosHabitacionesController {
         }
     }
 }
+
+
+

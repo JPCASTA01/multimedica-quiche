@@ -836,17 +836,17 @@
                     </div>
 
                     <div class="gmh-hint">
-                        <span>Mostrando desde <b th:text="${desde}">—</b> hasta <b th:text="${hasta}">—</b>.</span>
+                        <span>Mostrando desde <b th:text="${desde}">-</b> hasta <b th:text="${hasta}">-</b>.</span>
 
                         <div class="gmh-day-nav" th:if="${periodo == 'dia'}">
-                            <button class="btn btn-secondary" type="button" id="gmhPrevDay">◀</button>
-                            <button class="btn btn-secondary" type="button" id="gmhNextDay">▶</button>
+                            <button class="btn btn-secondary" type="button" id="gmhPrevDay">?</button>
+                            <button class="btn btn-secondary" type="button" id="gmhNextDay">?</button>
                         </div>
                     </div>
 
                     <div class="gmh-room-box" th:if="${vista == 'habitaciones'}">
                         <div class="muted" style="margin-bottom:10px;">
-                            Selecciona una habitación y el historial se actualizará automáticamente.
+                            Selecciona una habitación y el historial se actualizar- automáticamente.
                         </div>
 
                         <input type="hidden" name="habitacionId" id="gmhHabitacionId" th:value="${habitacionId}" />
@@ -893,7 +893,7 @@
 
                         <div class="gmh-room-pill">
                             <div class="k">Habitación</div>
-                            <div class="v" th:text="${habitacionLabel != null ? habitacionLabel : '—'}">—</div>
+                            <div class="v" th:text="${habitacionLabel != null ? habitacionLabel : '-'}">-</div>
                         </div>
                     </div>
                 </form>
@@ -914,7 +914,7 @@
                             </div>
 
                             <div class="gmh-tile">
-                                <div class="gmh-k">Farmacia al público</div>
+                                <div class="gmh-k">Farmacia al p-blico</div>
                                 <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></div>
                             </div>
 
@@ -990,7 +990,7 @@
                             <div class="gmh-section-head">
                                 <div class="gmh-section-title">EMERGENCIAS</div>
                                 <div class="gmh-section-total">
-                                    Total sección:
+                                    Total secci-n:
                                     <b>Q. <span th:text="${#numbers.formatDecimal(subtotalEmergencia,1,'COMMA',2,'POINT')}">0.00</span></b>
                                 </div>
                             </div>
@@ -1015,7 +1015,7 @@
                                 <tr th:each="r : ${filasEmergencia}">
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">Habitación</span>
+                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '-')}">Habitación</span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1034,7 +1034,7 @@
                             <div class="gmh-section-head">
                                 <div class="gmh-section-title">HABITACIONES</div>
                                 <div class="gmh-section-total">
-                                    Total sección:
+                                    Total secci-n:
                                     <b>Q. <span th:text="${#numbers.formatDecimal(subtotalGastosMedicos,1,'COMMA',2,'POINT')}">0.00</span></b>
                                 </div>
                             </div>
@@ -1059,7 +1059,7 @@
                                 <tr th:each="r : ${filasGastosMedicos}">
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '—')}">Habitación</span>
+                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '-')}">Habitación</span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1101,7 +1101,7 @@
                                 <tbody>
                                 <tr th:if="${filas == null || #lists.isEmpty(filas)}">
                                     <td colspan="9" class="muted center">
-                                        No hay información para mostrar.
+                                        No hay informaci-n para mostrar.
                                     </td>
                                 </tr>
 
@@ -1110,7 +1110,7 @@
                                         <div class="gmh-cell-wrap">
                                             <div>
                                                 <div style="font-weight:900;"
-                                                     th:text="${r.pacienteNombre != null ? r.pacienteNombre : '—'}">Paciente</div>
+                                                     th:text="${r.pacienteNombre != null ? r.pacienteNombre : '-'}">Paciente</div>
                                                 <div class="muted" th:text="${r.pacienteEdad != null ? ('Edad: ' + r.pacienteEdad) : ''}"></div>
                                             </div>
                                             <span class="gmh-cell-sep">|</span>
@@ -1119,7 +1119,7 @@
 
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '—'}">Diagnóstico</span>
+                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '-'}">Diagnóstico</span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1231,7 +1231,7 @@
                                         <div class="gmh-cell-wrap">
                                             <div>
                                                 <div style="font-weight:900;"
-                                                     th:text="${c.pacienteNombre != null ? c.pacienteNombre : '—'}">Paciente</div>
+                                                     th:text="${c.pacienteNombre != null ? c.pacienteNombre : '-'}">Paciente</div>
                                                 <div class="muted" th:text="${c.pacienteEdad != null ? ('Edad: ' + c.pacienteEdad) : ''}"></div>
                                             </div>
                                             <span class="gmh-cell-sep">|</span>
@@ -1244,7 +1244,8 @@
                                                 <span class="gmh-badge gmh-badge--cash" th:if="${c.metodoPagoLabel == 'Efectivo'}" th:text="${c.metodoPagoLabel}">Efectivo</span>
                                                 <span class="gmh-badge gmh-badge--card" th:if="${c.metodoPagoLabel == 'Tarjeta'}" th:text="${c.metodoPagoLabel}">Tarjeta</span>
                                                 <span class="gmh-badge gmh-badge--transfer" th:if="${c.metodoPagoLabel == 'Transferencia'}" th:text="${c.metodoPagoLabel}">Transferencia</span>
-                                                <span class="gmh-badge gmh-badge--action" th:if="${c.metodoPagoLabel != 'Efectivo' and c.metodoPagoLabel != 'Tarjeta' and c.metodoPagoLabel != 'Transferencia'}" th:text="${c.metodoPagoLabel}">—</span>
+                                                <span class="gmh-badge gmh-badge--action" th:if="${c.metodoPagoLabel == 'Mixto'}" th:text="${c.metodoPagoLabel}">Mixto</span>
+                                                <span class="gmh-badge gmh-badge--action" th:if="${c.metodoPagoLabel != 'Efectivo' and c.metodoPagoLabel != 'Tarjeta' and c.metodoPagoLabel != 'Transferencia' and c.metodoPagoLabel != 'Mixto'}" th:text="${c.metodoPagoLabel}">-</span>
 
                                                 <div class="muted"
                                                      th:if="${c.numeroTransaccion != null and !#strings.isEmpty(c.numeroTransaccion)}"
@@ -1256,6 +1257,12 @@
                                                      th:if="${c.cuentaBanco != null and !#strings.isEmpty(c.cuentaBanco)}"
                                                      th:text="${c.cuentaBanco + (c.cuentaTipo != null and !#strings.isEmpty(c.cuentaTipo) ? ' | ' + c.cuentaTipo : '')}">
                                                     Cuenta
+                                                </div>
+
+                                                <div class="muted"
+                                                     th:if="${c.metodoPagoDetalleLabel != null and !#strings.isEmpty(c.metodoPagoDetalleLabel)}"
+                                                     th:text="${c.metodoPagoDetalleLabel}">
+                                                    Detalle
                                                 </div>
                                             </div>
                                             <span class="gmh-cell-sep">|</span>
@@ -1504,3 +1511,6 @@
 </div>
 </body>
 </html>
+
+
+

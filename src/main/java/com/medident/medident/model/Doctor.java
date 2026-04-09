@@ -14,7 +14,7 @@ public class Doctor {
         PEDIATRA("PEDIATRA"),
         TRAUMATOLOGIA("TRAUMATOLOGIA"),
         TECNICO_ANESTESIA("TECNICO ANESTESIA"),
-        ANESTESISTA("ANESTESISTA"),
+        ANESTESIOLOGO("ANESTESIOLOGO"),
         TERAPISTA("TERAPISTA"),
         OTORRINOLARINGOLOGO("OTORRINOLARINGOLOGO");
 
@@ -289,7 +289,7 @@ public class Doctor {
             case PEDIATRA -> ColorAgenda.TEAL_OSCURO;
             case TRAUMATOLOGIA -> ColorAgenda.NARANJA_QUEMADO;
             case TECNICO_ANESTESIA -> ColorAgenda.GRIS_GRAFITO;
-            case ANESTESISTA -> ColorAgenda.VERDE_OSCURO;
+            case ANESTESIOLOGO -> ColorAgenda.VERDE_OSCURO;
             case TERAPISTA -> ColorAgenda.TEAL_OSCURO;
             case OTORRINOLARINGOLOGO -> ColorAgenda.MORADO_OSCURO;
         };

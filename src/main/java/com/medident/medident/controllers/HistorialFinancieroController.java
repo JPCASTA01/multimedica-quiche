@@ -92,10 +92,20 @@ public class HistorialFinancieroController {
                 BigDecimal t = (v.getTotal() == null) ? BigDecimal.ZERO : v.getTotal();
                 totalVentas = totalVentas.add(t);
 
-                MetodoPagoFarmacia mp = v.getMetodoPago();
-                if (mp == MetodoPagoFarmacia.EFECTIVO) totalEfectivo = totalEfectivo.add(t);
-                else if (mp == MetodoPagoFarmacia.TARJETA) totalTarjeta = totalTarjeta.add(t);
-                else if (mp == MetodoPagoFarmacia.TRANSFERENCIA) totalTransferencia = totalTransferencia.add(t);
+                if (v.getPagosDetalle() != null && !v.getPagosDetalle().isEmpty()) {
+                    for (var pd : v.getPagosDetalle()) {
+                        if (pd == null) continue;
+                        BigDecimal monto = pd.getMonto() == null ? BigDecimal.ZERO : pd.getMonto();
+                        if (pd.getMetodoPago() == MetodoPagoFarmacia.EFECTIVO) totalEfectivo = totalEfectivo.add(monto);
+                        else if (pd.getMetodoPago() == MetodoPagoFarmacia.TARJETA) totalTarjeta = totalTarjeta.add(monto);
+                        else if (pd.getMetodoPago() == MetodoPagoFarmacia.TRANSFERENCIA) totalTransferencia = totalTransferencia.add(monto);
+                    }
+                } else {
+                    MetodoPagoFarmacia mp = v.getMetodoPago();
+                    if (mp == MetodoPagoFarmacia.EFECTIVO) totalEfectivo = totalEfectivo.add(t);
+                    else if (mp == MetodoPagoFarmacia.TARJETA) totalTarjeta = totalTarjeta.add(t);
+                    else if (mp == MetodoPagoFarmacia.TRANSFERENCIA) totalTransferencia = totalTransferencia.add(t);
+                }
             }
         }
 
@@ -162,10 +172,20 @@ public class HistorialFinancieroController {
                     BigDecimal t = v.getTotal() == null ? BigDecimal.ZERO : v.getTotal();
                     totalVentas = totalVentas.add(t);
 
-                    MetodoPagoFarmacia mp = v.getMetodoPago();
-                    if (mp == MetodoPagoFarmacia.EFECTIVO) totalEfectivo = totalEfectivo.add(t);
-                    else if (mp == MetodoPagoFarmacia.TARJETA) totalTarjeta = totalTarjeta.add(t);
-                    else if (mp == MetodoPagoFarmacia.TRANSFERENCIA) totalTransferencia = totalTransferencia.add(t);
+                    if (v.getPagosDetalle() != null && !v.getPagosDetalle().isEmpty()) {
+                        for (var pd : v.getPagosDetalle()) {
+                            if (pd == null) continue;
+                            BigDecimal monto = pd.getMonto() == null ? BigDecimal.ZERO : pd.getMonto();
+                            if (pd.getMetodoPago() == MetodoPagoFarmacia.EFECTIVO) totalEfectivo = totalEfectivo.add(monto);
+                            else if (pd.getMetodoPago() == MetodoPagoFarmacia.TARJETA) totalTarjeta = totalTarjeta.add(monto);
+                            else if (pd.getMetodoPago() == MetodoPagoFarmacia.TRANSFERENCIA) totalTransferencia = totalTransferencia.add(monto);
+                        }
+                    } else {
+                        MetodoPagoFarmacia mp = v.getMetodoPago();
+                        if (mp == MetodoPagoFarmacia.EFECTIVO) totalEfectivo = totalEfectivo.add(t);
+                        else if (mp == MetodoPagoFarmacia.TARJETA) totalTarjeta = totalTarjeta.add(t);
+                        else if (mp == MetodoPagoFarmacia.TRANSFERENCIA) totalTransferencia = totalTransferencia.add(t);
+                    }
                 }
             }
 

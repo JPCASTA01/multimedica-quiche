@@ -98,6 +98,9 @@ public class CobroCuentaHospitalaria {
     @Column(name = "voucher_tipo_contenido", length = 120)
     private String voucherTipoContenido;
 
+    @OneToMany(mappedBy = "cobro", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.List<CobroCuentaHospitalariaPagoDetalle> pagosDetalle = new java.util.ArrayList<>();
+
     public Long getId() {
         return id;
     }
@@ -284,6 +287,14 @@ public class CobroCuentaHospitalaria {
 
     public void setVoucherTipoContenido(String voucherTipoContenido) {
         this.voucherTipoContenido = trimToNull(voucherTipoContenido);
+    }
+
+    public java.util.List<CobroCuentaHospitalariaPagoDetalle> getPagosDetalle() {
+        return pagosDetalle;
+    }
+
+    public void setPagosDetalle(java.util.List<CobroCuentaHospitalariaPagoDetalle> pagosDetalle) {
+        this.pagosDetalle = pagosDetalle;
     }
 
     @PrePersist

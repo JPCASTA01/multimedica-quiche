@@ -721,6 +721,53 @@
                             <small>Cuenta bancaria</small>
                         </span>
                     </label>
+
+                    <label class="gm-radio">
+                        <input type="radio" name="metodoPago" value="MIXTO">
+                        <span>
+                            <strong>Mixto</strong>
+                            <small>Efectivo/Tarjeta/Transferencia</small>
+                        </span>
+                    </label>
+                </div>
+
+                <input type="hidden" id="gmPagosMixtosJson" name="pagosMixtosJson">
+
+                <div class="gm-pay-box" id="gmMixtoBox" style="display:none;">
+                    <div class="gm-pay-box-title">Desglose de pago mixto</div>
+                    <div class="gm-row">
+                        <div class="gm-field">
+                            <label>Efectivo (Q.)</label>
+                            <input type="number" min="0" step="0.01" id="gmMixtoEfectivo" placeholder="0.00">
+                        </div>
+                        <div class="gm-field">
+                            <label>Tarjeta (Q.)</label>
+                            <input type="number" min="0" step="0.01" id="gmMixtoTarjeta" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="gm-row">
+                        <div class="gm-field">
+                            <label>Transferencia (Q.)</label>
+                            <input type="number" min="0" step="0.01" id="gmMixtoTransferencia" placeholder="0.00">
+                        </div>
+                        <div class="gm-field">
+                            <label>Total cuenta (Q.)</label>
+                            <input type="text" id="gmMixtoTotalCuenta"
+                                   th:value="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}"
+                                   readonly>
+                        </div>
+                    </div>
+                    <div class="gm-row">
+                        <div class="gm-field">
+                            <label>No. Transacción tarjeta</label>
+                            <input type="text" id="gmMixtoTxTarjeta" placeholder="Opcional si tarjeta es 0">
+                        </div>
+                        <div class="gm-field">
+                            <label>No. Transacción transferencia</label>
+                            <input type="text" id="gmMixtoTxTransferencia" placeholder="Opcional si transferencia es 0">
+                        </div>
+                    </div>
+                    <div class="gm-help">La suma del desglose debe coincidir exactamente con el total de la cuenta.</div>
                 </div>
 
                 <div class="gm-pay-box" id="gmTxBox" style="display:none;">
@@ -857,6 +904,7 @@
     <script th:inline="javascript">
         const GM_CSRF_HEADER = /*[[${_csrf.headerName}]]*/ 'X-CSRF-TOKEN';
         const GM_CSRF_TOKEN  = /*[[${_csrf.token}]]*/ '';
+        const GM_TOTAL_CUENTA = Number(/*[[${resumen != null ? resumen.totalIntervencion : 0}]]*/ 0);
 
         const gmCobroState = {
             cuentas: [],
@@ -941,10 +989,72 @@
             return document.querySelector('input[name="metodoPago"]:checked')?.value || 'EFECTIVO';
         }
 
+        function gmReadMonto(inputId){
+            const raw = (document.getElementById(inputId)?.value || '').trim();
+            if (!raw) return 0;
+            const n = Number(raw);
+            return Number.isFinite(n) ? n : NaN;
+        }
+
+        function gmBuildPagosMixtos(){
+            const efectivo = gmReadMonto('gmMixtoEfectivo');
+            const tarjeta = gmReadMonto('gmMixtoTarjeta');
+            const transferencia = gmReadMonto('gmMixtoTransferencia');
+            const cuenta = (document.getElementById('gmCuentaBancariaId')?.value || '').trim();
+            const txTarjeta = (document.getElementById('gmMixtoTxTarjeta')?.value || '').trim();
+            const txTransferencia = (document.getElementById('gmMixtoTxTransferencia')?.value || '').trim();
+
+            if ([efectivo, tarjeta, transferencia].some(v => !Number.isFinite(v) || v < 0)) {
+                return { ok: false, error: 'Debes ingresar montos mixtos validos (sin negativos).' };
+            }
+
+            const items = [];
+            if (efectivo > 0) {
+                items.push({ metodoPago: 'EFECTIVO', monto: Number(efectivo.toFixed(2)) });
+            }
+            if (tarjeta > 0) {
+                if (!txTarjeta) {
+                    return { ok: false, error: 'Debes ingresar la transaccion para el pago con tarjeta en mixto.' };
+                }
+                items.push({
+                    metodoPago: 'TARJETA',
+                    monto: Number(tarjeta.toFixed(2)),
+                    numeroTransaccion: txTarjeta
+                });
+            }
+            if (transferencia > 0) {
+                if (!txTransferencia) {
+                    return { ok: false, error: 'Debes ingresar la transaccion para la transferencia en mixto.' };
+                }
+                if (!cuenta) {
+                    return { ok: false, error: 'Debes seleccionar una cuenta bancaria para la transferencia en mixto.' };
+                }
+                items.push({
+                    metodoPago: 'TRANSFERENCIA',
+                    monto: Number(transferencia.toFixed(2)),
+                    numeroTransaccion: txTransferencia,
+                    cuentaBancariaId: Number(cuenta)
+                });
+            }
+
+            if (items.length < 2) {
+                return { ok: false, error: 'El pago mixto requiere al menos dos metodos con monto mayor a 0.' };
+            }
+
+            const totalMixto = Number((efectivo + tarjeta + transferencia).toFixed(2));
+            const totalCuenta = Number((GM_TOTAL_CUENTA || 0).toFixed(2));
+            if (Math.abs(totalMixto - totalCuenta) > 0.009) {
+                return { ok: false, error: 'La suma del pago mixto debe coincidir con el total de la cuenta.' };
+            }
+
+            return { ok: true, items };
+        }
+
         function gmSyncCobroUi(){
             const metodo = gmMetodoSeleccionado();
             const txBox = document.getElementById('gmTxBox');
             const trBox = document.getElementById('gmTransferenciaBox');
+            const mixtoBox = document.getElementById('gmMixtoBox');
             const numero = document.getElementById('gmNumeroTransaccion');
 
             if (txBox) {
@@ -952,7 +1062,11 @@
             }
 
             if (trBox) {
-                trBox.style.display = (metodo === 'TRANSFERENCIA') ? '' : 'none';
+                trBox.style.display = (metodo === 'TRANSFERENCIA' || metodo === 'MIXTO') ? '' : 'none';
+            }
+
+            if (mixtoBox) {
+                mixtoBox.style.display = (metodo === 'MIXTO') ? '' : 'none';
             }
 
             if (numero) {
@@ -1117,14 +1231,23 @@
                     const metodo = gmMetodoSeleccionado();
                     const numero = (document.getElementById('gmNumeroTransaccion')?.value || '').trim();
                     const cuenta = (document.getElementById('gmCuentaBancariaId')?.value || '').trim();
+                    const pagosMixtosInput = document.getElementById('gmPagosMixtosJson');
                     const err = document.getElementById('gmCobroError');
 
                     let mensaje = '';
+                    if (pagosMixtosInput) pagosMixtosInput.value = '';
 
                     if ((metodo === 'TARJETA' || metodo === 'TRANSFERENCIA') && !numero) {
                         mensaje = 'Debes ingresar el número de transacción.';
                     } else if (metodo === 'TRANSFERENCIA' && !cuenta) {
                         mensaje = 'Debes seleccionar una cuenta bancaria.';
+                    } else if (metodo === 'MIXTO') {
+                        const mixto = gmBuildPagosMixtos();
+                        if (!mixto.ok) {
+                            mensaje = mixto.error;
+                        } else if (pagosMixtosInput) {
+                            pagosMixtosInput.value = JSON.stringify(mixto.items);
+                        }
                     }
 
                     if (mensaje) {
@@ -1146,3 +1269,4 @@
 </div>
 </body>
 </html>
+

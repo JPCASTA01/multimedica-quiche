@@ -77,6 +77,8 @@ Si un módulo antiguo no lo cumple, deberá migrarse progresivamente.
 ### Regla del separador |
 - Cuando una celda mezcle varios datos, separarlos visualmente con `|`
 - Aplica a detalles compuestos, resúmenes y bloques internos de tablas
+- En listados tabulares de módulos, usar columna separadora dedicada con `|` centrado entre cada dato principal
+- Implementación estándar recomendada: clase global `col-sep` (ancho fijo, centrado, color suave institucional)
 
 ## 8. Formularios
 - Altura mínima de inputs: 44px

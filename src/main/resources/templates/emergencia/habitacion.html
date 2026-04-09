@@ -753,13 +753,14 @@
                       th:attr="data-has-paciente=${((habitacion.pacienteDpi != null and !#strings.isEmpty(habitacion.pacienteDpi)) or (habitacion.pacienteNombre != null and !#strings.isEmpty(habitacion.pacienteNombre))) ? '1' : '0'}">
 
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" id="gmAccionPaciente" name="accionPaciente" value="">
 
                     <div class="gm-paciente-head">
                         <div>
                             <h2 style="margin:0;">Paciente</h2>
                             <div class="gm-muted" style="margin-top:6px;"
-                                 th:if="${habitacion.pacienteNombre != null and !#strings.isEmpty(habitacion.pacienteNombre)}">
-                                ✅ Paciente Guardado para esta Habitación.
+                                 th:if="${((habitacion.pacienteDpi != null and !#strings.isEmpty(habitacion.pacienteDpi)) or (habitacion.pacienteNombre != null and !#strings.isEmpty(habitacion.pacienteNombre)))}">
+                                Paciente registrado en la cuenta.
                             </div>
                         </div>
 
@@ -1794,6 +1795,23 @@
         </div>
     </div>
 
+    <div class="gm-modal" id="gmModalActualizarPaciente">
+        <div class="gm-backdrop" data-close="gmModalActualizarPaciente"></div>
+        <div class="gm-dialog">
+            <h3>Actualizar datos del paciente en esta cuenta</h3>
+            <p>
+                Deseas habilitar la edicion de la informacion personal del paciente para esta cuenta?
+                Estos cambios no modificaran el registro maestro de Pacientes.
+            </p>
+            <div class="gm-dialog-actions">
+                <button class="btn btn-secondary" type="button" data-close="gmModalActualizarPaciente">Cancelar</button>
+                <button class="btn btn-primary" type="button" id="gmConfirmEditarPacienteCuenta">
+                    Si, editar en esta cuenta
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             document.querySelectorAll('form[data-keep-hash]').forEach(f => {
@@ -2454,6 +2472,11 @@
                 const inputBuscar = document.getElementById('gmPacienteBuscar');
                 const panel = document.getElementById('gmPacienteSug');
                 const hidId = document.getElementById('gmPacienteIdSel');
+                const accionPaciente = document.getElementById('gmAccionPaciente');
+                const btnGuardar = document.getElementById('gmBtnGuardarPaciente');
+                const modalActualizar = document.getElementById('gmModalActualizarPaciente');
+                const btnConfirmEditar = document.getElementById('gmConfirmEditarPacienteCuenta');
+                const form = document.getElementById('gmPacienteForm');
 
                 const inNombres = document.getElementById('gmPacienteNombre');
                 const inApellidos = document.getElementById('gmPacienteApellidos');
@@ -2462,26 +2485,89 @@
                 const inDpi = document.getElementById('gmPacienteDpi');
                 const inCorreo = document.getElementById('gmPacienteCorreo');
 
-                if (!radios.length || !buscadorWrap || !inputBuscar || !panel || !inNombres) return;
+                if (!radios.length || !buscadorWrap || !inputBuscar || !panel || !inNombres || !form || !accionPaciente || !btnGuardar) return;
+
+                const hasPaciente = String(form.getAttribute('data-has-paciente') || '0') === '1';
+                let editEnabled = false;
 
                 const closePanel = () => { panel.style.display = 'none'; panel.innerHTML = ''; };
                 const openPanel = () => { panel.style.display = 'block'; };
 
+                const getMode = () => {
+                    const checked = Array.from(radios).find(r => r.checked);
+                    return checked ? String(checked.value || '').toUpperCase() : 'NUEVO';
+                };
+
+                const camposPersonales = [inNombres, inApellidos, inEdad, inTel, inDpi, inCorreo];
+                function setPersonalReadonly(locked) {
+                    camposPersonales.forEach((el) => {
+                        if (!el) return;
+                        el.readOnly = !!locked;
+                    });
+                }
+
+                function syncBtnState() {
+                    const modo = getMode();
+
+                    if (hasPaciente) {
+                        if (editEnabled) {
+                            btnGuardar.textContent = 'Guardar actualizacion';
+                            btnGuardar.title = 'Guarda cambios de datos del paciente solo en esta cuenta.';
+                        } else {
+                            btnGuardar.textContent = 'Actualizar paciente';
+                            btnGuardar.title = 'Habilita edicion de datos personales para esta cuenta.';
+                        }
+                        accionPaciente.value = 'ACTUALIZAR_CUENTA';
+                        return;
+                    }
+
+                    if (modo === 'REGISTRADO') {
+                        btnGuardar.textContent = 'Confirmar paciente';
+                        btnGuardar.title = 'Asigna el paciente registrado seleccionado a esta cuenta.';
+                        accionPaciente.value = 'CONFIRMAR_REGISTRADO';
+                    } else {
+                        btnGuardar.textContent = 'Guardar paciente';
+                        btnGuardar.title = 'Guarda un paciente nuevo y lo registra en Pacientes.';
+                        accionPaciente.value = 'GUARDAR_NUEVO';
+                    }
+                }
+
                 const setMode = (mode) => {
                     const isReg = (mode === 'REGISTRADO');
-                    buscadorWrap.style.display = isReg ? '' : 'none';
+                    buscadorWrap.style.display = (!hasPaciente && isReg) ? '' : 'none';
 
                     if (!isReg) {
                         if (hidId) hidId.value = '';
                         if (inputBuscar) inputBuscar.value = '';
                         closePanel();
                     }
+                    syncBtnState();
                 };
 
                 radios.forEach(r => {
                     r.addEventListener('change', () => setMode(r.value));
                     if (r.checked) setMode(r.value);
                 });
+
+                if (hasPaciente) {
+                    radios.forEach((r) => { r.disabled = true; });
+                    if (inputBuscar) inputBuscar.readOnly = true;
+                    setPersonalReadonly(true);
+                    setMode('NUEVO');
+                } else {
+                    setPersonalReadonly(false);
+                    syncBtnState();
+                }
+
+                if (btnConfirmEditar && modalActualizar) {
+                    btnConfirmEditar.addEventListener('click', () => {
+                        editEnabled = true;
+                        setPersonalReadonly(false);
+                        closeModal(modalActualizar);
+                        syncBtnState();
+                        inNombres?.focus();
+                    });
+                }
 
                 const debounce = (fn, ms) => {
                     let t = null;
@@ -2523,8 +2609,16 @@
 
                     panel.querySelectorAll('button.gm-ac-item[data-id]').forEach(btn => {
                         btn.addEventListener('click', () => {
+                            if (hasPaciente) {
+                                closePanel();
+                                return;
+                            }
+
                             const id = btn.getAttribute('data-id') || '';
                             if (hidId) hidId.value = id;
+                            const regRadio = document.querySelector('input[name="tipoPaciente"][value="REGISTRADO"]');
+                            if (regRadio) regRadio.checked = true;
+                            if (accionPaciente) accionPaciente.value = 'CONFIRMAR_REGISTRADO';
 
                             if (inNombres) inNombres.value = btn.getAttribute('data-nombres') || '';
                             if (inApellidos) inApellidos.value = btn.getAttribute('data-apellidos') || '';
@@ -2534,6 +2628,7 @@
                             if (inCorreo) inCorreo.value = btn.getAttribute('data-email') || '';
 
                             closePanel();
+                            syncBtnState();
                         });
                     });
                 }
@@ -2556,6 +2651,25 @@
 
                 document.addEventListener('keydown', (ev) => {
                     if (ev.key === 'Escape') closePanel();
+                });
+
+                form.addEventListener('submit', (ev) => {
+                    if (hasPaciente && !editEnabled) {
+                        ev.preventDefault();
+                        if (modalActualizar) {
+                            openModal(modalActualizar);
+                        }
+                        return;
+                    }
+
+                    const modo = getMode();
+                    if (!hasPaciente && modo === 'REGISTRADO' && !(hidId && String(hidId.value || '').trim())) {
+                        ev.preventDefault();
+                        alert('Selecciona un paciente registrado de la lista antes de confirmar.');
+                        return;
+                    }
+
+                    syncBtnState();
                 });
             }
 
@@ -2591,15 +2705,8 @@
                 const btn = document.getElementById('gmBtnGuardarPaciente');
                 if(!form || !btn) return;
 
-                const hasPaciente = (form.dataset.hasPaciente === '1');
-
-                if(hasPaciente){
-                    btn.disabled = false;
-                    btn.textContent = 'Actualizar paciente';
-                    btn.title = 'Puedes seguir actualizando diagnóstico y plan de tratamiento.';
-                }
-
-                form.addEventListener('submit', () => {
+                form.addEventListener('submit', (ev) => {
+                    if (ev.defaultPrevented) return;
                     btn.disabled = true;
                     btn.textContent = 'Guardando...';
                 });
@@ -2970,3 +3077,6 @@
 </div>
 </body>
 </html>
+
+
+

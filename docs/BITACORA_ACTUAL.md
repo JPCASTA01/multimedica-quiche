@@ -9,76 +9,200 @@
 
 ---
 
-### 2026-04-08 - Pulido final de tarjetas en listas de Habitaciones/Emergencia (marco doble, contraste y legibilidad)
-- Objetivo: ajustar detalle visual de tarjetas para mejorar legibilidad y orden, corrigiendo además el estado visual al volver desde detalle.
+### 2026-04-09 - Estandarizacion de separador `|` centrado en listados + aplicacion en Usuarios
+- Objetivo: unificar visualmente los listados usando el separador vertical `|` centrado entre datos, tomando como referencia la lista de Pacientes y aplicandolo en Usuarios.
 - Archivos tocados:
-    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
-    - src/main/resources/templates/emergencia/lista.html
+    - src/main/resources/templates/usuarios/lista.html
+    - src/main/resources/static/css/app.css
+    - src/main/resources/templates/pacientes/lista.html
+    - docs/ESTANDAR_VISUAL_MEDIDENT.md
     - docs/BITACORA_ACTUAL.md
 - Decisiones:
-    - se aplicó marco doble azul marino por tarjeta usando borde exterior de `0.4mm` y borde interior de `0.2mm`.
-    - se suavizó la tonalidad del contraste azul en `hover/selección` para evitar un cambio demasiado agresivo.
-    - se reforzó el script de listas para limpiar `is-selected` en `pageshow`, evitando que la tarjeta quede marcada al regresar con el navegador.
-    - en gastos médicos, el texto de `Procedimiento` ahora permite hasta 2 líneas para mostrar mejor descripciones largas.
-    - se dejó consistente emergencia con fecha auto-aplicable, botón `Exportar a Excel` y símbolo de cama en encamamiento.
+    - se implemento `col-sep` como regla global en `app.css` para reutilizar el mismo separador en cualquier listado.
+    - se incorporo la columna `|` centrada en encabezados y filas de `usuarios/lista.html`.
+    - se retiro la definicion local duplicada de `col-sep` y `td-center` en `pacientes/lista.html` para usar la regla global.
+    - se reforzo en el estandar visual que el separador dedicado `|` centrado debe usarse en listados tabulares del sistema.
 - Pendientes:
-    - validar en navegador real (con botón Atrás) que el contraste ya no se perciba “pegado”.
-    - confirmar si la tonalidad azul actual requiere un punto más claro u oscuro según preferencia visual final.
+    - replicar progresivamente esta regla en otros listados legacy que aun no usen `col-sep`.
 
-### 2026-04-08 - Ajuste final solicitado: marco doble más grueso + retorno de contraste azul marino
-- Objetivo: reforzar presencia visual del marco en tarjetas y volver al azul marino institucional para estado hover/selección.
+### 2026-04-09 - Fix flujo Paciente Nuevo/Registrado en cuenta de Habitaciones y Emergencia
+- Objetivo: corregir el bug donde al confirmar un paciente ya registrado en una cuenta nueva se disparaba validación de duplicado como si fuera paciente nuevo.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se incorporó `accionPaciente` en ambos flujos para separar explícitamente tres acciones: `GUARDAR_NUEVO`, `CONFIRMAR_REGISTRADO`, `ACTUALIZAR_CUENTA`.
+    - `Paciente registrado` ahora confirma y asigna a la cuenta sin intentar crear paciente ni ejecutar comparación de duplicados de paciente nuevo.
+    - cuando la cuenta ya tiene paciente, los datos personales quedan bloqueados en UI y el botón pasa a `Actualizar paciente`.
+    - al pulsar `Actualizar paciente` se muestra modal blur de confirmación; al aceptar se habilita edición personal y se guarda solo en la cuenta (snapshot), sin tocar el registro maestro de Pacientes.
+    - se actualizó texto visual a `Paciente registrado en la cuenta.` y el botón cambia dinámicamente según estado (`Guardar paciente`, `Confirmar paciente`, `Actualizar paciente`, `Guardar actualización`).
+- Pendientes:
+    - validar en navegador ambos módulos (Habitaciones y Emergencia) para los tres escenarios: nuevo, registrado y actualización en cuenta.
+    - compilar nuevamente cuando se libere el bloqueo local de archivo en recursos (`AccessDeniedException` sobre `templates/emergencia/habitacion.html`).
+
+### 2026-04-08 - Fix de arranque por SQL en migraciÃ³n de mÃ©todo de pago (MIXTO)
+- Objetivo: corregir fallo de inicio de aplicaciÃ³n por error de sintaxis SQL en `MetodoPagoConstraintMigration`.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/MetodoPagoConstraintMigration.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se escaparon comillas simples en `allowedValuesSql` antes de construir el bloque `DO $$ ... EXECUTE ... $$` para PostgreSQL.
+    - esto evita que la cadena SQL dinÃ¡mica se rompa al incluir valores como `'EFECTIVO','TARJETA','TRANSFERENCIA','MIXTO'`.
+- Pendientes:
+    - reiniciar la aplicaciÃ³n y confirmar que ya no aparece `BadSqlGrammarException` al ejecutar la migraciÃ³n al arranque.
+
+### 2026-04-08 - CorrecciÃ³n de codificaciÃ³n UTF-8 en cobro/historial y eliminaciÃ³n de `| Tx:` redundante
+- Objetivo: corregir textos con sÃ­mbolos raros en modales de cobro (incluyendo mixto) e historiales, y retirar el sufijo `| Tx:` en detalle por mÃ©todo cuando la transacciÃ³n ya se muestra arriba.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/resumen.html
+    - src/main/resources/templates/emergencia/resumen.html
+    - src/main/resources/templates/farmacia/atencion.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html
+    - src/main/resources/templates/historial-financiero/farmacia.html
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se normalizaron etiquetas y textos visibles a espaÃ±ol correcto (tildes y Ã±) en los modales de cobro y vistas de historial.
+    - se eliminÃ³ el `| Tx: ...` del detalle por mÃ©todo de pago en historial para evitar duplicidad con `No. TransacciÃ³n` mostrado en la cabecera del mÃ©todo.
+    - se mantuvo `No. TransacciÃ³n` como etiqueta estÃ¡ndar en campos de cobro.
+- Pendientes:
+    - validaciÃ³n visual rÃ¡pida en navegador de los tres flujos de cobro (Habitaciones, Emergencia y Farmacia) para confirmar que no quedan textos con codificaciÃ³n incorrecta.
+    - compilar nuevamente cuando se libere el bloqueo local del archivo `src/main/resources/templates/emergencia/resumen.html` (AccessDenied al copiar recursos).
+
+### 2026-04-08 - Cobro mixto en Farmacia/Habitaciones/Emergencia con reflejo en historiales
+- Objetivo: habilitar cobro mixto (efectivo/tarjeta/transferencia combinables) y asegurar que solo se confirme cuando la suma de pagos cubra el total de la cuenta/venta.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/MetodoPagoFarmacia.java
+    - src/main/java/com/medident/medident/model/MetodoPagoHospitalario.java
+    - src/main/java/com/medident/medident/model/VentaFarmacia.java
+    - src/main/java/com/medident/medident/model/CobroCuentaHospitalaria.java
+    - src/main/java/com/medident/medident/model/VentaFarmaciaPagoDetalle.java
+    - src/main/java/com/medident/medident/model/CobroCuentaHospitalariaPagoDetalle.java
+    - src/main/java/com/medident/medident/controllers/FarmaciaAtencionController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java
+    - src/main/java/com/medident/medident/controllers/HistorialFinancieroController.java
+    - src/main/resources/templates/farmacia/atencion.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/resumen.html
+    - src/main/resources/templates/emergencia/resumen.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html
+    - src/main/resources/templates/historial-financiero/farmacia.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se agregÃ³ `MIXTO` en mÃ©todos de pago hospitalario y farmacia.
+    - se introdujeron entidades de detalle de pago por cobro/venta para registrar cada componente del mixto (mÃ©todo, monto, tx, cuenta bancaria y voucher cuando aplica).
+    - en backend, el cierre valida que la suma de desglose coincida con el total y bloquea el cobro cuando falta cubrir la cuenta.
+    - historial financiero y por habitaciÃ³n ahora calculan totales por detalles de pago cuando existen, preservando compatibilidad con registros antiguos.
+    - en UI de resumen (Habitaciones/Emergencia) y venta en Farmacia se aÃ±adiÃ³ opciÃ³n `Mixto` con validaciÃ³n de suma y transacciones requeridas por mÃ©todo.
+- Pendientes:
+    - validaciÃ³n funcional manual en navegador: escenarios mixtos completos y errores esperados (suma incompleta, tx faltante, cuenta faltante).
+    - ejecutar `mvn -DskipTests compile` completo cuando se libere el bloqueo local de archivo de recursos (`templates/gastos-medicos/habitaciones/historial/lista.html`).
+
+### 2026-04-08 - Ajuste de constraint BD para permitir MIXTO en metodo_pago
+- Objetivo: resolver falla de guardado al cobrar en mixto por restricciÃ³n CHECK en PostgreSQL (`metodo_pago`).
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/MetodoPagoConstraintMigration.java
+    - src/main/java/com/medident/medident/controllers/FarmaciaAtencionController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se agregÃ³ migraciÃ³n automÃ¡tica al arranque para normalizar constraints CHECK en `cobro_cuenta_hospitalaria.metodo_pago` y `venta_farmacia.metodo_pago`, incluyendo `MIXTO`.
+    - se restaurÃ³ persistencia de `MIXTO` en el mÃ©todo principal del cobro cuando hay mÃ¡s de un mÃ©todo aplicado.
+    - el detalle por mÃ©todo (`pagosDetalle`) se mantiene para trazabilidad y cÃ¡lculo financiero.
+- Pendientes:
+    - reiniciar la aplicaciÃ³n para que ejecute la migraciÃ³n de constraints en base de datos.
+    - validar en UI un cobro mixto completo en Gastos MÃ©dicos/Emergencia/Farmacia.
+
+### 2026-04-08 - Honorarios Medicos: agrupacion por doctor con subtotales y orden de columnas
+- Objetivo: facilitar lectura operativa del listado de honorarios agrupando por doctor y mostrando subtotal por grupo, ademas de mover `Dr` a columna #2 y `Especialidad` a columna #3.
+- Archivos tocados:
+    - src/main/resources/templates/contabilidad/honorarios-medicos.html
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - la vista web ahora renderiza bloques por doctor (`encabezado de grupo` + `filas` + `subtotal`), manteniendo total general al pie.
+    - se reordeno la tabla y filtros a: `Fecha`, `Dr`, `Especialidad`, `Modulo`, `Habitacion`, `Paciente`, `Monto`.
+    - se alineo el mismo orden de columnas en exportacion Excel y PDF, y en el filtrado backend por columnas (`tf0..tf6`).
+    - el filtrado en cliente ahora oculta tambien encabezados/subtotales de grupos sin filas visibles.
+- Pendientes:
+    - validar en navegador con datos reales que la agrupacion y subtotales por doctor se perciban claros en desktop y movil.
+    - confirmar con contabilidad si desean que Excel/PDF tambien incluyan fila de subtotal por doctor (actualmente solo la vista web los muestra).
+
+### 2026-04-08 - Pulido final de tarjetas en listas de Habitaciones/Emergencia (marco doble, contraste y legibilidad)
+- Objetivo: ajustar detalle visual de tarjetas para mejorar legibilidad y orden, corrigiendo ademÃ¡s el estado visual al volver desde detalle.
 - Archivos tocados:
     - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
     - src/main/resources/templates/emergencia/lista.html
     - docs/BITACORA_ACTUAL.md
 - Decisiones:
-    - se aumentó el doble marco por tarjeta a borde exterior `0.7mm` e interior `0.35mm`.
-    - se restauró el fondo de contraste en `hover/selección` al azul marino `#0B1F3A`.
+    - se aplicÃ³ marco doble azul marino por tarjeta usando borde exterior de `0.4mm` y borde interior de `0.2mm`.
+    - se suavizÃ³ la tonalidad del contraste azul en `hover/selecciÃ³n` para evitar un cambio demasiado agresivo.
+    - se reforzÃ³ el script de listas para limpiar `is-selected` en `pageshow`, evitando que la tarjeta quede marcada al regresar con el navegador.
+    - en gastos mÃ©dicos, el texto de `Procedimiento` ahora permite hasta 2 lÃ­neas para mostrar mejor descripciones largas.
+    - se dejÃ³ consistente emergencia con fecha auto-aplicable, botÃ³n `Exportar a Excel` y sÃ­mbolo de cama en encamamiento.
 - Pendientes:
-    - validación visual final en navegador para confirmar grosor y contraste en desktop/móvil.
+    - validar en navegador real (con botÃ³n AtrÃ¡s) que el contraste ya no se perciba â€œpegadoâ€.
+    - confirmar si la tonalidad azul actual requiere un punto mÃ¡s claro u oscuro segÃºn preferencia visual final.
+
+### 2026-04-08 - Ajuste final solicitado: marco doble mÃ¡s grueso + retorno de contraste azul marino
+- Objetivo: reforzar presencia visual del marco en tarjetas y volver al azul marino institucional para estado hover/selecciÃ³n.
+- Archivos tocados:
+    - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se aumentÃ³ el doble marco por tarjeta a borde exterior `0.7mm` e interior `0.35mm`.
+    - se restaurÃ³ el fondo de contraste en `hover/selecciÃ³n` al azul marino `#0B1F3A`.
+- Pendientes:
+    - validaciÃ³n visual final en navegador para confirmar grosor y contraste en desktop/mÃ³vil.
 
 ### 2026-04-08 - Encabezado institucional en tarjetas (Habitaciones y Emergencia)
-- Objetivo: mejorar orden visual colocando título y acciones dentro de un encabezado azul marino redondeado, y dar un poco más de altura a las tarjetas de gastos médicos.
+- Objetivo: mejorar orden visual colocando tÃ­tulo y acciones dentro de un encabezado azul marino redondeado, y dar un poco mÃ¡s de altura a las tarjetas de gastos mÃ©dicos.
 - Archivos tocados:
     - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
     - src/main/resources/templates/emergencia/lista.html
     - docs/BITACORA_ACTUAL.md
 - Decisiones:
-    - en ambas vistas, `gm-room-head` ahora usa fondo `#0B1F3A`, borde redondeado y padding interno para separar visualmente el encabezado de la información.
-    - los títulos de habitación se fijaron en color blanco dentro del encabezado.
-    - en gastos médicos se aumentó ligeramente la altura mínima de tarjeta (`min-height`) para mejorar respiración del contenido.
+    - en ambas vistas, `gm-room-head` ahora usa fondo `#0B1F3A`, borde redondeado y padding interno para separar visualmente el encabezado de la informaciÃ³n.
+    - los tÃ­tulos de habitaciÃ³n se fijaron en color blanco dentro del encabezado.
+    - en gastos mÃ©dicos se aumentÃ³ ligeramente la altura mÃ­nima de tarjeta (`min-height`) para mejorar respiraciÃ³n del contenido.
 - Pendientes:
-    - validar en navegador que el nuevo encabezado mantenga buen contraste en hover/selección y en mobile.
+    - validar en navegador que el nuevo encabezado mantenga buen contraste en hover/selecciÃ³n y en mobile.
 
-### 2026-04-08 - Corrección visual del encabezado: solo nombre + acciones (estado en fondo blanco)
-- Objetivo: ajustar el encabezado azul para que cubra únicamente nombre de habitación y botones, dejando `Estado` y resto de datos en el cuerpo blanco de la tarjeta.
+### 2026-04-08 - CorrecciÃ³n visual del encabezado: solo nombre + acciones (estado en fondo blanco)
+- Objetivo: ajustar el encabezado azul para que cubra Ãºnicamente nombre de habitaciÃ³n y botones, dejando `Estado` y resto de datos en el cuerpo blanco de la tarjeta.
 - Archivos tocados:
     - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
     - src/main/resources/templates/emergencia/lista.html
     - docs/BITACORA_ACTUAL.md
 - Decisiones:
-    - se movió el bloque `gm-room-meta` fuera de `gm-room-head` en ambas vistas.
-    - el encabezado azul conserva únicamente título + acciones, con margen blanco natural por el padding de la tarjeta.
-    - se alineó verticalmente el encabezado (`align-items:center`) y se mantuvo título en blanco.
+    - se moviÃ³ el bloque `gm-room-meta` fuera de `gm-room-head` en ambas vistas.
+    - el encabezado azul conserva Ãºnicamente tÃ­tulo + acciones, con margen blanco natural por el padding de la tarjeta.
+    - se alineÃ³ verticalmente el encabezado (`align-items:center`) y se mantuvo tÃ­tulo en blanco.
 - Pendientes:
-    - validación visual rápida con datos largos para confirmar truncado y espaciado final.
+    - validaciÃ³n visual rÃ¡pida con datos largos para confirmar truncado y espaciado final.
 
-### 2026-04-08 - Refinamiento final de contraste en tarjetas (línea de título + sombra azul + barra total)
-- Objetivo: limpiar el encabezado visual de tarjetas eliminando relleno, mover el contraste a contorno/sombra azul clara y destacar únicamente la barra de total en azul marino.
+### 2026-04-08 - Refinamiento final de contraste en tarjetas (lÃ­nea de tÃ­tulo + sombra azul + barra total)
+- Objetivo: limpiar el encabezado visual de tarjetas eliminando relleno, mover el contraste a contorno/sombra azul clara y destacar Ãºnicamente la barra de total en azul marino.
 - Archivos tocados:
     - src/main/resources/templates/gastos-medicos/habitaciones/lista.html
     - src/main/resources/templates/emergencia/lista.html
     - docs/BITACORA_ACTUAL.md
 - Decisiones:
-    - se retiró el fondo azul del encabezado (`gm-room-head`), dejando solo el título subrayado con línea fina.
-    - el estado de `hover/selección` ahora usa sombra azul clara alrededor de la tarjeta, sin cambiar el fondo principal a oscuro.
-    - la barra `Total` pasó a fondo azul marino con tipografía blanca para concentrar el contraste en esa franja.
-    - se removieron overrides que forzaban blancos en meta/íconos al seleccionar la tarjeta.
+    - se retirÃ³ el fondo azul del encabezado (`gm-room-head`), dejando solo el tÃ­tulo subrayado con lÃ­nea fina.
+    - el estado de `hover/selecciÃ³n` ahora usa sombra azul clara alrededor de la tarjeta, sin cambiar el fondo principal a oscuro.
+    - la barra `Total` pasÃ³ a fondo azul marino con tipografÃ­a blanca para concentrar el contraste en esa franja.
+    - se removieron overrides que forzaban blancos en meta/Ã­conos al seleccionar la tarjeta.
 - Pendientes:
-    - validación visual de intensidad de la sombra azul en distintos monitores (si se desea más suave o más fuerte).
+    - validaciÃ³n visual de intensidad de la sombra azul en distintos monitores (si se desea mÃ¡s suave o mÃ¡s fuerte).
 
-### 2026-04-08 - Habitaciones/Emergencia: tarjetas por selección + switch de eliminación en lista + ajuste de totales en historial
-- Objetivo: simplificar la vista de listas (abrir por selección de tarjeta), mover acciones a íconos compactos, ocultar limpieza directa en detalle y corregir residuos en totales de historial al eliminar cuentas finalizadas.
+### 2026-04-08 - Habitaciones/Emergencia: tarjetas por selecciÃ³n + switch de eliminaciÃ³n en lista + ajuste de totales en historial
+- Objetivo: simplificar la vista de listas (abrir por selecciÃ³n de tarjeta), mover acciones a Ã­conos compactos, ocultar limpieza directa en detalle y corregir residuos en totales de historial al eliminar cuentas finalizadas.
 - Archivos tocados:
     - src/main/java/com/medident/medident/model/GmHabitacion.java
     - src/main/java/com/medident/medident/model/EmHabitacion.java
@@ -94,17 +218,17 @@
     - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
     - src/main/resources/templates/emergencia/habitacion.html
 - Decisiones:
-    - se agregó switch persistente `mostrarBotonEliminarEnLista` en creación/edición de habitación (GM/Emergencia) para activar o ocultar la `X` de eliminar en las listas.
-    - se removieron botones grandes `Abrir/Editar/Eliminar` en listas; ahora abrir es por clic en tarjeta con contraste (hover/selección: fondo azul marino, texto blanco).
-    - `Editar` pasa a ícono circular pequeño superior derecho y en Emergencia se añadió círculo verde de encamamiento a la izquierda del lápiz.
-    - la `X` de eliminación en lista solo aparece cuando el switch está activo; para no-admin muestra modal blur con mensaje de restricción.
-    - se retiró el botón de `Limpiar habitación` en vistas de detalle (GM/Emergencia) para reducir riesgo operativo desde esa pantalla.
-    - al eliminar cuenta finalizada en historial, se relajó el filtro de movimientos vinculados (ya no depende de `"(cierre)"` en descripción) para evitar residuos en totales generales.
+    - se agregÃ³ switch persistente `mostrarBotonEliminarEnLista` en creaciÃ³n/ediciÃ³n de habitaciÃ³n (GM/Emergencia) para activar o ocultar la `X` de eliminar en las listas.
+    - se removieron botones grandes `Abrir/Editar/Eliminar` en listas; ahora abrir es por clic en tarjeta con contraste (hover/selecciÃ³n: fondo azul marino, texto blanco).
+    - `Editar` pasa a Ã­cono circular pequeÃ±o superior derecho y en Emergencia se aÃ±adiÃ³ cÃ­rculo verde de encamamiento a la izquierda del lÃ¡piz.
+    - la `X` de eliminaciÃ³n en lista solo aparece cuando el switch estÃ¡ activo; para no-admin muestra modal blur con mensaje de restricciÃ³n.
+    - se retirÃ³ el botÃ³n de `Limpiar habitaciÃ³n` en vistas de detalle (GM/Emergencia) para reducir riesgo operativo desde esa pantalla.
+    - al eliminar cuenta finalizada en historial, se relajÃ³ el filtro de movimientos vinculados (ya no depende de `"(cierre)"` en descripciÃ³n) para evitar residuos en totales generales.
 - Pendientes:
-    - validar visualmente en navegador (desktop/móvil) la experiencia de selección de tarjeta y clic de apertura.
-    - validar en datos reales que la eliminación de cuenta finalizada retire completamente los montos de totales del historial general.
-    - confirmar si desean reemplazar la letra `B` del círculo de encamamiento por un ícono SVG institucional del sistema.
-    - ajuste aplicado posterior: `vista=general` en Historial ahora consolida desde `gm_resumen_historico` (no desde `gm_movimiento_cuenta`) para evitar que movimientos residuales reinyecten montos después de eliminar una cuenta finalizada.
+    - validar visualmente en navegador (desktop/mÃ³vil) la experiencia de selecciÃ³n de tarjeta y clic de apertura.
+    - validar en datos reales que la eliminaciÃ³n de cuenta finalizada retire completamente los montos de totales del historial general.
+    - confirmar si desean reemplazar la letra `B` del cÃ­rculo de encamamiento por un Ã­cono SVG institucional del sistema.
+    - ajuste aplicado posterior: `vista=general` en Historial ahora consolida desde `gm_resumen_historico` (no desde `gm_movimiento_cuenta`) para evitar que movimientos residuales reinyecten montos despuÃ©s de eliminar una cuenta finalizada.
 
 ### 2026-04-08 - Hardening de eliminaciones: solo ADMIN + blur + borrado integral en historial por habitacion
 - Objetivo: corregir boton de limpiar habitacion (Gastos Medicos/Emergencia), restringir eliminaciones sensibles a ADMIN con alerta blur y agregar eliminacion integral de cuentas finalizadas en Historial por habitacion.
@@ -168,7 +292,7 @@
     - se ajustaron acciones superiores y dropdown `Descargar` con estilos institucionales: `Excel` verde oscuro y `PDF` rojo oscuro (texto blanco).
     - se corrigio grafica de ingresos por dia usando altura en pixeles para evitar barras planas.
     - se removio columna `Modulo` de tabla web, reordenando columnas con `Paciente` como segunda y `Procedimiento` como tercera; el modulo activo ahora se refleja en un titulo superior azul oscuro.
-    - el Excel se amplió a 3 hojas (`Resumen`, `Detalle`, `Honorarios`) con formato de bordes/cabeceras oscuras y listado detallado de honorarios por doctor/cargo/origen/monto por paciente.
+    - el Excel se ampliÃ³ a 3 hojas (`Resumen`, `Detalle`, `Honorarios`) con formato de bordes/cabeceras oscuras y listado detallado de honorarios por doctor/cargo/origen/monto por paciente.
 - Pendientes:
     - validar en UI real que el picker de mes y los botones de modulo cubran completamente el flujo operativo en desktop y movil.
     - confirmar con contabilidad si desean mantener tambien detalle de honorarios agrupado por paciente en una cuarta hoja opcional.
@@ -223,7 +347,7 @@
     - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
     - src/main/resources/templates/emergencia/habitacion.html
 - Decisiones:
-    - backend: `POST /{id}/eliminar` en ambos controladores ahora valida usuario actual y bloquea accion cuando no es `ADMIN`, retornando mensaje `No es posible realizar esta acción sin Administrador.`.
+    - backend: `POST /{id}/eliminar` en ambos controladores ahora valida usuario actual y bloquea accion cuando no es `ADMIN`, retornando mensaje `No es posible realizar esta acciÃ³n sin Administrador.`.
     - frontend: el boton `Limpiar habitacion` conserva posicion/estilo, pero usa flag de permiso (`gmPuedeLimpiarHabitacion`) y muestra modal con blur de accion restringida para no-admin.
     - farmacia: se renombro `Farmacia Interna` a `Farmacia de Uso Interno` y `Farmacia Externa` a `Farmacia al Publico` en dropdowns, etiquetas de items y metadatos de busqueda.
     - se agrego nueva tarjeta de ingreso exclusiva para `Farmacia al Publico` (origen fijo `EXTERNA`) para operacion separada dentro de la misma seccion.
@@ -253,7 +377,7 @@
     - src/main/resources/templates/contabilidad/honorarios-medicos.html
     - src/main/java/com/medident/medident/controllers/ContabilidadController.java
 - Decisiones:
-    - se hizo mas angosto el bloque de fecha y se agregaron flechas compactas `‹` y `›` para avanzar/retroceder por dia en modo `Dia`.
+    - se hizo mas angosto el bloque de fecha y se agregaron flechas compactas `â€¹` y `â€º` para avanzar/retroceder por dia en modo `Dia`.
     - los date pickers ahora usan `data-submit-form="nearest"` para aplicar automaticamente al elegir fecha (sin requerir click adicional en `Aplicar filtros`).
     - `Exportar Excel` se estandarizo en verde oscuro con texto blanco y `Imprimir PDF` en rojo oscuro con texto blanco.
     - se conectaron los filtros de cabecera `tf0..tf6` al backend para vista y exportaciones, de modo que Excel/PDF salgan solo con las filas filtradas actualmente.
@@ -285,54 +409,54 @@
     - se ajusto el marco de pagina a grosor real `0.25mm` (conversion a puntos PDF) para un acabado mas fino y elegante.
     - se reemplazo el cierre anterior por un bloque dedicado de `Firma y sello del medico`, dejando espacio libre visible debajo del contenido medico para firma y sello.
 - Pendientes:
-    - validar en produccion con una receta real que el PDF abre en la pestaña nueva sin 500 y que el bloque de firma/sello cumple el flujo operativo del doctor.
+    - validar en produccion con una receta real que el PDF abre en la pestaÃ±a nueva sin 500 y que el bloque de firma/sello cumple el flujo operativo del doctor.
 
-### 2026-04-06 - Contabilidad: filtro RolMedico operativo en Honorarios Médicos
-- Objetivo: hacer que el filtro `Rol (Especialidad)` en `Contabilidad > Honorarios Médicos` muestre y filtre por los roles reales de doctores (`RolMedico`) aunque los históricos no traigan `cargo`.
+### 2026-04-06 - Contabilidad: filtro RolMedico operativo en Honorarios MÃ©dicos
+- Objetivo: hacer que el filtro `Rol (Especialidad)` en `Contabilidad > Honorarios MÃ©dicos` muestre y filtre por los roles reales de doctores (`RolMedico`) aunque los histÃ³ricos no traigan `cargo`.
 - Archivos tocados:
     - src/main/java/com/medident/medident/services/ContabilidadHonorariosService.java
     - src/main/resources/templates/contabilidad/honorarios-medicos.html
 - Decisiones:
-    - `rolesDisponibles` ahora se arma desde el catálogo de doctores en BD (`Doctor.getEspecialidad()`), no solo desde `cargo` del histórico.
-    - para cada fila del reporte, si existe `doctorId`, el rol se resuelve prioritariamente desde el doctor en BD; si no, se usa `cargo` histórico como fallback.
-    - se mantiene compatibilidad con datos legacy y con el flujo actual de exportación Excel/PDF.
-    - en UI, el combo `Doctor` ahora depende del `Rol`: al seleccionar un rol, solo muestra doctores de ese rol, manteniendo la opción `Todos` en ambos filtros.
-    - se ajustó layout de filtros para dejar `Doctor` en la misma fila a la derecha de `Rol`, con campo `Fecha` más compacto.
-    - se agregaron filtros rápidos por columna en la cabecera de la tabla (estilo Excel) y separadores visuales `|` centrados entre columnas.
+    - `rolesDisponibles` ahora se arma desde el catÃ¡logo de doctores en BD (`Doctor.getEspecialidad()`), no solo desde `cargo` del histÃ³rico.
+    - para cada fila del reporte, si existe `doctorId`, el rol se resuelve prioritariamente desde el doctor en BD; si no, se usa `cargo` histÃ³rico como fallback.
+    - se mantiene compatibilidad con datos legacy y con el flujo actual de exportaciÃ³n Excel/PDF.
+    - en UI, el combo `Doctor` ahora depende del `Rol`: al seleccionar un rol, solo muestra doctores de ese rol, manteniendo la opciÃ³n `Todos` en ambos filtros.
+    - se ajustÃ³ layout de filtros para dejar `Doctor` en la misma fila a la derecha de `Rol`, con campo `Fecha` mÃ¡s compacto.
+    - se agregaron filtros rÃ¡pidos por columna en la cabecera de la tabla (estilo Excel) y separadores visuales `|` centrados entre columnas.
     - los filtros de tabla ahora persisten al recargar usando URL (`tf0..tf6`) y `localStorage` como fallback.
 - Pendientes:
-    - validar en producción que el combo `Rol (Especialidad)` ya liste todos los roles y que al combinar con filtro de doctor devuelva resultados esperados.
+    - validar en producciÃ³n que el combo `Rol (Especialidad)` ya liste todos los roles y que al combinar con filtro de doctor devuelva resultados esperados.
 
-### 2026-04-06 - SecurityConfig: hardening de redirección y extracción de IP
-- Objetivo: reducir riesgo de redirección externa y spoof de IP en auditoría/rate-limit sin cambiar flujos funcionales de login.
+### 2026-04-06 - SecurityConfig: hardening de redirecciÃ³n y extracciÃ³n de IP
+- Objetivo: reducir riesgo de redirecciÃ³n externa y spoof de IP en auditorÃ­a/rate-limit sin cambiar flujos funcionales de login.
 - Archivos tocados:
     - src/main/java/com/medident/medident/config/SecurityConfig.java
 - Decisiones:
-    - en manejo de `CsrfException`, la redirección por `Referer` ahora solo permite destinos internos validados (mismo host/contexto).
-    - se eliminó la redirección directa a `Referer` sin validación para prevenir open redirect.
-    - `extraerIp(...)` ahora confía `X-Forwarded-For`/`X-Real-IP` únicamente cuando la petición viene de proxy confiable (loopback/private/link-local), con validación de formato IP.
-    - si no hay proxy confiable o cabeceras inválidas, se usa `request.getRemoteAddr()`.
+    - en manejo de `CsrfException`, la redirecciÃ³n por `Referer` ahora solo permite destinos internos validados (mismo host/contexto).
+    - se eliminÃ³ la redirecciÃ³n directa a `Referer` sin validaciÃ³n para prevenir open redirect.
+    - `extraerIp(...)` ahora confÃ­a `X-Forwarded-For`/`X-Real-IP` Ãºnicamente cuando la peticiÃ³n viene de proxy confiable (loopback/private/link-local), con validaciÃ³n de formato IP.
+    - si no hay proxy confiable o cabeceras invÃ¡lidas, se usa `request.getRemoteAddr()`.
 - Pendientes:
-    - monitorear logs de actividad/login en producción para confirmar que la IP reportada se mantiene consistente detrás del proxy de Render/Cloudflare.
+    - monitorear logs de actividad/login en producciÃ³n para confirmar que la IP reportada se mantiene consistente detrÃ¡s del proxy de Render/Cloudflare.
 
-### 2026-04-06 - Producción Render: robustez de datasource JPA para evitar caída por Dialect/JDBC metadata
+### 2026-04-06 - ProducciÃ³n Render: robustez de datasource JPA para evitar caÃ­da por Dialect/JDBC metadata
 - Objetivo: prevenir fallos de arranque en Render cuando cambian nombres de variables de entorno de base de datos (`Unable to determine Dialect without JDBC metadata`).
 - Archivos tocados:
     - src/main/resources/application-prod.properties
     - render.yaml
 - Decisiones:
-    - `spring.datasource.*` en prod ahora acepta fallback por múltiples nombres: `DB_*`, `SPRING_DATASOURCE_*`, `DATABASE_*`, `JDBC_DATABASE_URL`.
-    - se agregó `spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect` como respaldo explícito para Hibernate.
-    - en `render.yaml` se declararon variables alternativas de datasource para evitar desalineación entre dashboard y app.
+    - `spring.datasource.*` en prod ahora acepta fallback por mÃºltiples nombres: `DB_*`, `SPRING_DATASOURCE_*`, `DATABASE_*`, `JDBC_DATABASE_URL`.
+    - se agregÃ³ `spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect` como respaldo explÃ­cito para Hibernate.
+    - en `render.yaml` se declararon variables alternativas de datasource para evitar desalineaciÃ³n entre dashboard y app.
 - Pendientes:
-    - confirmar en Render que al menos un set completo de variables (`URL`, `USERNAME`, `PASSWORD`) esté configurado con valores válidos.
+    - confirmar en Render que al menos un set completo de variables (`URL`, `USERNAME`, `PASSWORD`) estÃ© configurado con valores vÃ¡lidos.
 
-### 2026-04-06 - Render blueprint: alineación de nombre de servicio único
-- Objetivo: evitar recreación/despliegue accidental del servicio legado `medident` y dejar un único servicio objetivo para producción.
+### 2026-04-06 - Render blueprint: alineaciÃ³n de nombre de servicio Ãºnico
+- Objetivo: evitar recreaciÃ³n/despliegue accidental del servicio legado `medident` y dejar un Ãºnico servicio objetivo para producciÃ³n.
 - Archivos tocados:
     - render.yaml
 - Decisiones:
-    - se desactivó el blueprint en repo dejando `render.yaml` sin servicios (`services: []`) para evitar creación automática de servicios en Render.
+    - se desactivÃ³ el blueprint en repo dejando `render.yaml` sin servicios (`services: []`) para evitar creaciÃ³n automÃ¡tica de servicios en Render.
 - Pendientes:
     - en Render, desactivar/eliminar el Blueprint activo y conservar solo el servicio manual `Multimedica Quiche`.
 
@@ -373,10 +497,10 @@
 - Decisiones:
     - se definio regla central `colorAgendaPorRol(...)` en `Doctor` y se aplica automaticamente al asignar `RolMedico`.
     - mapeo oscuro por rol:
-      `CIRUJANO->VINO`, `MEDICINA_INTERNA->AZUL_OSCURO`, `GINECOLOGO->MORADO_OSCURO`, `PEDIATRA->TEAL_OSCURO`, `TRAUMATOLOGIA->NARANJA_QUEMADO`, `TECNICO_ANESTESIA->GRIS_GRAFITO`, `ANESTESISTA->VERDE_OSCURO`, `TERAPISTA->TEAL_OSCURO`, `OTORRINOLARINGOLOGO->MORADO_OSCURO`.
+      `CIRUJANO->VINO`, `MEDICINA_INTERNA->AZUL_OSCURO`, `GINECOLOGO->MORADO_OSCURO`, `PEDIATRA->TEAL_OSCURO`, `TRAUMATOLOGIA->NARANJA_QUEMADO`, `TECNICO_ANESTESIA->GRIS_GRAFITO`, `ANESTESIOLOGO->VERDE_OSCURO`, `TERAPISTA->TEAL_OSCURO`, `OTORRINOLARINGOLOGO->MORADO_OSCURO`.
     - al crear/editar doctor, el backend fuerza color segun rol para mantener consistencia del sistema.
     - se agrego sincronizacion al iniciar (`DoctorRoleColorSyncRunner`) para actualizar doctores existentes con rol detectado y color correspondiente.
-    - plantilla/importacion Excel ahora permite `Color Agenda` opcional (vacío o `AUTO`) y, en esos casos, aplica color automatico por rol.
+    - plantilla/importacion Excel ahora permite `Color Agenda` opcional (vacÃ­o o `AUTO`) y, en esos casos, aplica color automatico por rol.
     - en formularios de doctores se mostro el campo de color como automatico por especialidad para evitar confusion operativa.
 - Pendientes:
     - validar en entorno real que al arrancar aplicacion se reflejen colores por rol en la lista de doctores.
@@ -407,7 +531,7 @@
     - src/main/resources/templates/doctores/nuevo.html
     - src/main/resources/templates/doctores/editar.html
 - Decisiones:
-    - se agrego `Doctor.RolMedico` con los valores: `CIRUJANO`, `MEDICINA_INTERNA`, `GINECOLOGO`, `PEDIATRA`, `TRAUMATOLOGIA`, `TECNICO_ANESTESIA`, `ANESTESISTA`, `TERAPISTA`, `OTORRINOLARINGOLOGO`.
+    - se agrego `Doctor.RolMedico` con los valores: `CIRUJANO`, `MEDICINA_INTERNA`, `GINECOLOGO`, `PEDIATRA`, `TRAUMATOLOGIA`, `TECNICO_ANESTESIA`, `ANESTESIOLOGO`, `TERAPISTA`, `OTORRINOLARINGOLOGO`.
     - se agrego columna nueva `rol_medico` (enum string) y se dejo compatibilidad con datos legacy de `especialidad`.
     - `getEspecialidad()` ahora devuelve la etiqueta del rol medico para no romper filtros y vistas existentes que consumen "Especialidad".
     - formularios de doctores ahora usan selector de `rolMedico` con etiqueta visual "Especialidad".
@@ -643,7 +767,7 @@
 - Decisiones:
     - se usa `Doctor.especialidad` como fuente de "Rol"
     - se agregaron endpoints JSON `/api/doctores/roles` y `/api/doctores` en ambos controladores
-    - filtros soportados por rol y búsqueda (`q`) sobre nombre/especialidad
+    - filtros soportados por rol y bÃºsqueda (`q`) sobre nombre/especialidad
 - Pendientes:
     - conectar estos endpoints en `detalle.html` y `habitacion.html` con soporte dual manual/BD
     - persistir `doctorId` en items de honorario para trazabilidad en reportes de Contabilidad
@@ -706,3 +830,19 @@
     - implementar validacion de PIN para firma/generacion de receta
     - agregar envio por WhatsApp y correo con trazabilidad
     - evaluar persistencia opcional de recetas libres para historial futuro
+
+### 2026-04-09 - Correccion definitiva de flujo Paciente Registrado en Gastos Medicos
+- Objetivo: evitar que al confirmar un paciente registrado se intente registrar uno nuevo y dispare alerta de duplicado por DPI.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/GmHabitacionService.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se elimino la auto-creacion/validacion de paciente desde `GmHabitacionService.guardarPaciente`.
+    - el servicio de habitacion ahora solo persiste el snapshot del paciente en la cuenta.
+    - el alta de nuevos pacientes en modulo Pacientes queda exclusivamente en el controlador (`GUARDAR_NUEVO`), evitando cruces con `CONFIRMAR_REGISTRADO`.
+- Pendientes:
+    - validar en UI los 3 escenarios: `Paciente nuevo`, `Paciente registrado` y `Actualizar paciente`.
+    - confirmar en ambiente real que no vuelve a aparecer el modal "Paciente ya registrado" al confirmar un paciente registrado.
+
+
+

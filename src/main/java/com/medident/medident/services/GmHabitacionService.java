@@ -7,14 +7,9 @@ import com.medident.medident.repositories.GmHabitacionStoreRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
-import com.medident.medident.repositories.PacienteRepository;
-import com.medident.medident.repositories.UsuarioRepository;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -34,8 +29,6 @@ public class GmHabitacionService {
     private final MedicamentoRepository medicamentoRepository;
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
-    private final PacienteRepository pacienteRepository;
-    private final UsuarioRepository usuarioRepository;
 
     private final Map<Long, GmHabitacion> db = new ConcurrentHashMap<>();
     private final Map<Long, GmHabitacion> cache = db;
@@ -58,9 +51,7 @@ public class GmHabitacionService {
             ObjectMapper objectMapper,
             MedicamentoRepository medicamentoRepository,
             InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
-            InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
-            PacienteRepository pacienteRepository,
-            UsuarioRepository usuarioRepository
+            InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository
     ) {
         this.farmaciaInternaService = farmaciaInternaService;
         this.storeRepo = storeRepo;
@@ -69,8 +60,6 @@ public class GmHabitacionService {
         this.medicamentoRepository = medicamentoRepository;
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
-        this.pacienteRepository = pacienteRepository;
-        this.usuarioRepository = usuarioRepository;
     }
 
     @PostConstruct
@@ -431,9 +420,6 @@ public class GmHabitacionService {
         ensureCollections(h);
         ensureNumericDefaults(h);
 
-        String prevDpi = trimOrNull(h.getPacienteDpi());
-        String prevNombre = trimOrNull(h.getPacienteNombre());
-
         h.setPacienteNombre(trimOrNull(pacienteNombre));
         h.setPacienteDpi(trimOrNull(pacienteDpi));
         h.setPacienteTelefono(trimOrNull(pacienteTelefono));
@@ -463,97 +449,14 @@ public class GmHabitacionService {
             }
         }
 
-        tryRegistrarPacienteNuevoDesdeHabitacion(h, prevDpi, prevNombre);
+        // El alta de pacientes en el modulo Pacientes se hace desde el controlador.
+        // Aqui solo guardamos el snapshot del paciente en la cuenta/habitacion.
 
         h.setCostoHabitacion(BigDecimal.ZERO);
         h.setDiasHabitacion(0);
 
         safeRecalcular(h, "guardarPaciente");
         persist(h);
-    }
-
-    private void tryRegistrarPacienteNuevoDesdeHabitacion(GmHabitacion h, String prevDpi, String prevNombre) {
-        if (h == null) return;
-
-        boolean yaTenia = (prevDpi != null && !prevDpi.isBlank()) || (prevNombre != null && !prevNombre.isBlank());
-        if (yaTenia) return;
-
-        String fullName = trimOrNull(h.getPacienteNombre());
-        String dpi = trimOrNull(h.getPacienteDpi());
-
-        if (fullName == null) return;
-
-        Usuario usuario = getUsuarioActual();
-        Clinica clinica = (usuario != null ? usuario.getClinica() : null);
-        Long clinicaId = (clinica != null ? clinica.getId() : null);
-
-        if (dpi != null) {
-            Optional<Paciente> existente = (clinicaId != null)
-                    ? pacienteRepository.findByDpiAndClinica_Id(dpi, clinicaId)
-                    : pacienteRepository.findByDpi(dpi);
-
-            if (existente.isPresent()) {
-                throw new IllegalArgumentException(
-                        "Ya existe un paciente registrado con este DPI. Selecciónalo como “Registrado”."
-                );
-            }
-        }
-
-        Paciente p = new Paciente();
-        p.setDpi(dpi);
-
-        NameParts parts = splitNombreApellido(fullName);
-        p.setNombres(parts.nombres);
-        p.setApellidos(parts.apellidos);
-
-        p.setEdad(h.getPacienteEdad());
-        p.setTelefono(trimOrNull(h.getPacienteTelefono()));
-        p.setEmail(trimOrNull(h.getPacienteCorreo()));
-        p.setClinica(clinica);
-
-        try {
-            pacienteRepository.save(p);
-        } catch (DataIntegrityViolationException dup) {
-            throw new IllegalArgumentException(
-                    "No se pudo registrar el paciente nuevo. Verifica si ya existe con el mismo DPI."
-            );
-        }
-    }
-
-    private static class NameParts {
-        final String nombres;
-        final String apellidos;
-
-        NameParts(String nombres, String apellidos) {
-            this.nombres = nombres;
-            this.apellidos = apellidos;
-        }
-    }
-
-    private static NameParts splitNombreApellido(String fullName) {
-        String s = (fullName == null) ? "" : fullName.trim().replaceAll("\\s+", " ");
-        if (s.isBlank()) return new NameParts(null, null);
-
-        String[] parts = s.split(" ");
-        if (parts.length == 1) return new NameParts(s, null);
-
-        String apellido = parts[parts.length - 1];
-        String nombres = String.join(" ", Arrays.copyOf(parts, parts.length - 1));
-        return new NameParts(nombres.isBlank() ? null : nombres, apellido.isBlank() ? null : apellido);
-    }
-
-    private Usuario getUsuarioActual() {
-        try {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (auth == null || !auth.isAuthenticated()) return null;
-
-            String username = auth.getName();
-            if (username == null || username.isBlank()) return null;
-
-            return usuarioRepository.findByUsername(username).orElse(null);
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     public void guardarPlanTratamiento(Long id, String planTratamiento) {

@@ -584,6 +584,7 @@ public class ContabilidadController {
         List<ContabilidadHonorariosService.HonorarioFila> filasFiltradas = applyTableFilters(
                 reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6
         );
+        List<HonorarioGrupoVista> gruposFiltrados = agruparHonorariosPorDoctor(filasFiltradas);
         BigDecimal totalFiltrado = sumMonto(filasFiltradas);
         Map<String, String> tableFilters = buildTableFiltersMap(tf0, tf1, tf2, tf3, tf4, tf5, tf6);
 
@@ -595,6 +596,7 @@ public class ContabilidadController {
         model.addAttribute("rolesDisponibles", reporte.rolesDisponibles());
         model.addAttribute("doctoresDisponibles", reporte.doctoresDisponibles());
         model.addAttribute("filas", filasFiltradas);
+        model.addAttribute("grupos", gruposFiltrados);
         model.addAttribute("total", totalFiltrado);
 
         model.addAttribute("excelUrl", buildExportUrl("excel", periodoNorm, desde, hasta, reporte.rolSeleccionado(), reporte.doctorIdSeleccionado(), tableFilters));
@@ -828,7 +830,7 @@ public class ContabilidadController {
 
             rowIdx++;
             var header = sheet.createRow(rowIdx++);
-            String[] cols = {"Fecha", "Modulo", "Habitacion", "Paciente", "Doctor", "Rol", "Monto"};
+            String[] cols = {"Fecha", "Doctor", "Especialidad", "Modulo", "Habitacion", "Paciente", "Monto"};
             for (int i = 0; i < cols.length; i++) {
                 var c = header.createCell(i);
                 c.setCellValue(cols[i]);
@@ -838,11 +840,11 @@ public class ContabilidadController {
             for (ContabilidadHonorariosService.HonorarioFila fila : filasFiltradas) {
                 var r = sheet.createRow(rowIdx++);
                 r.createCell(0).setCellValue(formatDateTime(fila.fecha()));
-                r.createCell(1).setCellValue(nonNull(fila.modulo()));
-                r.createCell(2).setCellValue(nonNull(fila.habitacionNombre()));
-                r.createCell(3).setCellValue(nonNull(fila.pacienteNombre()));
-                r.createCell(4).setCellValue(nonNull(fila.doctorNombre()));
-                r.createCell(5).setCellValue(nonNull(fila.cargo()));
+                r.createCell(1).setCellValue(nonNull(fila.doctorNombre()));
+                r.createCell(2).setCellValue(nonNull(fila.cargo()));
+                r.createCell(3).setCellValue(nonNull(fila.modulo()));
+                r.createCell(4).setCellValue(nonNull(fila.habitacionNombre()));
+                r.createCell(5).setCellValue(nonNull(fila.pacienteNombre()));
                 var montoCell = r.createCell(6);
                 montoCell.setCellValue((fila.monto() == null ? BigDecimal.ZERO : fila.monto()).doubleValue());
                 montoCell.setCellStyle(moneyStyle);
@@ -930,24 +932,24 @@ public class ContabilidadController {
             subtitle.setSpacingAfter(10f);
             document.add(subtitle);
 
-            PdfPTable table = new PdfPTable(new float[]{1.5f, 1.1f, 1.3f, 1.7f, 1.6f, 1.4f, 1.1f});
+            PdfPTable table = new PdfPTable(new float[]{1.5f, 1.7f, 1.4f, 1.1f, 1.3f, 1.7f, 1.1f});
             table.setWidthPercentage(100f);
 
             addPdfHeader(table, "Fecha", headerFont);
+            addPdfHeader(table, "Doctor", headerFont);
+            addPdfHeader(table, "Especialidad", headerFont);
             addPdfHeader(table, "Modulo", headerFont);
             addPdfHeader(table, "Habitacion", headerFont);
             addPdfHeader(table, "Paciente", headerFont);
-            addPdfHeader(table, "Doctor", headerFont);
-            addPdfHeader(table, "Rol", headerFont);
             addPdfHeader(table, "Monto", headerFont);
 
             for (ContabilidadHonorariosService.HonorarioFila fila : filasFiltradas) {
                 addPdfCell(table, formatDateTime(fila.fecha()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.doctorNombre()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.cargo()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.modulo()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.habitacionNombre()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.pacienteNombre()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, nonNull(fila.doctorNombre()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, nonNull(fila.cargo()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, formatMoney(fila.monto()), cellFont, Element.ALIGN_RIGHT);
             }
 
@@ -1227,11 +1229,11 @@ public class ContabilidadController {
             if (fila == null) continue;
             String[] values = new String[]{
                     normalizeFilterText(formatDateTime(fila.fecha())),
+                    normalizeFilterText(nonNull(fila.doctorNombre())),
+                    normalizeFilterText(nonNull(fila.cargo())),
                     normalizeFilterText(nonNull(fila.modulo())),
                     normalizeFilterText(nonNull(fila.habitacionNombre())),
                     normalizeFilterText(nonNull(fila.pacienteNombre())),
-                    normalizeFilterText(nonNull(fila.doctorNombre())),
-                    normalizeFilterText(nonNull(fila.cargo())),
                     normalizeFilterText(formatMoneyNumber(fila.monto()))
             };
 
@@ -1446,6 +1448,59 @@ public class ContabilidadController {
 
     private String nonNull(String value) {
         return value == null ? "" : value;
+    }
+
+    private List<HonorarioGrupoVista> agruparHonorariosPorDoctor(List<ContabilidadHonorariosService.HonorarioFila> filas) {
+        if (filas == null || filas.isEmpty()) {
+            return List.of();
+        }
+        Map<String, List<ContabilidadHonorariosService.HonorarioFila>> agrupados = new LinkedHashMap<>();
+        for (ContabilidadHonorariosService.HonorarioFila fila : filas) {
+            if (fila == null) {
+                continue;
+            }
+            String key;
+            if (fila.doctorId() != null) {
+                key = "ID:" + fila.doctorId();
+            } else {
+                key = "NOMBRE:" + normalizeFilterText(nonNull(fila.doctorNombre()));
+            }
+            agrupados.computeIfAbsent(key, ignored -> new ArrayList<>()).add(fila);
+        }
+
+        List<HonorarioGrupoVista> out = new ArrayList<>();
+        for (List<ContabilidadHonorariosService.HonorarioFila> grupoFilas : agrupados.values()) {
+            if (grupoFilas == null || grupoFilas.isEmpty()) {
+                continue;
+            }
+            ContabilidadHonorariosService.HonorarioFila first = grupoFilas.getFirst();
+            BigDecimal subtotal = BigDecimal.ZERO;
+            String especialidad = "";
+            for (ContabilidadHonorariosService.HonorarioFila fila : grupoFilas) {
+                if (fila == null) {
+                    continue;
+                }
+                subtotal = subtotal.add(fila.monto() == null ? BigDecimal.ZERO : fila.monto());
+                if (especialidad.isBlank() && fila.cargo() != null && !fila.cargo().isBlank()) {
+                    especialidad = fila.cargo();
+                }
+            }
+            out.add(new HonorarioGrupoVista(
+                    nonNull(first.doctorNombre()),
+                    especialidad,
+                    grupoFilas,
+                    subtotal
+            ));
+        }
+        return out;
+    }
+
+    private record HonorarioGrupoVista(
+            String doctorNombre,
+            String especialidad,
+            List<ContabilidadHonorariosService.HonorarioFila> filas,
+            BigDecimal subtotal
+    ) {
     }
 
     private record NominaPeriodoResolved(

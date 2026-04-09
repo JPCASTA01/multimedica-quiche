@@ -81,24 +81,35 @@
         <table th:fragment="tablaUsuarios" class="table">
             <thead>
             <tr>
-                <th>ID</th>
-                <th>Nombre</th>
-                <th>Usuario</th>
-                <th>Rol</th>
-                <th>Clínica</th>
-                <th>Acceso</th>
+                <th style="text-align:center;">ID</th>
+                <th class="col-sep">|</th>
+                <th style="text-align:center;">Nombre</th>
+                <th class="col-sep">|</th>
+                <th style="text-align:center;">Usuario</th>
+                <th class="col-sep">|</th>
+                <th style="text-align:center;">Rol</th>
+                <th class="col-sep">|</th>
+                <th style="text-align:center;">Clínica</th>
+                <th class="col-sep">|</th>
+                <th style="text-align:center;">Acceso</th>
+                <th class="col-sep">|</th>
                 <th style="width:360px;">Acciones</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="u, stat : ${usuarios}">
-                <td th:text="${stat.count}">1</td>
-                <td th:text="${u.nombreCompleto}">Nombre</td>
-                <td th:text="${u.username}">usuario</td>
-                <td th:text="${u.rol}">ROL</td>
-                <td th:text="${u.clinica != null ? u.clinica.nombre : '---'}">Clínica</td>
+                <td class="td-center" th:text="${stat.count}">1</td>
+                <td class="col-sep">|</td>
+                <td class="td-center" th:text="${u.nombreCompleto}">Nombre</td>
+                <td class="col-sep">|</td>
+                <td class="td-center" th:text="${u.username}">usuario</td>
+                <td class="col-sep">|</td>
+                <td class="td-center" th:text="${u.rol}">ROL</td>
+                <td class="col-sep">|</td>
+                <td class="td-center" th:text="${u.clinica != null ? u.clinica.nombre : '---'}">Clínica</td>
+                <td class="col-sep">|</td>
 
-                <td>
+                <td class="td-center">
                     <div class="acc-wrap">
 
                         <span th:if="${u.usarSoloTurnos}" class="acc-chip acc-chip-turnos">
@@ -117,6 +128,7 @@
                         </span>
                     </div>
                 </td>
+                <td class="col-sep">|</td>
 
                 <td class="row-actions">
                     <a class="btn btn-primary btn-edit"

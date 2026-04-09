@@ -163,7 +163,7 @@ public class FarmaciaAtencionController {
     // =========================
     // VENTA: COBRAR
     // =========================
-    @PostMapping("/venta/cobrar")
+        @PostMapping("/venta/cobrar")
     @ResponseBody
     @Transactional
     public Map<String, Object> cobrar(@RequestBody CobroRequest req,
@@ -174,7 +174,6 @@ public class FarmaciaAtencionController {
         if (caja == null) throw new RuntimeException("No hay caja creada hoy.");
         if (!caja.isAbierta()) throw new RuntimeException("Caja cerrada. Debes abrir cuenta.");
 
-        // Blindaje nulls
         caja.setTotalEfectivo(nz(caja.getTotalEfectivo()));
         caja.setTotalTarjeta(nz(caja.getTotalTarjeta()));
         caja.setTotalTransferencia(nz(caja.getTotalTransferencia()));
@@ -182,18 +181,11 @@ public class FarmaciaAtencionController {
 
         boolean hayMeds = (req != null && req.items != null && !req.items.isEmpty());
         boolean hayInsumos = (req != null && req.insumos != null && !req.insumos.isEmpty());
-        if (!hayMeds && !hayInsumos) throw new RuntimeException("Carrito vacío.");
+        if (!hayMeds && !hayInsumos) throw new RuntimeException("Carrito vacio.");
 
-        MetodoPagoFarmacia mp = (req == null || req.metodoPago == null) ? MetodoPagoFarmacia.EFECTIVO : req.metodoPago;
-
-        // ✅ Transferencia: exigir cuenta activa
-        CuentaBancariaFarmacia cuentaSel = null;
-        if (mp == MetodoPagoFarmacia.TRANSFERENCIA) {
-            if (req.cuentaBancariaId == null) throw new RuntimeException("Selecciona una cuenta bancaria para Transferencia.");
-            cuentaSel = cuentaBancariaFarmaciaRepository.findById(req.cuentaBancariaId)
-                    .orElseThrow(() -> new RuntimeException("Cuenta bancaria inválida."));
-            if (!Boolean.TRUE.equals(cuentaSel.isActivo())) throw new RuntimeException("La cuenta bancaria está desactivada.");
-        }
+        MetodoPagoFarmacia metodoSolicitado = (req == null || req.metodoPago == null)
+                ? MetodoPagoFarmacia.EFECTIVO
+                : req.metodoPago;
 
         Clinica clinica = usuarioActual.getClinica();
         if (clinica == null && caja.getClinica() != null) {
@@ -206,43 +198,22 @@ public class FarmaciaAtencionController {
                     .map(Usuario::getClinica)
                     .filter(Objects::nonNull)
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("No se encontró una clínica activa para registrar la venta."));
+                    .orElseThrow(() -> new RuntimeException("No se encontro una clinica activa para registrar la venta."));
         }
 
         VentaFarmacia venta = new VentaFarmacia();
         venta.setClinica(clinica);
         venta.setCaja(caja);
         venta.setFechaHora(LocalDateTime.now());
-        venta.setMetodoPago(mp);
         venta.setCliente(safe(req.cliente));
         venta.setNit(safe(req.nit));
 
-        // ✅ Tarjeta / Transferencia: exigir número de transacción y guardar voucher opcional
-        if (mp == MetodoPagoFarmacia.TARJETA || mp == MetodoPagoFarmacia.TRANSFERENCIA) {
-            String tx = safe(req.numeroTransaccion);
-            if (tx.isEmpty()) throw new RuntimeException("Debe ingresar el número de transacción.");
-            venta.setNumeroTransaccion(tx);
-
-            if (req.voucherBase64 != null && !req.voucherBase64.isBlank()) {
-                try {
-                    byte[] imagen = Base64.getDecoder().decode(req.voucherBase64);
-                    venta.setVoucherImagen(imagen);
-                    venta.setVoucherNombreArchivo(safe(req.voucherNombreArchivo));
-                    venta.setVoucherTipoContenido(safe(req.voucherTipoContenido));
-                } catch (IllegalArgumentException ex) {
-                    throw new RuntimeException("Voucher inválido (Base64).", ex);
-                }
-            }
-        }
-
         if (venta.getDetalles() == null) venta.setDetalles(new ArrayList<>());
+        if (venta.getPagosDetalle() == null) venta.setPagosDetalle(new ArrayList<>());
 
         BigDecimal total = BigDecimal.ZERO;
         List<Map<String, Object>> resumenItems = new ArrayList<>();
 
-        // =========================
-        // 1) MEDICAMENTOS
-        // =========================
         if (req.items != null) {
             for (ItemCobro it : req.items) {
                 if (it == null || it.medicamentoId == null) continue;
@@ -266,7 +237,6 @@ public class FarmaciaAtencionController {
                 BigDecimal sub = pu.multiply(BigDecimal.valueOf(cant));
                 total = total.add(sub);
 
-                // Descontar stock
                 m.setStockActual(stock - cant);
                 medicamentoRepository.save(m);
 
@@ -290,9 +260,6 @@ public class FarmaciaAtencionController {
             }
         }
 
-        // =========================
-        // 2) INSUMOS / HOSPITALIZACIÓN
-        // =========================
         if (req.insumos != null) {
             for (InsumoCobro ins : req.insumos) {
                 if (ins == null) continue;
@@ -311,7 +278,7 @@ public class FarmaciaAtencionController {
                 det.setVenta(venta);
                 det.setMedicamento(null);
                 det.setNombreSnapshot(titulo);
-                det.setPresentacionSnapshot("Insumo/Hospitalización");
+                det.setPresentacionSnapshot("Insumo/Hospitalizacion");
                 det.setPrecioUnitario(costo);
                 det.setCantidad(cant);
                 det.setSubtotal(sub);
@@ -319,7 +286,7 @@ public class FarmaciaAtencionController {
 
                 Map<String, Object> ri = new LinkedHashMap<>();
                 ri.put("nombre", titulo);
-                ri.put("presentacion", "Insumo/Hospitalización");
+                ri.put("presentacion", "Insumo/Hospitalizacion");
                 ri.put("cantidad", cant);
                 ri.put("precioUnitario", costo);
                 ri.put("subtotal", sub);
@@ -327,16 +294,55 @@ public class FarmaciaAtencionController {
             }
         }
 
+        List<PagoSplitFarmacia> pagosAplicados = resolvePagosFarmacia(req, metodoSolicitado, total, clinica.getId());
+        MetodoPagoFarmacia metodoPersistir = pagosAplicados.size() > 1
+                ? MetodoPagoFarmacia.MIXTO
+                : pagosAplicados.get(0).metodoPago;
+        venta.setMetodoPago(metodoPersistir);
+
+        if (pagosAplicados.size() == 1) {
+            PagoSplitFarmacia split = pagosAplicados.get(0);
+            venta.setNumeroTransaccion(split.numeroTransaccion);
+            venta.setVoucherImagen(split.voucherImagen);
+            venta.setVoucherNombreArchivo(split.voucherNombreArchivo);
+            venta.setVoucherTipoContenido(split.voucherTipoContenido);
+        } else {
+            venta.setNumeroTransaccion(buildNumeroTransaccionResumen(pagosAplicados));
+            venta.setVoucherImagen(null);
+            venta.setVoucherNombreArchivo(null);
+            venta.setVoucherTipoContenido(null);
+        }
+
+        for (PagoSplitFarmacia split : pagosAplicados) {
+            VentaFarmaciaPagoDetalle detPago = new VentaFarmaciaPagoDetalle();
+            detPago.setVenta(venta);
+            detPago.setMetodoPago(split.metodoPago);
+            detPago.setMonto(split.monto);
+            detPago.setNumeroTransaccion(split.numeroTransaccion);
+            detPago.setCuentaBancaria(split.cuentaBancaria);
+            if (split.cuentaBancaria != null) {
+                detPago.setCuentaBanco(split.cuentaBancaria.getBanco());
+                detPago.setCuentaTipo(split.cuentaBancaria.getTipo());
+                detPago.setCuentaNombre(split.cuentaBancaria.getNombre());
+                detPago.setCuentaNumero(split.cuentaBancaria.getNumeroCuenta());
+            }
+            detPago.setVoucherImagen(split.voucherImagen);
+            detPago.setVoucherNombreArchivo(split.voucherNombreArchivo);
+            detPago.setVoucherTipoContenido(split.voucherTipoContenido);
+            venta.getPagosDetalle().add(detPago);
+        }
+
         venta.setTotal(total);
         VentaFarmacia saved = ventaFarmaciaRepository.save(venta);
 
-        // ✅ Actualizar caja según método
-        if (mp == MetodoPagoFarmacia.EFECTIVO) {
-            caja.setTotalEfectivo(nz(caja.getTotalEfectivo()).add(total));
-        } else if (mp == MetodoPagoFarmacia.TARJETA) {
-            caja.setTotalTarjeta(nz(caja.getTotalTarjeta()).add(total));
-        } else if (mp == MetodoPagoFarmacia.TRANSFERENCIA) {
-            caja.setTotalTransferencia(nz(caja.getTotalTransferencia()).add(total));
+        for (PagoSplitFarmacia split : pagosAplicados) {
+            if (split.metodoPago == MetodoPagoFarmacia.EFECTIVO) {
+                caja.setTotalEfectivo(nz(caja.getTotalEfectivo()).add(split.monto));
+            } else if (split.metodoPago == MetodoPagoFarmacia.TARJETA) {
+                caja.setTotalTarjeta(nz(caja.getTotalTarjeta()).add(split.monto));
+            } else if (split.metodoPago == MetodoPagoFarmacia.TRANSFERENCIA) {
+                caja.setTotalTransferencia(nz(caja.getTotalTransferencia()).add(split.monto));
+            }
         }
         cajaFarmaciaRepository.save(caja);
 
@@ -345,22 +351,13 @@ public class FarmaciaAtencionController {
         resp.put("fechaHora", saved.getFechaHora().toString());
         resp.put("cliente", saved.getCliente());
         resp.put("nit", saved.getNit());
-        resp.put("metodoPago", saved.getMetodoPago().name());
+        resp.put("metodoPago", pagosAplicados.size() > 1 ? MetodoPagoFarmacia.MIXTO.name() : saved.getMetodoPago().name());
         resp.put("numeroTransaccion", saved.getNumeroTransaccion());
         resp.put("total", saved.getTotal());
         resp.put("items", resumenItems);
         resp.put("caja", cajaToResponse(caja));
         resp.put("pdfUrl", "/farmacia/venta/" + saved.getId() + "/pdf");
-
-        if (cuentaSel != null) {
-            Map<String, Object> c = new LinkedHashMap<>();
-            c.put("id", cuentaSel.getId());
-            c.put("banco", cuentaSel.getBanco());
-            c.put("tipo", cuentaSel.getTipo());
-            c.put("nombre", cuentaSel.getNombre());
-            c.put("numeroCuenta", cuentaSel.getNumeroCuenta());
-            resp.put("cuentaBancaria", c);
-        }
+        resp.put("pagosDetalle", pagosAplicados.stream().map(this::toPagoDetalleResponse).toList());
 
         return resp;
     }
@@ -408,7 +405,6 @@ public class FarmaciaAtencionController {
         if (v.getDetalles() != null) v.getDetalles().size();
 
         BigDecimal total = nz(v.getTotal());
-        MetodoPagoFarmacia mp = (v.getMetodoPago() == null) ? MetodoPagoFarmacia.EFECTIVO : v.getMetodoPago();
 
         // 1) Devolver stock (solo medicamentos)
         if (v.getDetalles() != null) {
@@ -439,12 +435,27 @@ public class FarmaciaAtencionController {
                 cajaFresh.setTotalTarjeta(nz(cajaFresh.getTotalTarjeta()));
                 cajaFresh.setTotalTransferencia(nz(cajaFresh.getTotalTransferencia()));
 
-                if (mp == MetodoPagoFarmacia.EFECTIVO) {
-                    cajaFresh.setTotalEfectivo(clampNonNegative(nz(cajaFresh.getTotalEfectivo()).subtract(total)));
-                } else if (mp == MetodoPagoFarmacia.TARJETA) {
-                    cajaFresh.setTotalTarjeta(clampNonNegative(nz(cajaFresh.getTotalTarjeta()).subtract(total)));
-                } else if (mp == MetodoPagoFarmacia.TRANSFERENCIA) {
-                    cajaFresh.setTotalTransferencia(clampNonNegative(nz(cajaFresh.getTotalTransferencia()).subtract(total)));
+                if (v.getPagosDetalle() != null && !v.getPagosDetalle().isEmpty()) {
+                    for (VentaFarmaciaPagoDetalle pd : v.getPagosDetalle()) {
+                        if (pd == null) continue;
+                        BigDecimal monto = nz(pd.getMonto());
+                        if (pd.getMetodoPago() == MetodoPagoFarmacia.EFECTIVO) {
+                            cajaFresh.setTotalEfectivo(clampNonNegative(nz(cajaFresh.getTotalEfectivo()).subtract(monto)));
+                        } else if (pd.getMetodoPago() == MetodoPagoFarmacia.TARJETA) {
+                            cajaFresh.setTotalTarjeta(clampNonNegative(nz(cajaFresh.getTotalTarjeta()).subtract(monto)));
+                        } else if (pd.getMetodoPago() == MetodoPagoFarmacia.TRANSFERENCIA) {
+                            cajaFresh.setTotalTransferencia(clampNonNegative(nz(cajaFresh.getTotalTransferencia()).subtract(monto)));
+                        }
+                    }
+                } else {
+                    MetodoPagoFarmacia mp = (v.getMetodoPago() == null) ? MetodoPagoFarmacia.EFECTIVO : v.getMetodoPago();
+                    if (mp == MetodoPagoFarmacia.EFECTIVO) {
+                        cajaFresh.setTotalEfectivo(clampNonNegative(nz(cajaFresh.getTotalEfectivo()).subtract(total)));
+                    } else if (mp == MetodoPagoFarmacia.TARJETA) {
+                        cajaFresh.setTotalTarjeta(clampNonNegative(nz(cajaFresh.getTotalTarjeta()).subtract(total)));
+                    } else if (mp == MetodoPagoFarmacia.TRANSFERENCIA) {
+                        cajaFresh.setTotalTransferencia(clampNonNegative(nz(cajaFresh.getTotalTransferencia()).subtract(total)));
+                    }
                 }
 
                 cajaFarmaciaRepository.save(cajaFresh);
@@ -975,6 +986,7 @@ public class FarmaciaAtencionController {
         public Long cuentaBancariaId;
         public List<ItemCobro> items;
         public List<InsumoCobro> insumos;
+        public List<PagoMixtoItemCobro> pagosMixtos;
 
         public String numeroTransaccion;
         public String voucherBase64;
@@ -992,6 +1004,16 @@ public class FarmaciaAtencionController {
     public static class ItemCobro {
         public Long medicamentoId;
         public Integer cantidad;
+    }
+
+    public static class PagoMixtoItemCobro {
+        public MetodoPagoFarmacia metodoPago;
+        public BigDecimal monto;
+        public String numeroTransaccion;
+        public Long cuentaBancariaId;
+        public String voucherBase64;
+        public String voucherNombreArchivo;
+        public String voucherTipoContenido;
     }
 
     public static class CuentaBancariaReq {
@@ -1033,16 +1055,30 @@ public class FarmaciaAtencionController {
                 BigDecimal totalVenta = nz(venta.getTotal());
                 totalVentas = totalVentas.add(totalVenta);
 
-                MetodoPagoFarmacia metodo = venta.getMetodoPago() == null
-                        ? MetodoPagoFarmacia.EFECTIVO
-                        : venta.getMetodoPago();
+                if (venta.getPagosDetalle() != null && !venta.getPagosDetalle().isEmpty()) {
+                    for (VentaFarmaciaPagoDetalle pd : venta.getPagosDetalle()) {
+                        if (pd == null) continue;
+                        BigDecimal monto = nz(pd.getMonto());
+                        if (pd.getMetodoPago() == MetodoPagoFarmacia.EFECTIVO) {
+                            totalEfectivo = totalEfectivo.add(monto);
+                        } else if (pd.getMetodoPago() == MetodoPagoFarmacia.TARJETA) {
+                            totalTarjeta = totalTarjeta.add(monto);
+                        } else if (pd.getMetodoPago() == MetodoPagoFarmacia.TRANSFERENCIA) {
+                            totalTransferencia = totalTransferencia.add(monto);
+                        }
+                    }
+                } else {
+                    MetodoPagoFarmacia metodo = venta.getMetodoPago() == null
+                            ? MetodoPagoFarmacia.EFECTIVO
+                            : venta.getMetodoPago();
 
-                if (metodo == MetodoPagoFarmacia.EFECTIVO) {
-                    totalEfectivo = totalEfectivo.add(totalVenta);
-                } else if (metodo == MetodoPagoFarmacia.TARJETA) {
-                    totalTarjeta = totalTarjeta.add(totalVenta);
-                } else if (metodo == MetodoPagoFarmacia.TRANSFERENCIA) {
-                    totalTransferencia = totalTransferencia.add(totalVenta);
+                    if (metodo == MetodoPagoFarmacia.EFECTIVO) {
+                        totalEfectivo = totalEfectivo.add(totalVenta);
+                    } else if (metodo == MetodoPagoFarmacia.TARJETA) {
+                        totalTarjeta = totalTarjeta.add(totalVenta);
+                    } else if (metodo == MetodoPagoFarmacia.TRANSFERENCIA) {
+                        totalTransferencia = totalTransferencia.add(totalVenta);
+                    }
                 }
             }
         }
@@ -1055,6 +1091,167 @@ public class FarmaciaAtencionController {
                 totalTarjeta,
                 totalTransferencia
         );
+    }
+
+    private List<PagoSplitFarmacia> resolvePagosFarmacia(
+            CobroRequest req,
+            MetodoPagoFarmacia metodoSolicitado,
+            BigDecimal totalVenta,
+            Long clinicaId
+    ) {
+        BigDecimal total = nz(totalVenta).setScale(2, java.math.RoundingMode.HALF_UP);
+        if (total.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("El total de la venta debe ser mayor a 0.");
+        }
+
+        if (metodoSolicitado != MetodoPagoFarmacia.MIXTO) {
+            PagoSplitFarmacia split = new PagoSplitFarmacia();
+            split.metodoPago = metodoSolicitado == null ? MetodoPagoFarmacia.EFECTIVO : metodoSolicitado;
+            split.monto = total;
+
+            if (split.metodoPago == MetodoPagoFarmacia.TARJETA || split.metodoPago == MetodoPagoFarmacia.TRANSFERENCIA) {
+                split.numeroTransaccion = trimOrNull(req == null ? null : req.numeroTransaccion);
+                if (split.numeroTransaccion == null) {
+                    throw new RuntimeException("Debe ingresar el numero de transaccion.");
+                }
+
+                if (req != null && req.voucherBase64 != null && !req.voucherBase64.isBlank()) {
+                    split.voucherImagen = decodeVoucher(req.voucherBase64);
+                    split.voucherNombreArchivo = trimOrNull(req.voucherNombreArchivo);
+                    split.voucherTipoContenido = trimOrNull(req.voucherTipoContenido);
+                }
+            }
+
+            if (split.metodoPago == MetodoPagoFarmacia.TRANSFERENCIA) {
+                Long cuentaId = req == null ? null : req.cuentaBancariaId;
+                if (cuentaId == null) {
+                    throw new RuntimeException("Selecciona una cuenta bancaria para transferencia.");
+                }
+                split.cuentaBancaria = findCuentaActivaDeClinica(cuentaId, clinicaId);
+            }
+
+            return List.of(split);
+        }
+
+        List<PagoMixtoItemCobro> items = (req == null || req.pagosMixtos == null) ? List.of() : req.pagosMixtos;
+        if (items.isEmpty()) {
+            throw new RuntimeException("Debes registrar el desglose del pago mixto.");
+        }
+
+        List<PagoSplitFarmacia> out = new ArrayList<>();
+        BigDecimal acumulado = BigDecimal.ZERO;
+
+        for (PagoMixtoItemCobro item : items) {
+            if (item == null) continue;
+
+            MetodoPagoFarmacia metodo = item.metodoPago;
+            if (metodo == null || metodo == MetodoPagoFarmacia.MIXTO) {
+                continue;
+            }
+
+            BigDecimal monto = nz(item.monto).setScale(2, java.math.RoundingMode.HALF_UP);
+            if (monto.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            PagoSplitFarmacia split = new PagoSplitFarmacia();
+            split.metodoPago = metodo;
+            split.monto = monto;
+
+            if (metodo == MetodoPagoFarmacia.TARJETA || metodo == MetodoPagoFarmacia.TRANSFERENCIA) {
+                split.numeroTransaccion = trimOrNull(item.numeroTransaccion);
+                if (split.numeroTransaccion == null) {
+                    throw new RuntimeException("Cada pago con tarjeta/transferencia en mixto requiere numero de transaccion.");
+                }
+
+                if (item.voucherBase64 != null && !item.voucherBase64.isBlank()) {
+                    split.voucherImagen = decodeVoucher(item.voucherBase64);
+                    split.voucherNombreArchivo = trimOrNull(item.voucherNombreArchivo);
+                    split.voucherTipoContenido = trimOrNull(item.voucherTipoContenido);
+                }
+            }
+
+            if (metodo == MetodoPagoFarmacia.TRANSFERENCIA) {
+                if (item.cuentaBancariaId == null) {
+                    throw new RuntimeException("Cada transferencia en mixto requiere cuenta bancaria.");
+                }
+                split.cuentaBancaria = findCuentaActivaDeClinica(item.cuentaBancariaId, clinicaId);
+            }
+
+            out.add(split);
+            acumulado = acumulado.add(monto);
+        }
+
+        if (out.size() < 2) {
+            throw new RuntimeException("El pago mixto debe incluir al menos dos metodos con monto.");
+        }
+
+        if (acumulado.compareTo(total) != 0) {
+            throw new RuntimeException("La suma del pago mixto debe coincidir con el total de la venta.");
+        }
+
+        return out;
+    }
+
+    private CuentaBancariaFarmacia findCuentaActivaDeClinica(Long cuentaId, Long clinicaId) {
+        CuentaBancariaFarmacia cuenta = cuentaBancariaFarmaciaRepository
+                .findByIdAndClinica_Id(cuentaId, clinicaId)
+                .orElseThrow(() -> new RuntimeException("Cuenta bancaria invalida."));
+        if (!Boolean.TRUE.equals(cuenta.isActivo())) {
+            throw new RuntimeException("La cuenta bancaria esta desactivada.");
+        }
+        return cuenta;
+    }
+
+    private byte[] decodeVoucher(String voucherBase64) {
+        try {
+            return Base64.getDecoder().decode(voucherBase64);
+        } catch (IllegalArgumentException ex) {
+            throw new RuntimeException("Voucher invalido (Base64).", ex);
+        }
+    }
+
+    private String buildNumeroTransaccionResumen(List<PagoSplitFarmacia> pagos) {
+        List<String> txs = new ArrayList<>();
+        for (PagoSplitFarmacia p : pagos) {
+            String tx = trimOrNull(p.numeroTransaccion);
+            if (tx == null) continue;
+            txs.add(p.metodoPago + ":" + tx);
+        }
+        return txs.isEmpty() ? null : String.join(" | ", txs);
+    }
+
+    private Map<String, Object> toPagoDetalleResponse(PagoSplitFarmacia split) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("metodoPago", split.metodoPago == null ? null : split.metodoPago.name());
+        m.put("monto", split.monto);
+        m.put("numeroTransaccion", split.numeroTransaccion);
+        if (split.cuentaBancaria != null) {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("id", split.cuentaBancaria.getId());
+            c.put("banco", split.cuentaBancaria.getBanco());
+            c.put("tipo", split.cuentaBancaria.getTipo());
+            c.put("nombre", split.cuentaBancaria.getNombre());
+            c.put("numeroCuenta", split.cuentaBancaria.getNumeroCuenta());
+            m.put("cuentaBancaria", c);
+        }
+        return m;
+    }
+
+    private static String trimOrNull(String value) {
+        if (value == null) return null;
+        String out = value.trim();
+        return out.isEmpty() ? null : out;
+    }
+
+    private static final class PagoSplitFarmacia {
+        private MetodoPagoFarmacia metodoPago;
+        private BigDecimal monto = BigDecimal.ZERO;
+        private String numeroTransaccion;
+        private CuentaBancariaFarmacia cuentaBancaria;
+        private byte[] voucherImagen;
+        private String voucherNombreArchivo;
+        private String voucherTipoContenido;
     }
 
     private Map<String, Object> cajaToResponse(CajaFarmacia caja) {

@@ -20,7 +20,7 @@
     .fh-grid{ display:grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap:10px; align-items:end; }
     @media(max-width: 980px){ .fh-grid{ grid-template-columns:1fr; } }
 
-    /* ✅ Ajuste estética MEDIDENT para títulos/labels */
+    /* ? Ajuste est-tica MEDIDENT para t-tulos/labels */
     label{
       display:block;
       font-size:12px;
@@ -43,7 +43,7 @@
     }
     .input:focus{ border-color: rgba(37,99,235,55); box-shadow: 0 0 0 3px rgba(37,99,235,18); }
 
-    /* ✅ Totales: 3 columnas arriba + Total Ventas full-width abajo */
+    /* ? Totales: 3 columnas arriba + Total Ventas full-width abajo */
     .fh-tiles{
       display:grid;
       grid-template-columns: repeat(3, minmax(0,1fr));
@@ -64,7 +64,7 @@
     .fh-k{ font-size:12px; color:#64748b; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
     .fh-v{ margin-top:8px; font-size:22px; font-weight:900; color:#0f172a; }
 
-    /* ✅ Total Ventas destacado */
+    /* ? Total Ventas destacado */
     .fh-tile-total{
       grid-column: 1 / -1; /* full width */
       background:#0b3b2e;  /* verde bosque oscuro */
@@ -111,12 +111,12 @@
     .right{ text-align:right; }
     .muted{ color:#64748b; font-size:12px; }
 
-    /* ✅ Columna acciones centrada (encabezado + botones) */
+    /* ? Columna acciones centrada (encabezado + botones) */
     .fh-actions-head{ text-align:center !important; }
     .fh-actions-cell{ text-align:center; }
     .actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 
-    /* ✅ Método de pago: clase propia para evitar colisión con CSS global */
+    /* ? Método de pago: clase propia para evitar colisi-n con CSS global */
     .fh-pill{
       display:inline-flex;
       align-items:center;
@@ -135,14 +135,14 @@
       justify-content:center;
     }
 
-    /* ✅ Total por venta más grande */
+    /* ? Total por venta más grande */
     .fh-amount{
       font-size:16px;
       font-weight:900;
       color:#0f172a;
     }
 
-    /* ✅ Texto "Mostrando desde..." más limpio */
+    /* ? Texto "Mostrando desde..." más limpio */
     .fh-hint{
       margin-top:10px;
       padding-top:10px;
@@ -157,7 +157,7 @@
     }
     .fh-hint b{ color:#0f172a; font-weight:900; }
 
-    /* ✅ Flechas día (igual que Gastos Médicos) */
+    /* ? Flechas día (igual que Gastos Médicos) */
     .fh-day-nav{ display:flex; gap:8px; margin-left: 6px; }
     .fh-day-nav .btn{
       padding: 8px 12px;
@@ -270,13 +270,13 @@
 
           <div class="fh-hint">
             <span>Mostrando</span>
-            <span>desde</span> <b th:text="${desde}">—</b>
-            <span>hasta</span> <b th:text="${hasta}">—</b>.
+            <span>desde</span> <b th:text="${desde}">-</b>
+            <span>hasta</span> <b th:text="${hasta}">-</b>.
 
-            <!-- ✅ Flechas día -->
+            <!-- ? Flechas día -->
             <div class="fh-day-nav" id="fhDayNav">
-              <button class="btn btn-secondary" type="button" id="fhPrevDay">◀</button>
-              <button class="btn btn-secondary" type="button" id="fhNextDay">▶</button>
+              <button class="btn btn-secondary" type="button" id="fhPrevDay">?</button>
+              <button class="btn btn-secondary" type="button" id="fhNextDay">?</button>
             </div>
           </div>
         </form>
@@ -338,18 +338,29 @@
             <td>
               <div>
     <span class="fh-pill"
-          th:text="${v.metodoPago != null ? v.metodoPago.toString() : '—'}">
+          th:text="${v.metodoPago != null ? v.metodoPago.toString() : '-'}">
       Efectivo
     </span>
               </div>
 
-              <!-- ✅ Número de transacción en pequeño -->
+              <!-- ? Número de transacción en pequeño -->
               <div class="muted"
                    th:if="${v.numeroTransaccion != null and !#strings.isEmpty(v.numeroTransaccion)}"
                    style="margin-top:6px; font-size:11px;">
                 No. Transacción:
                 <span style="font-weight:900;"
                       th:text="${v.numeroTransaccion}">123456</span>
+              </div>
+
+              <div class="muted"
+                   th:if="${v.pagosDetalle != null and !#lists.isEmpty(v.pagosDetalle)}"
+                   style="margin-top:6px; font-size:11px; line-height:1.35;">
+                <div th:each="pd : ${v.pagosDetalle}">
+                  <span th:text="${pd.metodoPago != null ? pd.metodoPago.toString() : '-'}">Metodo</span>:
+                  Q.
+                  <span style="font-weight:900;"
+                        th:text="${#numbers.formatDecimal(pd.monto,1,'COMMA',2,'POINT')}">0.00</span>
+                </div>
               </div>
             </td>
 
@@ -397,13 +408,13 @@
   <div class="pin-backdrop no-print" id="pinBackdrop">
     <div class="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
       <div class="pin-head">
-        <div class="pin-title" id="pinTitle">Eliminar venta (Requiere Contraseña del Administrador)</div>
+        <div class="pin-title" id="pinTitle">Eliminar venta (Requiere Contrase-a del Administrador)</div>
         <button type="button" class="btn btn-secondary" id="pinClose">Cerrar</button>
       </div>
       <div class="pin-body">
         <div class="pin-row">
           <div class="muted" style="font-size:13px;">
-            Esta acción actualizará la caja y devolverá el stock. Por seguridad solo elimina ventas del día.
+            Esta acción actualizar- la caja y devolver- el stock. Por seguridad solo elimina ventas del día.
           </div>
           <div>
             <label>PIN</label>
@@ -550,3 +561,4 @@
 </div>
 </body>
 </html>
+

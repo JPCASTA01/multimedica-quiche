@@ -921,6 +921,56 @@
             <small>Cuenta registrada</small>
         </span>
                 </label>
+
+                <label class="fx-radio">
+                    <input type="radio" name="metodoPago" value="MIXTO">
+                    <span>
+            <strong>Mixto</strong>
+            <small>Efectivo/Tarjeta/Transferencia</small>
+        </span>
+                </label>
+            </div>
+
+            <div id="fxMixtoBox" style="display:none; margin-top:12px; border:1px solid rgba(15,23,42,.08); border-radius:14px; padding:12px;">
+                <div style="font-weight:900; margin-bottom:8px;">Desglose de pago mixto</div>
+
+                <div class="fx-row" style="grid-template-columns: 1fr 1fr 1fr; gap:12px; align-items:end;">
+                    <div class="fx-field" style="margin:0;">
+                        <label>Efectivo (Q.)</label>
+                        <input type="number" min="0" step="0.01" id="fxMixtoEfectivo" placeholder="0.00">
+                    </div>
+                    <div class="fx-field" style="margin:0;">
+                        <label>Tarjeta (Q.)</label>
+                        <input type="number" min="0" step="0.01" id="fxMixtoTarjeta" placeholder="0.00">
+                    </div>
+                    <div class="fx-field" style="margin:0;">
+                        <label>Transferencia (Q.)</label>
+                        <input type="number" min="0" step="0.01" id="fxMixtoTransferencia" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="fx-row" style="grid-template-columns: 1fr 1fr; gap:12px; align-items:end;">
+                    <div class="fx-field" style="margin:0;">
+                        <label>No. Transacción tarjeta</label>
+                        <input type="text" id="fxMixtoTxTarjeta" placeholder="Requerido si tarjeta > 0">
+                    </div>
+                    <div class="fx-field" style="margin:0;">
+                        <label>No. Transacción transferencia</label>
+                        <input type="text" id="fxMixtoTxTransferencia" placeholder="Requerido si transferencia > 0">
+                    </div>
+                </div>
+
+                <div class="fx-row" style="grid-template-columns: 1fr auto; gap:12px; align-items:end;">
+                    <div class="fx-field" style="margin:0;">
+                        <label>Cuenta bancaria para transferencia</label>
+                        <select id="fxMixtoCuenta" class="input" style="height:44px;">
+                            <option value="">Selecciona una cuenta</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="Fx.cargarCuentasMixto()">Actualizar cuentas</button>
+                </div>
+
+                <div class="fx-help">La suma del desglose debe coincidir con el total del carrito para confirmar.</div>
             </div>
 
             <!-- ✅ Datos de transacción (solo Tarjeta/Transferencia) -->
@@ -1384,34 +1434,125 @@
                 }
             };
             // ✅ UI: mostrar/ocultar voucher box según método
-            const syncVoucherBox = () => {
-                const metodo = document.querySelector('input[name="metodoPago"]:checked')?.value || 'EFECTIVO';
-                const box = document.getElementById('fxTxBox'); // ✅ correcto
-                if (!box) return;
+            const calcCartTotal = () => {
+                let total = 0;
+                state.items.forEach(it => total += (it.precio * it.cant));
+                return Number(total.toFixed(2));
+            };
 
-                // Recomendación: mostrar TX box solo para TARJETA (transferencia se captura en su modal)
-                if (metodo === 'TARJETA') {
-                    box.style.display = '';
-                } else {
-                    box.style.display = 'none';
-                    const nt = document.getElementById('fxNumeroTransaccion');
-                    const vf = document.getElementById('fxVoucherFile');
-                    if (nt) nt.value = '';
-                    if (vf) vf.value = '';
+            const readMontoMixto = (id) => {
+                const raw = (document.getElementById(id)?.value || '').trim();
+                if (!raw) return 0;
+                const n = Number(raw);
+                return Number.isFinite(n) ? n : NaN;
+            };
+
+            const renderMixtoCuentas = () => {
+                const select = document.getElementById('fxMixtoCuenta');
+                if (!select) return;
+                const current = (select.value || '').trim();
+                select.innerHTML = '<option value="">Selecciona una cuenta</option>';
+                (state.cuentasTransferencia || []).forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = String(c.id);
+                    opt.textContent = `${c.banco || 'Banco'} | ${c.numeroCuenta || 'Sin numero'}`;
+                    if (current && current === opt.value) opt.selected = true;
+                    select.appendChild(opt);
+                });
+                if (!select.value && state.selectedCuentaId) {
+                    select.value = String(state.selectedCuentaId);
                 }
             };
 
-            const openConfirmCobro = () => {
+            const cargarCuentasMixto = async () => {
+                try {
+                    const res = await fetch('/farmacia/transferencia/cuentas', {
+                        method: 'GET',
+                        headers: { 'Accept': 'application/json' },
+                        cache: 'no-store'
+                    });
+                    if (!res.ok) throw new Error('No se pudieron cargar las cuentas.');
+                    const data = await res.json();
+                    state.cuentasTransferencia = Array.isArray(data) ? data : [];
+                    renderMixtoCuentas();
+                } catch (e) {
+                    showErr('fxErrCobro', e?.message || 'No se pudieron cargar las cuentas bancarias.');
+                }
+            };
+
+            const buildPagosMixtos = () => {
+                const efectivo = readMontoMixto('fxMixtoEfectivo');
+                const tarjeta = readMontoMixto('fxMixtoTarjeta');
+                const transferencia = readMontoMixto('fxMixtoTransferencia');
+                const txTarjeta = (document.getElementById('fxMixtoTxTarjeta')?.value || '').trim();
+                const txTransferencia = (document.getElementById('fxMixtoTxTransferencia')?.value || '').trim();
+                const cuenta = (document.getElementById('fxMixtoCuenta')?.value || '').trim();
+
+                if ([efectivo, tarjeta, transferencia].some(v => !Number.isFinite(v) || v < 0)) {
+                    return { ok: false, error: 'Debes ingresar montos mixtos validos (sin negativos).' };
+                }
+
+                const items = [];
+                if (efectivo > 0) items.push({ metodoPago: 'EFECTIVO', monto: Number(efectivo.toFixed(2)) });
+                if (tarjeta > 0) {
+                    if (!txTarjeta) return { ok: false, error: 'Debes ingresar transaccion para la parte de tarjeta.' };
+                    items.push({ metodoPago: 'TARJETA', monto: Number(tarjeta.toFixed(2)), numeroTransaccion: txTarjeta });
+                }
+                if (transferencia > 0) {
+                    if (!txTransferencia) return { ok: false, error: 'Debes ingresar transaccion para la parte de transferencia.' };
+                    if (!cuenta) return { ok: false, error: 'Debes seleccionar la cuenta bancaria para transferencia en mixto.' };
+                    items.push({
+                        metodoPago: 'TRANSFERENCIA',
+                        monto: Number(transferencia.toFixed(2)),
+                        numeroTransaccion: txTransferencia,
+                        cuentaBancariaId: Number(cuenta)
+                    });
+                }
+
+                if (items.length < 2) {
+                    return { ok: false, error: 'El cobro mixto requiere al menos dos metodos con monto mayor a 0.' };
+                }
+
+                const totalMixto = Number((efectivo + tarjeta + transferencia).toFixed(2));
+                const totalVenta = calcCartTotal();
+                if (Math.abs(totalMixto - totalVenta) > 0.009) {
+                    return { ok: false, error: 'La suma del cobro mixto debe coincidir con el total del carrito.' };
+                }
+
+                return { ok: true, items };
+            };
+
+            const syncVoucherBox = () => {
+                const metodo = document.querySelector('input[name="metodoPago"]:checked')?.value || 'EFECTIVO';
+                const txBox = document.getElementById('fxTxBox');
+                const mixtoBox = document.getElementById('fxMixtoBox');
+
+                if (txBox) {
+                    txBox.style.display = (metodo === 'TARJETA') ? '' : 'none';
+                    if (metodo !== 'TARJETA') {
+                        const nt = document.getElementById('fxNumeroTransaccion');
+                        const vf = document.getElementById('fxVoucherFile');
+                        if (nt) nt.value = '';
+                        if (vf) vf.value = '';
+                    }
+                }
+
+                if (mixtoBox) {
+                    mixtoBox.style.display = (metodo === 'MIXTO') ? '' : 'none';
+                }
+            };
+
+            const openConfirmCobro = async () => {
                 if (!state.caja || !state.caja.abierta) { Fx.showMessage('Primero debes Abrir cuenta.'); return; }
-                if (state.items.size === 0) { Fx.showMessage('El carrito está vacío.'); return; }
+                if (state.items.size === 0) { Fx.showMessage('El carrito esta vacio.'); return; }
                 openModal('modalConfirmCobro');
                 syncVoucherBox();
+                await cargarCuentasMixto();
             };
 
             const confirmarCobro = async () => {
                 const metodo = document.querySelector('input[name="metodoPago"]:checked')?.value || 'EFECTIVO';
 
-                // ✅ Si es transferencia, primero seleccionar cuenta (pero guardamos el voucher/datos en el modal transferencia)
                 if (metodo === 'TRANSFERENCIA') {
                     closeModal('modalConfirmCobro');
                     state.selectedCuentaId = null;
@@ -1435,11 +1576,9 @@
                 const payload = { cliente, nit, metodoPago: metodo, items: meds };
                 if (insumos && insumos.length > 0) payload.insumos = insumos;
 
-                // ✅ Tarjeta: exigir No. Transacción + voucher opcional
                 if (metodo === 'TARJETA') {
                     const nt = (document.getElementById('fxNumeroTransaccion')?.value || '').trim();
-                    if (!nt) { showErr('fxErrCobro', 'Debe ingresar el número de transacción.'); return; }
-
+                    if (!nt) { showErr('fxErrCobro', 'Debe ingresar el numero de transaccion.'); return; }
                     payload.numeroTransaccion = nt;
 
                     const file = document.getElementById('fxVoucherFile')?.files?.[0] || null;
@@ -1448,6 +1587,10 @@
                         payload.voucherNombreArchivo = file.name || null;
                         payload.voucherTipoContenido = file.type || null;
                     }
+                } else if (metodo === 'MIXTO') {
+                    const mixto = buildPagosMixtos();
+                    if (!mixto.ok) { showErr('fxErrCobro', mixto.error); return; }
+                    payload.pagosMixtos = mixto.items;
                 }
 
                 try {
@@ -1471,7 +1614,6 @@
                     state.caja = data.caja;
 
                     setCajaUI();
-
                     closeModal('modalConfirmCobro');
                     pintarResumen(data);
                     openModal('modalResumen');
@@ -1480,10 +1622,8 @@
                     document.getElementById('fxCliente').value = '';
                     document.getElementById('fxNit').value = '';
                     await buscarLive(document.getElementById('fxBuscar').value || '');
-
                 } catch (e) {
                     const msg = String(e?.message || '');
-                    // ✅ Mensaje real del backend (por ejemplo "Debe ingresar el número de transacción.")
                     showErr('fxErrCobro', msg.length > 0 ? msg : 'No se pudo cobrar.');
                 }
             };
@@ -2240,6 +2380,7 @@
                 addFromRow, setQty, removeItem, clearCart,
                 openModalTransferencia,
                 confirmarTransferencia,
+                cargarCuentasMixto,
                 openNuevaCuenta,
                 guardarNuevaCuenta,
                 openConfirmCobro, confirmarCobro,
@@ -2289,3 +2430,4 @@
 
 </body>
 </html>
+

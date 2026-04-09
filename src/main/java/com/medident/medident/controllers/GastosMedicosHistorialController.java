@@ -1,6 +1,7 @@
 package com.medident.medident.controllers;
 
 import com.medident.medident.model.CobroCuentaHospitalaria;
+import com.medident.medident.model.CobroCuentaHospitalariaPagoDetalle;
 import com.medident.medident.model.EmHabitacion;
 import com.medident.medident.model.GmHabitacion;
 import com.medident.medident.model.GmMovimientoCuenta;
@@ -394,9 +395,9 @@ public class GastosMedicosHistorialController {
                     info.setWidthPercentage(100f);
 
                     addInfoCell(info, "Habitación", fallbackHabitacionNombre(fila.habitacionId, fila.habitacionNombre), labelFont, valueFont);
-                    addInfoCell(info, "Paciente", isBlank(fila.pacienteNombre) ? "—" : fila.pacienteNombre, labelFont, valueFont);
-                    addInfoCell(info, "Edad", fila.pacienteEdad == null ? "—" : String.valueOf(fila.pacienteEdad), labelFont, valueFont);
-                    addInfoCell(info, "Diagnóstico", isBlank(fila.diagnostico) ? "—" : fila.diagnostico, labelFont, valueFont);
+                    addInfoCell(info, "Paciente", isBlank(fila.pacienteNombre) ? "-" : fila.pacienteNombre, labelFont, valueFont);
+                    addInfoCell(info, "Edad", fila.pacienteEdad == null ? "-" : String.valueOf(fila.pacienteEdad), labelFont, valueFont);
+                    addInfoCell(info, "Diagnóstico", isBlank(fila.diagnostico) ? "-" : fila.diagnostico, labelFont, valueFont);
                     document.add(info);
 
                     PdfPTable totals = new PdfPTable(new float[]{1f, 1f, 1f, 1f, 1f});
@@ -422,7 +423,7 @@ public class GastosMedicosHistorialController {
                 finalTotal.setWidthPercentage(100f);
                 finalTotal.setSpacingBefore(14f);
 
-                PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL GENERAL DEL PERÍODO", valueBoldFont));
+                PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL GENERAL DEL PER-ODO", valueBoldFont));
                 totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
                 totalLabel.setPadding(8f);
                 totalLabel.setBackgroundColor(new BaseColor(230, 244, 235));
@@ -655,23 +656,23 @@ public class GastosMedicosHistorialController {
                     Cell c0 = row.createCell(0);
                     c0.setCellValue(f.habitacionNombre != null && !f.habitacionNombre.isBlank()
                             ? f.habitacionNombre
-                            : (f.habitacionId != null ? "Habitación " + f.habitacionId : "—"));
+                            : (f.habitacionId != null ? "Habitación " + f.habitacionId : "-"));
                     c0.setCellStyle(textStyle);
 
                     Cell c1 = row.createCell(1);
-                    c1.setCellValue(f.pacienteNombre != null && !f.pacienteNombre.isBlank() ? f.pacienteNombre : "—");
+                    c1.setCellValue(f.pacienteNombre != null && !f.pacienteNombre.isBlank() ? f.pacienteNombre : "-");
                     c1.setCellStyle(textStyle);
 
                     Cell c2 = row.createCell(2);
                     if (f.pacienteEdad != null) {
                         c2.setCellValue(f.pacienteEdad);
                     } else {
-                        c2.setCellValue("—");
+                        c2.setCellValue("-");
                     }
                     c2.setCellStyle(centeredStyle);
 
                     Cell c3 = row.createCell(3);
-                    c3.setCellValue(f.diagnostico != null && !f.diagnostico.isBlank() ? f.diagnostico : "—");
+                    c3.setCellValue(f.diagnostico != null && !f.diagnostico.isBlank() ? f.diagnostico : "-");
                     c3.setCellStyle(textStyle);
 
                     Cell c4 = row.createCell(4);
@@ -698,7 +699,7 @@ public class GastosMedicosHistorialController {
                     Cell c0 = row.createCell(0);
                     c0.setCellValue(f.habitacionNombre != null && !f.habitacionNombre.isBlank()
                             ? f.habitacionNombre
-                            : (f.habitacionId != null ? "Habitación " + f.habitacionId : "—"));
+                            : (f.habitacionId != null ? "Habitación " + f.habitacionId : "-"));
                     c0.setCellStyle(textStyle);
 
                     Cell c1 = row.createCell(1);
@@ -1317,6 +1318,7 @@ public class GastosMedicosHistorialController {
                 filaCobro.total = zeroIfNull(cobro.getTotal());
                 filaCobro.metodoPago = cobro.getMetodoPago();
                 filaCobro.metodoPagoLabel = formatMetodoPagoLabel(cobro);
+                filaCobro.metodoPagoDetalleLabel = formatMetodoPagoDetalleLabel(cobro);
                 filaCobro.accionLabel = formatAccionCobroLabel(cobro);
                 filaCobro.numeroTransaccion = safe(cobro.getNumeroTransaccion());
                 filaCobro.cuentaBanco = safe(cobro.getCuentaBanco());
@@ -1339,13 +1341,10 @@ public class GastosMedicosHistorialController {
 
                 cobrosDetalle.add(filaCobro);
 
-                if (cobro.getMetodoPago() != null) {
-                    switch (cobro.getMetodoPago()) {
-                        case EFECTIVO -> totalEfectivo = totalEfectivo.add(filaCobro.total);
-                        case TARJETA -> totalTarjeta = totalTarjeta.add(filaCobro.total);
-                        case TRANSFERENCIA -> totalTransferencia = totalTransferencia.add(filaCobro.total);
-                    }
-                }
+                BigDecimal[] totalesPorMetodo = acumularTotalesPorMetodo(cobro, filaCobro.total);
+                totalEfectivo = totalEfectivo.add(totalesPorMetodo[0]);
+                totalTarjeta = totalTarjeta.add(totalesPorMetodo[1]);
+                totalTransferencia = totalTransferencia.add(totalesPorMetodo[2]);
             }
 
             List<Fila> detalle = new ArrayList<>();
@@ -1851,6 +1850,7 @@ public class GastosMedicosHistorialController {
 
         fila.fechaCobro = cobro.getFechaHora();
         fila.metodoPagoLabel = formatMetodoPagoLabel(cobro);
+        fila.metodoPagoDetalleLabel = formatMetodoPagoDetalleLabel(cobro);
         fila.accionCobroLabel = formatAccionCobroLabel(cobro);
         fila.numeroTransaccion = safe(cobro.getNumeroTransaccion());
         fila.cuentaBanco = safe(cobro.getCuentaBanco());
@@ -1863,14 +1863,62 @@ public class GastosMedicosHistorialController {
 
     private String formatMetodoPagoLabel(CobroCuentaHospitalaria cobro) {
         if (cobro == null || cobro.getMetodoPago() == null) {
-            return "—";
+            return "-";
         }
         return cobro.getMetodoPago().toString();
     }
 
+    private String formatMetodoPagoDetalleLabel(CobroCuentaHospitalaria cobro) {
+        if (cobro == null || cobro.getPagosDetalle() == null || cobro.getPagosDetalle().isEmpty()) {
+            return "";
+        }
+
+        List<String> partes = new ArrayList<>();
+        for (CobroCuentaHospitalariaPagoDetalle pd : cobro.getPagosDetalle()) {
+            if (pd == null || pd.getMetodoPago() == null) continue;
+            String monto = formatMoney(zeroIfNull(pd.getMonto()));
+            partes.add(new StringBuilder(pd.getMetodoPago().toString()).append(": ").append(monto).toString());
+        }
+        return String.join(" | ", partes);
+    }
+
+    private BigDecimal[] acumularTotalesPorMetodo(CobroCuentaHospitalaria cobro, BigDecimal totalCobro) {
+        BigDecimal efectivo = BigDecimal.ZERO;
+        BigDecimal tarjeta = BigDecimal.ZERO;
+        BigDecimal transferencia = BigDecimal.ZERO;
+
+        if (cobro != null && cobro.getPagosDetalle() != null && !cobro.getPagosDetalle().isEmpty()) {
+            for (CobroCuentaHospitalariaPagoDetalle pd : cobro.getPagosDetalle()) {
+                if (pd == null || pd.getMetodoPago() == null) continue;
+                BigDecimal monto = zeroIfNull(pd.getMonto());
+                switch (pd.getMetodoPago()) {
+                    case EFECTIVO -> efectivo = efectivo.add(monto);
+                    case TARJETA -> tarjeta = tarjeta.add(monto);
+                    case TRANSFERENCIA -> transferencia = transferencia.add(monto);
+                    case MIXTO -> {
+                    }
+                }
+            }
+            return new BigDecimal[]{efectivo, tarjeta, transferencia};
+        }
+
+        if (cobro != null && cobro.getMetodoPago() != null) {
+            BigDecimal total = zeroIfNull(totalCobro);
+            switch (cobro.getMetodoPago()) {
+                case EFECTIVO -> efectivo = efectivo.add(total);
+                case TARJETA -> tarjeta = tarjeta.add(total);
+                case TRANSFERENCIA -> transferencia = transferencia.add(total);
+                case MIXTO -> {
+                }
+            }
+        }
+
+        return new BigDecimal[]{efectivo, tarjeta, transferencia};
+    }
+
     private String formatAccionCobroLabel(CobroCuentaHospitalaria cobro) {
         if (cobro == null || cobro.getAccion() == null) {
-            return "—";
+            return "-";
         }
 
         return switch (cobro.getAccion()) {
@@ -2165,7 +2213,7 @@ public class GastosMedicosHistorialController {
 
             String pacienteNombre = !isBlank(historico.getPacienteNombre())
                     ? historico.getPacienteNombre().trim()
-                    : "—";
+                    : "-";
 
             List<GastosMedicosHabitacionesController.ResumenHonorarioItem> honorarios =
                     readHonorarioItems(historico.getHonorariosDetalleJson());
@@ -2227,7 +2275,7 @@ public class GastosMedicosHistorialController {
     private String extractHonorarioCargo(GastosMedicosHabitacionesController.ResumenHonorarioItem item) {
         Object value = getFieldValue(item, "cargo");
         String out = value == null ? "" : String.valueOf(value).trim();
-        return out.isBlank() ? "—" : out;
+        return out.isBlank() ? "-" : out;
     }
 
     private BigDecimal extractHonorarioMonto(GastosMedicosHabitacionesController.ResumenHonorarioItem item) {
@@ -2691,7 +2739,7 @@ public class GastosMedicosHistorialController {
             return "Habitación " + habitacionId;
         }
 
-        return "—";
+        return "-";
     }
 
     private String findCatalogHabitacionNombre(Long habitacionId) {
@@ -2747,7 +2795,7 @@ public class GastosMedicosHistorialController {
             return "Habitación " + habitacionId;
         }
 
-        return "—";
+        return "-";
     }
 
     private String cleanDisplayName(String value) {
@@ -2914,6 +2962,7 @@ public class GastosMedicosHistorialController {
 
         public com.medident.medident.model.MetodoPagoHospitalario metodoPago;
         public String metodoPagoLabel;
+        public String metodoPagoDetalleLabel;
 
         public BigDecimal total = BigDecimal.ZERO;
 
@@ -2948,6 +2997,7 @@ public class GastosMedicosHistorialController {
 
         public LocalDateTime fechaCobro;
         public String metodoPagoLabel;
+        public String metodoPagoDetalleLabel;
         public String accionCobroLabel;
         public String numeroTransaccion;
         public String cuentaBanco;

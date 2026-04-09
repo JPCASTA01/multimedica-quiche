@@ -4,7 +4,8 @@ public enum MetodoPagoHospitalario {
 
     EFECTIVO,
     TARJETA,
-    TRANSFERENCIA;
+    TRANSFERENCIA,
+    MIXTO;
 
     @Override
     public String toString() {
@@ -12,6 +13,7 @@ public enum MetodoPagoHospitalario {
             case EFECTIVO -> "Efectivo";
             case TARJETA -> "Tarjeta";
             case TRANSFERENCIA -> "Transferencia";
+            case MIXTO -> "Mixto";
         };
     }
 }

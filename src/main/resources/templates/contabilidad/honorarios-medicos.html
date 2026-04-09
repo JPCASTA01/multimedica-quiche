@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page(
         'Contabilidad - Honorarios Medicos',
@@ -55,6 +55,20 @@
             box-shadow:0 0 0 2px rgba(29,78,216,.12);
         }
         .ch-right{ text-align:right; }
+        .ch-group-row td{
+            background:#f8fafc;
+            color:#0B1F3A;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.02em;
+            border-top:1px solid rgba(15,23,42,.14);
+            border-bottom:1px solid rgba(15,23,42,.10);
+        }
+        .ch-subtotal-row td{
+            background:#eef2f7;
+            font-weight:900;
+            color:#0f172a;
+        }
         .ch-total{ display:flex; justify-content:flex-end; margin-top:12px; font-weight:900; font-size:20px; color:#0f172a; }
         .ch-period-box{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
         .ch-mode-box{ display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; }
@@ -222,36 +236,50 @@
                 <thead>
                 <tr>
                     <th>Fecha</th>
+                    <th>Dr</th>
+                    <th>Especialidad</th>
                     <th>Módulo</th>
                     <th>Habitación</th>
                     <th>Paciente</th>
-                    <th>Doctor</th>
-                    <th>Rol</th>
                     <th class="ch-right">Monto (Q.)</th>
                 </tr>
                 <tr class="ch-filter-row">
                     <th><input class="ch-filter-input" type="text" placeholder="Filtrar fecha" data-col-filter="0"></th>
-                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar módulo" data-col-filter="1"></th>
-                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar habitación" data-col-filter="2"></th>
-                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar paciente" data-col-filter="3"></th>
-                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar doctor" data-col-filter="4"></th>
-                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar rol" data-col-filter="5"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar doctor" data-col-filter="1"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar especialidad" data-col-filter="2"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar módulo" data-col-filter="3"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar habitación" data-col-filter="4"></th>
+                    <th><input class="ch-filter-input" type="text" placeholder="Filtrar paciente" data-col-filter="5"></th>
                     <th><input class="ch-filter-input" type="text" placeholder="Filtrar monto" data-col-filter="6"></th>
                 </tr>
                 </thead>
                 <tbody>
-                <tr id="chEmptyRow" th:if="${filas == null or #lists.isEmpty(filas)}">
+                <tr id="chEmptyRow" th:if="${grupos == null or #lists.isEmpty(grupos)}">
                     <td colspan="7" class="ch-empty">No hay honorarios médicos vinculados a doctores en el período seleccionado.</td>
                 </tr>
-                <tr th:each="f : ${filas}" class="ch-data-row">
-                    <td th:text="${f.fecha != null ? #temporals.format(f.fecha, 'dd/MM/yyyy HH:mm') : ''}"></td>
-                    <td th:text="${f.modulo}"></td>
-                    <td th:text="${f.habitacionNombre}"></td>
-                    <td th:text="${f.pacienteNombre}"></td>
-                    <td th:text="${f.doctorNombre}"></td>
-                    <td th:text="${f.cargo}"></td>
-                    <td class="ch-right" th:text="${#numbers.formatDecimal(f.monto,1,'COMMA',2,'POINT')}"></td>
-                </tr>
+                <th:block th:each="g, gStat : ${grupos}">
+                    <tr class="ch-group-row" th:attr="data-group=${gStat.index}">
+                        <td colspan="7">
+                            Dr: <span th:text="${g.doctorNombre}"></span>
+                            <span th:if="${g.especialidad != null and !#strings.isEmpty(g.especialidad)}">
+                                &nbsp;|&nbsp;Especialidad:&nbsp;<span th:text="${g.especialidad}"></span>
+                            </span>
+                        </td>
+                    </tr>
+                    <tr th:each="f : ${g.filas}" class="ch-data-row" th:attr="data-group=${gStat.index}">
+                        <td th:text="${f.fecha != null ? #temporals.format(f.fecha, 'dd/MM/yyyy HH:mm') : ''}"></td>
+                        <td th:text="${f.doctorNombre}"></td>
+                        <td th:text="${f.cargo}"></td>
+                        <td th:text="${f.modulo}"></td>
+                        <td th:text="${f.habitacionNombre}"></td>
+                        <td th:text="${f.pacienteNombre}"></td>
+                        <td class="ch-right" th:text="${#numbers.formatDecimal(f.monto,1,'COMMA',2,'POINT')}"></td>
+                    </tr>
+                    <tr class="ch-subtotal-row" th:attr="data-group=${gStat.index}">
+                        <td colspan="6" class="ch-right">Subtotal Dr</td>
+                        <td class="ch-right" th:text="${#numbers.formatDecimal(g.subtotal,1,'COMMA',2,'POINT')}"></td>
+                    </tr>
+                </th:block>
                 </tbody>
             </table>
 
@@ -277,6 +305,8 @@
             const normalize = (v) => (v || '').trim().toUpperCase();
             const tableFilters = Array.from(document.querySelectorAll('[data-col-filter]'));
             const dataRows = Array.from(document.querySelectorAll('.ch-data-row'));
+            const groupRows = Array.from(document.querySelectorAll('.ch-group-row'));
+            const subtotalRows = Array.from(document.querySelectorAll('.ch-subtotal-row'));
             const emptyRow = document.getElementById('chEmptyRow');
             const FILTERS_STORAGE_KEY = 'contabilidad.honorarios.tableFilters.v1';
 
@@ -329,6 +359,7 @@
 
                 const filters = tableFilters.map((input) => normalize(input.value));
                 let visibles = 0;
+                const visiblesPorGrupo = {};
 
                 dataRows.forEach((row) => {
                     const cells = Array.from(row.cells);
@@ -338,7 +369,23 @@
                         return cellText.includes(f);
                     });
                     row.style.display = show ? '' : 'none';
-                    if (show) visibles++;
+                    if (show) {
+                        visibles++;
+                        const groupId = row.getAttribute('data-group');
+                        if (groupId != null) {
+                            visiblesPorGrupo[groupId] = (visiblesPorGrupo[groupId] || 0) + 1;
+                        }
+                    }
+                });
+
+                groupRows.forEach((row) => {
+                    const groupId = row.getAttribute('data-group');
+                    row.style.display = (groupId != null && visiblesPorGrupo[groupId] > 0) ? '' : 'none';
+                });
+
+                subtotalRows.forEach((row) => {
+                    const groupId = row.getAttribute('data-group');
+                    row.style.display = (groupId != null && visiblesPorGrupo[groupId] > 0) ? '' : 'none';
                 });
 
                 if (emptyRow) {

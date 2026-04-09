@@ -484,6 +484,21 @@ h1,h2,h3{ margin-top:0; }
 
 .table-wrap{ margin-top:10px; overflow:auto; }
 
+.td-center{
+    text-align:center;
+}
+
+.col-sep{
+    width:18px;
+    min-width:18px;
+    max-width:18px;
+    text-align:center !important;
+    color:#94a3b8;
+    font-weight:700;
+    padding-left:4px !important;
+    padding-right:4px !important;
+}
+
 .top-actions{
     display:flex;
     justify-content:space-between;

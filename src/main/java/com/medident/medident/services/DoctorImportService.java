@@ -45,7 +45,7 @@ public class DoctorImportService {
 
             Row row0 = sheet.createRow(0);
             row0.setHeightInPoints(26);
-            crearCelda(row0, 0, "Plantilla de importaciÃ³n - Doctores", titleStyle);
+            crearCelda(row0, 0, "Plantilla de importación - Doctores", titleStyle);
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 10));
 
             Row row1 = sheet.createRow(1);
@@ -60,7 +60,7 @@ public class DoctorImportService {
             crearCelda(row3, 0, "1) Nombre es obligatorio.", infoStyle);
 
             Row row4 = sheet.createRow(4);
-            crearCelda(row4, 0, "2) Especialidad (Rol Medico) debe ser uno de: CIRUJANO, MEDICINA INTERNA, GINECOLOGO, PEDIATRA, TRAUMATOLOGIA, TECNICO ANESTESIA, ANESTESISTA, TERAPISTA, OTORRINOLARINGOLOGO.", infoStyle);
+            crearCelda(row4, 0, "2) Especialidad (Rol Medico) debe ser uno de: CIRUJANO, MEDICINA INTERNA, GINECOLOGO, PEDIATRA, TRAUMATOLOGIA, TECNICO ANESTESIA, ANESTESIOLOGO, TERAPISTA, OTORRINOLARINGOLOGO.", infoStyle);
             sheet.addMergedRegion(new CellRangeAddress(4, 4, 0, 10));
 
             Row row5 = sheet.createRow(5);
@@ -75,12 +75,12 @@ public class DoctorImportService {
             Row headerRow = sheet.createRow(8);
             String[] headers = {
                     "Nombre",
-                    "TelÃ©fono",
+                    "Teléfono",
                     "Correo",
                     "Especialidad",
                     "Subespecialidad",
                     "Colegiado",
-                    "ClÃ­nica",
+                    "Clínica",
                     "Color Agenda (Opcional)",
                     "Activo",
                     "PIN",
@@ -93,11 +93,11 @@ public class DoctorImportService {
 
             Row exampleRow = sheet.createRow(9);
             String[] example = {
-                    "Dr. Juan PÃ©rez",
+                    "Dr. Juan Pérez",
                     "5555-0000",
                     "doctor@multimedica.com",
                     "GINECOLOGO",
-                    "LaparoscopÃ­a",
+                    "Laparoscopía",
                     "COL-1001",
                     "Multimedica Quiche",
                     "AUTO",
@@ -146,7 +146,7 @@ public class DoctorImportService {
             }
 
             if (sheet == null) {
-                return ImportacionResultado.conErrorGeneral("No se pudo encontrar una hoja vÃ¡lida en el archivo Excel.");
+                return ImportacionResultado.conErrorGeneral("No se pudo encontrar una hoja válida en el archivo Excel.");
             }
 
             DataFormatter formatter = new DataFormatter();
@@ -199,7 +199,7 @@ public class DoctorImportService {
                     if (!pinRaw.isBlank()) {
                         if (!esPinValido(pinRaw)) {
                             omitidos++;
-                            errores.add("Fila " + (i + 1) + ": el PIN debe tener exactamente 4 dÃ­gitos.");
+                            errores.add("Fila " + (i + 1) + ": el PIN debe tener exactamente 4 dígitos.");
                             continue;
                         }
                         doctor.setPinHash(passwordEncoder.encode(pinRaw));
@@ -262,7 +262,7 @@ public class DoctorImportService {
         try {
             return Doctor.ColorAgenda.valueOf(normalizado);
         } catch (Exception ex) {
-            throw new IllegalArgumentException("Color Agenda invÃ¡lido: " + valor);
+            throw new IllegalArgumentException("Color Agenda inválido: " + valor);
         }
     }
 
@@ -277,7 +277,7 @@ public class DoctorImportService {
 
         String normalizado = valor.trim().toLowerCase(Locale.ROOT);
         return normalizado.equals("si")
-                || normalizado.equals("sÃ­")
+                || normalizado.equals("sí")
                 || normalizado.equals("true")
                 || normalizado.equals("1")
                 || normalizado.equals("activo");
@@ -454,14 +454,14 @@ public class DoctorImportService {
         }
 
         public String construirMensajeExito() {
-            return "ImportaciÃ³n finalizada. Creados: " + creados
+            return "Importación finalizada. Creados: " + creados
                     + " | Actualizados: " + actualizados
                     + " | Omitidos: " + omitidos + ".";
         }
 
         public String construirMensajeErrores() {
             int limite = Math.min(errores.size(), 8);
-            StringBuilder sb = new StringBuilder("Se encontraron errores en la importaciÃ³n: ");
+            StringBuilder sb = new StringBuilder("Se encontraron errores en la importación: ");
 
             for (int i = 0; i < limite; i++) {
                 if (i > 0) {
@@ -471,7 +471,7 @@ public class DoctorImportService {
             }
 
             if (errores.size() > limite) {
-                sb.append(" | ... y ").append(errores.size() - limite).append(" mÃ¡s.");
+                sb.append(" | ... y ").append(errores.size() - limite).append(" más.");
             }
 
             return sb.toString();
