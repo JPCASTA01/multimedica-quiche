@@ -773,6 +773,7 @@ public class ContabilidadController {
             List<ContabilidadHonorariosService.HonorarioFila> filasFiltradas = applyTableFilters(
                     reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6
             );
+            List<HonorarioGrupoVista> gruposFiltrados = agruparHonorariosPorDoctor(filasFiltradas);
             BigDecimal totalFiltrado = sumMonto(filasFiltradas);
 
             var sheet = workbook.createSheet("Honorarios");
@@ -803,6 +804,21 @@ public class ContabilidadController {
             CellStyle moneyStyle = workbook.createCellStyle();
             moneyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
             moneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+
+            CellStyle groupStyle = workbook.createCellStyle();
+            groupStyle.cloneStyleFrom(headerStyle);
+            groupStyle.setAlignment(HorizontalAlignment.LEFT);
+
+            CellStyle subtotalLabelStyle = workbook.createCellStyle();
+            subtotalLabelStyle.cloneStyleFrom(headerStyle);
+            subtotalLabelStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.GREY_25_PERCENT.getIndex());
+            subtotalLabelStyle.setFont(titleFont);
+            subtotalLabelStyle.setAlignment(HorizontalAlignment.RIGHT);
+
+            CellStyle subtotalMoneyStyle = workbook.createCellStyle();
+            subtotalMoneyStyle.cloneStyleFrom(moneyStyle);
+            subtotalMoneyStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.GREY_25_PERCENT.getIndex());
+            subtotalMoneyStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
             int rowIdx = 0;
             try {
@@ -837,17 +853,44 @@ public class ContabilidadController {
                 c.setCellStyle(headerStyle);
             }
 
-            for (ContabilidadHonorariosService.HonorarioFila fila : filasFiltradas) {
-                var r = sheet.createRow(rowIdx++);
-                r.createCell(0).setCellValue(formatDateTime(fila.fecha()));
-                r.createCell(1).setCellValue(nonNull(fila.doctorNombre()));
-                r.createCell(2).setCellValue(nonNull(fila.cargo()));
-                r.createCell(3).setCellValue(nonNull(fila.modulo()));
-                r.createCell(4).setCellValue(nonNull(fila.habitacionNombre()));
-                r.createCell(5).setCellValue(nonNull(fila.pacienteNombre()));
-                var montoCell = r.createCell(6);
-                montoCell.setCellValue((fila.monto() == null ? BigDecimal.ZERO : fila.monto()).doubleValue());
-                montoCell.setCellStyle(moneyStyle);
+            for (HonorarioGrupoVista grupo : gruposFiltrados) {
+                var groupRow = sheet.createRow(rowIdx++);
+                var groupCell = groupRow.createCell(0);
+                StringBuilder groupLabel = new StringBuilder("Dr: ").append(nonNull(grupo.doctorNombre()));
+                if (grupo.especialidad() != null && !grupo.especialidad().isBlank()) {
+                    groupLabel.append(" | Especialidad: ").append(grupo.especialidad());
+                }
+                groupCell.setCellValue(groupLabel.toString());
+                groupCell.setCellStyle(groupStyle);
+                for (int i = 1; i <= 6; i++) {
+                    var extraCell = groupRow.createCell(i);
+                    extraCell.setCellStyle(groupStyle);
+                }
+                sheet.addMergedRegion(new CellRangeAddress(groupRow.getRowNum(), groupRow.getRowNum(), 0, 6));
+
+                for (ContabilidadHonorariosService.HonorarioFila fila : grupo.filas()) {
+                    var r = sheet.createRow(rowIdx++);
+                    r.createCell(0).setCellValue(formatDateTime(fila.fecha()));
+                    r.createCell(1).setCellValue(nonNull(fila.doctorNombre()));
+                    r.createCell(2).setCellValue(nonNull(fila.cargo()));
+                    r.createCell(3).setCellValue(nonNull(fila.modulo()));
+                    r.createCell(4).setCellValue(nonNull(fila.habitacionNombre()));
+                    r.createCell(5).setCellValue(nonNull(fila.pacienteNombre()));
+                    var montoCell = r.createCell(6);
+                    montoCell.setCellValue((fila.monto() == null ? BigDecimal.ZERO : fila.monto()).doubleValue());
+                    montoCell.setCellStyle(moneyStyle);
+                }
+
+                var subtotalRow = sheet.createRow(rowIdx++);
+                for (int i = 0; i <= 5; i++) {
+                    var cell = subtotalRow.createCell(i);
+                    cell.setCellStyle(subtotalLabelStyle);
+                }
+                subtotalRow.getCell(0).setCellValue("Subtotal Dr");
+                sheet.addMergedRegion(new CellRangeAddress(subtotalRow.getRowNum(), subtotalRow.getRowNum(), 0, 5));
+                var subtotalCell = subtotalRow.createCell(6);
+                subtotalCell.setCellValue((grupo.subtotal() == null ? BigDecimal.ZERO : grupo.subtotal()).doubleValue());
+                subtotalCell.setCellStyle(subtotalMoneyStyle);
             }
 
             rowIdx++;
@@ -903,6 +946,7 @@ public class ContabilidadController {
             List<ContabilidadHonorariosService.HonorarioFila> filasFiltradas = applyTableFilters(
                     reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6
             );
+            List<HonorarioGrupoVista> gruposFiltrados = agruparHonorariosPorDoctor(filasFiltradas);
             BigDecimal totalFiltrado = sumMonto(filasFiltradas);
 
             Document document = new Document(PageSize.A4.rotate(), 24, 24, 20, 20);
@@ -921,6 +965,9 @@ public class ContabilidadController {
             var textFont = FontFactory.getFont(FontFactory.HELVETICA, 9, BaseColor.DARK_GRAY);
             var headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, BaseColor.WHITE);
             var cellFont = FontFactory.getFont(FontFactory.HELVETICA, 9, BaseColor.BLACK);
+            var groupFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, BaseColor.WHITE);
+            var subtotalLabelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, BaseColor.BLACK);
+            var subtotalValueFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, BaseColor.BLACK);
             var totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, BaseColor.BLACK);
 
             Paragraph title = new Paragraph("Reporte de Honorarios Medicos", titleFont);
@@ -943,14 +990,25 @@ public class ContabilidadController {
             addPdfHeader(table, "Paciente", headerFont);
             addPdfHeader(table, "Monto", headerFont);
 
-            for (ContabilidadHonorariosService.HonorarioFila fila : filasFiltradas) {
-                addPdfCell(table, formatDateTime(fila.fecha()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, nonNull(fila.doctorNombre()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, nonNull(fila.cargo()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, nonNull(fila.modulo()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, nonNull(fila.habitacionNombre()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, nonNull(fila.pacienteNombre()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, formatMoney(fila.monto()), cellFont, Element.ALIGN_RIGHT);
+            for (HonorarioGrupoVista grupo : gruposFiltrados) {
+                StringBuilder groupLabel = new StringBuilder("Dr: ").append(nonNull(grupo.doctorNombre()));
+                if (grupo.especialidad() != null && !grupo.especialidad().isBlank()) {
+                    groupLabel.append(" | Especialidad: ").append(grupo.especialidad());
+                }
+                addPdfSpanCell(table, groupLabel.toString(), groupFont, Element.ALIGN_LEFT, 7, new BaseColor(11, 31, 58));
+
+                for (ContabilidadHonorariosService.HonorarioFila fila : grupo.filas()) {
+                    addPdfCell(table, formatDateTime(fila.fecha()), cellFont, Element.ALIGN_LEFT);
+                    addPdfCell(table, nonNull(fila.doctorNombre()), cellFont, Element.ALIGN_LEFT);
+                    addPdfCell(table, nonNull(fila.cargo()), cellFont, Element.ALIGN_LEFT);
+                    addPdfCell(table, nonNull(fila.modulo()), cellFont, Element.ALIGN_LEFT);
+                    addPdfCell(table, nonNull(fila.habitacionNombre()), cellFont, Element.ALIGN_LEFT);
+                    addPdfCell(table, nonNull(fila.pacienteNombre()), cellFont, Element.ALIGN_LEFT);
+                    addPdfCell(table, formatMoney(fila.monto()), cellFont, Element.ALIGN_RIGHT);
+                }
+
+                addPdfSpanCell(table, "Subtotal Dr", subtotalLabelFont, Element.ALIGN_RIGHT, 6, new BaseColor(238, 242, 247));
+                addPdfCell(table, formatMoney(grupo.subtotal()), subtotalValueFont, Element.ALIGN_RIGHT, new BaseColor(238, 242, 247));
             }
 
             document.add(table);
@@ -1412,6 +1470,29 @@ public class ContabilidadController {
         cell.setHorizontalAlignment(align);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
         cell.setPadding(6f);
+        table.addCell(cell);
+    }
+
+    private void addPdfCell(PdfPTable table, String text, com.itextpdf.text.Font font, int align, BaseColor backgroundColor) {
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        cell.setHorizontalAlignment(align);
+        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        cell.setPadding(6f);
+        if (backgroundColor != null) {
+            cell.setBackgroundColor(backgroundColor);
+        }
+        table.addCell(cell);
+    }
+
+    private void addPdfSpanCell(PdfPTable table, String text, com.itextpdf.text.Font font, int align, int colspan, BaseColor backgroundColor) {
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        cell.setHorizontalAlignment(align);
+        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        cell.setPadding(6f);
+        cell.setColspan(colspan);
+        if (backgroundColor != null) {
+            cell.setBackgroundColor(backgroundColor);
+        }
         table.addCell(cell);
     }
 

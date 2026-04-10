@@ -1108,9 +1108,11 @@ public class CitaController {
         String motivo = (c.getMotivo() != null && !c.getMotivo().isBlank()) ? c.getMotivo() : "Consulta";
         Long pacienteId = c.getPaciente() != null ? c.getPaciente().getId() : null;
 
+        Doctor doctorAgendaRef = c.getDoctorAgenda();
+
         String doctorAgenda = "";
-        if (c.getDoctorAgenda() != null) {
-            doctorAgenda = normalizarDoctor(c.getDoctorAgenda().getNombre());
+        if (doctorAgendaRef != null) {
+            doctorAgenda = normalizarDoctor(doctorAgendaRef.getNombre());
         }
         if (doctorAgenda.isBlank()) {
             doctorAgenda = nz(c.getDoctorAsignado()).trim();
@@ -1120,6 +1122,8 @@ public class CitaController {
         }
 
         String colorClass = computeColorClass("consulta", fh);
+        String doctorBadgeStyle = buildDoctorBadgeStyle(doctorAgendaRef);
+        String doctorEspecialidad = doctorAgendaRef != null ? safeTrim(doctorAgendaRef.getEspecialidadLabel()) : null;
 
         Integer durMin = (c.getDuracionMinutos() != null && c.getDuracionMinutos() > 0)
                 ? c.getDuracionMinutos()
@@ -1135,6 +1139,8 @@ public class CitaController {
                 "-",
                 null,
                 doctorAgenda,
+                doctorEspecialidad,
+                doctorBadgeStyle,
                 pacienteId,
                 null,
                 colorClass,
@@ -1166,9 +1172,10 @@ public class CitaController {
 
         String habitacion = "#" + p.getHabitacionId();
         String quirofano = nz(p.getQuirofano());
+        Doctor cirujanoDoctorRef = p.getCirujanoDoctor();
         String cirujanoAgenda = safeTrim(p.getCirujano());
-        if (p.getCirujanoDoctor() != null) {
-            cirujanoAgenda = normalizarDoctor(p.getCirujanoDoctor().getNombre());
+        if (cirujanoDoctorRef != null) {
+            cirujanoAgenda = normalizarDoctor(cirujanoDoctorRef.getNombre());
         }
 
         try {
@@ -1199,6 +1206,8 @@ public class CitaController {
         }
 
         String colorClass = computeColorClass("procedimiento", fh);
+        String doctorBadgeStyle = buildDoctorBadgeStyle(cirujanoDoctorRef);
+        String doctorEspecialidad = cirujanoDoctorRef != null ? safeTrim(cirujanoDoctorRef.getEspecialidadLabel()) : null;
 
         Integer durMin = (p.getDuracionMinutos() != null && p.getDuracionMinutos() > 0)
                 ? p.getDuracionMinutos()
@@ -1214,6 +1223,8 @@ public class CitaController {
                 quirofano,
                 cirujanoAgenda,
                 cirujanoAgenda,
+                doctorEspecialidad,
+                doctorBadgeStyle,
                 p.getPaciente() != null ? p.getPaciente().getId() : null,
                 p.getHabitacionId(),
                 colorClass,
@@ -1562,6 +1573,29 @@ public class CitaController {
         if (hours >= 24) return tipo.equals("consulta") ? "ev-consulta-green" : "ev-proc-green";
 
         return tipo.equals("consulta") ? "ev-consulta-yellow" : "ev-proc-yellow";
+    }
+
+    private String buildDoctorBadgeStyle(Doctor doctor) {
+        if (doctor == null || doctor.getColorAgenda() == null) {
+            return null;
+        }
+        String bg = resolveDoctorColorHex(doctor.getColorAgenda());
+        return "background:" + bg + ";color:#ffffff;border-color:" + bg + ";";
+    }
+
+    private String resolveDoctorColorHex(Doctor.ColorAgenda colorAgenda) {
+        if (colorAgenda == null) {
+            return "#1f3a5f";
+        }
+        return switch (colorAgenda) {
+            case AZUL_OSCURO -> "#1f3a5f";
+            case VERDE_OSCURO -> "#1f5b45";
+            case MORADO_OSCURO -> "#4a2f5f";
+            case VINO -> "#6b2338";
+            case NARANJA_QUEMADO -> "#8a4b1f";
+            case TEAL_OSCURO -> "#0f5c5c";
+            case GRIS_GRAFITO -> "#374151";
+        };
     }
 
     // =========================================================
@@ -2245,6 +2279,8 @@ public class CitaController {
         private final String quirofano;
         private final String cirujano;
         private final String doctor;
+        private final String doctorEspecialidad;
+        private final String doctorBadgeStyle;
 
         private final Long pacienteId;
         private final Long habitacionId;
@@ -2272,6 +2308,8 @@ public class CitaController {
                 String quirofano,
                 String cirujano,
                 String doctor,
+                String doctorEspecialidad,
+                String doctorBadgeStyle,
                 Long pacienteId,
                 Long habitacionId,
                 String colorClass,
@@ -2293,6 +2331,8 @@ public class CitaController {
             this.quirofano = quirofano;
             this.cirujano = cirujano;
             this.doctor = doctor;
+            this.doctorEspecialidad = doctorEspecialidad;
+            this.doctorBadgeStyle = doctorBadgeStyle;
             this.pacienteId = pacienteId;
             this.habitacionId = habitacionId;
             this.colorClass = colorClass;
@@ -2319,7 +2359,7 @@ public class CitaController {
 
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, doctor, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
                     colorClass, newTop, newHeight,
                     durationMin,
                     laneIndex, laneCount, leftPct, widthPct, conflict
@@ -2329,7 +2369,7 @@ public class CitaController {
         public CalendarItem withLane(int laneIdx) {
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, doctor, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
                     colorClass, top, height,
                     duracionMinutos,
                     laneIdx, laneCount, leftPct, widthPct, conflict
@@ -2339,7 +2379,7 @@ public class CitaController {
         public CalendarItem withLaneMeta(int laneCount, int leftPct, int widthPct, boolean conflict) {
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, doctor, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
                     colorClass, top, height,
                     duracionMinutos,
                     laneIndex, laneCount, leftPct, widthPct, conflict
@@ -2380,6 +2420,14 @@ public class CitaController {
 
         public String getDoctor() {
             return doctor;
+        }
+
+        public String getDoctorEspecialidad() {
+            return doctorEspecialidad;
+        }
+
+        public String getDoctorBadgeStyle() {
+            return doctorBadgeStyle;
         }
 
         public Long getPacienteId() {

@@ -9,6 +9,95 @@
 
 ---
 
+### 2026-04-10 - Consultas: filtros por columna y exportacion elegante de lista
+- Objetivo: agregar filtro tipo Excel por columna en la lista de Consultas y permitir exportar exactamente la data visible a Excel y PDF con encabezado institucional y logo.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/ConsultasController.java
+    - src/main/resources/templates/citas/consultas.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se unifico la logica de filtrado para que pantalla, Excel y PDF reutilicen los mismos criterios (`q`, `fecha` y filtros por columna `cf0..cf7`).
+    - la tabla de Consultas ahora incluye una segunda fila de encabezado con filtros por columna tipo Excel: fecha, nombre, edad, telefono, motivo, tipo, doctor asignado y doctor suplente.
+    - se agregaron botones institucionales `Exportar a Excel` en verde oscuro y `Generar PDF` en rojo oscuro, ambos exportando solo las filas actualmente filtradas.
+    - Excel y PDF incluyen logo `logo-multimedica-quiche.png`, titulo institucional, resumen de filtro aplicado y tabla estilizada.
+- Pendientes:
+    - validar en navegador que los filtros por columna respondan en vivo y que los exportables respeten exactamente la data visible.
+    - recompilar completa sin `maven.resources.skip` cuando se libere el lock local sobre `src/main/resources/templates/citas/consultas.html`.
+
+### 2026-04-10 - Honorarios: bloqueo inteligente de doctores capturados como externos
+- Objetivo: evitar que honorarios de doctores registrados se guarden como `Externo / no registrado` y luego queden fuera del submodulo de Honorarios Medicos en Contabilidad.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/HonorarioDoctorMatcherService.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/emergencia/habitacion.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se creo un matcher compartido para comparar nombre manual contra doctores activos con normalizacion de tildes, mayusculas y espacios.
+    - ambos modulos exponen un endpoint liviano de coincidencia y reutilizan modal blur local para confirmar si el externo corresponde a un doctor de BD.
+    - si hay coincidencia unica, el usuario puede convertir de inmediato a `Doctores`; si no, puede confirmar guardar como externo.
+    - si hay multiples coincidencias, el modal obliga a elegir doctor desde buscador o confirmar explicitamente `No corresponde a ninguno`.
+    - el backend repite la validacion con `confirmarHonorarioExterno` como red de seguridad ante bypass del frontend.
+    - el texto visible del modo manual cambia de `Extra` a `Externo / no registrado` en Habitaciones y Emergencia.
+- Pendientes:
+    - validar en navegador ambos modulos cubriendo coincidencia unica, multiples coincidencias y guardado externo confirmado.
+    - recompilar sin `maven.resources.skip` cuando se libere el lock local sobre `src/main/resources/templates/emergencia/habitacion.html`.
+
+### 2026-04-10 - Agenda: colores por tipo corregidos y badge del doctor por especialidad
+- Objetivo: actualizar Calendario/Agenda para que `Consulta` use azul marino, `Cirugías` use verde oscuro y cada evento muestre la etiqueta del doctor con el color configurado por especialidad en base de datos.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/resources/templates/citas/calendario.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se extendio `CalendarItem` para incluir especialidad y estilo visual del doctor, tomando `colorAgenda` directamente desde `Doctor`.
+    - en consultas se usa `doctor_agenda_id` y en cirugias `cirujano_doctor_id` para pintar el badge del doctor solo cuando existe referencia real en base de doctores.
+    - se invirtio el color visual por tipo en la agenda: `Consulta` queda en azul marino y `Cirugía` en verde oscuro.
+    - se renombraron textos visibles de `Procedimiento` a `Cirugía/Cirugías` dentro del calendario (chips, resumen y modal de detalle).
+- Pendientes:
+    - validar en navegador vistas dia/semana/mes confirmando que cada doctor muestre su badge con color correcto y que consultas/cirugias respeten los nuevos colores.
+
+### 2026-04-10 - Inicio: resumen de Consulta/Cirugía más limpio en modal
+- Objetivo: ordenar visualmente el resumen abierto desde las tarjetas del inicio, eliminando datos vacíos o repetidos y retirando `Ubicación` del modal.
+- Archivos tocados:
+    - src/main/resources/templates/index.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se reestructuró el bloque `Resumen` del modal a filas clave/valor para mejorar lectura y evitar párrafos largos con datos mezclados.
+    - en `Consulta` se oculta por completo el bloque lateral de `Ubicación/Quirófano`.
+    - en `Cirugía/Procedimiento` se reemplazó ese bloque por `Quirófano`, manteniendo `Por asignar` cuando aún no existe dato.
+    - se filtraron líneas redundantes del detalle (`Paciente`, `Ubicación`, `Quirófano`, `Programación` y encabezados repetidos) para que el resumen no repita lo que ya se muestra arriba.
+    - en las tarjetas de `Consulta` del inicio se retiró el botón secundario de editar (ícono lápiz) para dejar una sola acción visual con lupa.
+- Pendientes:
+    - validar en navegador desde el inicio que consultas y cirugías abran el modal con espaciado limpio en desktop y en pantalla angosta.
+
+### 2026-04-10 - Honorarios Medicos: subtotales por doctor en exportaciones Excel y PDF
+- Objetivo: reflejar en los exportables de Honorarios Medicos los mismos subtotales por doctor ya visibles en la tabla del submodulo.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - Excel ahora agrupa filas por doctor, inserta encabezado de grupo y agrega fila `Subtotal Dr` antes del total general.
+    - PDF reutiliza el mismo agrupado por doctor y muestra bloque por doctor con su subtotal al cierre de cada grupo.
+    - se reutilizo la logica existente `agruparHonorariosPorDoctor(...)` para mantener coherencia entre vista web y exportaciones.
+- Pendientes:
+    - validar manualmente una exportacion con multiples doctores y otra filtrada a un solo doctor para confirmar subtotales y total general.
+
+### 2026-04-09 - Login: evitar creacion de sesion en fallos de credenciales
+- Objetivo: impedir que intentos de login fallidos creen `HttpSession` nueva innecesaria y generen acumulacion no deseada de sesiones anonimas.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/SecurityConfig.java
+    - src/main/java/com/medident/medident/controllers/AuthController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se reemplazo el uso de `request.getSession(true)` en handlers/pre-filtro de login por redireccion a `/login?error&msg=...`, evitando forzar sesion en errores.
+    - se agrego helper `redirigirLoginConMensaje(...)` para centralizar redireccion con mensaje URL-encoded.
+    - `AuthController#login` ahora lee `msg` por query param y limpia fallback legacy de `LOGIN_ERROR_MSG`.
+    - ajuste de estabilidad UI: `AuthController#login` crea sesion al renderizar `/login` para asegurar campos de autenticacion y token CSRF visibles al volver por `?logout`.
+- Pendientes:
+    - validar en navegador: `logout`, credenciales incorrectas, bloqueo por rate-limit y limite de sesiones, confirmando que siempre se muestren campos y mensaje correcto.
+
 ### 2026-04-09 - Reporte mensual: totales de barras en primer plano (Ingresos por dia)
 - Objetivo: evitar que el total del dia se recorte cuando una barra queda alta en la grafica de `Ingresos por dia`.
 - Archivos tocados:

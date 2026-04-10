@@ -42,8 +42,30 @@
                            name="fecha"
                            th:value="${fecha != null ? #temporals.format(fecha, 'yyyy-MM-dd') : ''}" />
 
+                    <input type="hidden" name="cf0" id="cf0Hidden" th:value="${cf0}">
+                    <input type="hidden" name="cf1" id="cf1Hidden" th:value="${cf1}">
+                    <input type="hidden" name="cf2" id="cf2Hidden" th:value="${cf2}">
+                    <input type="hidden" name="cf3" id="cf3Hidden" th:value="${cf3}">
+                    <input type="hidden" name="cf4" id="cf4Hidden" th:value="${cf4}">
+                    <input type="hidden" name="cf5" id="cf5Hidden" th:value="${cf5}">
+                    <input type="hidden" name="cf6" id="cf6Hidden" th:value="${cf6}">
+                    <input type="hidden" name="cf7" id="cf7Hidden" th:value="${cf7}">
+
                     <button class="btn btn-search" type="submit">Buscar</button>
                     <a class="btn btn-ghost" th:href="@{/citas/consultas}">Limpiar</a>
+
+                    <div class="consultas-export-actions">
+                        <button type="button"
+                                class="btn btn-export-excel"
+                                data-export-format="excel">
+                            Exportar a Excel
+                        </button>
+                        <button type="button"
+                                class="btn btn-export-pdf"
+                                data-export-format="pdf">
+                            Generar PDF
+                        </button>
+                    </div>
                 </form>
 
                 <div class="table-wrap consultas-table-wrap">
@@ -60,6 +82,74 @@
                             <th>Dr. Suplente</th>
                             <th class="th-acciones">Acciones</th>
                         </tr>
+                        <tr class="consultas-filter-row">
+                            <th>
+                                <input class="table-filter-input"
+                                       type="date"
+                                       id="cf0"
+                                       th:value="${cf0}" />
+                            </th>
+                            <th>
+                                <input class="table-filter-input"
+                                       type="text"
+                                       id="cf1"
+                                       th:value="${cf1}"
+                                       placeholder="Filtrar nombre" />
+                            </th>
+                            <th>
+                                <input class="table-filter-input"
+                                       type="text"
+                                       id="cf2"
+                                       th:value="${cf2}"
+                                       placeholder="Edad" />
+                            </th>
+                            <th>
+                                <input class="table-filter-input"
+                                       type="text"
+                                       id="cf3"
+                                       th:value="${cf3}"
+                                       placeholder="Telefono" />
+                            </th>
+                            <th>
+                                <input class="table-filter-input"
+                                       type="text"
+                                       id="cf4"
+                                       th:value="${cf4}"
+                                       placeholder="Motivo" />
+                            </th>
+                            <th>
+                                <select class="table-filter-input" id="cf5">
+                                    <option value="">Todos</option>
+                                    <option th:each="tipoOpt : ${tipoOptions}"
+                                            th:value="${tipoOpt}"
+                                            th:text="${tipoOpt}"
+                                            th:selected="${tipoOpt == cf5}">PRIMERA</option>
+                                </select>
+                            </th>
+                            <th>
+                                <select class="table-filter-input" id="cf6">
+                                    <option value="">Todos</option>
+                                    <option th:each="doctorOpt : ${doctorOptions}"
+                                            th:value="${doctorOpt.label}"
+                                            th:text="${doctorOpt.label}"
+                                            th:selected="${doctorOpt.label == cf6}">Dr. Demo</option>
+                                </select>
+                            </th>
+                            <th>
+                                <select class="table-filter-input" id="cf7">
+                                    <option value="">Todos</option>
+                                    <option th:each="doctorOpt : ${doctorOptions}"
+                                            th:value="${doctorOpt.label}"
+                                            th:text="${doctorOpt.label}"
+                                            th:selected="${doctorOpt.label == cf7}">Dr. Demo</option>
+                                </select>
+                            </th>
+                            <th>
+                                <button type="button" class="btn btn-mini-filter" id="clearColumnFilters">
+                                    Limpiar
+                                </button>
+                            </th>
+                        </tr>
                         </thead>
 
                         <tbody id="tblBody">
@@ -72,6 +162,13 @@
                         <tr th:each="r : ${rows}"
                             class="consulta-row"
                             th:attr="data-fecha=${r.fechaHora != null ? #temporals.format(r.fechaHora, 'yyyy-MM-dd') : ''},
+                                     data-nombre=${r.pacienteNombre != null ? r.pacienteNombre : ''},
+                                     data-edad=${r.edad != null ? r.edad : ''},
+                                     data-telefono=${r.telefono != null ? r.telefono : ''},
+                                     data-motivo=${r.motivo3 != null ? r.motivo3 : ''},
+                                     data-tipo=${r.tipo != null ? r.tipo : ''},
+                                     data-doctor-asignado=${r.doctorAsignado != null ? r.doctorAsignado : ''},
+                                     data-doctor-suplente=${r.doctorSuplente != null ? r.doctorSuplente : ''},
                                      data-search=${#strings.toLowerCase(
                               (r.pacienteNombre != null ? r.pacienteNombre : '') + ' ' +
                               (r.motivo3 != null ? r.motivo3 : '') + ' ' +
@@ -239,6 +336,37 @@
                     min-width:190px;
                 }
 
+                .consultas-export-actions{
+                    display:flex;
+                    align-items:center;
+                    gap:10px;
+                    flex-wrap:wrap;
+                }
+
+                .btn-export-excel{
+                    background:#214535;
+                    border-color:#214535;
+                    color:#fff;
+                }
+
+                .btn-export-excel:hover{
+                    background:#183327;
+                    border-color:#183327;
+                    color:#fff;
+                }
+
+                .btn-export-pdf{
+                    background:#7f1d1d;
+                    border-color:#7f1d1d;
+                    color:#fff;
+                }
+
+                .btn-export-pdf:hover{
+                    background:#641515;
+                    border-color:#641515;
+                    color:#fff;
+                }
+
                 .consultas-table-wrap{
                     margin-top:14px;
                     overflow-x:hidden;
@@ -259,6 +387,40 @@
                     white-space:nowrap;
                     font-weight:900;
                     padding:14px 8px;
+                }
+
+                .consultas-filter-row th{
+                    padding:10px 6px 12px;
+                    background:#f8fafc;
+                    border-top:1px solid #e5e7eb;
+                }
+
+                .table-filter-input{
+                    width:100%;
+                    min-height:38px;
+                    border:1px solid #dbe3ef;
+                    border-radius:10px;
+                    padding:8px 10px;
+                    background:#fff;
+                    color:#0f172a;
+                    font-size:12px;
+                    font-weight:700;
+                }
+
+                .table-filter-input:focus{
+                    outline:none;
+                    border-color:#1d4ed8;
+                    box-shadow:0 0 0 3px rgba(29, 78, 216, .12);
+                }
+
+                .btn-mini-filter{
+                    min-height:38px;
+                    width:100%;
+                    background:#0b1f3a;
+                    border-color:#0b1f3a;
+                    color:#fff;
+                    font-size:12px;
+                    font-weight:800;
                 }
 
                 .consultas-table tbody td{
@@ -518,6 +680,11 @@
                     const rows = Array.from(document.querySelectorAll('.consulta-row'));
                     const emptyClient = document.getElementById('emptyClient');
                     const emptyServer = document.getElementById('rowEmptyServer');
+                    const exportButtons = Array.from(document.querySelectorAll('[data-export-format]'));
+                    const clearColumnFiltersBtn = document.getElementById('clearColumnFilters');
+                    const columnFilterIds = ['cf0', 'cf1', 'cf2', 'cf3', 'cf4', 'cf5', 'cf6', 'cf7'];
+                    const columnInputs = columnFilterIds.map(id => document.getElementById(id));
+                    const hiddenInputs = columnFilterIds.map(id => document.getElementById(id + 'Hidden'));
 
                     function normalizeText(value) {
                         let s = (value || '').toString();
@@ -528,6 +695,68 @@
                         s = s.replace(/\s+/g, ' ').trim();
 
                         return s;
+                    }
+
+                    function syncHiddenColumnFilters() {
+                        columnInputs.forEach((inputEl, index) => {
+                            if (hiddenInputs[index]) {
+                                hiddenInputs[index].value = inputEl ? (inputEl.value || '') : '';
+                            }
+                        });
+                    }
+
+                    function rowMatchesColumnFilters(tr) {
+                        const values = [
+                            (tr.getAttribute('data-fecha') || '').trim(),
+                            tr.getAttribute('data-nombre') || '',
+                            tr.getAttribute('data-edad') || '',
+                            tr.getAttribute('data-telefono') || '',
+                            tr.getAttribute('data-motivo') || '',
+                            tr.getAttribute('data-tipo') || '',
+                            tr.getAttribute('data-doctor-asignado') || '',
+                            tr.getAttribute('data-doctor-suplente') || ''
+                        ];
+
+                        for (let i = 0; i < columnInputs.length; i++) {
+                            const current = columnInputs[i];
+                            if (!current) continue;
+
+                            const rawFilter = (current.value || '').trim();
+                            if (!rawFilter) continue;
+
+                            if (i === 0) {
+                                if ((values[i] || '').trim() !== rawFilter) {
+                                    return false;
+                                }
+                                continue;
+                            }
+
+                            const haystack = normalizeText(values[i]);
+                            const needle = normalizeText(rawFilter);
+                            if (!haystack.includes(needle)) {
+                                return false;
+                            }
+                        }
+
+                        return true;
+                    }
+
+                    function buildExportUrl(format) {
+                        const params = new URLSearchParams();
+                        const qValue = input ? (input.value || '').trim() : '';
+                        const fechaValue = fechaInput ? (fechaInput.value || '').trim() : '';
+
+                        if (qValue) params.set('q', qValue);
+                        if (fechaValue) params.set('fecha', fechaValue);
+
+                        columnInputs.forEach((inputEl, index) => {
+                            const value = inputEl ? (inputEl.value || '').trim() : '';
+                            if (value) {
+                                params.set('cf' + index, value);
+                            }
+                        });
+
+                        return '/citas/consultas/' + format + (params.toString() ? ('?' + params.toString()) : '');
                     }
 
                     function applyFilter() {
@@ -544,18 +773,37 @@
 
                             const matchText = q === '' || hay.includes(q);
                             const matchFecha = fecha === '' || rowFecha === fecha;
-                            const match = matchText && matchFecha;
+                            const matchColumn = rowMatchesColumnFilters(tr);
+                            const match = matchText && matchFecha && matchColumn;
 
                             tr.style.display = match ? '' : 'none';
                             if (match) visible++;
                         });
 
+                        syncHiddenColumnFilters();
                         if (emptyServer) emptyServer.style.display = 'none';
                         emptyClient.style.display = (visible === 0) ? '' : 'none';
                     }
 
                     input && input.addEventListener('input', applyFilter);
                     fechaInput && fechaInput.addEventListener('input', applyFilter);
+                    columnInputs.forEach(inputEl => {
+                        if (!inputEl) return;
+                        inputEl.addEventListener('input', applyFilter);
+                        inputEl.addEventListener('change', applyFilter);
+                    });
+                    clearColumnFiltersBtn && clearColumnFiltersBtn.addEventListener('click', function () {
+                        columnInputs.forEach(inputEl => {
+                            if (inputEl) inputEl.value = '';
+                        });
+                        applyFilter();
+                    });
+                    exportButtons.forEach(button => {
+                        button.addEventListener('click', function () {
+                            const format = button.getAttribute('data-export-format');
+                            window.location.href = buildExportUrl(format);
+                        });
+                    });
                     applyFilter();
                 })();
             </script>

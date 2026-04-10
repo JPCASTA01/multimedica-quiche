@@ -470,6 +470,10 @@
             min-width:0;
         }
 
+        .md-field--hidden{
+            display:none;
+        }
+
         .md-label{
             font-size:.78rem;
             color:var(--muted);
@@ -492,6 +496,47 @@
             font-weight:800;
             white-space:pre-line;
             word-break:break-word;
+        }
+
+        .md-summary{
+            margin-top:8px;
+            display:grid;
+            gap:8px;
+        }
+
+        .md-summary-row{
+            display:grid;
+            grid-template-columns:170px minmax(0, 1fr);
+            gap:10px;
+            align-items:flex-start;
+            padding:8px 0;
+            border-bottom:1px dashed rgba(148, 163, 184, .45);
+        }
+
+        .md-summary-row:last-child{
+            padding-bottom:0;
+            border-bottom:0;
+        }
+
+        .md-summary-key{
+            color:#5b6472;
+            font-size:.84rem;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.35px;
+        }
+
+        .md-summary-value{
+            color:#27324b;
+            font-weight:800;
+            line-height:1.4;
+            word-break:break-word;
+        }
+
+        .md-summary-empty{
+            color:#5b6472;
+            font-weight:700;
+            line-height:1.45;
         }
 
         .md-actions{
@@ -641,6 +686,11 @@
             .db-panel-head-form{
                 grid-column:3;
                 justify-self:end;
+            }
+
+            .md-summary-row{
+                grid-template-columns:1fr;
+                gap:4px;
             }
         }
     </style>
@@ -850,13 +900,6 @@
                                         <path d="M21 21l-4.3-4.3"></path>
                                     </svg>
                                 </button>
-                                <a class="db-iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 20h9"></path>
-                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
-                                    </svg>
-                                </a>
                             </div>
                         </div>
 
@@ -967,13 +1010,6 @@
                                         <path d="M21 21l-4.3-4.3"></path>
                                     </svg>
                                 </button>
-                                <a class="db-iconbtn" th:href="${it.linkEditar}" title="Editar / Ir">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 20h9"></path>
-                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
-                                    </svg>
-                                </a>
                             </div>
                         </div>
 
@@ -1015,22 +1051,21 @@
                     <div class="md-value" id="dlgFecha">—</div>
                     <div class="md-muted" id="dlgHora">—</div>
                 </div>
-                <div class="md-field">
-                    <div class="md-label">Ubicación</div>
-                    <div class="md-value" id="dlgLugar">—</div>
-                    <div class="md-muted" id="dlgQf">—</div>
+                <div class="md-field" id="dlgExtraField">
+                    <div class="md-label" id="dlgExtraLabel">Ubicación</div>
+                    <div class="md-value" id="dlgExtraValue">—</div>
                 </div>
             </div>
 
             <div class="md-field">
                 <div class="md-label">Resumen</div>
-                <div class="md-muted" id="dlgDetalle">—</div>
+                <div class="md-summary" id="dlgDetalle"></div>
             </div>
         </div>
 
         <div class="md-actions">
             <button class="btn btn-ghost" type="button" id="dlgCancel">Cerrar</button>
-            <a class="btn btn-primary" href="#" id="dlgGo">Ir al registro</a>
+            <a class="btn btn-primary" href="#" id="dlgGo">Editar</a>
         </div>
     </dialog>
 
@@ -1044,8 +1079,9 @@
             const dlgTipo = document.getElementById('dlgTipo');
             const dlgFecha = document.getElementById('dlgFecha');
             const dlgHora = document.getElementById('dlgHora');
-            const dlgLugar = document.getElementById('dlgLugar');
-            const dlgQf = document.getElementById('dlgQf');
+            const dlgExtraField = document.getElementById('dlgExtraField');
+            const dlgExtraLabel = document.getElementById('dlgExtraLabel');
+            const dlgExtraValue = document.getElementById('dlgExtraValue');
             const dlgDetalle = document.getElementById('dlgDetalle');
             const dlgGo = document.getElementById('dlgGo');
 
@@ -1058,18 +1094,91 @@
                 return (s === 'null' || s === 'undefined') ? '' : s;
             }
 
+            function escapeHtml(value){
+                return safe(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function normalizeLine(value){
+                return safe(value)
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase();
+            }
+
+            function isDuplicateDetailLine(line, titulo, paciente, isProcedimiento){
+                const normalized = normalizeLine(line);
+                if (!normalized) return true;
+
+                if (normalized === normalizeLine(titulo)) return true;
+                if (normalized === normalizeLine(paciente)) return true;
+                if (normalized.startsWith('paciente:')) return true;
+                if (normalized.startsWith('ubicacion:')) return true;
+                if (normalized.startsWith('programacion:')) return true;
+                if (normalized.startsWith('quirofano:')) return true;
+                if (isProcedimiento && normalized.startsWith('tipo:')) return true;
+
+                return false;
+            }
+
+            function buildSummaryRows(detalle, titulo, paciente, fecha, hora, qf, isProcedimiento){
+                const rows = [];
+                const detailLines = safe(detalle)
+                    .split(/\r?\n+/)
+                    .map(function(line){ return safe(line); })
+                    .filter(function(line){
+                        return line && !isDuplicateDetailLine(line, titulo, paciente, isProcedimiento);
+                    });
+
+                detailLines.forEach(function(line){
+                    const parts = line.split(':');
+                    if (parts.length > 1){
+                        const key = safe(parts.shift());
+                        const value = safe(parts.join(':'));
+                        if (key && value){
+                            rows.push({ key: key, value: value });
+                            return;
+                        }
+                    }
+                    rows.push({ key: 'Detalle', value: line });
+                });
+
+                if (!rows.length && isProcedimiento && qf){
+                    rows.push({ key: 'Quirófano', value: qf });
+                }
+
+                if (!rows.length && (fecha || hora)){
+                    rows.push({ key: 'Programación', value: safe(fecha + (hora ? ' ' + hora : '')) });
+                }
+
+                if (!rows.length){
+                    return '<div class="md-summary-empty">Sin información adicional para mostrar.</div>';
+                }
+
+                return rows.map(function(row){
+                    return '<div class="md-summary-row">' +
+                        '<div class="md-summary-key">' + escapeHtml(row.key) + '</div>' +
+                        '<div class="md-summary-value">' + escapeHtml(row.value) + '</div>' +
+                        '</div>';
+                }).join('');
+            }
+
             function openFrom(el){
                 const tipo = safe(el.getAttribute('data-tipo')) || 'EVENTO';
                 const titulo = safe(el.getAttribute('data-titulo')) || '-';
                 const paciente = safe(el.getAttribute('data-paciente')) || '-';
                 const fecha = safe(el.getAttribute('data-fecha')) || '-';
                 const hora = safe(el.getAttribute('data-hora')) || '-';
-                const hab = safe(el.getAttribute('data-habitacion'));
                 const qf = safe(el.getAttribute('data-quirofano'));
                 const detalle = safe(el.getAttribute('data-detalle'));
                 const link = safe(el.getAttribute('data-link')) || '#';
+                const isProcedimiento = tipo === 'PROCEDIMIENTO';
 
-                dlgTitle.textContent = (tipo === 'PROCEDIMIENTO') ? 'PROCEDIMIENTO / CIRUGÍA' : 'CONSULTA';
+                dlgTitle.textContent = isProcedimiento ? 'PROCEDIMIENTO / CIRUGÍA' : 'CONSULTA';
                 dlgSub.textContent = titulo;
 
                 dlgPaciente.textContent = paciente;
@@ -1078,17 +1187,17 @@
                 dlgFecha.textContent = fecha;
                 dlgHora.textContent = hora;
 
-                dlgLugar.textContent = hab ? hab : '—';
-                dlgQf.textContent = qf ? ('Quirófano: ' + qf) : '';
+                if (isProcedimiento){
+                    dlgExtraField.classList.remove('md-field--hidden');
+                    dlgExtraLabel.textContent = 'Quirófano';
+                    dlgExtraValue.textContent = qf || 'Por asignar';
+                } else {
+                    dlgExtraField.classList.add('md-field--hidden');
+                    dlgExtraLabel.textContent = 'Quirófano';
+                    dlgExtraValue.textContent = '—';
+                }
 
-                const resumenPartes = [];
-                if (detalle) resumenPartes.push(detalle);
-                if (paciente) resumenPartes.push('Paciente: ' + paciente);
-                if (hab) resumenPartes.push('Ubicación: ' + hab);
-                if (qf) resumenPartes.push('Quirófano: ' + qf);
-                if (fecha || hora) resumenPartes.push('Programación: ' + fecha + (hora ? ' ' + hora : ''));
-
-                dlgDetalle.textContent = resumenPartes.join('\n');
+                dlgDetalle.innerHTML = buildSummaryRows(detalle, titulo, paciente, fecha, hora, qf, isProcedimiento);
                 dlgGo.href = link;
 
                 if (typeof dlg.showModal === 'function') dlg.showModal();

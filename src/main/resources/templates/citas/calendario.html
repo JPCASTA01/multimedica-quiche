@@ -41,8 +41,47 @@
       text-decoration:none; display:inline-flex; align-items:center; gap:8px;
       white-space:nowrap;
     }
-    .btn-green{ background:#16a34a; border-color:#16a34a; color:#fff; }
-    .btn-blue{ background:#2563eb; border-color:#2563eb; color:#fff; }
+    .btn-green,
+    .btn-blue{
+      min-height:44px;
+      padding:0 18px;
+      border:none;
+      border-radius:14px;
+      font-size:.95rem;
+      font-weight:900;
+      letter-spacing:.01em;
+      justify-content:center;
+      box-shadow:0 4px 10px rgba(15,23,42,.14);
+    }
+
+    .btn-green{
+      background:linear-gradient(180deg, #3f5f4a 0%, #214535 100%);
+      color:#fff;
+    }
+
+    .btn-blue{
+      background:linear-gradient(180deg, #223a63 0%, #0B1F3A 100%);
+      color:#fff;
+    }
+
+    .btn-green:hover,
+    .btn-blue:hover{
+      transform:translateY(-1px);
+      box-shadow:0 6px 14px rgba(15,23,42,.18);
+    }
+
+    .controls-right .btn-green,
+    .controls-right .btn-blue{
+      min-width:170px;
+    }
+
+    @media (max-width: 900px){
+      .controls-right .btn-green,
+      .controls-right .btn-blue{
+        width:100%;
+        min-width:0;
+      }
+    }
     .btn-ghost{ background:#fff; width:40px; justify-content:center; padding:0; }
     .btn-danger{ background:#ef4444; border-color:#ef4444; color:#fff; }
 
@@ -136,7 +175,8 @@
       cursor:pointer;
       box-shadow:0 6px 16px rgba(15,23,42,.12);
       transition:transform .08s ease, opacity .12s ease, box-shadow .12s ease;
-      opacity:.82;
+      opacity:.42;
+      filter:saturate(.78) brightness(1.08);
     }
 
     .day-half-btn:hover{
@@ -146,7 +186,8 @@
 
     .day-half-btn.active{
       opacity:1;
-      box-shadow:0 10px 20px rgba(15,23,42,.18);
+      filter:none;
+      box-shadow:0 10px 20px rgba(15,23,42,.22);
     }
 
     .day-half-btn-am{
@@ -302,8 +343,8 @@
       background:#cbd5e1;
     }
 
-    .ev-consulta::before{ background:#16a34a; }
-    .ev-proc::before{ background:#2563eb; }
+    .ev-consulta::before{ background:#0B1F3A; }
+    .ev-proc::before{ background:#214535; }
 
     .ev .row1{
       display:flex;
@@ -367,9 +408,25 @@
       margin-right:4px;
     }
 
-    .provider-name{
+    .provider-badge{
+      display:inline-flex;
+      align-items:center;
+      min-height:30px;
+      padding:5px 12px;
+      border-radius:999px;
+      border:1px solid #cbd5e1;
+      background:#f8fafc;
       color:#0f172a;
       font-weight:900;
+      font-size:.84rem;
+      line-height:1.1;
+    }
+
+    .provider-role{
+      color:#64748b;
+      font-weight:800;
+      font-size:.8rem;
+      line-height:1.1;
     }
 
     .tag{
@@ -383,27 +440,27 @@
     }
 
     .tag-consulta{
-      color:#16a34a;
-      background:rgba(22,163,74,.08);
-      border-color:rgba(22,163,74,.16);
+      color:#0B1F3A;
+      background:rgba(11,31,58,.08);
+      border-color:rgba(11,31,58,.16);
     }
 
     .tag-proc{
-      color:#2563eb;
-      background:rgba(37,99,235,.08);
-      border-color:rgba(37,99,235,.16);
+      color:#214535;
+      background:rgba(33,69,53,.10);
+      border-color:rgba(33,69,53,.18);
     }
 
     .ev-consulta{
-      border-color:#86efac;
-      box-shadow:0 0 0 2px rgba(22,163,74,.08), 0 8px 24px rgba(2,6,23,.08);
-      background:linear-gradient(180deg, #ffffff 0%, #f7fff9 100%);
+      border-color:rgba(11,31,58,.22);
+      box-shadow:0 0 0 2px rgba(11,31,58,.08), 0 8px 24px rgba(2,6,23,.08);
+      background:linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
     }
 
     .ev-proc{
-      border-color:#93c5fd;
-      box-shadow:0 0 0 2px rgba(37,99,235,.08), 0 8px 24px rgba(2,6,23,.08);
-      background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border-color:rgba(33,69,53,.24);
+      box-shadow:0 0 0 2px rgba(33,69,53,.08), 0 8px 24px rgba(2,6,23,.08);
+      background:linear-gradient(180deg, #ffffff 0%, #f7fcf9 100%);
     }
 
     .ev.is-filter-hidden,
@@ -685,8 +742,8 @@
       transform:translateY(-1px);
       box-shadow:0 8px 18px rgba(15,23,42,.10);
     }
-    .wk-consulta{ border-color:#16a34a; }
-    .wk-proc{ border-color:#2563eb; }
+    .wk-consulta{ border-color:#0B1F3A; }
+    .wk-proc{ border-color:#214535; }
 
     .wk-top{
       display:flex;
@@ -726,6 +783,35 @@
       font-weight:700;
       white-space:normal;
       word-break:break-word;
+    }
+
+    .wk-doctor-row{
+      margin-top:8px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+      align-items:center;
+    }
+
+    .wk-doctor-badge{
+      display:inline-flex;
+      align-items:center;
+      min-height:28px;
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid #cbd5e1;
+      background:#f8fafc;
+      color:#0f172a;
+      font-size:.76rem;
+      font-weight:900;
+      line-height:1.1;
+    }
+
+    .wk-doctor-role{
+      color:#64748b;
+      font-size:.74rem;
+      font-weight:800;
+      line-height:1.1;
     }
 
     /* =========================
@@ -796,8 +882,8 @@
       transform:translateY(-1px);
       box-shadow:0 8px 16px rgba(15,23,42,.08);
     }
-    .md-consulta{ border-color:#16a34a; }
-    .md-proc{ border-color:#2563eb; }
+    .md-consulta{ border-color:#0B1F3A; }
+    .md-proc{ border-color:#214535; }
 
     .md-top{
       display:flex;
@@ -833,13 +919,42 @@
       word-break:break-word;
       margin-top:2px;
     }
+
+    .md-doctor-row{
+      margin-top:7px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:5px;
+      align-items:center;
+    }
+
+    .md-doctor-badge{
+      display:inline-flex;
+      align-items:center;
+      min-height:24px;
+      padding:3px 9px;
+      border-radius:999px;
+      border:1px solid #cbd5e1;
+      background:#f8fafc;
+      color:#0f172a;
+      font-size:.72rem;
+      font-weight:900;
+      line-height:1.05;
+    }
+
+    .md-doctor-role{
+      color:#64748b;
+      font-size:.7rem;
+      font-weight:800;
+      line-height:1.05;
+    }
     .md-more{
       margin-top:2px;
       font-size:.78rem;
       font-weight:900;
       color:#2563eb;
       padding-left:2px;
-    }.md-proc{ border-color:#2563eb; }
+    }.md-proc{ border-color:#214535; }
 
     /* =========================
        MODAL BLUR
@@ -893,7 +1008,7 @@
 
             <a class="btn btn-blue"
                th:href="@{/citas/nuevo-procedimiento(returnTo=${'/citas/calendario?view='+view+'&fecha='+#temporals.format(baseDate,'yyyy-MM-dd')})}">
-              + Nuevo Procedimiento
+              + Nueva Cirugía
             </a>
           </div>
         </div>
@@ -945,6 +1060,8 @@
                                 data-quirofano=${it.quirofano},
                                 data-cirujano=${it.cirujano},
                                 data-doctor=${it.doctor},
+                                data-doctor-role=${it.doctorEspecialidad},
+                                data-doctor-style=${it.doctorBadgeStyle},
                                 data-pacienteid=${it.pacienteId},
                                 data-habitacionid=${it.habitacionId}"
                        onclick="openItem(this)">
@@ -959,7 +1076,7 @@
                     <div class="row2">
                       <span class="tag"
                             th:classappend="${it.tipo=='procedimiento' ? ' tag-proc' : ' tag-consulta'}"
-                            th:text="${it.tipo=='procedimiento' ? 'Procedimiento' : 'Consulta'}">Consulta</span>
+                            th:text="${it.tipo=='procedimiento' ? 'Cirugía' : 'Consulta'}">Consulta</span>
 
                       <span class="sum">Resumen</span>
 
@@ -968,7 +1085,8 @@
 
                     <div class="row3">
                       <span class="provider-label">Doctor:</span>
-                      <span class="provider-name">-</span>
+                      <span class="provider-badge">-</span>
+                      <span class="provider-role"></span>
                     </div>
                   </div>
 
@@ -1005,7 +1123,7 @@
                   <div class="filter-chips" id="dayTypeChips">
                     <button type="button" class="filter-chip active" data-type="">Todos</button>
                     <button type="button" class="filter-chip" data-type="consulta">Consultas</button>
-                    <button type="button" class="filter-chip" data-type="procedimiento">Procedimientos</button>
+                    <button type="button" class="filter-chip" data-type="procedimiento">Cirugías</button>
                   </div>
                 </div>
 
@@ -1033,7 +1151,7 @@
                 </div>
 
                 <div class="summary-box">
-                  <div class="summary-k">Procedimientos</div>
+                  <div class="summary-k">Cirugías</div>
                   <div class="summary-v" id="dayVisibleProcedimientos">0</div>
                 </div>
 
@@ -1090,6 +1208,9 @@
                           data-habitacion=${it.habitacion},
                           data-quirofano=${it.quirofano},
                           data-cirujano=${it.cirujano},
+                          data-doctor=${it.doctor},
+                          data-doctor-role=${it.doctorEspecialidad},
+                          data-doctor-style=${it.doctorBadgeStyle},
                           data-pacienteid=${it.pacienteId},
                           data-habitacionid=${it.habitacionId}"
                  onclick="openItem(this)">
@@ -1098,12 +1219,16 @@
                 <span class="wk-time">00:00</span>
                 <span class="tag"
                       th:classappend="${it.tipo=='procedimiento' ? ' tag-proc' : ' tag-consulta'}"
-                      th:text="${it.tipo=='procedimiento' ? 'Procedimiento' : 'Consulta'}">Consulta</span>
+                      th:text="${it.tipo=='procedimiento' ? 'Cirugía' : 'Consulta'}">Consulta</span>
               </div>
 
               <div class="wk-body">
                 <div class="wk-title">Paciente</div>
                 <div class="wk-sub">Resumen</div>
+                <div class="wk-doctor-row">
+                  <span class="wk-doctor-badge">Doctor</span>
+                  <span class="wk-doctor-role"></span>
+                </div>
               </div>
             </div>
 
@@ -1141,6 +1266,9 @@
                             data-habitacion=${it.habitacion},
                             data-quirofano=${it.quirofano},
                             data-cirujano=${it.cirujano},
+                            data-doctor=${it.doctor},
+                            data-doctor-role=${it.doctorEspecialidad},
+                            data-doctor-style=${it.doctorBadgeStyle},
                             data-pacienteid=${it.pacienteId},
                             data-habitacionid=${it.habitacionId}"
                    onclick="openItem(this)">
@@ -1149,11 +1277,15 @@
                   <span class="md-time">00:00</span>
                   <span class="tag"
                         th:classappend="${it.tipo=='procedimiento' ? ' tag-proc' : ' tag-consulta'}"
-                        th:text="${it.tipo=='procedimiento' ? 'Procedimiento' : 'Consulta'}">Consulta</span>
+                        th:text="${it.tipo=='procedimiento' ? 'Cirugía' : 'Consulta'}">Consulta</span>
                 </div>
 
                 <div class="md-title">Paciente</div>
                 <div class="md-sub">Resumen</div>
+                <div class="md-doctor-row">
+                  <span class="md-doctor-badge">Doctor</span>
+                  <span class="md-doctor-role"></span>
+                </div>
               </div>
 
               <div th:if="${list != null and #lists.size(list) > 3}"
@@ -1311,6 +1443,8 @@
             const qfRaw = el.getAttribute('data-quirofano') || '';
             const cirujano = (el.getAttribute('data-cirujano') || '').trim();
             const doctor = (el.getAttribute('data-doctor') || '').trim();
+            const doctorRole = (el.getAttribute('data-doctor-role') || '').trim();
+            const doctorStyle = (el.getAttribute('data-doctor-style') || '').trim();
 
             const p = parsePaciente(pacienteRaw);
             const resumen = parseResumen(diag);
@@ -1320,23 +1454,35 @@
             const sumEl = el.querySelector('.sum');
             const qfEl = el.querySelector('.qf-pill');
             const providerLabelEl = el.querySelector('.provider-label');
-            const providerNameEl = el.querySelector('.provider-name');
+            const providerNameEl = el.querySelector('.provider-badge');
+            const providerRoleEl = el.querySelector('.provider-role');
 
             if(pillEl) pillEl.textContent = formatTimeValue(hora || '00:00');
 
             if(tipo === 'procedimiento'){
               if(titleEl) titleEl.textContent = `${p.nombre}${p.edad ? (' · ' + p.edad + 'a') : ''}`;
-              if(sumEl) sumEl.textContent = resumen || 'Procedimiento programado';
+              if(sumEl) sumEl.textContent = resumen || 'Cirugía programada';
               if(qfEl) qfEl.textContent = 'Quirófano: ' + normalizeQuirofano(qfRaw);
               if(providerLabelEl) providerLabelEl.textContent = 'Cirujano:';
-              if(providerNameEl) providerNameEl.textContent = cirujano || doctor || '-';
+              if(providerNameEl){
+                providerNameEl.textContent = cirujano || doctor || 'Sin cirujano';
+                providerNameEl.style.cssText = doctorStyle || '';
+              }
             }else{
               const tipoConsulta = parseConsultaTipo(diag);
               if(titleEl) titleEl.textContent = `${p.nombre}${p.edad ? (' · ' + p.edad + 'a') : ''}`;
               if(sumEl) sumEl.textContent = resumen ? (tipoConsulta + ' · ' + resumen) : tipoConsulta;
               if(qfEl) qfEl.textContent = '';
               if(providerLabelEl) providerLabelEl.textContent = 'Dr.:';
-              if(providerNameEl) providerNameEl.textContent = doctor || '-';
+              if(providerNameEl){
+                providerNameEl.textContent = doctor || 'Sin doctor';
+                providerNameEl.style.cssText = doctorStyle || '';
+              }
+            }
+
+            if(providerRoleEl){
+              providerRoleEl.textContent = doctorRole || '';
+              providerRoleEl.style.display = doctorRole ? '' : 'none';
             }
 
             if(!el.dataset.baseDuration){
@@ -1351,6 +1497,9 @@
             const pacienteRaw = el.getAttribute('data-paciente') || '';
             const diag = el.getAttribute('data-diagnostico') || '';
             const cirujano = (el.getAttribute('data-cirujano') || '').trim();
+            const doctor = (el.getAttribute('data-doctor') || '').trim();
+            const doctorRole = (el.getAttribute('data-doctor-role') || '').trim();
+            const doctorStyle = (el.getAttribute('data-doctor-style') || '').trim();
 
             const p = parsePaciente(pacienteRaw);
             const resumen = parseResumen(diag);
@@ -1359,16 +1508,27 @@
             const timeEl = el.querySelector('.wk-time');
             const titleEl = el.querySelector('.wk-title');
             const subEl = el.querySelector('.wk-sub');
+            const doctorBadgeEl = el.querySelector('.wk-doctor-badge');
+            const doctorRoleEl = el.querySelector('.wk-doctor-role');
 
             if(timeEl) timeEl.textContent = hora || '--:--';
             if(titleEl) titleEl.textContent = p.nombre || 'Paciente';
 
             if(subEl){
               if(tipo === 'procedimiento'){
-                subEl.textContent = cirujano ? ('Cirujano: ' + cirujano) : (resumen || 'Procedimiento programado');
+                subEl.textContent = resumen || 'Cirugía programada';
               }else{
                 subEl.textContent = resumen ? (tipoConsulta + ' · ' + resumen) : tipoConsulta;
               }
+            }
+
+            if(doctorBadgeEl){
+              doctorBadgeEl.textContent = (tipo === 'procedimiento' ? (cirujano || doctor) : doctor) || 'Sin doctor';
+              doctorBadgeEl.style.cssText = doctorStyle || '';
+            }
+            if(doctorRoleEl){
+              doctorRoleEl.textContent = doctorRole || '';
+              doctorRoleEl.style.display = doctorRole ? '' : 'none';
             }
           });
 
@@ -1379,6 +1539,9 @@
             const pacienteRaw = el.getAttribute('data-paciente') || '';
             const diag = el.getAttribute('data-diagnostico') || '';
             const cirujano = (el.getAttribute('data-cirujano') || '').trim();
+            const doctor = (el.getAttribute('data-doctor') || '').trim();
+            const doctorRole = (el.getAttribute('data-doctor-role') || '').trim();
+            const doctorStyle = (el.getAttribute('data-doctor-style') || '').trim();
 
             const p = parsePaciente(pacienteRaw);
             const resumen = parseResumen(diag);
@@ -1387,16 +1550,27 @@
             const timeEl = el.querySelector('.md-time');
             const titleEl = el.querySelector('.md-title');
             const subEl = el.querySelector('.md-sub');
+            const doctorBadgeEl = el.querySelector('.md-doctor-badge');
+            const doctorRoleEl = el.querySelector('.md-doctor-role');
 
             if(timeEl) timeEl.textContent = hora || '--:--';
             if(titleEl) titleEl.textContent = p.nombre || 'Paciente';
 
             if(subEl){
               if(tipo === 'procedimiento'){
-                subEl.textContent = cirujano ? ('Cirujano: ' + cirujano) : (resumen || 'Procedimiento');
+                subEl.textContent = resumen || 'Cirugía';
               }else{
                 subEl.textContent = resumen ? (tipoConsulta + ' · ' + resumen) : tipoConsulta;
               }
+            }
+
+            if(doctorBadgeEl){
+              doctorBadgeEl.textContent = (tipo === 'procedimiento' ? (cirujano || doctor) : doctor) || 'Sin doctor';
+              doctorBadgeEl.style.cssText = doctorStyle || '';
+            }
+            if(doctorRoleEl){
+              doctorRoleEl.textContent = doctorRole || '';
+              doctorRoleEl.style.display = doctorRole ? '' : 'none';
             }
           });
         }
@@ -1787,7 +1961,7 @@
 
           const isProc = (tipo === 'procedimiento');
 
-          document.getElementById('d-tipo').textContent = isProc ? 'Procedimiento' : 'Consulta';
+          document.getElementById('d-tipo').textContent = isProc ? 'Cirugía' : 'Consulta';
           document.getElementById('d-fechaHora').textContent = fecha + ' ' + hora;
           document.getElementById('d-paciente').textContent = paciente;
           document.getElementById('d-diagnostico').textContent = diagnostico;

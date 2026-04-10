@@ -44,6 +44,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -135,12 +137,11 @@ public class SecurityConfig {
                         ip
                 );
 
-                request.getSession(true).setAttribute(
-                        "LOGIN_ERROR_MSG",
+                redirigirLoginConMensaje(
+                        request,
+                        response,
                         loginRateLimitService.mensajeVisibleBloqueo(estado)
                 );
-
-                response.sendRedirect(request.getContextPath() + "/login?error");
             }
         };
     }
@@ -199,12 +200,9 @@ public class SecurityConfig {
             if (excedeLimiteSesiones(authentication, usuario)) {
                 invalidarSesionActual(request, response);
 
-                request.getSession(true).setAttribute(
-                        "LOGIN_ERROR_MSG",
-                        usuario.esAdmin()
-                                ? "Límite de sesiones alcanzado. Cierra una de tus 5 sesiones activas antes de volver a ingresar."
-                                : "Límite de sesiones alcanzado. Cierra una de tus 3 sesiones activas antes de volver a ingresar."
-                );
+                String mensajeLimiteSesiones = usuario.esAdmin()
+                        ? "Limite de sesiones alcanzado. Cierra una de tus 5 sesiones activas antes de volver a ingresar."
+                        : "Limite de sesiones alcanzado. Cierra una de tus 3 sesiones activas antes de volver a ingresar.";
 
                 registroActividadService.registrarLoginFallido(
                         username,
@@ -212,7 +210,7 @@ public class SecurityConfig {
                         ip
                 );
 
-                response.sendRedirect(request.getContextPath() + "/login?error");
+                redirigirLoginConMensaje(request, response, mensajeLimiteSesiones);
                 return;
             }
 
@@ -262,8 +260,7 @@ public class SecurityConfig {
                     ip
             );
 
-            request.getSession(true).setAttribute("LOGIN_ERROR_MSG", mensajeVisible);
-            response.sendRedirect(request.getContextPath() + "/login?error");
+            redirigirLoginConMensaje(request, response, mensajeVisible);
         };
     }
 
@@ -718,6 +715,19 @@ public class SecurityConfig {
         xsrf.setPath(cookiePath);
         xsrf.setMaxAge(0);
         response.addCookie(xsrf);
+    }
+
+    private void redirigirLoginConMensaje(HttpServletRequest request,
+                                          HttpServletResponse response,
+                                          String mensajeVisible) throws IOException {
+        String loginErrorUrl = request.getContextPath() + "/login?error";
+        if (mensajeVisible == null || mensajeVisible.isBlank()) {
+            response.sendRedirect(loginErrorUrl);
+            return;
+        }
+
+        String mensajeCodificado = URLEncoder.encode(mensajeVisible, StandardCharsets.UTF_8);
+        response.sendRedirect(loginErrorUrl + "&msg=" + mensajeCodificado);
     }
 
     private String resolverMotivoRealDeFallo(AuthenticationException exception) {

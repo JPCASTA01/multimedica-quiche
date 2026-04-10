@@ -29,6 +29,7 @@ import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmFarmaciaInternaService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
+import com.medident.medident.services.HonorarioDoctorMatcherService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
@@ -69,6 +70,7 @@ public class GastosMedicosHabitacionesController {
     private final CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository;
     private final DoctorRepository doctorRepository;
     private final UsuarioRepository usuarioRepository;
+    private final HonorarioDoctorMatcherService honorarioDoctorMatcherService;
     private final ObjectMapper objectMapper;
 
     private static final String VIEWS_BASE = "gastos-medicos/habitaciones";
@@ -87,7 +89,8 @@ public class GastosMedicosHabitacionesController {
             CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository,
             CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository,
             DoctorRepository doctorRepository,
-            UsuarioRepository usuarioRepository
+            UsuarioRepository usuarioRepository,
+            HonorarioDoctorMatcherService honorarioDoctorMatcherService
     ) {
         this.habitacionService = habitacionService;
         this.farmaciaInternaService = farmaciaInternaService;
@@ -101,6 +104,7 @@ public class GastosMedicosHabitacionesController {
         this.cuentaBancariaFarmaciaRepository = cuentaBancariaFarmaciaRepository;
         this.doctorRepository = doctorRepository;
         this.usuarioRepository = usuarioRepository;
+        this.honorarioDoctorMatcherService = honorarioDoctorMatcherService;
         this.objectMapper = new ObjectMapper().findAndRegisterModules();
     }
 
@@ -553,6 +557,16 @@ public class GastosMedicosHabitacionesController {
         return out;
     }
 
+    @GetMapping("/api/honorarios/coincidencia-doctor")
+    @ResponseBody
+    public HonorarioDoctorMatchResponse apiCoincidenciaHonorarioDoctor(
+            @RequestParam(required = false) String doctorNombre
+    ) {
+        return buildHonorarioDoctorMatchResponse(
+                honorarioDoctorMatcherService.buscarCoincidencias(doctorNombre)
+        );
+    }
+
     // =========================
     // INSUMOS
     // =========================
@@ -738,6 +752,7 @@ public class GastosMedicosHabitacionesController {
             @RequestParam(required = false) Long doctorId,
             @RequestParam(required = false) String doctorNombre,
             @RequestParam(required = false) String cargo,
+            @RequestParam(required = false, defaultValue = "false") boolean confirmarHonorarioExterno,
             @RequestParam(required = false) BigDecimal monto,
             RedirectAttributes ra
     ) {
@@ -765,6 +780,22 @@ public class GastosMedicosHabitacionesController {
                 String nombreManual = trimOrNull(doctorNombre);
                 if (nombreManual == null) {
                     throw new IllegalArgumentException("Ingresa el nombre para el honorario manual.");
+                }
+
+                HonorarioDoctorMatcherService.MatchResult matchResult =
+                        honorarioDoctorMatcherService.buscarCoincidencias(nombreManual);
+                if (!confirmarHonorarioExterno && matchResult.type() == HonorarioDoctorMatcherService.MatchType.UNIQUE) {
+                    String nombreCoincidente = trimOrNull(matchResult.doctor().nombre());
+                    throw new IllegalArgumentException(
+                            "El nombre ingresado coincide con el doctor registrado "
+                                    + (nombreCoincidente == null ? "en la base de datos." : "\"" + nombreCoincidente + "\". ")
+                                    + "Confirma si deseas guardarlo como externo o agrégalo desde Doctores."
+                    );
+                }
+                if (!confirmarHonorarioExterno && matchResult.type() == HonorarioDoctorMatcherService.MatchType.MULTIPLE) {
+                    throw new IllegalArgumentException(
+                            "El nombre ingresado coincide con varios doctores registrados. Selecciona el doctor correcto en Doctores o confirma que corresponde a un externo."
+                    );
                 }
 
                 habitacionService.agregarHonorarioMedico(
@@ -1214,6 +1245,35 @@ public class GastosMedicosHabitacionesController {
                 .trim();
 
         return normalizado.isBlank() ? null : normalizado;
+    }
+
+    private HonorarioDoctorMatchResponse buildHonorarioDoctorMatchResponse(HonorarioDoctorMatcherService.MatchResult result) {
+        HonorarioDoctorMatchResponse response = new HonorarioDoctorMatchResponse();
+        HonorarioDoctorMatcherService.MatchType type =
+                (result == null || result.type() == null) ? HonorarioDoctorMatcherService.MatchType.NONE : result.type();
+        response.tipo = type.name();
+
+        if (result != null && result.doctor() != null) {
+            response.doctor = toDoctorLite(result.doctor());
+        }
+        if (result != null && result.coincidencias() != null) {
+            for (HonorarioDoctorMatcherService.DoctorMatch doctor : result.coincidencias()) {
+                DoctorLite dto = toDoctorLite(doctor);
+                if (dto != null) {
+                    response.coincidencias.add(dto);
+                }
+            }
+        }
+        return response;
+    }
+
+    private DoctorLite toDoctorLite(HonorarioDoctorMatcherService.DoctorMatch doctor) {
+        if (doctor == null || doctor.id() == null) return null;
+        DoctorLite dto = new DoctorLite();
+        dto.id = doctor.id();
+        dto.nombre = trimOrNull(doctor.nombre());
+        dto.rol = trimOrNull(doctor.especialidad());
+        return dto;
     }
 
     private String normalizarTelefono(String valor) {
@@ -2889,6 +2949,12 @@ public class GastosMedicosHabitacionesController {
         public Long id;
         public String nombre;
         public String rol;
+    }
+
+    public static class HonorarioDoctorMatchResponse {
+        public String tipo;
+        public DoctorLite doctor;
+        public List<DoctorLite> coincidencias = new ArrayList<>();
     }
 
     private boolean isFarmaciaPublicoMovimiento(GmMovimientoCuenta mov) {

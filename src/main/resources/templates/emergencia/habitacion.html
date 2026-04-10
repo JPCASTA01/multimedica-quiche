@@ -192,6 +192,26 @@
         .gm-dialog h3{ margin:0 0 6px; font-size: 18px; font-weight: 900; }
         .gm-dialog p{ margin:0 0 14px; color:#475569; }
         .gm-dialog .gm-dialog-actions{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+        #gmModalHonorarioDoctorCoincidente .gm-dialog-actions{
+            margin-top:-20px;
+            position:relative;
+            z-index:2;
+        }
+        #gmModalHonorarioDoctorCoincidente #gmHonorarioMatchList{
+            position:relative;
+            z-index:1;
+            margin-bottom:18px;
+        }
+        #gmModalHonorarioDoctorCoincidente #gmHonorarioMatchSecondary{
+            background:#214535;
+            border-color:#214535;
+            color:#fff;
+        }
+        #gmModalHonorarioDoctorCoincidente #gmHonorarioMatchSecondary:hover{
+            background:#2F5A43;
+            border-color:#2F5A43;
+            color:#fff;
+        }
 
         .gm-tiles{
             display:grid;
@@ -1399,7 +1419,7 @@
                                     <input class="gm-mode-input" type="radio" name="modoHonorario" value="MANUAL">
                                     <span class="gm-mode-btn">
                                         <span class="gm-mode-dot"></span>
-                                        Extra
+                                        Externo / no registrado
                                     </span>
                                 </label>
                             </div>
@@ -1428,6 +1448,7 @@
                             <div class="gm-ac-panel" id="gmHonorarioDoctorSug"></div>
                         </div>
                         <input type="hidden" name="doctorId" id="gmHonorarioDoctorId">
+                        <input type="hidden" name="confirmarHonorarioExterno" id="gmHonorarioConfirmarExterno" value="false">
                     </div>
 
                     <div style="display:flex; align-items:flex-end; justify-content:flex-end; margin-top:14px;">
@@ -1775,6 +1796,25 @@
             <div class="gm-dialog-actions">
                 <button class="btn btn-primary" type="button" id="gmConfirmPacienteDuplicado">
                     Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="gmModalHonorarioDoctorCoincidente">
+        <div class="gm-backdrop" data-honorario-match-close></div>
+        <div class="gm-dialog">
+            <h3 id="gmHonorarioMatchTitle">Coincidencia encontrada</h3>
+            <p id="gmHonorarioMatchText">
+                Encontramos un doctor registrado con este nombre. Confirma si deseas usarlo como honorario de doctor.
+            </p>
+            <div id="gmHonorarioMatchList" class="gm-muted" style="display:flex; flex-direction:column; gap:8px; margin-top:12px;"></div>
+            <div class="gm-dialog-actions">
+                <button class="btn btn-secondary" type="button" id="gmHonorarioMatchSecondary">
+                    No, guardar como externo
+                </button>
+                <button class="btn btn-primary" type="button" id="gmHonorarioMatchPrimary">
+                    Si, usar este doctor
                 </button>
             </div>
         </div>
@@ -2920,10 +2960,19 @@
                 const inputDoctorBuscar = document.getElementById('gmHonorarioDoctorBuscar');
                 const panelDoctorSug = document.getElementById('gmHonorarioDoctorSug');
                 const hiddenDoctorId = document.getElementById('gmHonorarioDoctorId');
+                const hiddenConfirmarExterno = document.getElementById('gmHonorarioConfirmarExterno');
+                const modalMatch = document.getElementById('gmModalHonorarioDoctorCoincidente');
+                const modalMatchTitle = document.getElementById('gmHonorarioMatchTitle');
+                const modalMatchText = document.getElementById('gmHonorarioMatchText');
+                const modalMatchList = document.getElementById('gmHonorarioMatchList');
+                const modalMatchPrimary = document.getElementById('gmHonorarioMatchPrimary');
+                const modalMatchSecondary = document.getElementById('gmHonorarioMatchSecondary');
 
-                if (!manualWrap || !bdWrap || !hiddenDoctorId) return;
+                if (!manualWrap || !bdWrap || !hiddenDoctorId || !hiddenConfirmarExterno) return;
 
                 const apiDoctores = '/emergencia/api/doctores';
+                const apiCoincidenciaHonorario = '/emergencia/api/honorarios/coincidencia-doctor';
+                let pendingHonorarioMatch = null;
 
                 const closeDoctorPanel = () => {
                     if (!panelDoctorSug) return;
@@ -2951,6 +3000,10 @@
                         .replace(/'/g, '&#39;');
                 }
 
+                function setConfirmarExterno(value) {
+                    hiddenConfirmarExterno.value = value ? 'true' : 'false';
+                }
+
                 async function fetchDoctores(query) {
                     const params = new URLSearchParams();
                     if (query) params.set('q', query);
@@ -2959,6 +3012,17 @@
                     if (!resp.ok) return [];
                     const doctores = await resp.json();
                     return Array.isArray(doctores) ? doctores : [];
+                }
+
+                async function fetchHonorarioCoincidencia(nombre) {
+                    const params = new URLSearchParams();
+                    if (nombre) params.set('doctorNombre', nombre);
+
+                    const resp = await fetch(apiCoincidenciaHonorario + '?' + params.toString(), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    if (!resp.ok) throw new Error('No se pudo validar coincidencia de doctor.');
+                    return await resp.json();
                 }
 
                 function selectDoctor(doc) {
@@ -3007,6 +3071,26 @@
                     });
                 }
 
+                function renderCoincidenciasList(items) {
+                    if (!modalMatchList) return;
+                    const doctores = Array.isArray(items) ? items.filter((item) => item && item.id != null) : [];
+                    if (!doctores.length) {
+                        modalMatchList.innerHTML = '';
+                        return;
+                    }
+
+                    modalMatchList.innerHTML = doctores.slice(0, 6).map((doc) => {
+                        const nombre = escapeHtml(doc.nombre || 'Doctor');
+                        const rol = escapeHtml(doc.rol || 'Sin especialidad');
+                        return `<div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid rgba(148,163,184,.28);"><strong>${nombre}</strong><div class="gm-muted" style="margin-top:4px;">${rol}</div></div>`;
+                    }).join('');
+                }
+
+                function closeHonorarioMatchModal() {
+                    pendingHonorarioMatch = null;
+                    closeModal(modalMatch);
+                }
+
                 function syncModeUI() {
                     const mode = getMode();
                     const isBd = mode === 'BD';
@@ -3019,13 +3103,71 @@
                     if (inputDoctorBuscar) inputDoctorBuscar.required = isBd;
 
                     if (isBd) {
+                        setConfirmarExterno(false);
                         if (inputDoctorManual) inputDoctorManual.value = '';
                         if (inputRolManual) inputRolManual.value = '';
                     } else {
+                        setConfirmarExterno(false);
                         hiddenDoctorId.value = '';
                         if (inputDoctorBuscar) inputDoctorBuscar.value = '';
                         closeDoctorPanel();
                     }
+                }
+
+                function switchToBdMode(doc, searchText) {
+                    const radioBd = radios.find((r) => String(r.value || '').toUpperCase() === 'BD');
+                    if (radioBd) radioBd.checked = true;
+                    setConfirmarExterno(false);
+                    syncModeUI();
+
+                    if (doc && doc.id != null) {
+                        selectDoctor(doc);
+                    } else if (inputDoctorBuscar) {
+                        hiddenDoctorId.value = '';
+                        inputDoctorBuscar.value = String(searchText || '').trim();
+                    }
+
+                    if (inputDoctorBuscar) {
+                        inputDoctorBuscar.focus();
+                        inputDoctorBuscar.select?.();
+                    }
+                }
+
+                function requestManualSubmitConfirmed() {
+                    setConfirmarExterno(true);
+                    closeModal(modalMatch);
+                    form.requestSubmit();
+                }
+
+                function openHonorarioMatchModal(match, manualName) {
+                    if (!modalMatch || !modalMatchPrimary || !modalMatchSecondary) return false;
+
+                    const tipo = String(match && match.tipo ? match.tipo : 'NONE').toUpperCase();
+                    pendingHonorarioMatch = { tipo, match, manualName: String(manualName || '').trim() };
+
+                    if (tipo === 'UNIQUE' && match.doctor) {
+                        const doctor = match.doctor;
+                        if (modalMatchTitle) modalMatchTitle.textContent = 'Doctor encontrado en la base de datos';
+                        if (modalMatchText) {
+                            modalMatchText.textContent = `Encontramos esta coincidencia: ${doctor.nombre || 'Doctor'}${doctor.rol ? ' | ' + doctor.rol : ''}. ¿Es el doctor que quieres agregar?`;
+                        }
+                        renderCoincidenciasList([doctor]);
+                        modalMatchPrimary.textContent = 'Si, usar este doctor';
+                        modalMatchSecondary.textContent = 'No, guardar como externo';
+                    } else if (tipo === 'MULTIPLE') {
+                        if (modalMatchTitle) modalMatchTitle.textContent = 'Hay varias coincidencias';
+                        if (modalMatchText) {
+                            modalMatchText.textContent = 'El nombre ingresado coincide con varios doctores registrados. Selecciona el doctor correcto o confirma que no corresponde a ninguno.';
+                        }
+                        renderCoincidenciasList(match && Array.isArray(match.coincidencias) ? match.coincidencias : []);
+                        modalMatchPrimary.textContent = 'Seleccionar doctor';
+                        modalMatchSecondary.textContent = 'No corresponde a ninguno';
+                    } else {
+                        return false;
+                    }
+
+                    openModal(modalMatch);
+                    return true;
                 }
 
                 radios.forEach((radio) => radio.addEventListener('change', syncModeUI));
@@ -3065,6 +3207,42 @@
                     });
                 }
 
+                if (inputDoctorManual) {
+                    inputDoctorManual.addEventListener('input', () => setConfirmarExterno(false));
+                }
+
+                if (modalMatchPrimary) {
+                    modalMatchPrimary.addEventListener('click', () => {
+                        if (!pendingHonorarioMatch) return;
+
+                        if (pendingHonorarioMatch.tipo === 'UNIQUE' && pendingHonorarioMatch.match && pendingHonorarioMatch.match.doctor) {
+                            const doctor = pendingHonorarioMatch.match.doctor;
+                            closeHonorarioMatchModal();
+                            switchToBdMode(doctor, doctor.nombre || pendingHonorarioMatch.manualName);
+                            form.requestSubmit();
+                            return;
+                        }
+
+                        const manualName = pendingHonorarioMatch.manualName;
+                        closeHonorarioMatchModal();
+                        switchToBdMode(null, manualName);
+                        onDoctorSearchInput();
+                    });
+                }
+
+                if (modalMatchSecondary) {
+                    modalMatchSecondary.addEventListener('click', () => {
+                        if (!pendingHonorarioMatch) return;
+                        requestManualSubmitConfirmed();
+                    });
+                }
+
+                if (modalMatch) {
+                    modalMatch.querySelectorAll('[data-honorario-match-close]').forEach((el) => {
+                        el.addEventListener('click', closeHonorarioMatchModal);
+                    });
+                }
+
                 document.addEventListener('click', (ev) => {
                     if (!panelDoctorSug || !inputDoctorBuscar) return;
                     if (!panelDoctorSug.contains(ev.target) && ev.target !== inputDoctorBuscar) {
@@ -3073,18 +3251,42 @@
                 });
                 document.addEventListener('keydown', (ev) => {
                     if (ev.key === 'Escape') closeDoctorPanel();
+                    if (ev.key === 'Escape' && modalMatch && modalMatch.classList.contains('is-open')) {
+                        closeHonorarioMatchModal();
+                    }
                 });
 
-                form.addEventListener('submit', (ev) => {
-                    if (getMode() !== 'BD') return;
-                    const doctorId = String(hiddenDoctorId.value || '').trim();
-                    if (doctorId) return;
+                form.addEventListener('submit', async (ev) => {
+                    if (getMode() === 'BD') {
+                        const doctorId = String(hiddenDoctorId.value || '').trim();
+                        if (doctorId) return;
+
+                        ev.preventDefault();
+                        alert('Selecciona un doctor de la lista antes de agregar el honorario.');
+                        if (inputDoctorBuscar) {
+                            inputDoctorBuscar.focus();
+                            inputDoctorBuscar.select?.();
+                        }
+                        return;
+                    }
+
+                    if (String(hiddenConfirmarExterno.value || '').trim().toLowerCase() === 'true') {
+                        return;
+                    }
+
+                    const nombreManual = String(inputDoctorManual && inputDoctorManual.value ? inputDoctorManual.value : '').trim();
+                    if (!nombreManual) return;
 
                     ev.preventDefault();
-                    alert('Selecciona un doctor de la lista antes de agregar el honorario.');
-                    if (inputDoctorBuscar) {
-                        inputDoctorBuscar.focus();
-                        inputDoctorBuscar.select?.();
+                    try {
+                        const match = await fetchHonorarioCoincidencia(nombreManual);
+                        if (openHonorarioMatchModal(match, nombreManual)) {
+                            return;
+                        }
+                        form.submit();
+                    } catch (e) {
+                        console.error('No se pudo validar coincidencia de honorario (EM).', e);
+                        form.submit();
                     }
                 });
 
