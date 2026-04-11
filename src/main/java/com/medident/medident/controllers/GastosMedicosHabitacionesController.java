@@ -25,6 +25,8 @@ import com.medident.medident.repositories.InsumoRepository;
 import com.medident.medident.repositories.LaboratorioRepository;
 import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.AuditTrailService;
+import com.medident.medident.services.AuditoriaHelper;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmFarmaciaInternaService;
 import com.medident.medident.services.GmHabitacionService;
@@ -50,6 +52,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.Comparator;
 import java.util.Optional;
@@ -71,6 +74,7 @@ public class GastosMedicosHabitacionesController {
     private final DoctorRepository doctorRepository;
     private final UsuarioRepository usuarioRepository;
     private final HonorarioDoctorMatcherService honorarioDoctorMatcherService;
+    private final AuditTrailService auditTrailService;
     private final ObjectMapper objectMapper;
 
     private static final String VIEWS_BASE = "gastos-medicos/habitaciones";
@@ -90,7 +94,8 @@ public class GastosMedicosHabitacionesController {
             CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository,
             DoctorRepository doctorRepository,
             UsuarioRepository usuarioRepository,
-            HonorarioDoctorMatcherService honorarioDoctorMatcherService
+            HonorarioDoctorMatcherService honorarioDoctorMatcherService,
+            AuditTrailService auditTrailService
     ) {
         this.habitacionService = habitacionService;
         this.farmaciaInternaService = farmaciaInternaService;
@@ -105,6 +110,7 @@ public class GastosMedicosHabitacionesController {
         this.doctorRepository = doctorRepository;
         this.usuarioRepository = usuarioRepository;
         this.honorarioDoctorMatcherService = honorarioDoctorMatcherService;
+        this.auditTrailService = auditTrailService;
         this.objectMapper = new ObjectMapper().findAndRegisterModules();
     }
 
@@ -198,12 +204,44 @@ public class GastosMedicosHabitacionesController {
             String n = trimOrNull(nombre);
 
             if (id != null) {
+                GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
                 habitacionService.actualizar(id, n, mostrarBotonEliminarEnLista);
+                GmHabitacion actualizada = copyHabitacionGm(habitacionService.getOrThrow(id));
+                auditTrailService.registrarCambio(
+                        "GASTOS MEDICOS",
+                        "HABITACIONES",
+                        "EDITAR_HABITACION",
+                        "GM_HABITACION",
+                        id,
+                        AuditoriaHelper.labelGmHabitacion(actualizada),
+                        "Se actualizo la configuracion base de la habitacion.",
+                        auditTrailService.diffCampos(
+                                AuditoriaHelper.gmBaseLabels(),
+                                AuditoriaHelper.snapshotGmBase(anterior),
+                                AuditoriaHelper.snapshotGmBase(actualizada)
+                        )
+                );
                 ra.addFlashAttribute("success", "Habitación actualizada.");
                 return "redirect:/gastos-medicos/habitaciones/" + id;
             }
 
             habitacionService.crear(n, mostrarBotonEliminarEnLista);
+            GmHabitacion creada = habitacionService.listar().stream()
+                    .max(Comparator.comparing(GmHabitacion::getId))
+                    .orElse(null);
+            auditTrailService.registrarCreacion(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "CREAR_HABITACION",
+                    "GM_HABITACION",
+                    creada != null ? creada.getId() : null,
+                    AuditoriaHelper.labelGmHabitacion(creada),
+                    "Se creo una nueva habitacion en Gastos Medicos.",
+                    auditTrailService.cambiosDeCreacion(
+                            AuditoriaHelper.gmBaseLabels(),
+                            AuditoriaHelper.snapshotGmBase(creada)
+                    )
+            );
             ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/gastos-medicos/habitaciones";
 
@@ -279,7 +317,7 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
-            GmHabitacion actual = habitacionService.getOrThrow(id);
+            GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
 
             String dpiActual = trimOrNull(actual.getPacienteDpi());
             String nombreActual = trimOrNull(actual.getPacienteNombre());
@@ -378,6 +416,22 @@ public class GastosMedicosHabitacionesController {
                         egreso
                 );
 
+                GmHabitacion actualizado = copyHabitacionGm(habitacionService.getOrThrow(id));
+                auditTrailService.registrarCambio(
+                        "GASTOS MEDICOS",
+                        "HABITACIONES",
+                        "ACTUALIZAR_PACIENTE",
+                        "GM_HABITACION",
+                        id,
+                        AuditoriaHelper.labelGmHabitacion(actualizado),
+                        "Se actualizaron datos clave del paciente en la cuenta.",
+                        auditTrailService.diffCampos(
+                                AuditoriaHelper.gmPacienteLabels(),
+                                AuditoriaHelper.snapshotGmPaciente(actual),
+                                AuditoriaHelper.snapshotGmPaciente(actualizado)
+                        )
+                );
+
                 ra.addFlashAttribute("success", "Informacion del paciente actualizada en esta cuenta.");
                 return redirectDetalle(id, "paciente");
             }
@@ -413,6 +467,24 @@ public class GastosMedicosHabitacionesController {
                     trimOrNull(planTratamiento),
                     ingreso,
                     egreso
+            );
+
+            GmHabitacion actualizado = copyHabitacionGm(habitacionService.getOrThrow(id));
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    yaTienePaciente ? "ACTUALIZAR_PACIENTE" : "ASIGNAR_PACIENTE",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(actualizado),
+                    yaTienePaciente
+                            ? "Se actualizaron datos del paciente en la cuenta."
+                            : "Se asigno un paciente a la habitación.",
+                    auditTrailService.diffCampos(
+                            AuditoriaHelper.gmPacienteLabels(),
+                            AuditoriaHelper.snapshotGmPaciente(actual),
+                            AuditoriaHelper.snapshotGmPaciente(actualizado)
+                    )
             );
 
             if ("GUARDAR_NUEVO".equals(accion)) {
@@ -585,12 +657,14 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
+            List<String> agregados = new ArrayList<>();
             for (Long anyId : ids) {
                 if (anyId == null) continue;
 
                 if (insumoIds != null && !insumoIds.isEmpty()) {
                     Insumo insumo = insumoRepository.findById(anyId)
                             .orElseThrow(() -> new RuntimeException("Insumo no encontrado."));
+                    agregados.add(safe(insumo.getTitulo()));
 
                     habitacionService.agregarCargoExtraInsumo(
                             id,
@@ -602,6 +676,7 @@ public class GastosMedicosHabitacionesController {
                     );
                 } else {
                     Medicamento m = farmaciaInternaService.obtener(anyId);
+                    agregados.add(safe(m.getNombre()));
 
                     habitacionService.agregarCargoExtraInsumo(
                             id,
@@ -613,6 +688,23 @@ public class GastosMedicosHabitacionesController {
                     );
                 }
             }
+
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "AGREGAR_INSUMO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(habitacionService.getOrThrow(id)),
+                    "Se agregaron insumos a la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "insumosAgregados",
+                            "Insumos agregados",
+                            null,
+                            String.join(" | ", agregados),
+                            "ADICION"
+                    ))
+            );
 
             ra.addFlashAttribute("success", "Insumos agregados.");
         } catch (Exception ex) {
@@ -629,7 +721,25 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion.CargoExtra item = findGmCargoExtra(anterior, itemId);
             habitacionService.eliminarCargoExtra(id, itemId);
+            auditTrailService.registrarEliminacion(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "ELIMINAR_INSUMO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(anterior),
+                    "Se eliminó un insumo de la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "insumoEliminado",
+                            "Insumo eliminado",
+                            AuditoriaHelper.describeGmCargo(item),
+                            null,
+                            "ELIMINACION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Insumo eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -653,11 +763,13 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
+            List<String> agregados = new ArrayList<>();
             for (Long labId : laboratorioIds) {
                 if (labId == null) continue;
 
                 Laboratorio lab = laboratorioRepository.findById(labId)
                         .orElseThrow(() -> new RuntimeException("Laboratorio no encontrado."));
+                agregados.add(safe(lab.getNombre()));
 
                 habitacionService.agregarCargoExtraLaboratorio(
                         id,
@@ -668,6 +780,23 @@ public class GastosMedicosHabitacionesController {
                         1
                 );
             }
+
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "AGREGAR_LABORATORIO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(habitacionService.getOrThrow(id)),
+                    "Se agregaron laboratorios a la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "laboratoriosAgregados",
+                            "Laboratorios agregados",
+                            null,
+                            String.join(" | ", agregados),
+                            "ADICION"
+                    ))
+            );
 
             ra.addFlashAttribute("success", "Laboratorios agregados.");
         } catch (Exception ex) {
@@ -684,7 +813,25 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion.CargoExtra item = findGmCargoExtra(anterior, itemId);
             habitacionService.eliminarCargoExtra(id, itemId);
+            auditTrailService.registrarEliminacion(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "ELIMINAR_LABORATORIO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(anterior),
+                    "Se eliminó un laboratorio de la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "laboratorioEliminado",
+                            "Laboratorio eliminado",
+                            AuditoriaHelper.describeGmCargo(item),
+                            null,
+                            "ELIMINACION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Laboratorio eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -719,6 +866,24 @@ public class GastosMedicosHabitacionesController {
 
         try {
             habitacionService.agregarGastoFarmacia(id, inventarioOrigen, medId, realQty);
+            GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmGastoFarmaciaItem agregado = findLastGmFarmaciaItem(actual);
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "AGREGAR_FARMACIA",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(actual),
+                    "Se agrego un cargo de farmacia a la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "farmaciaAgregada",
+                            "Cargo farmacia agregado",
+                            null,
+                            AuditoriaHelper.describeGmFarmacia(agregado),
+                            "ADICION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Item agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -734,7 +899,25 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmGastoFarmaciaItem item = findGmFarmaciaItem(anterior, itemId);
             habitacionService.eliminarGastoFarmacia(id, itemId);
+            auditTrailService.registrarEliminacion(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "ELIMINAR_FARMACIA",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(anterior),
+                    "Se eliminó un cargo de farmacia de la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "farmaciaEliminada",
+                            "Cargo farmacia eliminado",
+                            AuditoriaHelper.describeGmFarmacia(item),
+                            null,
+                            "ELIMINACION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Item eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -807,6 +990,24 @@ public class GastosMedicosHabitacionesController {
                         nz(monto)
                 );
             }
+            GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHonorarioMedicoItem agregado = findLastGmHonorario(actual);
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "AGREGAR_HONORARIO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(actual),
+                    "Se agregó un honorario médico a la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "honorarioAgregado",
+                            "Honorario agregado",
+                            null,
+                            AuditoriaHelper.describeGmHonorario(agregado),
+                            "ADICION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Honorario agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -822,7 +1023,27 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHonorarioMedicoItem itemAnterior = findGmHonorario(anterior, itemId);
             habitacionService.actualizarMontoHonorario(id, itemId, nz(monto));
+            GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHonorarioMedicoItem itemActual = findGmHonorario(actual, itemId);
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "ACTUALIZAR_HONORARIO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(actual),
+                    "Se actualizó el monto de un honorario médico.",
+                    List.of(auditTrailService.cambioSimple(
+                            "montoHonorario",
+                            "Monto honorario",
+                            itemAnterior != null ? itemAnterior.getMonto() : null,
+                            itemActual != null ? itemActual.getMonto() : null,
+                            "ACTUALIZACION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Honorario actualizado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -837,7 +1058,25 @@ public class GastosMedicosHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHonorarioMedicoItem item = findGmHonorario(anterior, itemId);
             habitacionService.eliminarHonorarioMedico(id, itemId);
+            auditTrailService.registrarEliminacion(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "ELIMINAR_HONORARIO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(anterior),
+                    "Se eliminó un honorario médico de la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "honorarioEliminado",
+                            "Honorario eliminado",
+                            AuditoriaHelper.describeGmHonorario(item),
+                            null,
+                            "ELIMINACION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Honorario eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -858,6 +1097,22 @@ public class GastosMedicosHabitacionesController {
     ) {
         try {
             habitacionService.guardarCostoHabitacion(id, BigDecimal.ZERO, 0);
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "EDITAR_HABITACION",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(habitacionService.getOrThrow(id)),
+                    "Se confirmó la configuración operativa de totales de la habitación.",
+                    List.of(auditTrailService.cambioSimple(
+                            "totalesHabitacion",
+                            "Configuración de totales",
+                            null,
+                            "Sin cobro por día activo en esta versión",
+                            "CONFIGURACION"
+                    ))
+            );
             ra.addFlashAttribute("success", "Configuración actualizada.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -893,6 +1148,23 @@ public class GastosMedicosHabitacionesController {
         pagos.add(p);
         session.setAttribute(pagosSessionKey(id), pagos);
 
+        auditTrailService.registrarCambio(
+                "GASTOS MEDICOS",
+                "HABITACIONES",
+                "REGISTRAR_PAGO_PARCIAL",
+                "GM_HABITACION",
+                id,
+                AuditoriaHelper.labelGmHabitacion(habitacionService.getOrThrow(id)),
+                "Se registró un pago parcial en la cuenta.",
+                List.of(auditTrailService.cambioSimple(
+                        "pagoParcial",
+                        "Pago parcial",
+                        null,
+                        "Q. " + AuditoriaHelper.money(m),
+                        "ADICION"
+                ))
+        );
+
         ra.addFlashAttribute("success", "Pago parcial registrado: Q. " + m);
         return redirectDetalle(id, "finalizar");
     }
@@ -918,6 +1190,23 @@ public class GastosMedicosHabitacionesController {
             resumen.tipoCierre = "FINALIZAR";
 
             session.setAttribute(resumenSessionKey(id), resumen);
+
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "GENERAR_CIERRE",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(h),
+                    "Se generó el resumen previo al cierre de la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "totalCierre",
+                            "Total de cierre",
+                            null,
+                            "Q. " + AuditoriaHelper.money(resumen.getTotalIntervencion()),
+                            "RESUMEN"
+                    ))
+            );
 
             ra.addFlashAttribute("success", "Resumen generado. Falta realizar el cobro para finalizar la cuenta.");
             return "redirect:/gastos-medicos/habitaciones/" + id + "/resumen";
@@ -978,6 +1267,17 @@ public class GastosMedicosHabitacionesController {
             registrarMovimientosCierre(h);
             habitacionService.finalizar(id);
 
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "COBRAR_CUENTA",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(h),
+                    "Se registró el cobro y cierre definitivo de la cuenta.",
+                    construirCambiosCobroHospitalario(resumen, metodoPago, numeroTransaccion, pagosAplicados)
+            );
+
             session.removeAttribute(resumenSessionKey(id));
             session.removeAttribute(pagosSessionKey(id));
 
@@ -985,6 +1285,16 @@ public class GastosMedicosHabitacionesController {
             return "redirect:/gastos-medicos/habitaciones";
 
         } catch (Exception ex) {
+            auditTrailService.registrarError(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "COBRAR_CUENTA",
+                    "GM_HABITACION",
+                    id,
+                    "Habitación #" + id,
+                    "Falló el cobro o cierre de la cuenta: " + safe(ex.getMessage()),
+                    null
+            );
             ra.addFlashAttribute("error", ex.getMessage());
             return "redirect:/gastos-medicos/habitaciones/" + id + "/resumen";
         }
@@ -1103,8 +1413,22 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
             habitacionService.limpiarHabitacion(id);
             session.removeAttribute(resumenSessionKey(id));
+            auditTrailService.registrarEliminacion(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "LIMPIAR_CUENTA",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(anterior),
+                    "Se limpió la cuenta completa de la habitación y se devolvió stock al inventario.",
+                    List.of(
+                            auditTrailService.cambioSimple("pacienteNombre", "Paciente", anterior.getPacienteNombre(), null, "LIMPIEZA"),
+                            auditTrailService.cambioSimple("totalIntervencion", "Total cuenta", anterior.getTotalIntervencion(), null, "LIMPIEZA")
+                    )
+            );
             ra.addFlashAttribute("success", "Habitación limpiada. La cuenta se descartó y el stock regresó al inventario.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -1115,6 +1439,92 @@ public class GastosMedicosHabitacionesController {
     // =========================
     // HELPERS
     // =========================
+    private GmHabitacion copyHabitacionGm(GmHabitacion source) {
+        try {
+            return objectMapper.readValue(objectMapper.writeValueAsString(source), GmHabitacion.class);
+        } catch (Exception ex) {
+            return source;
+        }
+    }
+
+    private GmHabitacion.CargoExtra findGmCargoExtra(GmHabitacion habitacion, Long itemId) {
+        if (habitacion == null || habitacion.getCargosExtras() == null) {
+            return null;
+        }
+        for (GmHabitacion.CargoExtra item : habitacion.getCargosExtras()) {
+            if (item != null && Objects.equals(item.getId(), itemId)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private GmGastoFarmaciaItem findGmFarmaciaItem(GmHabitacion habitacion, Long itemId) {
+        if (habitacion == null || habitacion.getGastosFarmacia() == null) {
+            return null;
+        }
+        for (GmGastoFarmaciaItem item : habitacion.getGastosFarmacia()) {
+            if (item != null && Objects.equals(item.getId(), itemId)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private GmGastoFarmaciaItem findLastGmFarmaciaItem(GmHabitacion habitacion) {
+        if (habitacion == null || habitacion.getGastosFarmacia() == null || habitacion.getGastosFarmacia().isEmpty()) {
+            return null;
+        }
+        return habitacion.getGastosFarmacia().stream()
+                .filter(Objects::nonNull)
+                .max(Comparator.comparing(GmGastoFarmaciaItem::getId))
+                .orElse(null);
+    }
+
+    private GmHonorarioMedicoItem findGmHonorario(GmHabitacion habitacion, Long itemId) {
+        if (habitacion == null || habitacion.getHonorariosMedicos() == null) {
+            return null;
+        }
+        for (GmHonorarioMedicoItem item : habitacion.getHonorariosMedicos()) {
+            if (item != null && Objects.equals(item.getId(), itemId)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private GmHonorarioMedicoItem findLastGmHonorario(GmHabitacion habitacion) {
+        if (habitacion == null || habitacion.getHonorariosMedicos() == null || habitacion.getHonorariosMedicos().isEmpty()) {
+            return null;
+        }
+        return habitacion.getHonorariosMedicos().stream()
+                .filter(Objects::nonNull)
+                .max(Comparator.comparing(GmHonorarioMedicoItem::getId))
+                .orElse(null);
+    }
+
+    private List<com.medident.medident.dto.AuditoriaCambioItem> construirCambiosCobroHospitalario(ResumenCuenta resumen,
+                                                                                                   MetodoPagoHospitalario metodoPago,
+                                                                                                   String numeroTransaccion,
+                                                                                                   List<PagoSplitHospitalario> pagosAplicados) {
+        List<com.medident.medident.dto.AuditoriaCambioItem> cambios = new ArrayList<>();
+        cambios.add(auditTrailService.cambioSimple("tipoCierre", "Tipo de cierre", null, resumen != null ? resumen.getTipoCierre() : null, "CIERRE"));
+        cambios.add(auditTrailService.cambioSimple("metodoPago", "Método de pago", null, metodoPago, "COBRO"));
+        cambios.add(auditTrailService.cambioSimple("numeroTransaccion", "Número de transacción", null, numeroTransaccion, "COBRO"));
+        cambios.add(auditTrailService.cambioSimple("totalIntervencion", "Total cobrado", null, resumen != null ? resumen.getTotalIntervencion() : null, "COBRO"));
+        if (pagosAplicados != null && !pagosAplicados.isEmpty()) {
+            List<String> pagos = new ArrayList<>();
+            for (PagoSplitHospitalario pago : pagosAplicados) {
+                if (pago == null) {
+                    continue;
+                }
+                pagos.add(pago.metodoPago + " Q. " + AuditoriaHelper.money(pago.monto) + " TX: " + auditTrailService.enmascararNumeroTransaccion(pago.numeroTransaccion));
+            }
+            cambios.add(auditTrailService.cambioSimple("pagosAplicados", "Pagos aplicados", null, String.join(" | ", pagos), "COBRO"));
+        }
+        return cambios;
+    }
+
     private Paciente buscarPacienteDuplicadoGm(
             String nombreCompleto,
             String dpi,

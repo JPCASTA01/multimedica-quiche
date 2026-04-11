@@ -90,15 +90,18 @@ public class ContabilidadHonorariosService {
                 boolean esVinculadoBd = "BASE_DOCTORES".equalsIgnoreCase(origen) || hDoctorId != null;
                 if (!esVinculadoBd) continue;
 
-                String doctorNombre = normalizeText(firstText(h, "doctorNombre", "doctor", "nombre", "medico"));
+                String doctorNombreHistorico = normalizeText(firstText(h, "doctorNombre", "doctor", "nombre", "medico"));
                 String cargoHistorico = normalizeText(firstText(h, "cargo", "rol", "especialidad", "puesto"));
+                String doctorNombreBd = null;
                 String cargoDoctorBd = null;
                 if (hDoctorId != null) {
                     Doctor doctorBd = doctoresPorId.get(hDoctorId);
                     if (doctorBd != null) {
+                        doctorNombreBd = normalizeText(doctorBd.getNombre());
                         cargoDoctorBd = normalizeText(doctorBd.getEspecialidad());
                     }
                 }
+                String doctorNombre = (doctorNombreBd != null) ? doctorNombreBd : doctorNombreHistorico;
                 String cargo = (cargoDoctorBd != null) ? cargoDoctorBd : cargoHistorico;
                 BigDecimal monto = asBigDecimal(h.get("monto"));
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) continue;

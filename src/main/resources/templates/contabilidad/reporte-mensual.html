@@ -98,7 +98,7 @@
             <div class="rm-head">
                 <div>
                     <h1>Reporte Mensual</h1>
-                    <div class="rm-sub" th:text="${'Periodo: ' + dashboard.tituloPeriodo + ' | Del ' + desde + ' al ' + hasta}">Periodo</div>
+                    <div class="rm-sub" th:text="${'Periodo: ' + dashboard.tituloPeriodo + ' | Del ' + desde + ' al ' + hasta + ' | Modulo: ' + moduloTitulo}">Periodo</div>
                 </div>
                 <div class="rm-head-actions">
                     <a id="rmExportExcel" class="btn rm-btn-excel" th:href="${excelUrl}">Excel</a>
@@ -138,7 +138,7 @@
                         <div class="rm-module-switch">
                             <label class="rm-module-option">
                                 <input class="rm-module-input" type="radio" name="modulo" value="gastos-medicos" th:checked="${moduloSeleccionado == 'gastos-medicos'}">
-                                <span class="rm-module-btn"><span class="rm-module-dot"></span>Habitaciones</span>
+                                <span class="rm-module-btn"><span class="rm-module-dot"></span>Gastos Médicos</span>
                             </label>
                             <label class="rm-module-option">
                                 <input class="rm-module-input" type="radio" name="modulo" value="emergencia" th:checked="${moduloSeleccionado == 'emergencia'}">

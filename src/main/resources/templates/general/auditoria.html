@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Auditoria - Multimedica Quiche', 'General', 'general', ~{::content})}">
+
+<div th:fragment="content">
+
+    <div th:replace="~{layout/ui :: cardPage(
+        'Auditoria',
+        'Bitacora operativa para habitaciones, emergencia y farmacia. Enfocada en eventos criticos y cambios clave.',
+        ~{::cardActions},
+        ~{::cardBody}
+    )}"></div>
+
+    <div th:remove="all">
+        <div th:fragment="cardActions">
+            <div class="module-actions auditoria-actions">
+                <a class="btn btn-back" th:href="@{/general}">Volver</a>
+                <button type="button" class="btn btn-export-excel" data-export-format="excel">Exportar a Excel</button>
+                <button type="button" class="btn btn-export-pdf" data-export-format="pdf">Generar PDF</button>
+            </div>
+        </div>
+
+        <div th:fragment="cardBody">
+            <style>
+                .auditoria-shell{ width:100%; }
+                .auditoria-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+                .btn-export-excel{ background:#214535; border-color:#214535; color:#fff; }
+                .btn-export-excel:hover{ background:#183327; border-color:#183327; color:#fff; }
+                .btn-export-pdf{ background:#7f1d1d; border-color:#7f1d1d; color:#fff; }
+                .btn-export-pdf:hover{ background:#641515; border-color:#641515; color:#fff; }
+                .auditoria-summary-grid{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-bottom:18px; }
+                .summary-card{ background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border:1px solid #dbe3ef; border-radius:22px; padding:20px 22px; box-shadow:0 8px 24px rgba(15, 23, 42, .05); }
+                .summary-card-primary{ background:linear-gradient(135deg, rgba(33,69,53,.12), rgba(47,90,67,.04)); border-color:rgba(33,69,53,.22); }
+                .summary-card-accent{ background:linear-gradient(135deg, rgba(11,31,58,.10), rgba(255,255,255,.95)); border-color:rgba(11,31,58,.16); }
+                .summary-label{ font-size:.84rem; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#64748b; }
+                .summary-value{ margin-top:8px; font-size:2rem; font-weight:900; color:#0f172a; line-height:1; }
+                .summary-sub{ margin-top:8px; color:#475569; font-size:.93rem; line-height:1.4; }
+                .auditoria-filters{ margin-bottom:18px; padding:18px 20px; background:#fff; border:1px solid #dbe3ef; border-radius:24px; box-shadow:0 10px 30px rgba(15,23,42,.05); }
+                .auditoria-filters-grid{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px; }
+                .auditoria-filters-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
+                .auditoria-table-wrap{ margin-top:0; width:100%; overflow-x:auto; }
+                .auditoria-table{ width:100%; min-width:1180px; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+                .auditoria-table thead th{ text-align:center; vertical-align:middle; white-space:nowrap; font-weight:900; padding:14px 8px; }
+                .auditoria-table tbody td{ padding:14px 8px; vertical-align:middle; }
+                .auditoria-table tbody tr + tr td{ border-top:1px solid #e5e7eb; }
+                .col-sep{ width:18px; min-width:18px; max-width:18px; text-align:center; color:#cbd5e1; font-weight:900; font-size:15px; padding-left:0 !important; padding-right:0 !important; }
+                .td-center{ text-align:center; }
+                .fecha-main{ font-weight:900; color:#1f2937; line-height:1.1; }
+                .fecha-sub{ margin-top:4px; font-size:.8rem; font-weight:700; color:#64748b; line-height:1.1; }
+                .badge{ display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:6px 12px; border-radius:999px; font-size:.78rem; font-weight:900; letter-spacing:.02em; border:1px solid transparent; white-space:nowrap; }
+                .badge-ok{ background:rgba(33,69,53,.12); color:#214535; border-color:rgba(33,69,53,.18); }
+                .badge-error{ background:rgba(127,29,29,.10); color:#7f1d1d; border-color:rgba(127,29,29,.16); }
+                .audit-summary{ line-height:1.45; color:#334155; }
+                .audit-detail-btn{ min-height:34px; padding:6px 12px; font-size:.78rem; font-weight:800; background:#0b1f3a; border-color:#0b1f3a; color:#fff; }
+                .audit-detail-btn:hover{ background:#09172d; border-color:#09172d; color:#fff; }
+                .audit-modal-backdrop{ position:fixed; inset:0; background:rgba(11,31,58,.40); backdrop-filter:blur(6px); z-index:1200; display:none; align-items:center; justify-content:center; padding:24px; }
+                .audit-modal{ width:min(980px, 100%); max-height:min(85vh, 100%); overflow:auto; background:#fff; border-radius:26px; border:1px solid #dbe3ef; box-shadow:0 24px 70px rgba(15,23,42,.20); padding:22px; }
+                .audit-modal-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+                .audit-modal-title{ margin:0; color:#0f172a; font-size:1.2rem; font-weight:900; }
+                .audit-modal-sub{ margin:6px 0 0; color:#64748b; line-height:1.45; }
+                .audit-close{ min-width:42px; min-height:42px; border-radius:999px; border:1px solid #dbe3ef; background:#fff; font-size:1.1rem; font-weight:900; color:#0b1f3a; }
+                .audit-close:hover{ background:#f8fafc; }
+                .audit-meta-grid{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin-bottom:16px; }
+                .audit-meta-card{ border:1px solid #dbe3ef; border-radius:16px; padding:14px; background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); }
+                .audit-meta-label{ font-size:.78rem; font-weight:900; text-transform:uppercase; letter-spacing:.05em; color:#64748b; }
+                .audit-meta-value{ margin-top:6px; color:#0f172a; font-weight:800; line-height:1.35; }
+                .audit-change-table{ width:100%; border-collapse:separate; border-spacing:0; overflow:hidden; border:1px solid #dbe3ef; border-radius:18px; }
+                .audit-change-table th{ padding:12px 10px; background:#f8fafc; color:#475569; font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }
+                .audit-change-table td{ padding:12px 10px; border-top:1px solid #e5e7eb; vertical-align:top; }
+                .audit-empty{ border:1px dashed #cbd5e1; border-radius:16px; padding:22px; text-align:center; color:#64748b; background:#fff; }
+                .audit-hidden-detail{ display:none; }
+                @media (max-width: 1280px){ .auditoria-summary-grid{ grid-template-columns:1fr; } .auditoria-filters-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); } .audit-meta-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+                @media (max-width: 768px){ .auditoria-actions{ width:100%; } .auditoria-actions .btn, .auditoria-actions button{ width:100%; } .auditoria-filters-grid{ grid-template-columns:1fr; } .auditoria-filters-actions .btn{ width:100%; } .audit-meta-grid{ grid-template-columns:1fr; } }
+            </style>
+
+            <div class="auditoria-shell">
+                <div class="auditoria-summary-grid">
+                    <div class="summary-card summary-card-primary">
+                        <div class="summary-label">Registros visibles</div>
+                        <div class="summary-value" th:text="${totalRegistros}">0</div>
+                        <div class="summary-sub">Eventos operativos ya filtrados para investigacion.</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">Cobertura inicial</div>
+                        <div class="summary-value">3</div>
+                        <div class="summary-sub">Habitaciones, Emergencia y Farmacia.</div>
+                    </div>
+                    <div class="summary-card summary-card-accent">
+                        <div class="summary-label">Nivel</div>
+                        <div class="summary-value">V1</div>
+                        <div class="summary-sub">Eventos criticos y cambios clave sin autoguardados.</div>
+                    </div>
+                </div>
+
+                <form class="auditoria-filters" method="get" th:action="@{/general/auditoria}">
+                    <div class="auditoria-filters-grid">
+                        <label>
+                            <span class="form-label">Usuario</span>
+                            <input class="form-input" type="text" name="usuario" th:value="${usuario}" placeholder="Nombre de usuario" />
+                        </label>
+                        <label>
+                            <span class="form-label">Modulo</span>
+                            <select class="form-select" name="modulo">
+                                <option value="">Todos</option>
+                                <option th:each="opt : ${moduloOptions}" th:value="${opt}" th:text="${opt}" th:selected="${opt == modulo}">Modulo</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="form-label">Accion</span>
+                            <select class="form-select" name="accion">
+                                <option value="">Todas</option>
+                                <option th:each="opt : ${accionOptions}" th:value="${opt}" th:text="${opt}" th:selected="${opt == accion}">Accion</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="form-label">Entidad</span>
+                            <select class="form-select" name="entidad">
+                                <option value="">Todas</option>
+                                <option th:each="opt : ${entidadOptions}" th:value="${opt}" th:text="${opt}" th:selected="${opt == entidad}">Entidad</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="form-label">Fecha</span>
+                            <input class="form-input" type="date" name="fecha" th:value="${fecha}" />
+                        </label>
+                        <label>
+                            <span class="form-label">Estado</span>
+                            <select class="form-select" name="resultado">
+                                <option value="">Todos</option>
+                                <option th:each="opt : ${resultadoOptions}" th:value="${opt}" th:text="${opt}" th:selected="${opt == resultado}">Estado</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="auditoria-filters-actions">
+                        <a class="btn btn-secondary" th:href="@{/general/auditoria}">Limpiar</a>
+                        <button type="submit" class="btn btn-primary">Aplicar filtros</button>
+                    </div>
+                </form>
+
+                <div class="table-wrap auditoria-table-wrap">
+                    <table class="table auditoria-table">
+                        <thead>
+                        <tr>
+                            <th>Fecha y hora</th>
+                            <th class="col-sep">|</th>
+                            <th>Usuario</th>
+                            <th class="col-sep">|</th>
+                            <th>Modulo / Submodulo</th>
+                            <th class="col-sep">|</th>
+                            <th>Accion</th>
+                            <th class="col-sep">|</th>
+                            <th>Registro afectado</th>
+                            <th class="col-sep">|</th>
+                            <th>Resumen</th>
+                            <th class="col-sep">|</th>
+                            <th>Estado</th>
+                            <th class="col-sep">|</th>
+                            <th>Detalle</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(rows)}">
+                            <td colspan="15" style="padding:18px;">
+                                <div class="audit-empty">No hay registros de auditoria para mostrar con este criterio.</div>
+                            </td>
+                        </tr>
+                        <tr th:each="r : ${rows}">
+                            <td class="td-center">
+                                <div class="fecha-main" th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'dd/MM/yyyy') : '-'}">11/04/2026</div>
+                                <div class="fecha-sub" th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'hh:mma') : ''}">09:10AM</div>
+                            </td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center">
+                                <div class="fecha-main" th:text="${r.usuarioNombre}">Usuario</div>
+                                <div class="fecha-sub" th:text="${r.rol}">ROL</div>
+                            </td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center" th:text="${r.moduloSubmodulo}">Modulo | Submodulo</td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center" th:text="${r.accion}">ACCION</td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center" th:text="${r.entidadEtiqueta}">Registro</td>
+                            <td class="col-sep">|</td>
+                            <td class="audit-summary" th:text="${r.resumen}">Resumen</td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center">
+                                <span class="badge badge-ok" th:if="${r.resultado == 'OK'}" th:text="${r.resultado}">OK</span>
+                                <span class="badge badge-error" th:if="${r.resultado == 'ERROR'}" th:text="${r.resultado}">ERROR</span>
+                            </td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center">
+                                <button type="button" class="btn audit-detail-btn" data-audit-open>Ver detalle</button>
+                                <div class="audit-hidden-detail"
+                                     th:attr="data-fecha=${r.fechaHora != null ? #temporals.format(r.fechaHora, 'dd/MM/yyyy hh:mma') : '-'},
+                                              data-usuario=${r.usuarioNombre},
+                                              data-rol=${r.rol},
+                                              data-modulosubmodulo=${r.moduloSubmodulo},
+                                              data-accion=${r.accion},
+                                              data-entidad=${r.entidadEtiqueta},
+                                              data-ruta=${r.ruta},
+                                              data-resumen=${r.resumen},
+                                              data-resultado=${r.resultado}">
+                                    <table>
+                                        <tbody>
+                                        <tr th:each="c : ${r.cambios}">
+                                            <td data-label="campo" th:text="${c.etiquetaVisible}">Campo</td>
+                                            <td data-label="tipo" th:text="${c.tipoCambio}">Tipo</td>
+                                            <td data-label="anterior" th:text="${c.valorAnterior}">Antes</td>
+                                            <td data-label="nuevo" th:text="${c.valorNuevo}">Nuevo</td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="audit-modal-backdrop" id="auditModalBackdrop">
+                    <div class="audit-modal">
+                        <div class="audit-modal-head">
+                            <div>
+                                <h3 class="audit-modal-title" id="auditModalTitle">Detalle de auditoria</h3>
+                                <p class="audit-modal-sub" id="auditModalSubtitle">Resumen del evento auditado.</p>
+                            </div>
+                            <button type="button" class="audit-close" id="auditModalClose">×</button>
+                        </div>
+
+                        <div class="audit-meta-grid">
+                            <div class="audit-meta-card"><div class="audit-meta-label">Fecha y hora</div><div class="audit-meta-value" id="auditMetaFecha">-</div></div>
+                            <div class="audit-meta-card"><div class="audit-meta-label">Usuario</div><div class="audit-meta-value" id="auditMetaUsuario">-</div></div>
+                            <div class="audit-meta-card"><div class="audit-meta-label">Modulo / Submodulo</div><div class="audit-meta-value" id="auditMetaModulo">-</div></div>
+                            <div class="audit-meta-card"><div class="audit-meta-label">Accion</div><div class="audit-meta-value" id="auditMetaAccion">-</div></div>
+                            <div class="audit-meta-card"><div class="audit-meta-label">Registro afectado</div><div class="audit-meta-value" id="auditMetaEntidad">-</div></div>
+                            <div class="audit-meta-card"><div class="audit-meta-label">Ruta</div><div class="audit-meta-value" id="auditMetaRuta">-</div></div>
+                            <div class="audit-meta-card"><div class="audit-meta-label">Estado</div><div class="audit-meta-value" id="auditMetaEstado">-</div></div>
+                            <div class="audit-meta-card"><div class="audit-meta-label">Resumen</div><div class="audit-meta-value" id="auditMetaResumen">-</div></div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table class="audit-change-table" id="auditChangeTable">
+                                <thead>
+                                <tr>
+                                    <th>Campo</th>
+                                    <th>Tipo</th>
+                                    <th>Valor anterior</th>
+                                    <th>Valor nuevo</th>
+                                </tr>
+                                </thead>
+                                <tbody id="auditChangeBody"></tbody>
+                            </table>
+                            <div class="audit-empty" id="auditNoChanges" style="display:none;">Este evento no requiere dif por campo. Se registro como evento operativo consolidado.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                (function () {
+                    const exportButtons = Array.from(document.querySelectorAll('[data-export-format]'));
+                    const modalBackdrop = document.getElementById('auditModalBackdrop');
+                    const modalClose = document.getElementById('auditModalClose');
+                    const changeBody = document.getElementById('auditChangeBody');
+                    const noChanges = document.getElementById('auditNoChanges');
+
+                    function currentQueryString() {
+                        const params = new URLSearchParams(window.location.search);
+                        return params.toString();
+                    }
+
+                    function buildExportUrl(format) {
+                        const params = currentQueryString();
+                        return '/general/auditoria/' + format + (params ? ('?' + params) : '');
+                    }
+
+                    exportButtons.forEach(button => {
+                        button.addEventListener('click', function () {
+                            const format = button.getAttribute('data-export-format');
+                            window.location.href = buildExportUrl(format);
+                        });
+                    });
+
+                    function setText(id, value) {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = value || '-';
+                    }
+
+                    function renderChanges(hiddenDetail) {
+                        changeBody.innerHTML = '';
+                        const rows = hiddenDetail ? hiddenDetail.querySelectorAll('tbody tr') : [];
+                        if (!rows || rows.length === 0) {
+                            noChanges.style.display = '';
+                            return;
+                        }
+
+                        noChanges.style.display = 'none';
+                        rows.forEach(function (row) {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = ''
+                                + '<td>' + ((row.querySelector('[data-label="campo"]') || {}).textContent || '-') + '</td>'
+                                + '<td>' + ((row.querySelector('[data-label="tipo"]') || {}).textContent || '-') + '</td>'
+                                + '<td>' + ((row.querySelector('[data-label="anterior"]') || {}).textContent || '-') + '</td>'
+                                + '<td>' + ((row.querySelector('[data-label="nuevo"]') || {}).textContent || '-') + '</td>';
+                            changeBody.appendChild(tr);
+                        });
+                    }
+
+                    function openModal(button) {
+                        const row = button.closest('td');
+                        const hiddenDetail = row ? row.querySelector('.audit-hidden-detail') : null;
+                        if (!hiddenDetail) return;
+
+                        setText('auditModalTitle', hiddenDetail.getAttribute('data-accion') || 'Detalle de auditoria');
+                        setText('auditModalSubtitle', hiddenDetail.getAttribute('data-entidad') || 'Registro afectado');
+                        setText('auditMetaFecha', hiddenDetail.getAttribute('data-fecha'));
+                        setText('auditMetaUsuario', (hiddenDetail.getAttribute('data-usuario') || '-') + ' | ' + (hiddenDetail.getAttribute('data-rol') || '-'));
+                        setText('auditMetaModulo', hiddenDetail.getAttribute('data-modulosubmodulo'));
+                        setText('auditMetaAccion', hiddenDetail.getAttribute('data-accion'));
+                        setText('auditMetaEntidad', hiddenDetail.getAttribute('data-entidad'));
+                        setText('auditMetaRuta', hiddenDetail.getAttribute('data-ruta'));
+                        setText('auditMetaEstado', hiddenDetail.getAttribute('data-resultado'));
+                        setText('auditMetaResumen', hiddenDetail.getAttribute('data-resumen'));
+                        renderChanges(hiddenDetail);
+                        modalBackdrop.style.display = 'flex';
+                    }
+
+                    document.querySelectorAll('[data-audit-open]').forEach(button => {
+                        button.addEventListener('click', function () {
+                            openModal(button);
+                        });
+                    });
+
+                    function closeModal() {
+                        modalBackdrop.style.display = 'none';
+                    }
+
+                    modalClose && modalClose.addEventListener('click', closeModal);
+                    modalBackdrop && modalBackdrop.addEventListener('click', function (event) {
+                        if (event.target === modalBackdrop) closeModal();
+                    });
+                    document.addEventListener('keydown', function (event) {
+                        if (event.key === 'Escape' && modalBackdrop.style.display === 'flex') closeModal();
+                    });
+                })();
+            </script>
+        </div>
+    </div>
+</div>
+</html>

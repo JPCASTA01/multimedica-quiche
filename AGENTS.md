@@ -14,7 +14,6 @@ Tu objetivo es ayudar a desarrollar y mantener el proyecto con máxima coherenci
     1. `docs/CONTEXTO_MEDIDENT.md`
     2. `docs/BITACORA_ACTUAL.md`
     3. `docs/ESTANDAR_VISUAL_MEDIDENT.md`
-    4. `docs/MODULO_REPORTES_PLAN.md` cuando el cambio toque Reportes
 - Luego revisa los archivos reales del módulo afectado.
 
 ### 2. Protocolo de modificación
@@ -125,13 +124,6 @@ Entregar cambios completos o bloques de reemplazo según tamaño del archivo.
 ### Paso 6
 Indicar validaciones rápidas para confirmar que el cambio quedó correcto.
 
-## Skill especializado recomendado
-Cuando la tarea toque seguridad, permisos, validaciones, archivos, sesiones, exportaciones, rate limits, abuso, performance, optimización o hardening, usar el skill:
-
-- `medident-security-guardian`
-
-Ese skill debe revisar riesgos de seguridad y rendimiento antes de proponer cambios.
-
 ## Skills especializados recomendados
 
 Usar `medident-security-guardian` cuando la tarea toque:
@@ -157,3 +149,104 @@ Usar `medident-spring-security-auditor` cuando la tarea toque:
 - usuarios
 - autorización por ruta
 - auditoría de acceso
+
+Usar `medident-architecture-guardian` cuando la tarea toque:
+- creación de módulos nuevos
+- refactorización estructural
+- separación de responsabilidades
+- controllers, services, repositories y DTOs
+- deuda técnica
+- diseño de arquitectura
+- crecimiento ordenado del sistema
+- lógica pesada que deba salir de controllers o vistas
+
+Usar `medident-visual-guardian` cuando la tarea toque:
+- vistas
+- layout
+- topbar
+- sidebar
+- page.html
+- ui.html
+- app.css
+- app.js
+- formularios
+- tablas
+- cards
+- tabs
+- subtabs
+- modales
+- date picker
+- aplicación del estándar visual MEDIDENT
+
+Usar `medident-reporting-architect` cuando la tarea toque:
+- dashboard ejecutivo
+- KPIs
+- métricas
+- reportes
+- filtros avanzados
+- gráficas
+- tablas analíticas
+- honorarios por doctor
+- reportes financieros
+- reportes clínicos
+- constructor de reportes
+- DTOs de reportes
+- queries agregadas del módulo Reportes
+
+Usar `medident-export-auditor` cuando la tarea toque:
+- exportaciones Excel
+- exportaciones PDF
+- reportes descargables
+- formato premium de Excel
+- archivos administrativos
+- plantillas de importación/exportación
+- seguridad de archivos exportados
+- memoria o tiempo de generación de reportes
+
+Usar `medident-clinical-data-guardian` cuando la tarea toque:
+- pacientes
+- historial clínico
+- consultas
+- cirugías
+- diagnósticos
+- recetas
+- constancias
+- laboratorios
+- habitaciones
+- emergencia
+- relaciones entre módulos clínicos
+- trazabilidad del dato médico
+- integridad del historial del paciente
+
+## Regla de priorización entre skills
+Cuando una tarea toque varias áreas, priorizar así:
+
+1. Seguridad y acceso:
+  - `medident-security-guardian`
+  - `medident-spring-security-auditor`
+
+2. Estructura y mantenibilidad:
+  - `medident-architecture-guardian`
+
+3. UI y consistencia visual:
+  - `medident-visual-guardian`
+
+4. Reportes y analítica:
+  - `medident-reporting-architect`
+
+5. Exportaciones:
+  - `medident-export-auditor`
+
+6. Integridad clínica:
+  - `medident-clinical-data-guardian`
+
+## Regla práctica para MEDIDENT
+Antes de proponer una solución:
+- revisar contexto
+- revisar bitácora
+- revisar estándar visual si hay impacto UI
+- revisar archivos reales del módulo afectado
+- activar el skill especializado correspondiente si el cambio lo amerita
+
+Si una tarea combina backend, UI, seguridad y reportes, no resolverla “a ciegas”.
+Primero identificar el dominio principal del cambio y usar el skill más adecuado como guía.

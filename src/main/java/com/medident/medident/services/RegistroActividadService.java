@@ -1,16 +1,32 @@
 package com.medident.medident.services;
 
+import com.medident.medident.dto.RegistroActividadAccesoRow;
+import com.medident.medident.dto.UsuarioSesionActivaRow;
 import com.medident.medident.model.RegistroActividad;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.RegistroActividadRepository;
+import com.medident.medident.repositories.UsuarioRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.session.SessionInformation;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
 
 @Service
 public class RegistroActividadService {
@@ -33,9 +49,15 @@ public class RegistroActividadService {
     public static final String ACCION_ELIMINAR = "ELIMINAR";
 
     private final RegistroActividadRepository registroActividadRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final ObjectProvider<SessionRegistry> sessionRegistryProvider;
 
-    public RegistroActividadService(RegistroActividadRepository registroActividadRepository) {
+    public RegistroActividadService(RegistroActividadRepository registroActividadRepository,
+                                    UsuarioRepository usuarioRepository,
+                                    ObjectProvider<SessionRegistry> sessionRegistryProvider) {
         this.registroActividadRepository = registroActividadRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.sessionRegistryProvider = sessionRegistryProvider;
     }
 
     public void registrar(Usuario usuario,
@@ -208,8 +230,350 @@ public class RegistroActividadService {
         );
     }
 
+    public List<RegistroActividadAccesoRow> obtenerActividadAcceso() {
+        Specification<RegistroActividad> spec = Specification.where((root, query, cb) ->
+                root.get("accion").in(
+                        ACCION_LOGIN,
+                        ACCION_LOGOUT,
+                        ACCION_ACCESO_DENEGADO,
+                        ACCION_LOGIN_FALLIDO
+                )
+        );
+
+        List<RegistroActividad> registros = registroActividadRepository.findAll(
+                spec,
+                Sort.by(Sort.Direction.DESC, "fechaHora")
+        );
+
+        List<RegistroActividadAccesoRow> rows = new ArrayList<>();
+        for (RegistroActividad registro : registros) {
+            RegistroActividadAccesoRow row = toAccesoRow(registro);
+            if (row != null) {
+                rows.add(row);
+            }
+        }
+        return rows;
+    }
+
+    public List<RegistroActividadAccesoRow> filtrarActividadAcceso(List<RegistroActividadAccesoRow> source,
+                                                                   List<String> columnFilters) {
+        List<String> filters = normalizarColumnFilters(columnFilters);
+        List<RegistroActividadAccesoRow> out = new ArrayList<>();
+
+        for (RegistroActividadAccesoRow row : source) {
+            if (!matchesColumnFilters(row, filters)) {
+                continue;
+            }
+            out.add(row);
+        }
+
+        return out;
+    }
+
+    public List<String> normalizarColumnFilters(String... values) {
+        List<String> out = new ArrayList<>();
+        for (String value : values) {
+            out.add(safeTrim(value));
+        }
+        return out;
+    }
+
+    public List<String> normalizarColumnFilters(List<String> values) {
+        List<String> out = new ArrayList<>();
+        if (values == null) {
+            return out;
+        }
+        for (String value : values) {
+            out.add(safeTrim(value));
+        }
+        return out;
+    }
+
+    public List<String> modulosAccesoDisponibles(List<RegistroActividadAccesoRow> rows) {
+        LinkedHashSet<String> modulos = new LinkedHashSet<>();
+        for (RegistroActividadAccesoRow row : rows) {
+            if (StringUtils.hasText(row.getModuloSubmodulo())) {
+                modulos.add(row.getModuloSubmodulo());
+            }
+        }
+        return new ArrayList<>(modulos);
+    }
+
+    public List<String> eventosAccesoDisponibles() {
+        return List.of(ACCION_LOGIN, ACCION_LOGOUT, ACCION_ACCESO_DENEGADO, "BLOQUEO");
+    }
+
+    public List<String> estadosAccesoDisponibles() {
+        return List.of(RESULTADO_OK, RESULTADO_ERROR);
+    }
+
+    public List<UsuarioSesionActivaRow> obtenerUsuariosActivos() {
+        SessionRegistry sessionRegistry = sessionRegistryProvider.getIfAvailable();
+        if (sessionRegistry == null) {
+            return List.of();
+        }
+
+        Map<String, Integer> sesionesPorUsuario = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        for (Object principal : sessionRegistry.getAllPrincipals()) {
+            String username = extraerUsernamePrincipal(principal);
+            if (!StringUtils.hasText(username)) {
+                continue;
+            }
+
+            int sesionesActivas = 0;
+            for (SessionInformation sessionInformation : sessionRegistry.getAllSessions(principal, false)) {
+                if (sessionInformation != null && !sessionInformation.isExpired()) {
+                    sesionesActivas++;
+                }
+            }
+
+            if (sesionesActivas > 0) {
+                sesionesPorUsuario.merge(username, sesionesActivas, Integer::sum);
+            }
+        }
+
+        List<UsuarioSesionActivaRow> rows = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : sesionesPorUsuario.entrySet()) {
+            String username = entry.getKey();
+            int sesiones = entry.getValue();
+
+            Optional<Usuario> usuarioOpt = usuarioRepository.findByUsername(username);
+            if (usuarioOpt.isPresent()) {
+                Usuario usuario = usuarioOpt.get();
+                rows.add(new UsuarioSesionActivaRow(
+                        safeText(usuario.getNombreCompleto()),
+                        safeText(usuario.getUsername()),
+                        safeText(usuario.getRol()),
+                        sesiones
+                ));
+            } else {
+                rows.add(new UsuarioSesionActivaRow(
+                        safeText(username),
+                        safeText(username),
+                        "-",
+                        sesiones
+                ));
+            }
+        }
+
+        rows.sort(Comparator
+                .comparingInt(UsuarioSesionActivaRow::getSesionesAbiertas).reversed()
+                .thenComparing(UsuarioSesionActivaRow::getNombreCompleto, String.CASE_INSENSITIVE_ORDER));
+        return rows;
+    }
+
+    public int contarSesionesAbiertas(List<UsuarioSesionActivaRow> usuariosActivos) {
+        return usuariosActivos.stream()
+                .mapToInt(UsuarioSesionActivaRow::getSesionesAbiertas)
+                .sum();
+    }
+
     public long eliminarRegistrosAnterioresA(LocalDateTime fechaHora) {
         return registroActividadRepository.deleteByFechaHoraBefore(fechaHora);
+    }
+
+    private RegistroActividadAccesoRow toAccesoRow(RegistroActividad registro) {
+        if (registro == null || !StringUtils.hasText(registro.getAccion())) {
+            return null;
+        }
+
+        String accion = safeUpper(registro.getAccion());
+        String detalle = safeText(registro.getDescripcion());
+        String tipoEvento;
+        String moduloSubmodulo;
+
+        switch (accion) {
+            case ACCION_LOGIN -> {
+                tipoEvento = ACCION_LOGIN;
+                moduloSubmodulo = "Seguridad | Login";
+            }
+            case ACCION_LOGOUT -> {
+                tipoEvento = ACCION_LOGOUT;
+                moduloSubmodulo = "Seguridad | Logout";
+            }
+            case ACCION_ACCESO_DENEGADO -> {
+                tipoEvento = ACCION_ACCESO_DENEGADO;
+                moduloSubmodulo = resolverModuloSubmodulo(extraerRutaDesdeDescripcion(detalle));
+            }
+            case ACCION_LOGIN_FALLIDO -> {
+                if (!esBloqueoDeLogin(detalle)) {
+                    return null;
+                }
+                tipoEvento = "BLOQUEO";
+                moduloSubmodulo = "Seguridad | Login";
+            }
+            default -> {
+                return null;
+            }
+        }
+
+        return new RegistroActividadAccesoRow(
+                registro.getFechaHora(),
+                safeText(registro.getUsuarioNombre()),
+                safeText(registro.getRol()),
+                moduloSubmodulo,
+                tipoEvento,
+                detalle,
+                safeText(registro.getResultado()),
+                safeText(registro.getIp())
+        );
+    }
+
+    private boolean matchesColumnFilters(RegistroActividadAccesoRow row, List<String> filters) {
+        if (filters.size() < 8) {
+            return true;
+        }
+        if (!matchesDate(row.getFechaHora(), filters.get(0))) return false;
+        if (!matchesNormalized(row.getUsuarioNombre(), filters.get(1))) return false;
+        if (!matchesNormalized(row.getRol(), filters.get(2))) return false;
+        if (!matchesNormalized(row.getModuloSubmodulo(), filters.get(3))) return false;
+        if (!matchesNormalized(row.getTipoEvento(), filters.get(4))) return false;
+        if (!matchesNormalized(row.getDetalle(), filters.get(5))) return false;
+        if (!matchesNormalized(row.getEstado(), filters.get(6))) return false;
+        return matchesNormalized(row.getIp(), filters.get(7));
+    }
+
+    private boolean matchesDate(LocalDateTime fechaHora, String filter) {
+        String normalizedFilter = safeTrim(filter);
+        if (normalizedFilter.isBlank()) {
+            return true;
+        }
+        if (fechaHora == null) {
+            return false;
+        }
+        return fechaHora.toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE).equals(normalizedFilter);
+    }
+
+    private boolean matchesNormalized(String value, String filter) {
+        String normalizedFilter = normalizeFilterValue(filter);
+        if (normalizedFilter.isBlank()) {
+            return true;
+        }
+        return normalizeFilterValue(value).contains(normalizedFilter);
+    }
+
+    private String normalizeFilterValue(String value) {
+        String normalized = safeTrim(value);
+        if (normalized.isBlank()) {
+            return "";
+        }
+        return Normalizer.normalize(normalized, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    private boolean esBloqueoDeLogin(String detalle) {
+        String normalized = normalizeFilterValue(detalle);
+        return normalized.contains("bloqueo activo de login")
+                || normalized.contains("limite de sesiones")
+                || normalized.contains("sesiones excedido");
+    }
+
+    private String extraerRutaDesdeDescripcion(String detalle) {
+        String texto = safeTrim(detalle);
+        if (texto.isBlank()) {
+            return "";
+        }
+
+        String marker = "ruta:";
+        int index = texto.toLowerCase(Locale.ROOT).indexOf(marker);
+        if (index < 0) {
+            return "";
+        }
+
+        return safeTrim(texto.substring(index + marker.length()));
+    }
+
+    public String resolverModuloSubmodulo(String path) {
+        String ruta = safeTrim(path);
+        if (ruta.isBlank()) {
+            return "Seguridad | Acceso";
+        }
+        if ("/".equals(ruta)) {
+            return "Inicio | Panel";
+        }
+
+        String cleanPath = ruta.startsWith("/") ? ruta.substring(1) : ruta;
+        int queryIdx = cleanPath.indexOf('?');
+        if (queryIdx >= 0) {
+            cleanPath = cleanPath.substring(0, queryIdx);
+        }
+        String[] parts = cleanPath.split("/");
+        if (parts.length == 0 || !StringUtils.hasText(parts[0])) {
+            return "Seguridad | Acceso";
+        }
+
+        String modulo = switch (parts[0].toLowerCase(Locale.ROOT)) {
+            case "inicio" -> "Inicio";
+            case "general" -> "General";
+            case "usuarios" -> "Usuarios";
+            case "proveedores" -> "Proveedores";
+            case "doctores" -> "Doctores";
+            case "personal" -> "Personal";
+            case "clinicas" -> "Clinicas";
+            case "citas" -> "Citas";
+            case "pacientes" -> "Pacientes";
+            case "farmacia" -> "Farmacia";
+            case "contabilidad" -> "Contabilidad";
+            case "inventario-general" -> "Inventario General";
+            case "inventario-enfermeria" -> "Inventario Enfermeria";
+            case "inventario-sala-operaciones" -> "Inventario Sala Operaciones";
+            case "laboratorio" -> "Laboratorio";
+            case "certificaciones" -> "Certificaciones";
+            case "recetas" -> "Recetas";
+            case "gastos-medicos" -> "Gastos Medicos";
+            case "emergencia" -> "Emergencia";
+            case "historial-financiero" -> "Historial Financiero";
+            case "agenda-hospital" -> "Agenda Hospital";
+            case "perfil" -> "Perfil";
+            default -> titleizeSegment(parts[0]);
+        };
+
+        if (parts.length < 2 || !StringUtils.hasText(parts[1])) {
+            return modulo;
+        }
+
+        String submodulo = titleizeSegment(parts[1]);
+        return modulo + " | " + submodulo;
+    }
+
+    private String titleizeSegment(String raw) {
+        String cleaned = safeTrim(raw).replace('-', ' ').replace('_', ' ');
+        if (cleaned.isBlank()) {
+            return "";
+        }
+
+        String[] parts = cleaned.toLowerCase(Locale.ROOT).split("\\s+");
+        StringBuilder out = new StringBuilder();
+        for (String part : parts) {
+            if (part.isBlank()) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append(' ');
+            }
+            out.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) {
+                out.append(part.substring(1));
+            }
+        }
+        return out.toString();
+    }
+
+    private String extraerUsernamePrincipal(Object principal) {
+        if (principal == null) {
+            return "";
+        }
+        if (principal instanceof UserDetails userDetails) {
+            return safeTrim(userDetails.getUsername());
+        }
+        if (principal instanceof String value) {
+            return safeTrim(value);
+        }
+        return safeTrim(principal.toString());
     }
 
     private String valorO(String valor, String defecto) {
@@ -222,5 +586,18 @@ public class RegistroActividadService {
         }
         String limpio = valor.trim();
         return limpio.length() <= max ? limpio : limpio.substring(0, max);
+    }
+
+    private String safeText(String value) {
+        String trimmed = safeTrim(value);
+        return trimmed.isBlank() ? "-" : trimmed;
+    }
+
+    private String safeTrim(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private String safeUpper(String value) {
+        return safeTrim(value).toUpperCase(Locale.ROOT);
     }
 }

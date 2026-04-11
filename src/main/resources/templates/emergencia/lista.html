@@ -448,104 +448,6 @@
             font-size:26px;
         }
 
-        .em-credit-section{
-            background:#fff;
-            border-radius: 18px;
-            border: 1px solid rgba(15,23,42,.10);
-            box-shadow: 0 18px 55px rgba(15,23,42,.10);
-            padding: 16px;
-        }
-
-        .em-credit-head{
-            display:flex;
-            align-items:flex-start;
-            justify-content:space-between;
-            gap:12px;
-            padding: 2px 2px 12px;
-            border-bottom: 1px solid rgba(15,23,42,.08);
-            margin-bottom: 14px;
-        }
-        .em-credit-title{
-            margin:0;
-            font-size: 16px;
-            font-weight: 950;
-            color:#0f172a;
-        }
-        .em-credit-sub{
-            margin: 6px 0 0;
-            font-size: 12px;
-            color:#64748b;
-        }
-        .em-count{
-            font-weight: 800;
-            color:#64748b;
-            font-size: 12px;
-            white-space: nowrap;
-            margin-top: 2px;
-        }
-
-        .em-credit-grid{
-            display:grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 14px;
-        }
-        @media (max-width: 1100px){
-            .em-credit-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (max-width: 720px){
-            .em-credit-grid{ grid-template-columns: 1fr; }
-        }
-
-        .em-credit-item{
-            background:#fff;
-            border-radius: 16px;
-            border: 1px solid rgba(15,23,42,.10);
-            box-shadow: 0 12px 32px rgba(15,23,42,.10);
-            padding: 14px;
-            display:flex;
-            flex-direction:column;
-            gap: 10px;
-            min-height: 210px;
-        }
-        .em-credit-item-top{
-            display:flex;
-            align-items:flex-start;
-            justify-content:space-between;
-            gap: 10px;
-        }
-        .em-credit-name{
-            margin:0;
-            font-size: 16px;
-            font-weight: 950;
-            color:#0f172a;
-            letter-spacing:.2px;
-        }
-        .em-credit-meta{
-            color:#64748b;
-            font-size: 13px;
-            line-height: 1.35;
-            display:grid;
-            gap: 6px;
-            margin-top: 6px;
-        }
-        .em-credit-total{
-            margin-top: auto;
-            padding-top: 12px;
-            border-top: 1px solid rgba(15,23,42,.08);
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-            font-weight: 900;
-        }
-        .em-credit-actions{
-            display:flex;
-            gap:10px;
-            margin-top: 12px;
-        }
-        .em-credit-actions .btn{
-            flex: 1 1 0;
-            white-space: nowrap;
-        }
     </style>
 
     <div class="page-container">
@@ -555,7 +457,7 @@
                 <div class="header-left">
                     <div>
                         <h1 class="page-title">Emergencia</h1>
-                        <p class="page-subtitle">Habitaciones activas y cuentas por cobrar (créditos por cerrar).</p>
+                        <p class="page-subtitle">Habitaciones activas y control operativo de cuentas de Emergencia.</p>
                     </div>
                 </div>
 
@@ -716,7 +618,7 @@
                         </div>
                     </form>
 
-                    <div class="em-credit-section">
+                    <div style="display:none;">
                         <div class="em-credit-head">
                             <div>
                                 <h3 class="em-credit-title">Cuentas por cobrar</h3>

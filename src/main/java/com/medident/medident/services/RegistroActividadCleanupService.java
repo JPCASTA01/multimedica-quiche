@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 @Service
 public class RegistroActividadCleanupService {
 
-    private static final int DIAS_RETENCION = 10;
+    private static final int DIAS_RETENCION = 15;
 
     private final RegistroActividadService registroActividadService;
 

@@ -2,6 +2,8 @@ package com.medident.medident.controllers;
 
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.*;
+import com.medident.medident.services.AuditTrailService;
+import com.medident.medident.services.AuditoriaHelper;
 import jakarta.transaction.Transactional;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -37,19 +39,22 @@ public class FarmaciaAtencionController {
     private final VentaFarmaciaRepository ventaFarmaciaRepository;
     private final CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditTrailService auditTrailService;
 
     public FarmaciaAtencionController(MedicamentoRepository medicamentoRepository,
                                       UsuarioRepository usuarioRepository,
                                       CajaFarmaciaRepository cajaFarmaciaRepository,
                                       VentaFarmaciaRepository ventaFarmaciaRepository,
                                       CuentaBancariaFarmaciaRepository cuentaBancariaFarmaciaRepository,
-                                      PasswordEncoder passwordEncoder) {
+                                      PasswordEncoder passwordEncoder,
+                                      AuditTrailService auditTrailService) {
         this.medicamentoRepository = medicamentoRepository;
         this.usuarioRepository = usuarioRepository;
         this.cajaFarmaciaRepository = cajaFarmaciaRepository;
         this.ventaFarmaciaRepository = ventaFarmaciaRepository;
         this.cuentaBancariaFarmaciaRepository = cuentaBancariaFarmaciaRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditTrailService = auditTrailService;
     }
 
     // =========================
@@ -140,6 +145,8 @@ public class FarmaciaAtencionController {
     public Map<String, Object> abrirCaja(@RequestBody AbrirCajaRequest req,
                                          @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuarioActual = usuario(userDetails);
+        CajaFarmacia anterior = findCajaHoy(clinicaId(usuarioActual));
+        Map<String, Object> snapshotAnterior = AuditoriaHelper.snapshotCaja(anterior);
 
         BigDecimal monto = (req == null || req.montoInicial == null) ? BigDecimal.ZERO : req.montoInicial;
         if (monto.compareTo(BigDecimal.ZERO) < 0) throw new RuntimeException("Monto inválido.");
@@ -157,6 +164,20 @@ public class FarmaciaAtencionController {
         caja.setCerradaAt(null);
 
         cajaFarmaciaRepository.save(caja);
+        auditTrailService.registrarCambio(
+                "FARMACIA",
+                "ATENCION",
+                "ABRIR_CAJA",
+                "CAJA_FARMACIA",
+                caja.getId(),
+                AuditoriaHelper.labelCaja(caja),
+                "Se abrio la caja de Farmacia.",
+                auditTrailService.diffCampos(
+                        AuditoriaHelper.cajaLabels(),
+                        snapshotAnterior,
+                        AuditoriaHelper.snapshotCaja(caja)
+                )
+        );
         return cajaToResponse(caja);
     }
 
@@ -359,6 +380,17 @@ public class FarmaciaAtencionController {
         resp.put("pdfUrl", "/farmacia/venta/" + saved.getId() + "/pdf");
         resp.put("pagosDetalle", pagosAplicados.stream().map(this::toPagoDetalleResponse).toList());
 
+        auditTrailService.registrarCambio(
+                "FARMACIA",
+                "ATENCION",
+                "COBRAR_VENTA",
+                "VENTA_FARMACIA",
+                saved.getId(),
+                "Venta farmacia #" + saved.getId(),
+                "Se registro un cobro en Farmacia.",
+                construirCambiosVentaFarmacia(saved, pagosAplicados)
+        );
+
         return resp;
     }
 
@@ -400,6 +432,7 @@ public class FarmaciaAtencionController {
 
         VentaFarmacia v = ventaFarmaciaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Venta no encontrada."));
+        List<com.medident.medident.dto.AuditoriaCambioItem> cambiosVenta = construirCambiosVentaEliminada(v);
 
         // Inicializar detalles si lazy
         if (v.getDetalles() != null) v.getDetalles().size();
@@ -464,6 +497,16 @@ public class FarmaciaAtencionController {
 
         // 3) Eliminar venta (asumiendo cascade en detalles)
         ventaFarmaciaRepository.delete(v);
+        auditTrailService.registrarEliminacion(
+                "FARMACIA",
+                "ATENCION",
+                "ANULAR_VENTA",
+                "VENTA_FARMACIA",
+                id,
+                "Venta farmacia #" + id,
+                "Se anulo una venta de Farmacia.",
+                cambiosVenta
+        );
 
         ra.addFlashAttribute("ok", "Venta eliminada. Stock y caja actualizados.");
         return "redirect:/historial-financiero/farmacia";
@@ -488,6 +531,7 @@ public class FarmaciaAtencionController {
         if (caja == null) throw new RuntimeException("No hay caja creada hoy.");
         if (!caja.isAbierta()) throw new RuntimeException("La caja ya está cerrada.");
 
+        Map<String, Object> snapshotAnterior = AuditoriaHelper.snapshotCaja(caja);
         validarPinAdmin(req == null ? null : req.pin);
 
         BigDecimal efectivoContado = nz(req == null ? null : req.efectivoContado);
@@ -519,6 +563,20 @@ public class FarmaciaAtencionController {
         caja.setAbierta(false);
         caja.setCerradaAt(LocalDateTime.now());
         cajaFarmaciaRepository.save(caja);
+        auditTrailService.registrarCambio(
+                "FARMACIA",
+                "ATENCION",
+                "CERRAR_CAJA",
+                "CAJA_FARMACIA",
+                caja.getId(),
+                AuditoriaHelper.labelCaja(caja),
+                "Se cerro la caja de Farmacia.",
+                auditTrailService.diffCampos(
+                        AuditoriaHelper.cajaLabels(),
+                        snapshotAnterior,
+                        AuditoriaHelper.snapshotCaja(caja)
+                )
+        );
 
         return cajaToResponse(caja);
     }
@@ -829,6 +887,19 @@ public class FarmaciaAtencionController {
         }
 
         cuentaBancariaFarmaciaRepository.save(c);
+        auditTrailService.registrarCreacion(
+                "FARMACIA",
+                "ATENCION",
+                "CREAR_CUENTA_TRANSFERENCIA",
+                "CUENTA_BANCARIA",
+                c.getId(),
+                AuditoriaHelper.labelCuenta(c),
+                "Se creo una cuenta bancaria para transferencias de Farmacia.",
+                auditTrailService.cambiosDeCreacion(
+                        AuditoriaHelper.cuentaBancariaLabels(),
+                        AuditoriaHelper.snapshotCuentaBancaria(c)
+                )
+        );
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("ok", true);
@@ -850,6 +921,7 @@ public class FarmaciaAtencionController {
         CuentaBancariaFarmacia c = cuentaBancariaFarmaciaRepository
                 .findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Cuenta no encontrada."));
+        Map<String, Object> snapshotAnterior = AuditoriaHelper.snapshotCuentaBancaria(c);
 
         c.setBanco(safe(req.banco));
         c.setTipo(safe(req.tipo));
@@ -865,6 +937,20 @@ public class FarmaciaAtencionController {
         }
 
         cuentaBancariaFarmaciaRepository.save(c);
+        auditTrailService.registrarCambio(
+                "FARMACIA",
+                "ATENCION",
+                "EDITAR_CUENTA_TRANSFERENCIA",
+                "CUENTA_BANCARIA",
+                c.getId(),
+                AuditoriaHelper.labelCuenta(c),
+                "Se actualizo una cuenta bancaria de transferencias.",
+                auditTrailService.diffCampos(
+                        AuditoriaHelper.cuentaBancariaLabels(),
+                        snapshotAnterior,
+                        AuditoriaHelper.snapshotCuentaBancaria(c)
+                )
+        );
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("ok", true);
@@ -886,8 +972,22 @@ public class FarmaciaAtencionController {
         CuentaBancariaFarmacia c = cuentaBancariaFarmaciaRepository
                 .findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Cuenta no encontrada."));
+        List<com.medident.medident.dto.AuditoriaCambioItem> cambios = auditTrailService.cambiosDeCreacion(
+                AuditoriaHelper.cuentaBancariaLabels(),
+                AuditoriaHelper.snapshotCuentaBancaria(c)
+        );
 
         cuentaBancariaFarmaciaRepository.delete(c);
+        auditTrailService.registrarEliminacion(
+                "FARMACIA",
+                "ATENCION",
+                "ELIMINAR_CUENTA_TRANSFERENCIA",
+                "CUENTA_BANCARIA",
+                id,
+                AuditoriaHelper.labelCuenta(c),
+                "Se elimino una cuenta bancaria de transferencias.",
+                cambios
+        );
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("ok", true);
@@ -950,6 +1050,77 @@ public class FarmaciaAtencionController {
                 .contentType(MediaType.parseMediaType(contentType))
                 .contentLength(bytes.length)
                 .body(bytes);
+    }
+
+    private List<com.medident.medident.dto.AuditoriaCambioItem> construirCambiosVentaFarmacia(VentaFarmacia venta,
+                                                                                               List<PagoSplitFarmacia> pagosAplicados) {
+        List<com.medident.medident.dto.AuditoriaCambioItem> cambios = new ArrayList<>();
+        cambios.add(auditTrailService.cambioSimple("cliente", "Cliente", null, venta == null ? null : venta.getCliente(), "COBRO"));
+        cambios.add(auditTrailService.cambioSimple("nit", "NIT", null, venta == null ? null : venta.getNit(), "COBRO"));
+        cambios.add(auditTrailService.cambioSimple("metodoPago", "Metodo de pago", null, venta == null ? null : venta.getMetodoPago(), "COBRO"));
+        cambios.add(auditTrailService.cambioSimple("numeroTransaccion", "Numero de transaccion", null, venta == null ? null : venta.getNumeroTransaccion(), "COBRO"));
+        cambios.add(auditTrailService.cambioSimple("total", "Total", null, venta == null ? null : venta.getTotal(), "COBRO"));
+
+        if (venta != null && venta.getDetalles() != null && !venta.getDetalles().isEmpty()) {
+            List<String> items = new ArrayList<>();
+            for (VentaFarmaciaDetalle item : venta.getDetalles()) {
+                if (item == null) {
+                    continue;
+                }
+                items.add(
+                        safe(item.getNombreSnapshot())
+                                + " x" + (item.getCantidad() == null ? 0 : item.getCantidad())
+                                + " | Q. " + AuditoriaHelper.money(item.getPrecioUnitario())
+                                + " | Subtotal Q. " + AuditoriaHelper.money(item.getSubtotal())
+                );
+            }
+            cambios.add(auditTrailService.cambioSimple("detalleVenta", "Detalle de venta", null, String.join(" | ", items), "COBRO"));
+        }
+
+        if (pagosAplicados != null && !pagosAplicados.isEmpty()) {
+            List<String> pagos = new ArrayList<>();
+            for (PagoSplitFarmacia pago : pagosAplicados) {
+                if (pago == null) {
+                    continue;
+                }
+                pagos.add(
+                        pago.metodoPago
+                                + " Q. " + AuditoriaHelper.money(pago.monto)
+                                + " TX: " + auditTrailService.enmascararNumeroTransaccion(pago.numeroTransaccion)
+                                + (pago.cuentaBancaria != null ? " | Cuenta: " + auditTrailService.enmascararCuenta(pago.cuentaBancaria.getNumeroCuenta()) : "")
+                );
+            }
+            cambios.add(auditTrailService.cambioSimple("pagosAplicados", "Pagos aplicados", null, String.join(" | ", pagos), "COBRO"));
+        }
+
+        return cambios;
+    }
+
+    private List<com.medident.medident.dto.AuditoriaCambioItem> construirCambiosVentaEliminada(VentaFarmacia venta) {
+        List<com.medident.medident.dto.AuditoriaCambioItem> cambios = new ArrayList<>();
+        if (venta == null) {
+            return cambios;
+        }
+        cambios.add(auditTrailService.cambioSimple("cliente", "Cliente", venta.getCliente(), null, "ELIMINACION"));
+        cambios.add(auditTrailService.cambioSimple("nit", "NIT", venta.getNit(), null, "ELIMINACION"));
+        cambios.add(auditTrailService.cambioSimple("metodoPago", "Metodo de pago", venta.getMetodoPago(), null, "ELIMINACION"));
+        cambios.add(auditTrailService.cambioSimple("numeroTransaccion", "Numero de transaccion", venta.getNumeroTransaccion(), null, "ELIMINACION"));
+        cambios.add(auditTrailService.cambioSimple("total", "Total", venta.getTotal(), null, "ELIMINACION"));
+        if (venta.getDetalles() != null && !venta.getDetalles().isEmpty()) {
+            List<String> items = new ArrayList<>();
+            for (VentaFarmaciaDetalle item : venta.getDetalles()) {
+                if (item == null) {
+                    continue;
+                }
+                items.add(
+                        safe(item.getNombreSnapshot())
+                                + " x" + (item.getCantidad() == null ? 0 : item.getCantidad())
+                                + " | Q. " + AuditoriaHelper.money(item.getPrecioUnitario())
+                );
+            }
+            cambios.add(auditTrailService.cambioSimple("detalleVenta", "Detalle de venta", String.join(" | ", items), null, "ELIMINACION"));
+        }
+        return cambios;
     }
 
     // =========================

@@ -1608,7 +1608,7 @@
                 <div class="gm-section-header">
                     <div>
                         <h2>Finalizar</h2>
-                        <div class="gm-muted">Cierra la cuenta, o envíala a crédito (Cuenta por cerrar).</div>
+                        <div class="gm-muted">Cierra la cuenta desde este bloque cuando el caso esté listo para finalizar.</div>
 
                         <div class="gm-muted" style="margin-top:10px; display:flex; gap:14px; flex-wrap:wrap;">
                             <div>
@@ -1641,19 +1641,6 @@
                             Pago parcial
                         </button>
                         <button type="submit" id="submitPagoParcial" style="display:none"></button>
-                    </form>
-
-                    <form th:action="@{|/emergencia/${habitacion.id}/credito|}"
-                          method="post"
-                          style="margin:0"
-                          data-keep-hash="#finalizar">
-                        <button class="btn"
-                                type="button"
-                                id="btnCredito"
-                                style="min-width:220px; background:#064e3b; border:1px solid rgba(0,0,0,.08); color:#fff;">
-                            Crédito
-                        </button>
-                        <button type="submit" id="submitCredito" style="display:none"></button>
                     </form>
 
                     <form th:action="@{|/emergencia/${habitacion.id}/finalizar|}"
@@ -1729,25 +1716,6 @@
             <div class="gm-dialog-actions">
                 <button class="btn btn-secondary" type="button" data-close="gmModalEncamamiento">Cancelar</button>
                 <button class="btn btn-success" type="button" id="gmConfirmEncamamiento">Sí, encamar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL: crédito -->
-    <div class="gm-modal" id="gmModalCredito">
-        <div class="gm-backdrop"></div>
-        <div class="gm-dialog">
-            <h3>Enviar a crédito</h3>
-            <p>
-                La cuenta quedará registrada en <b>Cuenta por cerrar</b> y podrás generar el PDF del resumen.
-                ¿Deseas continuar?
-            </p>
-            <div class="gm-dialog-actions">
-                <button class="btn btn-secondary" type="button" data-close="gmModalCredito">Cancelar</button>
-                <button class="btn" type="button" id="gmConfirmCredito"
-                        style="background:#064e3b; border:1px solid rgba(0,0,0,.08); color:#fff;">
-                    Sí, enviar a crédito
-                </button>
             </div>
         </div>
     </div>
@@ -1906,27 +1874,27 @@
 
                 const totalInterv = farmaciaGlobalVal + farmaciaPublicoVal + insumosVal + laboratoriosVal + honorariosVal;
 
-                if (totalIntTxt) totalIntTxt.textContent = 'Q. ' + totalInterv.toFixed(2);
-                if (totalIntTxt2) totalIntTxt2.textContent = 'Q. ' + totalInterv.toFixed(2);
+                if (totalIntTxt) totalIntTxt.textContent = 'Q. ' + fmt2(totalInterv);
+                if (totalIntTxt2) totalIntTxt2.textContent = 'Q. ' + fmt2(totalInterv);
 
                 const pagadoTxt = document.getElementById('gmTotalPagadoTxt');
                 const balLabel = document.getElementById('gmBalanceLabel');
                 const balTxt = document.getElementById('gmBalanceTxt');
 
-                if (pagadoTxt) pagadoTxt.textContent = 'Q. ' + pagadoVal.toFixed(2);
+                if (pagadoTxt) pagadoTxt.textContent = 'Q. ' + fmt2(pagadoVal);
 
                 const diff = totalInterv - pagadoVal;
                 if (diff >= 0) {
                     if (balLabel) balLabel.textContent = 'Pendiente:';
                     if (balTxt) {
-                        balTxt.textContent = 'Q. ' + diff.toFixed(2);
+                        balTxt.textContent = 'Q. ' + fmt2(diff);
                         balTxt.style.color = '#b91c1c';
                         balTxt.style.fontWeight = '900';
                     }
                 } else {
                     if (balLabel) balLabel.textContent = 'A favor:';
                     if (balTxt) {
-                        balTxt.textContent = 'Q. ' + Math.abs(diff).toFixed(2);
+                        balTxt.textContent = 'Q. ' + fmt2(Math.abs(diff));
                         balTxt.style.color = '#064e3b';
                         balTxt.style.fontWeight = '900';
                     }
@@ -2406,14 +2374,6 @@
                 if (btnFin && modalFin) btnFin.addEventListener('click', () => openModal(modalFin));
                 if (btnFinOk && submitFin) btnFinOk.addEventListener('click', () => submitFin.click());
 
-                const modalCred = document.getElementById('gmModalCredito');
-                const btnCred = document.getElementById('btnCredito');
-                const btnCredOk = document.getElementById('gmConfirmCredito');
-                const submitCred = document.getElementById('submitCredito');
-
-                if (btnCred && modalCred) btnCred.addEventListener('click', () => openModal(modalCred));
-                if (btnCredOk && submitCred) btnCredOk.addEventListener('click', () => submitCred.click());
-
                 const modalEnc = document.getElementById('gmModalEncamamiento');
                 const btnEnc = document.getElementById('btnEncamamiento');
                 const btnEncOk = document.getElementById('gmConfirmEncamamiento');
@@ -2444,16 +2404,16 @@
                     const lab = document.getElementById('gmPagoBalanceLabel');
                     const val = document.getElementById('gmPagoBalanceTxt');
 
-                    if (t1) t1.textContent = 'Q. ' + total.toFixed(2);
-                    if (t2) t2.textContent = 'Q. ' + pagadoAntes.toFixed(2);
-                    if (t3) t3.textContent = 'Q. ' + pagadoDespues.toFixed(2);
+                    if (t1) t1.textContent = 'Q. ' + fmt2(total);
+                    if (t2) t2.textContent = 'Q. ' + fmt2(pagadoAntes);
+                    if (t3) t3.textContent = 'Q. ' + fmt2(pagadoDespues);
 
                     if (diff >= 0) {
                         if (lab) lab.textContent = 'Pendiente:';
-                        if (val) { val.textContent = 'Q. ' + diff.toFixed(2); val.style.color = '#b91c1c'; val.style.fontWeight = '900'; }
+                        if (val) { val.textContent = 'Q. ' + fmt2(diff); val.style.color = '#b91c1c'; val.style.fontWeight = '900'; }
                     } else {
                         if (lab) lab.textContent = 'A favor:';
-                        if (val) { val.textContent = 'Q. ' + Math.abs(diff).toFixed(2); val.style.color = '#064e3b'; val.style.fontWeight = '900'; }
+                        if (val) { val.textContent = 'Q. ' + fmt2(Math.abs(diff)); val.style.color = '#064e3b'; val.style.fontWeight = '900'; }
                     }
                 }
 

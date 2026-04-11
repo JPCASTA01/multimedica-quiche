@@ -1,266 +1,363 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page('Registro de Actividad - Multimedica Quiche', 'General', 'general', ~{::content})}">
-<body>
 
 <div th:fragment="content">
-    <div class="page-container">
-        <div class="card card-xl">
 
+    <div th:replace="~{layout/ui :: cardPage(
+        'Registro de Actividad',
+        'Bitacora especializada de accesos y bloqueos. Retencion automatica de 15 dias.',
+        ~{::cardActions},
+        ~{::cardBody}
+    )}"></div>
+
+    <div th:remove="all">
+
+        <div th:fragment="cardActions">
+            <div class="module-actions actividad-actions">
+                <a class="btn btn-back" th:href="@{/general}">Volver</a>
+                <button type="button" class="btn btn-export-excel" data-export-format="excel">Exportar a Excel</button>
+                <button type="button" class="btn btn-export-pdf" data-export-format="pdf">Generar PDF</button>
+            </div>
+        </div>
+
+        <div th:fragment="cardBody">
             <style>
-                .activity-head{
-                    display:flex;
-                    justify-content:space-between;
-                    align-items:flex-start;
-                    gap:14px;
-                    flex-wrap:wrap;
-                    margin-bottom:16px;
-                }
-                .activity-head p{
-                    margin:6px 0 0;
-                    color:var(--muted);
-                }
-
-                .filters-box{
-                    border:1px solid var(--border);
-                    border-radius:16px;
-                    background:#fff;
-                    padding:16px;
-                    margin-bottom:16px;
-                    box-shadow:0 2px 10px rgba(0,0,0,.04);
-                }
-
-                .filters-grid{
-                    display:grid;
-                    grid-template-columns:repeat(6, minmax(0,1fr));
-                    gap:12px;
-                }
-                @media (max-width: 1200px){
-                    .filters-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); }
-                }
-                @media (max-width: 760px){
-                    .filters-grid{ grid-template-columns:1fr; }
-                }
-
-                .field{
-                    display:flex;
-                    flex-direction:column;
-                    gap:6px;
-                }
-                .field label{
-                    font-size:.92rem;
-                    font-weight:700;
-                    color:#334155;
-                }
-                .field input,
-                .field select{
-                    border:1px solid var(--border);
-                    border-radius:12px;
-                    padding:10px 12px;
-                    font:inherit;
-                    background:#fff;
-                    min-width:0;
-                }
-
-                .filters-actions{
-                    display:flex;
-                    gap:10px;
-                    flex-wrap:wrap;
-                    margin-top:14px;
-                }
-
-                .badge{
-                    display:inline-flex;
-                    align-items:center;
-                    justify-content:center;
-                    padding:6px 10px;
-                    border-radius:999px;
-                    font-size:.82rem;
-                    font-weight:800;
-                    border:1px solid transparent;
-                    white-space:nowrap;
-                }
-
-                .badge-login{ background:rgba(124,58,237,.12); color:#6d28d9; border-color:rgba(124,58,237,.18); }
-                .badge-logout{ background:rgba(14,165,233,.12); color:#0369a1; border-color:rgba(14,165,233,.18); }
-                .badge-failed{ background:rgba(239,68,68,.12); color:#b91c1c; border-color:rgba(239,68,68,.18); }
-                .badge-create{ background:rgba(34,197,94,.12); color:#15803d; border-color:rgba(34,197,94,.18); }
-                .badge-edit{ background:rgba(59,130,246,.12); color:#1d4ed8; border-color:rgba(59,130,246,.18); }
-                .badge-delete{ background:rgba(249,115,22,.12); color:#c2410c; border-color:rgba(249,115,22,.18); }
-
-                .badge-ok{ background:rgba(34,197,94,.12); color:#15803d; border-color:rgba(34,197,94,.18); }
-                .badge-error{ background:rgba(239,68,68,.12); color:#b91c1c; border-color:rgba(239,68,68,.18); }
-
-                .muted{
-                    color:var(--muted);
-                }
-
-                .desc-cell{
-                    min-width:260px;
-                    white-space:normal;
-                    line-height:1.35;
-                }
-
-                .empty-state{
-                    border:1px dashed var(--border);
-                    border-radius:16px;
-                    padding:28px 18px;
-                    text-align:center;
-                    color:var(--muted);
-                    background:#fff;
+                .activity-shell{ width:100%; }
+                .actividad-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+                .btn-export-excel{ background:#214535; border-color:#214535; color:#fff; }
+                .btn-export-excel:hover{ background:#183327; border-color:#183327; color:#fff; }
+                .btn-export-pdf{ background:#7f1d1d; border-color:#7f1d1d; color:#fff; }
+                .btn-export-pdf:hover{ background:#641515; border-color:#641515; color:#fff; }
+                .activity-summary-grid{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-bottom:18px; }
+                .summary-card{ background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border:1px solid #dbe3ef; border-radius:22px; padding:20px 22px; box-shadow:0 8px 24px rgba(15, 23, 42, .05); }
+                .summary-card-primary{ background:linear-gradient(135deg, rgba(33,69,53,.12), rgba(47,90,67,.04)); border-color:rgba(33,69,53,.22); }
+                .summary-card-accent{ background:linear-gradient(135deg, rgba(127,29,29,.10), rgba(255,255,255,.95)); border-color:rgba(127,29,29,.16); }
+                .summary-label{ font-size:.84rem; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#64748b; }
+                .summary-value{ margin-top:8px; font-size:2rem; font-weight:900; color:#0f172a; line-height:1; }
+                .summary-sub{ margin-top:8px; color:#475569; font-size:.93rem; line-height:1.4; }
+                .active-users-panel{ margin-bottom:18px; padding:18px 20px; background:#fff; border:1px solid #dbe3ef; border-radius:24px; box-shadow:0 10px 30px rgba(15,23,42,.05); }
+                .panel-head h3{ margin:0; font-size:1.08rem; font-weight:900; color:#0f172a; }
+                .panel-head p{ margin:6px 0 0; color:#64748b; }
+                .active-user-grid{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; margin-top:14px; }
+                .active-user-card{ border:1px solid #dbe3ef; border-radius:16px; padding:12px; background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); min-height:108px; }
+                .active-user-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+                .active-user-name{ font-weight:900; color:#0f172a; line-height:1.15; font-size:.98rem; }
+                .active-user-username{ margin-top:3px; font-size:.8rem; color:#64748b; line-height:1.2; word-break:break-word; }
+                .active-user-role{ margin-top:10px; display:inline-flex; align-items:center; justify-content:center; padding:5px 8px; border-radius:999px; background:rgba(11,31,58,.08); border:1px solid rgba(11,31,58,.12); color:#0b1f3a; font-size:.74rem; font-weight:800; }
+                .session-pill{ min-width:58px; padding:6px 8px; border-radius:14px; text-align:center; background:rgba(33,69,53,.10); border:1px solid rgba(33,69,53,.18); color:#214535; flex:0 0 auto; }
+                .session-pill span{ display:block; font-size:1rem; font-weight:900; line-height:1; }
+                .session-pill small{ display:block; margin-top:2px; font-size:.62rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; }
+                .actividad-table-wrap{ margin-top:0; width:100%; overflow-x:hidden; }
+                .actividad-table{ width:100%; min-width:0; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+                .actividad-table thead th{ text-align:center; vertical-align:middle; white-space:nowrap; font-weight:900; padding:14px 8px; }
+                .actividad-table tbody td{ padding:14px 8px; vertical-align:middle; }
+                .actividad-table tbody tr + tr td{ border-top:1px solid #e5e7eb; }
+                .actividad-filter-row th{ padding:10px 6px 12px; background:#f8fafc; border-top:1px solid #e5e7eb; }
+                .table-filter-input{ width:100%; min-height:38px; border:1px solid #dbe3ef; border-radius:10px; padding:8px 10px; background:#fff; color:#0f172a; font-size:12px; font-weight:700; }
+                .table-filter-input:focus{ outline:none; border-color:#1d4ed8; box-shadow:0 0 0 3px rgba(29, 78, 216, .12); }
+                .filter-ip-wrap{ display:flex; align-items:center; gap:8px; }
+                .btn-mini-filter{ min-height:38px; min-width:84px; background:#0b1f3a; border-color:#0b1f3a; color:#fff; font-size:12px; font-weight:800; flex:0 0 auto; }
+                .col-sep{ width:18px; min-width:18px; max-width:18px; text-align:center; color:#cbd5e1; font-weight:900; font-size:15px; padding-left:0 !important; padding-right:0 !important; }
+                .td-center{ text-align:center; }
+                .td-fecha{ width:13%; }
+                .td-usuario{ width:14%; }
+                .td-rol{ width:10%; }
+                .td-modulo{ width:18%; }
+                .td-evento{ width:10%; }
+                .td-detalle{ width:25%; line-height:1.45; color:#334155; }
+                .td-ip{ width:10%; }
+                .fecha-main{ font-weight:900; color:#1f2937; line-height:1.1; }
+                .fecha-sub{ margin-top:4px; font-size:.8rem; font-weight:700; color:#64748b; line-height:1.1; }
+                .badge{ display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:6px 12px; border-radius:999px; font-size:.78rem; font-weight:900; letter-spacing:.02em; border:1px solid transparent; white-space:nowrap; }
+                .badge-login{ background:rgba(33,69,53,.12); color:#214535; border-color:rgba(33,69,53,.18); }
+                .badge-logout{ background:rgba(29,78,216,.10); color:#1d4ed8; border-color:rgba(29,78,216,.16); }
+                .badge-denied{ background:rgba(127,29,29,.10); color:#7f1d1d; border-color:rgba(127,29,29,.16); }
+                .badge-blocked{ background:rgba(153,27,27,.14); color:#991b1b; border-color:rgba(153,27,27,.18); }
+                .empty-state{ border:1px dashed var(--border); border-radius:16px; padding:28px 18px; text-align:center; color:var(--muted); background:#fff; }
+                .empty-state-soft{ margin-top:14px; background:#f8fafc; }
+                @media (max-width: 1500px){ .active-user-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+                @media (max-width: 1280px){ .activity-summary-grid{ grid-template-columns:1fr; } .active-user-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); } .actividad-table-wrap{ overflow-x:auto; } .actividad-table{ min-width:1120px; } }
+                @media (max-width: 768px){
+                    .actividad-actions{ width:100%; }
+                    .actividad-actions .btn, .actividad-actions button{ width:100%; }
+                    .active-user-grid{ grid-template-columns:1fr; }
+                    .filter-ip-wrap{ flex-direction:column; align-items:stretch; }
+                    .btn-mini-filter{ width:100%; }
                 }
             </style>
 
-            <div class="activity-head">
-                <div>
-                    <h1 class="page-title">Registro de Actividad</h1>
-                    <p class="page-subtitle">Bitácora liviana de seguridad, usuarios y proveedores. Retención automática de 10 días.</p>
+            <div class="activity-shell">
+
+                <div class="activity-summary-grid">
+                    <div class="summary-card summary-card-primary">
+                        <div class="summary-label">Usuarios activos</div>
+                        <div class="summary-value" th:text="${totalUsuariosActivos}">0</div>
+                        <div class="summary-sub">Con al menos una sesion abierta</div>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-label">Sesiones abiertas</div>
+                        <div class="summary-value" th:text="${totalSesionesActivas}">0</div>
+                        <div class="summary-sub">Conteo vigente en tiempo real</div>
+                    </div>
+
+                    <div class="summary-card summary-card-accent">
+                        <div class="summary-label">Registros visibles</div>
+                        <div class="summary-value" id="visibleCount" th:text="${totalRegistros}">0</div>
+                        <div class="summary-sub">Login, logout y bloqueos filtrados</div>
+                    </div>
                 </div>
-                <div class="module-actions">
-                    <a class="btn btn-secondary" th:href="@{/general}">Volver</a>
+
+                <div class="active-users-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Usuarios activos</h3>
+                            <p>Listado rapido de usuarios con sesiones abiertas actualmente.</p>
+                        </div>
+                    </div>
+
+                    <div th:if="${usuariosActivos == null or #lists.isEmpty(usuariosActivos)}" class="empty-state empty-state-soft">
+                        No hay usuarios con sesiones abiertas en este momento.
+                    </div>
+
+                    <div th:if="${usuariosActivos != null and !#lists.isEmpty(usuariosActivos)}" class="active-user-grid">
+                        <div class="active-user-card" th:each="u : ${usuariosActivos}">
+                            <div class="active-user-top">
+                                <div>
+                                    <div class="active-user-name" th:text="${u.nombreCompleto}">Usuario</div>
+                                    <div class="active-user-username" th:text="${u.username}">usuario</div>
+                                </div>
+                                <div class="session-pill">
+                                    <span th:text="${u.sesionesAbiertas}">1</span>
+                                    <small>sesiones</small>
+                                </div>
+                            </div>
+                            <div class="active-user-role" th:text="${u.rol}">ROL</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-wrap actividad-table-wrap">
+                    <table class="table actividad-table" id="tblActividad">
+                        <thead>
+                        <tr>
+                            <th>Fecha y hora</th>
+                            <th class="col-sep">|</th>
+                            <th>Usuario</th>
+                            <th class="col-sep">|</th>
+                            <th>Rol</th>
+                            <th class="col-sep">|</th>
+                            <th>Modulo / Submodulo</th>
+                            <th class="col-sep">|</th>
+                            <th>Evento</th>
+                            <th class="col-sep">|</th>
+                            <th>Detalle</th>
+                            <th class="col-sep">|</th>
+                            <th>IP</th>
+                        </tr>
+                        <tr class="actividad-filter-row">
+                            <th><input class="table-filter-input" type="date" id="cf0" th:value="${cf0}" /></th>
+                            <th class="col-sep">|</th>
+                            <th><input class="table-filter-input" type="text" id="cf1" th:value="${cf1}" placeholder="Filtrar usuario" /></th>
+                            <th class="col-sep">|</th>
+                            <th><input class="table-filter-input" type="text" id="cf2" th:value="${cf2}" placeholder="Filtrar rol" /></th>
+                            <th class="col-sep">|</th>
+                            <th>
+                                <select class="table-filter-input" id="cf3">
+                                    <option value="">Todos</option>
+                                    <option th:each="moduloOpt : ${moduloOptions}"
+                                            th:value="${moduloOpt}"
+                                            th:text="${moduloOpt}"
+                                            th:selected="${moduloOpt == cf3}">Modulo</option>
+                                </select>
+                            </th>
+                            <th class="col-sep">|</th>
+                            <th>
+                                <select class="table-filter-input" id="cf4">
+                                    <option value="">Todos</option>
+                                    <option th:each="eventoOpt : ${eventoOptions}"
+                                            th:value="${eventoOpt}"
+                                            th:text="${eventoOpt}"
+                                            th:selected="${eventoOpt == cf4}">Evento</option>
+                                </select>
+                            </th>
+                            <th class="col-sep">|</th>
+                            <th><input class="table-filter-input" type="text" id="cf5" th:value="${cf5}" placeholder="Detalle o motivo" /></th>
+                            <th class="col-sep">|</th>
+                            <th>
+                                <div class="filter-ip-wrap">
+                                    <input class="table-filter-input" type="text" id="cf6" th:value="${cf6}" placeholder="IP" />
+                                    <button type="button" class="btn btn-mini-filter" id="clearColumnFilters">Limpiar</button>
+                                </div>
+                            </th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="tblBody">
+                        <tr th:if="${#lists.isEmpty(rows)}" id="rowEmptyServer">
+                            <td colspan="13" style="padding:18px;">
+                                <div class="empty-state">No hay registros de acceso para mostrar.</div>
+                            </td>
+                        </tr>
+
+                        <tr th:each="r : ${rows}"
+                            class="actividad-row"
+                            th:attr="data-fecha=${r.fechaHora != null ? #temporals.format(r.fechaHora, 'yyyy-MM-dd') : ''},
+                                     data-usuario=${r.usuarioNombre != null ? r.usuarioNombre : ''},
+                                     data-rol=${r.rol != null ? r.rol : ''},
+                                     data-modulo=${r.moduloSubmodulo != null ? r.moduloSubmodulo : ''},
+                                     data-evento=${r.tipoEvento != null ? r.tipoEvento : ''},
+                                     data-detalle=${r.detalle != null ? r.detalle : ''},
+                                     data-ip=${r.ip != null ? r.ip : ''}">
+                            <td class="td-center td-fecha">
+                                <div class="fecha-main" th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'dd/MM/yyyy') : '-'}">11/04/2026</div>
+                                <div class="fecha-sub" th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'hh:mma') : ''}">09:10AM</div>
+                            </td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center td-usuario" th:text="${r.usuarioNombre}">Usuario</td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center td-rol" th:text="${r.rol}">ROL</td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center td-modulo" th:text="${r.moduloSubmodulo}">Seguridad | Login</td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center td-evento">
+                                <span class="badge badge-login" th:if="${r.tipoEvento == 'LOGIN'}" th:text="${r.tipoEvento}">LOGIN</span>
+                                <span class="badge badge-logout" th:if="${r.tipoEvento == 'LOGOUT'}" th:text="${r.tipoEvento}">LOGOUT</span>
+                                <span class="badge badge-denied" th:if="${r.tipoEvento == 'ACCESO_DENEGADO'}" th:text="${r.tipoEvento}">ACCESO_DENEGADO</span>
+                                <span class="badge badge-blocked" th:if="${r.tipoEvento == 'BLOQUEO'}" th:text="${r.tipoEvento}">BLOQUEO</span>
+                            </td>
+                            <td class="col-sep">|</td>
+                            <td class="td-detalle" th:text="${r.detalle}">Detalle</td>
+                            <td class="col-sep">|</td>
+                            <td class="td-center td-ip" th:text="${r.ip}">192.168.1.10</td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="empty-state" id="emptyClient" style="display:none; padding:18px;">
+                        No se encontraron registros con ese criterio.
+                    </div>
                 </div>
             </div>
 
-            <form method="get" th:action="@{/general/actividad}" class="filters-box">
-                <div class="filters-grid">
+            <script>
+                (function () {
+                    const rows = Array.from(document.querySelectorAll('.actividad-row'));
+                    const emptyClient = document.getElementById('emptyClient');
+                    const emptyServer = document.getElementById('rowEmptyServer');
+                    const visibleCount = document.getElementById('visibleCount');
+                    const exportButtons = Array.from(document.querySelectorAll('[data-export-format]'));
+                    const clearColumnFiltersBtn = document.getElementById('clearColumnFilters');
+                    const columnFilterIds = ['cf0', 'cf1', 'cf2', 'cf3', 'cf4', 'cf5', 'cf6'];
+                    const columnInputs = columnFilterIds.map(id => document.getElementById(id));
 
-                    <div class="field">
-                        <label for="desde">Desde</label>
-                        <input id="desde" name="desde" type="date" th:value="${desde}">
-                    </div>
+                    function normalizeText(value) {
+                        let s = (value || '').toString();
+                        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                        s = s.toLowerCase().trim();
+                        s = s.replace(/\s+/g, ' ').trim();
+                        return s;
+                    }
 
-                    <div class="field">
-                        <label for="hasta">Hasta</label>
-                        <input id="hasta" name="hasta" type="date" th:value="${hasta}">
-                    </div>
+                    function rowMatchesColumnFilters(tr) {
+                        const values = [
+                            (tr.getAttribute('data-fecha') || '').trim(),
+                            tr.getAttribute('data-usuario') || '',
+                            tr.getAttribute('data-rol') || '',
+                            tr.getAttribute('data-modulo') || '',
+                            tr.getAttribute('data-evento') || '',
+                            tr.getAttribute('data-detalle') || '',
+                            tr.getAttribute('data-ip') || ''
+                        ];
 
-                    <div class="field">
-                        <label for="usuarioId">Usuario</label>
-                        <select id="usuarioId" name="usuarioId">
-                            <option value="">Todos</option>
-                            <option th:each="u : ${usuarios}"
-                                    th:value="${u.id}"
-                                    th:text="${u.nombreCompleto}"
-                                    th:selected="${usuarioId != null and usuarioId == u.id}">
-                                Usuario
-                            </option>
-                        </select>
-                    </div>
+                        for (let i = 0; i < columnInputs.length; i++) {
+                            const current = columnInputs[i];
+                            if (!current) continue;
 
-                    <div class="field">
-                        <label for="modulo">Módulo</label>
-                        <select id="modulo" name="modulo">
-                            <option value="">Todos</option>
-                            <option th:each="m : ${modulos}"
-                                    th:value="${m}"
-                                    th:text="${m}"
-                                    th:selected="${modulo != null and modulo == m}">
-                                Módulo
-                            </option>
-                        </select>
-                    </div>
+                            const rawFilter = (current.value || '').trim();
+                            if (!rawFilter) continue;
 
-                    <div class="field">
-                        <label for="accion">Acción</label>
-                        <select id="accion" name="accion">
-                            <option value="">Todas</option>
-                            <option th:each="a : ${acciones}"
-                                    th:value="${a}"
-                                    th:text="${a}"
-                                    th:selected="${accion != null and accion == a}">
-                                Acción
-                            </option>
-                        </select>
-                    </div>
+                            if (i === 0) {
+                                if ((values[i] || '').trim() !== rawFilter) {
+                                    return false;
+                                }
+                                continue;
+                            }
 
-                    <div class="field">
-                        <label for="texto">Buscar</label>
-                        <input id="texto" name="texto" type="text" placeholder="Usuario, acción, descripción..."
-                               th:value="${texto}">
-                    </div>
-                </div>
+                            const haystack = normalizeText(values[i]);
+                            const needle = normalizeText(rawFilter);
+                            if (!haystack.includes(needle)) {
+                                return false;
+                            }
+                        }
 
-                <div class="filters-actions">
-                    <button type="submit" class="btn btn-primary">Filtrar</button>
-                    <a class="btn btn-secondary" th:href="@{/general/actividad}">Limpiar</a>
-                </div>
-            </form>
+                        return true;
+                    }
 
-            <div th:if="${registros == null or #lists.isEmpty(registros)}" class="empty-state">
-                No hay registros de actividad para los filtros seleccionados.
-            </div>
+                    function buildQueryString() {
+                        const params = new URLSearchParams();
+                        columnInputs.forEach((inputEl, index) => {
+                            const value = inputEl ? (inputEl.value || '').trim() : '';
+                            if (value) {
+                                params.set('cf' + index, value);
+                            }
+                        });
+                        return params.toString();
+                    }
 
-            <div th:if="${registros != null and !#lists.isEmpty(registros)}" class="table-wrap">
-                <table class="table">
-                    <thead>
-                    <tr>
-                        <th>Fecha y hora</th>
-                        <th>Usuario</th>
-                        <th>Módulo</th>
-                        <th>Acción</th>
-                        <th>Descripción</th>
-                        <th>Resultado</th>
-                        <th>IP</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="r : ${registros}">
-                        <td th:text="${#temporals.format(r.fechaHora, 'dd/MM/yyyy HH:mm:ss')}">18/03/2026 10:30:00</td>
+                    function buildExportUrl(format) {
+                        const params = buildQueryString();
+                        return '/general/actividad/' + format + (params ? ('?' + params) : '');
+                    }
 
-                        <td>
-                            <strong th:text="${r.usuarioNombre != null ? r.usuarioNombre : '—'}">Usuario</strong>
-                            <div class="muted" th:text="${r.rol != null ? r.rol : '—'}">ROL</div>
-                        </td>
+                    function applyFilter() {
+                        let visible = 0;
 
-                        <td th:text="${r.modulo}">SEGURIDAD</td>
+                        if (rows.length === 0) {
+                            if (visibleCount) visibleCount.textContent = '0';
+                            return;
+                        }
 
-                        <td>
-                            <span class="badge badge-login"
-                                  th:if="${r.accion == 'LOGIN'}"
-                                  th:text="${r.accion}">LOGIN</span>
+                        rows.forEach(tr => {
+                            const match = rowMatchesColumnFilters(tr);
+                            tr.style.display = match ? '' : 'none';
+                            if (match) visible++;
+                        });
 
-                            <span class="badge badge-logout"
-                                  th:if="${r.accion == 'LOGOUT'}"
-                                  th:text="${r.accion}">LOGOUT</span>
+                        if (visibleCount) visibleCount.textContent = String(visible);
+                        if (emptyServer) emptyServer.style.display = 'none';
+                        if (emptyClient) emptyClient.style.display = visible === 0 ? '' : 'none';
 
-                            <span class="badge badge-failed"
-                                  th:if="${r.accion == 'LOGIN_FALLIDO' or r.accion == 'ACCESO_DENEGADO'}"
-                                  th:text="${r.accion}">ERROR</span>
+                        const params = buildQueryString();
+                        const url = '/general/actividad' + (params ? ('?' + params) : '');
+                        window.history.replaceState({}, '', url);
+                    }
 
-                            <span class="badge badge-create"
-                                  th:if="${r.accion == 'CREAR'}"
-                                  th:text="${r.accion}">CREAR</span>
+                    columnInputs.forEach(inputEl => {
+                        if (!inputEl) return;
+                        inputEl.addEventListener('input', applyFilter);
+                        inputEl.addEventListener('change', applyFilter);
+                    });
 
-                            <span class="badge badge-edit"
-                                  th:if="${r.accion == 'EDITAR'}"
-                                  th:text="${r.accion}">EDITAR</span>
+                    clearColumnFiltersBtn && clearColumnFiltersBtn.addEventListener('click', function () {
+                        columnInputs.forEach(inputEl => {
+                            if (inputEl) inputEl.value = '';
+                        });
+                        applyFilter();
+                    });
 
-                            <span class="badge badge-delete"
-                                  th:if="${r.accion == 'ELIMINAR'}"
-                                  th:text="${r.accion}">ELIMINAR</span>
-                        </td>
+                    exportButtons.forEach(button => {
+                        button.addEventListener('click', function () {
+                            const format = button.getAttribute('data-export-format');
+                            window.location.href = buildExportUrl(format);
+                        });
+                    });
 
-                        <td class="desc-cell" th:text="${r.descripcion}">Descripción</td>
-
-                        <td>
-                            <span class="badge badge-ok"
-                                  th:if="${r.resultado == 'OK'}"
-                                  th:text="${r.resultado}">OK</span>
-
-                            <span class="badge badge-error"
-                                  th:if="${r.resultado != 'OK'}"
-                                  th:text="${r.resultado}">ERROR</span>
-                        </td>
-
-                        <td th:text="${r.ip != null ? r.ip : '—'}">IP</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-
+                    applyFilter();
+                })();
+            </script>
         </div>
     </div>
 </div>
-
-</body>
-</html>
+ </html>

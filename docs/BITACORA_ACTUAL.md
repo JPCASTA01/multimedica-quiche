@@ -9,6 +9,79 @@
 
 ---
 
+### 2026-04-11 - General: nuevo submodulo de Auditoria para Habitaciones, Emergencia y Farmacia
+- Objetivo: crear `General > Auditoria` como bitacora funcional separada de `Registro de Actividad`, enfocada en trazabilidad investigable de cambios criticos en `Gastos Medicos > Habitaciones`, `Emergencia` y `Farmacia > Atencion`.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/JpaAuditingConfig.java
+    - src/main/java/com/medident/medident/model/AuditoriaEvento.java
+    - src/main/java/com/medident/medident/repositories/AuditoriaEventoRepository.java
+    - src/main/java/com/medident/medident/dto/AuditoriaCambioItem.java
+    - src/main/java/com/medident/medident/dto/AuditoriaEventoRow.java
+    - src/main/java/com/medident/medident/services/AuditTrailService.java
+    - src/main/java/com/medident/medident/services/AuditoriaHelper.java
+    - src/main/java/com/medident/medident/controllers/AuditoriaController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/FarmaciaAtencionController.java
+    - src/main/resources/templates/general/auditoria.html
+    - src/main/resources/templates/general/index.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se creo una tabla nueva `auditoria_evento` y un servicio central `AuditTrailService` para registrar actor, modulo, submodulo, accion, entidad, resumen y `detalleJson` con diffs por campo.
+    - `Registro de Actividad` se mantiene separado y enfocado en accesos/bloqueos; la nueva Auditoria queda orientada a investigacion de cambios operativos.
+    - se aplico auditoria funcional explicita en puntos de negocio criticos de Habitaciones, Emergencia y Farmacia, evitando autoguardados menores o eventos GET sin valor investigativo.
+    - se agrego enmascaramiento por defecto para transacciones, cuentas bancarias, vouchers y campos sensibles dentro de la presentacion del diff.
+    - la nueva vista `General > Auditoria` incorpora filtros operativos, modal de detalle y exportaciones Excel/PDF sobre el resultado filtrado.
+- Pendientes:
+    - validar en navegador los flujos criticos auditados: crear/editar cuenta en Habitaciones y Emergencia, encamamiento, cierre/cobro, apertura/cierre de caja, cobro y anulacion de venta, y administracion de cuentas bancarias.
+    - revisar con usuarios administrativos si el nivel actual de detalle para diagnostico/plan debe mantenerse resumido o endurecerse aun mas en una segunda fase.
+    - extender en fase 2 la trazabilidad por historial puntual de registro (cuenta o venta) y correlacion con historicos persistidos.
+
+### 2026-04-11 - Contabilidad: honorarios usa nombre vigente del doctor vinculado
+- Objetivo: corregir que `Contabilidad > Honorarios Medicos` siguiera mostrando nombres viejos o deformados del snapshot historico aun despues de editar el doctor en la base de datos.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/ContabilidadHonorariosService.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - cuando el honorario trae `doctorId`, el reporte ahora prioriza `Doctor.nombre` desde la base actual y deja `doctorNombre` historico solo como respaldo.
+    - se mantiene la especialidad vigente desde base cuando existe doctor vinculado, para que nombre y cargo queden sincronizados en pantalla y exportaciones.
+- Pendientes:
+    - validar en navegador `Contabilidad > Honorarios Medicos` y sus exportaciones Excel/PDF con doctores renombrados recientemente.
+
+### 2026-04-11 - Emergencia: credito oculto en frontend
+- Objetivo: retirar visualmente el flujo de `Credito` en Emergencia mientras queda disponible solo en backend para uso futuro.
+- Archivos tocados:
+    - src/main/resources/templates/emergencia/habitacion.html
+    - src/main/resources/templates/emergencia/lista.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se elimino del bloque `Finalizar` el boton y modal de `Credito` en la vista de habitacion.
+    - se actualizo el texto visible del cierre para no mencionar credito en el frontend.
+    - en la lista principal se oculto el recuadro inferior de `Cuentas por cobrar` debajo de los totales, manteniendo la logica backend sin exponerla en UI.
+- Pendientes:
+    - validar en navegador que la vista de habitacion solo muestre `Pago parcial` y `Finalizar cuenta`, y que la lista ya no renderice el bloque inferior de creditos.
+
+### 2026-04-11 - General: Registro de Actividad enfocado en accesos y bloqueos
+- Objetivo: convertir `General > Registro de Actividad` en una bitacora especializada para `LOGIN`, `LOGOUT`, accesos denegados y bloqueos de login, con resumen de usuarios activos, filtros tipo Excel y exportaciones institucionales.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/RegistroActividadController.java
+    - src/main/java/com/medident/medident/services/RegistroActividadService.java
+    - src/main/java/com/medident/medident/services/RegistroActividadCleanupService.java
+    - src/main/java/com/medident/medident/dto/RegistroActividadAccesoRow.java
+    - src/main/java/com/medident/medident/dto/UsuarioSesionActivaRow.java
+    - src/main/resources/templates/general/actividad.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - la vista deja fuera eventos genericos de usuarios/proveedores y ahora solo muestra `LOGIN`, `LOGOUT`, `ACCESO_DENEGADO` y `LOGIN_FALLIDO` clasificado como `BLOQUEO` cuando corresponde a rate limit o limite de sesiones.
+    - se agrego un view-model especifico para la tabla y otro para usuarios con sesiones activas, evitando parseo directo en Thymeleaf.
+    - `SessionRegistry` se reutiliza desde el servicio para construir el encabezado de usuarios activos y total de sesiones abiertas.
+    - el modulo/submodulo visible se resuelve desde la ruta denegada con un resolver centralizado y, para eventos sin ruta, se usa la familia `Seguridad | Login` o `Seguridad | Logout`.
+    - la tabla adopta filtros por columna tipo Excel, separadores `|` centrados y exportaciones Excel/PDF alineadas al patron visual reciente con verde oscuro y rojo oscuro.
+    - la retencion automatica del cleanup sube de 10 a 15 dias y el subtitulo visible del modulo se actualiza a ese nuevo valor.
+- Pendientes:
+    - validar en navegador desktop y movil el nuevo encabezado de usuarios activos, la tabla con filtros por columna y la exportacion exacta de lo visible.
+    - ejecutar pruebas funcionales reales para confirmar que accesos denegados muestren modulo/submodulo amigable en las rutas mas usadas del sistema.
+
 ### 2026-04-10 - Consultas: filtros por columna y exportacion elegante de lista
 - Objetivo: agregar filtro tipo Excel por columna en la lista de Consultas y permitir exportar exactamente la data visible a Excel y PDF con encabezado institucional y logo.
 - Archivos tocados:
@@ -23,6 +96,17 @@
 - Pendientes:
     - validar en navegador que los filtros por columna respondan en vivo y que los exportables respeten exactamente la data visible.
     - recompilar completa sin `maven.resources.skip` cuando se libere el lock local sobre `src/main/resources/templates/citas/consultas.html`.
+
+### 2026-04-10 - Reporte mensual: aclaracion explicita del modulo seleccionado
+- Objetivo: evitar confusion al leer el Reporte Mensual cuando el switch superior mostraba `Habitaciones` pero el desglose y los datos realmente correspondian al modulo `Gastos Medicos`.
+- Archivos tocados:
+    - src/main/resources/templates/contabilidad/reporte-mensual.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se renombro la opcion visual del switch de `Habitaciones` a `Gastos Medicos` para alinearla con la logica interna del reporte.
+    - el subtitulo superior ahora incluye explicitamente `Modulo: ...` junto al periodo visible.
+- Pendientes:
+    - validar en navegador que el subtitulo y el switch eliminen la ambiguedad entre `Gastos Medicos` y `Emergencia`.
 
 ### 2026-04-10 - Honorarios: bloqueo inteligente de doctores capturados como externos
 - Objetivo: evitar que honorarios de doctores registrados se guarden como `Externo / no registrado` y luego queden fuera del submodulo de Honorarios Medicos en Contabilidad.
