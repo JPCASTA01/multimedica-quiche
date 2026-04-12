@@ -65,7 +65,8 @@ public class AuditoriaController {
                          @RequestParam(required = false) String resultado,
                          Model model,
                          Authentication authentication) {
-        List<AuditoriaEventoRow> rows = cargarRows(usuario, modulo, accion, entidad, fecha, resultado);
+        LocalDate fechaFiltro = fecha != null ? fecha : LocalDate.now();
+        List<AuditoriaEventoRow> rows = cargarRows(usuario, modulo, accion, entidad, fechaFiltro, resultado);
         cargarUsuarioTopbar(model, authentication);
 
         model.addAttribute("rows", rows);
@@ -74,7 +75,7 @@ public class AuditoriaController {
         model.addAttribute("modulo", modulo == null ? "" : modulo);
         model.addAttribute("accion", accion == null ? "" : accion);
         model.addAttribute("entidad", entidad == null ? "" : entidad);
-        model.addAttribute("fecha", fecha);
+        model.addAttribute("fecha", fechaFiltro);
         model.addAttribute("resultado", resultado == null ? "" : resultado);
         model.addAttribute("moduloOptions", auditTrailService.modulosDisponibles());
         model.addAttribute("accionOptions", auditTrailService.accionesDisponibles());

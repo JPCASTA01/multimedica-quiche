@@ -9,6 +9,24 @@
 
 ---
 
+### 2026-04-12 - General y Honorarios: filtro diario por defecto y comparacion parcial mas estricta
+- Objetivo: evitar bloqueos falsos al capturar honorarios externos por apellido suelto y reducir la carga inicial de `Registro de Actividad` y `Auditoria` mostrando por defecto solo los registros del dia.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/services/HonorarioDoctorMatcherService.java
+    - src/main/java/com/medident/medident/services/RegistroActividadService.java
+    - src/main/java/com/medident/medident/controllers/RegistroActividadController.java
+    - src/main/java/com/medident/medident/controllers/AuditoriaController.java
+    - src/main/resources/templates/general/auditoria.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - la coincidencia parcial de honorarios ahora exige al menos dos palabras en el nombre manual, evitando que un apellido aislado como `Xuya` se bloquee por prefijo contra `Marco Aaron Xuya`.
+    - `Registro de Actividad` aplica fecha de hoy por defecto desde backend y consulta solo los eventos de ese dia para bajar el volumen inicial de registros.
+    - `Auditoria` abre tambien con fecha de hoy por defecto y se retiro la columna visible `Modulo / Submodulo` de la tabla para ordenar mejor la lectura, manteniendo ese dato en el modal de detalle.
+    - la columna `Estado` en Auditoria se compacto para mejorar el balance visual del listado.
+- Pendientes:
+    - validar en navegador que `Xuya` ya pueda guardarse como externo sin disparar bloqueo y que nombres mas especificos como `Marco Xuya` o el nombre completo sigan detectando coincidencia con doctores registrados.
+    - validar en `General > Registro de Actividad` y `General > Auditoria` que al entrar cargue automaticamente la fecha actual y mejore el rendimiento percibido con volumen alto de datos.
+
 ### 2026-04-11 - General: nuevo submodulo de Auditoria para Habitaciones, Emergencia y Farmacia
 - Objetivo: crear `General > Auditoria` como bitacora funcional separada de `Registro de Actividad`, enfocada en trazabilidad investigable de cambios criticos en `Gastos Medicos > Habitaciones`, `Emergencia` y `Farmacia > Atencion`.
 - Archivos tocados:

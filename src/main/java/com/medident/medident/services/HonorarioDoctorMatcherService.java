@@ -89,7 +89,7 @@ public class HonorarioDoctorMatcherService {
             return true;
         }
 
-        return nombreManualNormalizado.contains(" ") && doctorNormalizado.contains(nombreManualNormalizado);
+        return doctorNormalizado.contains(nombreManualNormalizado);
     }
 
     private String normalizarTextoComparacion(String valor) {
@@ -101,6 +101,8 @@ public class HonorarioDoctorMatcherService {
         String normalizado = Normalizer.normalize(limpio, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9\\s]", " ")
+                .replaceAll("^(dr|dra|doctor|doctora)\\s+", "")
                 .replaceAll("\\s+", " ")
                 .trim();
 

@@ -231,6 +231,10 @@ public class RegistroActividadService {
     }
 
     public List<RegistroActividadAccesoRow> obtenerActividadAcceso() {
+        return obtenerActividadAcceso(null);
+    }
+
+    public List<RegistroActividadAccesoRow> obtenerActividadAcceso(LocalDate fecha) {
         Specification<RegistroActividad> spec = Specification.where((root, query, cb) ->
                 root.get("accion").in(
                         ACCION_LOGIN,
@@ -239,6 +243,12 @@ public class RegistroActividadService {
                         ACCION_LOGIN_FALLIDO
                 )
         );
+
+        if (fecha != null) {
+            LocalDateTime inicio = fecha.atStartOfDay();
+            LocalDateTime fin = fecha.plusDays(1).atStartOfDay().minusNanos(1);
+            spec = spec.and((root, query, cb) -> cb.between(root.get("fechaHora"), inicio, fin));
+        }
 
         List<RegistroActividad> registros = registroActividadRepository.findAll(
                 spec,

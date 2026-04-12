@@ -39,12 +39,19 @@
                 .auditoria-filters-grid{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px; }
                 .auditoria-filters-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
                 .auditoria-table-wrap{ margin-top:0; width:100%; overflow-x:auto; }
-                .auditoria-table{ width:100%; min-width:1180px; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+                .auditoria-table{ width:100%; min-width:1020px; table-layout:fixed; border-collapse:separate; border-spacing:0; }
                 .auditoria-table thead th{ text-align:center; vertical-align:middle; white-space:nowrap; font-weight:900; padding:14px 8px; }
                 .auditoria-table tbody td{ padding:14px 8px; vertical-align:middle; }
                 .auditoria-table tbody tr + tr td{ border-top:1px solid #e5e7eb; }
                 .col-sep{ width:18px; min-width:18px; max-width:18px; text-align:center; color:#cbd5e1; font-weight:900; font-size:15px; padding-left:0 !important; padding-right:0 !important; }
                 .td-center{ text-align:center; }
+                .td-fecha{ width:14%; }
+                .td-usuario{ width:16%; }
+                .td-accion{ width:11%; }
+                .td-registro{ width:17%; }
+                .td-resumen{ width:28%; }
+                .td-estado{ width:7%; }
+                .td-detalle{ width:7%; }
                 .fecha-main{ font-weight:900; color:#1f2937; line-height:1.1; }
                 .fecha-sub{ margin-top:4px; font-size:.8rem; font-weight:700; color:#64748b; line-height:1.1; }
                 .badge{ display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:6px 12px; border-radius:999px; font-size:.78rem; font-weight:900; letter-spacing:.02em; border:1px solid transparent; white-space:nowrap; }
@@ -145,8 +152,6 @@
                             <th class="col-sep">|</th>
                             <th>Usuario</th>
                             <th class="col-sep">|</th>
-                            <th>Modulo / Submodulo</th>
-                            <th class="col-sep">|</th>
                             <th>Accion</th>
                             <th class="col-sep">|</th>
                             <th>Registro afectado</th>
@@ -160,35 +165,33 @@
                         </thead>
                         <tbody>
                         <tr th:if="${#lists.isEmpty(rows)}">
-                            <td colspan="15" style="padding:18px;">
+                            <td colspan="11" style="padding:18px;">
                                 <div class="audit-empty">No hay registros de auditoria para mostrar con este criterio.</div>
                             </td>
                         </tr>
                         <tr th:each="r : ${rows}">
-                            <td class="td-center">
+                            <td class="td-center td-fecha">
                                 <div class="fecha-main" th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'dd/MM/yyyy') : '-'}">11/04/2026</div>
                                 <div class="fecha-sub" th:text="${r.fechaHora != null ? #temporals.format(r.fechaHora, 'hh:mma') : ''}">09:10AM</div>
                             </td>
                             <td class="col-sep">|</td>
-                            <td class="td-center">
+                            <td class="td-center td-usuario">
                                 <div class="fecha-main" th:text="${r.usuarioNombre}">Usuario</div>
                                 <div class="fecha-sub" th:text="${r.rol}">ROL</div>
                             </td>
                             <td class="col-sep">|</td>
-                            <td class="td-center" th:text="${r.moduloSubmodulo}">Modulo | Submodulo</td>
+                            <td class="td-center td-accion" th:text="${r.accion}">ACCION</td>
                             <td class="col-sep">|</td>
-                            <td class="td-center" th:text="${r.accion}">ACCION</td>
+                            <td class="td-center td-registro" th:text="${r.entidadEtiqueta}">Registro</td>
                             <td class="col-sep">|</td>
-                            <td class="td-center" th:text="${r.entidadEtiqueta}">Registro</td>
+                            <td class="audit-summary td-resumen" th:text="${r.resumen}">Resumen</td>
                             <td class="col-sep">|</td>
-                            <td class="audit-summary" th:text="${r.resumen}">Resumen</td>
-                            <td class="col-sep">|</td>
-                            <td class="td-center">
+                            <td class="td-center td-estado">
                                 <span class="badge badge-ok" th:if="${r.resultado == 'OK'}" th:text="${r.resultado}">OK</span>
                                 <span class="badge badge-error" th:if="${r.resultado == 'ERROR'}" th:text="${r.resultado}">ERROR</span>
                             </td>
                             <td class="col-sep">|</td>
-                            <td class="td-center">
+                            <td class="td-center td-detalle">
                                 <button type="button" class="btn audit-detail-btn" data-audit-open>Ver detalle</button>
                                 <div class="audit-hidden-detail"
                                      th:attr="data-fecha=${r.fechaHora != null ? #temporals.format(r.fechaHora, 'dd/MM/yyyy hh:mma') : '-'},

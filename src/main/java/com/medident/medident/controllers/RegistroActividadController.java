@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -70,7 +71,11 @@ public class RegistroActividadController {
         List<String> columnFilters = registroActividadService.normalizarColumnFilters(
                 cf0, cf1, cf2, cf3, cf4, cf5, cf6, cf7
         );
-        List<RegistroActividadAccesoRow> allRows = registroActividadService.obtenerActividadAcceso();
+        String fechaFiltro = columnFilters.isEmpty() ? "" : columnFilters.get(0);
+        LocalDate fechaSeleccionada = fechaFiltro.isBlank() ? LocalDate.now() : LocalDate.parse(fechaFiltro);
+        columnFilters.set(0, fechaSeleccionada.toString());
+
+        List<RegistroActividadAccesoRow> allRows = registroActividadService.obtenerActividadAcceso(fechaSeleccionada);
         List<RegistroActividadAccesoRow> rows = registroActividadService.filtrarActividadAcceso(allRows, columnFilters);
         List<UsuarioSesionActivaRow> usuariosActivos = registroActividadService.obtenerUsuariosActivos();
 
@@ -312,8 +317,12 @@ public class RegistroActividadController {
         List<String> columnFilters = registroActividadService.normalizarColumnFilters(
                 cf0, cf1, cf2, cf3, cf4, cf5, cf6, cf7
         );
+        String fechaFiltro = columnFilters.isEmpty() ? "" : columnFilters.get(0);
+        LocalDate fechaSeleccionada = fechaFiltro.isBlank() ? LocalDate.now() : LocalDate.parse(fechaFiltro);
+        columnFilters.set(0, fechaSeleccionada.toString());
+
         return registroActividadService.filtrarActividadAcceso(
-                registroActividadService.obtenerActividadAcceso(),
+                registroActividadService.obtenerActividadAcceso(fechaSeleccionada),
                 columnFilters
         );
     }
