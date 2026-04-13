@@ -89,6 +89,25 @@
             line-height:1.4;
         }
 
+        .doctor-inline-check{
+            margin-top:10px;
+            display:flex;
+            align-items:center;
+            gap:8px;
+            color:var(--text);
+            font-weight:700;
+        }
+
+        .doctor-inline-check input{
+            width:16px;
+            height:16px;
+            margin:0;
+        }
+
+        .doctor-custom-wrap{
+            margin-top:10px;
+        }
+
         .doctor-pin-note{
             margin-top:10px;
             padding:12px 14px;
@@ -284,7 +303,8 @@
                     <div class="doctor-grid">
                         <div>
                             <label class="doctor-label" for="especialidad">Especialidad</label>
-                            <select id="especialidad" name="rolMedico" required>
+                            <select id="especialidad" name="rolMedico">
+                                <option value="">Seleccionar especialidad</option>
                                 <option th:each="rol : ${rolesMedicos}"
                                         th:value="${rol}"
                                         th:selected="${doctor.rolMedico == rol}"
@@ -292,6 +312,25 @@
                                     MEDICINA INTERNA
                                 </option>
                             </select>
+                            <label class="doctor-inline-check" for="usarEspecialidadCustom">
+                                <input id="usarEspecialidadCustom"
+                                       type="checkbox"
+                                       th:checked="${usarEspecialidadCustom}">
+                                No esta en la lista, agregar especialidad manual
+                            </label>
+                            <div id="especialidadCustomWrap"
+                                 class="doctor-custom-wrap"
+                                 th:style="${usarEspecialidadCustom} ? '' : 'display:none;'">
+                                <input id="especialidadCustom"
+                                       name="especialidadCustom"
+                                       type="text"
+                                       maxlength="120"
+                                       th:value="${especialidadCustom}"
+                                       placeholder="Ej. CARDIOLOGIA INTERVENCIONISTA">
+                            </div>
+                            <div class="doctor-help">
+                                Puedes seleccionar una especialidad existente o escribir una nueva.
+                            </div>
                         </div>
 
                         <div>
@@ -388,6 +427,29 @@
         </form>
 
     </div>
+
+    <script>
+        (() => {
+            const selectEspecialidad = document.getElementById('especialidad');
+            const customToggle = document.getElementById('usarEspecialidadCustom');
+            const customWrap = document.getElementById('especialidadCustomWrap');
+            const customInput = document.getElementById('especialidadCustom');
+
+            if (!selectEspecialidad || !customToggle || !customWrap || !customInput) return;
+
+            const syncEspecialidadMode = () => {
+                const customEnabled = customToggle.checked;
+                customWrap.style.display = customEnabled ? '' : 'none';
+                selectEspecialidad.disabled = customEnabled;
+                if (!customEnabled) {
+                    customInput.value = customInput.value.trim();
+                }
+            };
+
+            customToggle.addEventListener('change', syncEspecialidadMode);
+            syncEspecialidadMode();
+        })();
+    </script>
 
 </th:block>
 </html>

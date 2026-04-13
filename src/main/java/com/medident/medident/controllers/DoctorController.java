@@ -53,27 +53,31 @@ public class DoctorController {
         doctor.setPinConfigurado(false);
         doctor.setRolMedico(Doctor.RolMedico.MEDICINA_INTERNA);
 
-        model.addAttribute("doctor", doctor);
-        model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
-        model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
+        prepararFormularioDoctor(model, doctor, null);
         return "doctores/nuevo";
     }
 
     @PostMapping
     public String guardarNuevo(@ModelAttribute Doctor doctor,
                                @RequestParam(value = "activo", required = false) String activo,
+                               @RequestParam(value = "especialidadCustom", required = false) String especialidadCustom,
                                @RequestParam(value = "pin", required = false) String pin,
                                @RequestParam(value = "confirmarPin", required = false) String confirmarPin,
                                Model model,
                                RedirectAttributes ra) {
 
         doctor.setActivo(activo != null);
+        String especialidadCustomLimpia = limpiar(especialidadCustom);
+
+        if (doctor.getRolMedico() == null && especialidadCustomLimpia.isBlank()) {
+            prepararFormularioDoctor(model, doctor, especialidadCustomLimpia);
+            model.addAttribute("errorMessage", "Debes seleccionar una especialidad o escribir una nueva.");
+            return "doctores/nuevo";
+        }
 
         String errorPin = validarPin(pin, confirmarPin, false);
         if (errorPin != null) {
-            model.addAttribute("doctor", doctor);
-            model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
-            model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
+            prepararFormularioDoctor(model, doctor, especialidadCustomLimpia);
             model.addAttribute("errorMessage", errorPin);
             return "doctores/nuevo";
         }
@@ -86,10 +90,7 @@ public class DoctorController {
             doctor.setPinConfigurado(false);
         }
 
-        if (doctor.getRolMedico() == null) {
-            doctor.setRolMedico(Doctor.RolMedico.MEDICINA_INTERNA);
-        }
-        doctor.setColorAgenda(Doctor.colorAgendaPorRol(doctor.getRolMedico()));
+        aplicarEspecialidadSeleccionada(doctor, especialidadCustomLimpia, Doctor.RolMedico.MEDICINA_INTERNA);
 
         doctorRepository.save(doctor);
         ra.addFlashAttribute("successMessage", "Doctor creado correctamente.");
@@ -107,9 +108,7 @@ public class DoctorController {
             return "redirect:/doctores";
         }
 
-        model.addAttribute("doctor", doctor);
-        model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
-        model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
+        prepararFormularioDoctor(model, doctor, null);
         return "doctores/editar";
     }
 
@@ -117,6 +116,7 @@ public class DoctorController {
     public String guardarEdicion(@PathVariable Long id,
                                  @ModelAttribute Doctor doctorForm,
                                  @RequestParam(value = "activo", required = false) String activo,
+                                 @RequestParam(value = "especialidadCustom", required = false) String especialidadCustom,
                                  @RequestParam(value = "pin", required = false) String pin,
                                  @RequestParam(value = "confirmarPin", required = false) String confirmarPin,
                                  Model model,
@@ -128,6 +128,18 @@ public class DoctorController {
             return "redirect:/doctores";
         }
 
+        String especialidadCustomLimpia = limpiar(especialidadCustom);
+        if (doctorForm.getRolMedico() == null && especialidadCustomLimpia.isBlank()) {
+            doctorForm.setId(id);
+            doctorForm.setPinHash(doctor.getPinHash());
+            doctorForm.setPinConfigurado(doctor.getPinConfigurado());
+            doctorForm.setFirmaPath(doctor.getFirmaPath());
+            doctorForm.setSelloPath(doctor.getSelloPath());
+            prepararFormularioDoctor(model, doctorForm, especialidadCustomLimpia);
+            model.addAttribute("errorMessage", "Debes seleccionar una especialidad o escribir una nueva.");
+            return "doctores/editar";
+        }
+
         String errorPin = validarPin(pin, confirmarPin, true);
         if (errorPin != null) {
             doctorForm.setId(id);
@@ -135,10 +147,7 @@ public class DoctorController {
             doctorForm.setPinConfigurado(doctor.getPinConfigurado());
             doctorForm.setFirmaPath(doctor.getFirmaPath());
             doctorForm.setSelloPath(doctor.getSelloPath());
-
-            model.addAttribute("doctor", doctorForm);
-            model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
-            model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
+            prepararFormularioDoctor(model, doctorForm, especialidadCustomLimpia);
             model.addAttribute("errorMessage", errorPin);
             return "doctores/editar";
         }
@@ -146,15 +155,12 @@ public class DoctorController {
         doctor.setNombre(doctorForm.getNombre());
         doctor.setTelefono(doctorForm.getTelefono());
         doctor.setCorreo(doctorForm.getCorreo());
-        doctor.setRolMedico(doctorForm.getRolMedico());
         doctor.setColegiado(doctorForm.getColegiado());
         doctor.setSubespecialidad(doctorForm.getSubespecialidad());
         doctor.setClinica(doctorForm.getClinica());
         doctor.setObservaciones(doctorForm.getObservaciones());
-        if (doctor.getRolMedico() == null) {
-            doctor.setRolMedico(Doctor.RolMedico.MEDICINA_INTERNA);
-        }
-        doctor.setColorAgenda(Doctor.colorAgendaPorRol(doctor.getRolMedico()));
+        doctor.setRolMedico(doctorForm.getRolMedico());
+        aplicarEspecialidadSeleccionada(doctor, especialidadCustomLimpia, Doctor.RolMedico.MEDICINA_INTERNA);
         doctor.setActivo(activo != null);
 
         if (pin != null && !pin.isBlank()) {
@@ -241,5 +247,55 @@ public class DoctorController {
 
     private boolean esPinValido(String pin) {
         return pin != null && pin.matches("\\d{4}");
+    }
+
+    private void prepararFormularioDoctor(Model model, Doctor doctor, String especialidadCustomInput) {
+        model.addAttribute("doctor", doctor);
+        model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
+        model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
+        String especialidadCustom = resolverEspecialidadCustom(doctor, especialidadCustomInput);
+        model.addAttribute("especialidadCustom", especialidadCustom);
+        model.addAttribute("usarEspecialidadCustom", !especialidadCustom.isBlank());
+    }
+
+    private String resolverEspecialidadCustom(Doctor doctor, String especialidadCustomInput) {
+        String input = limpiar(especialidadCustomInput);
+        if (!input.isBlank()) {
+            return input;
+        }
+        if (doctor == null) {
+            return "";
+        }
+        if (doctor.getRolMedico() != null) {
+            return "";
+        }
+        return limpiar(doctor.getEspecialidadLabel());
+    }
+
+    private void aplicarEspecialidadSeleccionada(Doctor doctor,
+                                                 String especialidadCustom,
+                                                 Doctor.RolMedico rolPorDefecto) {
+        String custom = limpiar(especialidadCustom);
+        if (!custom.isBlank()) {
+            Doctor.RolMedico rolDetectado = Doctor.RolMedico.fromInput(custom);
+            if (rolDetectado != null) {
+                doctor.setRolMedico(rolDetectado);
+                doctor.setColorAgenda(Doctor.colorAgendaPorRol(rolDetectado));
+            } else {
+                doctor.setRolMedico(null);
+                doctor.setEspecialidad(custom);
+                doctor.setColorAgenda(Doctor.ColorAgenda.AZUL_OSCURO);
+            }
+            return;
+        }
+
+        if (doctor.getRolMedico() == null) {
+            doctor.setRolMedico(rolPorDefecto);
+        }
+        doctor.setColorAgenda(Doctor.colorAgendaPorRol(doctor.getRolMedico()));
+    }
+
+    private String limpiar(String value) {
+        return value == null ? "" : value.trim();
     }
 }

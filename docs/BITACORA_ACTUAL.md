@@ -9,6 +9,21 @@
 
 ---
 
+### 2026-04-13 - Doctores: especialidad manual cuando no exista en catalogo
+- Objetivo: permitir que en `Doctores` se pueda capturar una especialidad nueva cuando no aparezca en el listado predefinido del formulario.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/DoctorController.java
+    - src/main/resources/templates/doctores/nuevo.html
+    - src/main/resources/templates/doctores/editar.html
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se agrego en `Nuevo doctor` y `Editar doctor` la opcion `No esta en la lista, agregar especialidad manual` con campo de texto para capturar especialidad personalizada.
+    - el backend valida que siempre exista una especialidad valida: seleccionada del catalogo o escrita manualmente.
+    - cuando la especialidad manual coincide con un rol conocido, se normaliza al catalogo existente; cuando es nueva, se conserva como texto libre y se asigna color de agenda por defecto.
+    - se preserva compatibilidad con el esquema actual (`rol_medico` + `especialidad` legacy) sin cambios de base de datos.
+- Pendientes:
+    - validar en navegador alta y edicion de doctor con especialidad manual nueva y confirmar que se muestre correctamente en el listado de doctores.
+
 ### 2026-04-12 - General y Honorarios: filtro diario por defecto y comparacion parcial mas estricta
 - Objetivo: evitar bloqueos falsos al capturar honorarios externos por apellido suelto y reducir la carga inicial de `Registro de Actividad` y `Auditoria` mostrando por defecto solo los registros del dia.
 - Archivos tocados:
