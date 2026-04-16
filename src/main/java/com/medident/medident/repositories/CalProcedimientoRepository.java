@@ -2,12 +2,13 @@ package com.medident.medident.repositories;
 
 import com.medident.medident.model.CalProcedimiento;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface CalProcedimientoRepository extends JpaRepository<CalProcedimiento, Long> {
+public interface CalProcedimientoRepository extends JpaRepository<CalProcedimiento, Long>, JpaSpecificationExecutor<CalProcedimiento> {
 
     List<CalProcedimiento> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
             Long clinicaId,

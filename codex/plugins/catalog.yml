@@ -1,0 +1,28 @@
+# Plugins Catalog (curated)
+
+version: 1
+policy:
+  source: curated_verified_only
+  rollout_mode: staged
+  default_gate_mode: report_only
+  escalation_path:
+    - report_only
+    - warn
+    - block_critical
+
+plugins:
+  - id: medident-sast
+    purpose: static application security testing
+    stage: report_only
+  - id: medident-cve
+    purpose: dependency vulnerability scanning
+    stage: report_only
+  - id: medident-policy-gates
+    purpose: pull request policy gates
+    stage: warn
+  - id: medident-observability
+    purpose: baseline observability checks
+    stage: report_only
+  - id: medident-load-smoke
+    purpose: smoke load testing for critical endpoints
+    stage: report_only

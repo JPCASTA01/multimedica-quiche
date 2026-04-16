@@ -74,6 +74,14 @@
             gap:10px;
             align-items:end;
         }
+        .gmh-grid [data-md-date-picker]{
+            width:100%;
+        }
+        .gmh-grid .md-date-trigger{
+            min-height:44px;
+            border-radius:12px;
+            box-shadow:none;
+        }
 
         @media(max-width: 980px){
             .gmh-grid{
@@ -807,12 +815,48 @@
 
                         <div>
                             <label>Desde</label>
-                            <input type="date" name="desde" id="gmhDesde" th:value="${desde}" />
+                            <div data-md-date-picker data-target-input="#gmhDesde"
+                                 data-submit="window.__gmhSyncDia && window.__gmhSyncDia()">
+                                <input type="hidden" name="desde" id="gmhDesde" th:value="${desde}" />
+                                <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                <div class="md-date-popover" data-md-date-popover hidden>
+                                    <div class="md-date-head">
+                                        <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                        <div class="md-date-title" data-md-date-title>Mes</div>
+                                        <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                    </div>
+                                    <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                    <div class="md-date-grid" data-md-date-grid></div>
+                                    <div class="md-date-actions">
+                                        <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                        <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
                             <label>Hasta</label>
-                            <input type="date" name="hasta" id="gmhHasta" th:value="${hasta}" />
+                            <div data-md-date-picker data-target-input="#gmhHasta"
+                                 data-submit="window.__gmhSyncDia && window.__gmhSyncDia()">
+                                <input type="hidden" name="hasta" id="gmhHasta" th:value="${hasta}" />
+                                <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                <div class="md-date-popover" data-md-date-popover hidden>
+                                    <div class="md-date-head">
+                                        <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                        <div class="md-date-title" data-md-date-title>Mes</div>
+                                        <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                    </div>
+                                    <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                    <div class="md-date-grid" data-md-date-grid></div>
+                                    <div class="md-date-actions">
+                                        <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                        <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="gmh-actions">
@@ -1354,6 +1398,7 @@
                     hasta.value = desde.value;
                 }
             }
+            window.__gmhSyncDia = syncDia;
 
             if (periodo) periodo.addEventListener('change', () => syncDia());
             if (desde) desde.addEventListener('change', () => syncDia());

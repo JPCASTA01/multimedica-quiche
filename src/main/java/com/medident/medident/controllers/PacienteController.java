@@ -5,6 +5,10 @@ import com.itextpdf.text.pdf.*;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.*;
 import com.medident.medident.services.PacienteArchivoStorageService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.annotation.Transactional;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -43,13 +48,20 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Controller
 public class PacienteController {
+    private static final int DEFAULT_PAGE_SIZE = 25;
 
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
@@ -59,6 +71,8 @@ public class PacienteController {
     private final PacienteArchivoStorageService pacienteArchivoStorageService;
     private final CitaRepository citaRepository;
     private final CalProcedimientoRepository calProcedimientoRepository;
+    private final NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository;
+    private final RecetaRepository recetaRepository;
     private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
 
     private final Path uploadRoot = Paths.get("uploads");
@@ -71,6 +85,8 @@ public class PacienteController {
                               PacienteArchivoStorageService pacienteArchivoStorageService,
                               CitaRepository citaRepository,
                               CalProcedimientoRepository calProcedimientoRepository,
+                              NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository,
+                              RecetaRepository recetaRepository,
                               CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository) {
         this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
@@ -80,17 +96,145 @@ public class PacienteController {
         this.pacienteArchivoStorageService = pacienteArchivoStorageService;
         this.citaRepository = citaRepository;
         this.calProcedimientoRepository = calProcedimientoRepository;
+        this.notaOperatoriaCuentaRepository = notaOperatoriaCuentaRepository;
+        this.recetaRepository = recetaRepository;
         this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
     }
 
     // ========= LISTA DE PACIENTES (CON BUSCADOR) =========
     @GetMapping("/pacientes")
-    public String listarPacientes(@RequestParam(required = false) String buscar, Model model) {
-        List<Paciente> pacientes = obtenerPacientesFiltrados(buscar);
+    public String listarPacientes(@RequestParam(required = false) String buscar,
+                                  @RequestParam(defaultValue = "1") int page,
+                                  @RequestParam(defaultValue = "25") int size,
+                                  Model model) {
+        int currentPage = Math.max(1, page);
+        int pageSize = (size == DEFAULT_PAGE_SIZE) ? DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize, Sort.by(Sort.Direction.ASC, "id"));
 
-        model.addAttribute("pacientes", pacientes);
+        Page<Paciente> pacientesPage = obtenerPacientesFiltrados(buscar, pageable);
+
+        model.addAttribute("pacientes", pacientesPage.getContent());
         model.addAttribute("buscar", buscar);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, pacientesPage.getTotalPages()));
+        model.addAttribute("totalItems", pacientesPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", buildPacientesQuerySuffix(buscar));
+        model.addAttribute("esAdmin", getUsuarioActual().esAdmin());
         return "pacientes/lista";
+    }
+
+    @GetMapping("/pacientes/duplicados")
+    public String revisarDuplicados(@RequestParam(required = false) String buscar, Model model) {
+        Usuario usuario = getUsuarioActual();
+        if (!usuario.esAdmin()) {
+            model.addAttribute("esAdmin", false);
+            return "redirect:/pacientes";
+        }
+
+        Long clinicaId = (usuario.getClinica() != null) ? usuario.getClinica().getId() : null;
+
+        List<Paciente> base = (clinicaId != null)
+                ? pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId)
+                : pacienteRepository.findAll();
+
+        List<DuplicadoRevisionRow> rows = construirRevisionDuplicados(base);
+
+        String filtro = normalizarTextoComparacionInterna(buscar);
+        if (filtro != null) {
+            rows = rows.stream()
+                    .filter(r ->
+                            normalizarTextoComparacionInterna(r.nombreA()).contains(filtro)
+                                    || normalizarTextoComparacionInterna(r.nombreB()).contains(filtro)
+                                    || normalizarTextoComparacionInterna(r.coincidencia()).contains(filtro)
+                                    || normalizarTextoComparacionInterna(r.dpiA()).contains(filtro)
+                                    || normalizarTextoComparacionInterna(r.dpiB()).contains(filtro)
+                    )
+                    .toList();
+        }
+
+        model.addAttribute("rows", rows);
+        model.addAttribute("buscar", buscar);
+        model.addAttribute("esAdmin", true);
+        model.addAttribute("activeTab", "pacientes");
+        model.addAttribute("activePacienteTab", "duplicados");
+        return "pacientes/duplicados";
+    }
+
+    @PostMapping("/pacientes/duplicados/unificar")
+    @Transactional
+    public String unificarPacientesDuplicados(@RequestParam Long conservarId,
+                                              @RequestParam Long eliminarId,
+                                              RedirectAttributes ra) {
+        Usuario usuarioActual = getUsuarioActual();
+        if (usuarioActual == null || !usuarioActual.esAdmin()) {
+            ra.addFlashAttribute("errMsg", "No es posible esta accion sin Administrador.");
+            return "redirect:/pacientes";
+        }
+
+        if (Objects.equals(conservarId, eliminarId)) {
+            ra.addFlashAttribute("errMsg", "Selecciona dos pacientes distintos para unificar.");
+            return "redirect:/pacientes/duplicados";
+        }
+
+        Paciente conservar = getPacienteDeClinicaOrThrow(conservarId);
+        Paciente eliminar = getPacienteDeClinicaOrThrow(eliminarId);
+
+        Long clinicaConservar = (conservar.getClinica() != null) ? conservar.getClinica().getId() : null;
+        Long clinicaEliminar = (eliminar.getClinica() != null) ? eliminar.getClinica().getId() : null;
+        if (!Objects.equals(clinicaConservar, clinicaEliminar)) {
+            ra.addFlashAttribute("errMsg", "No se puede unificar pacientes de clínicas distintas.");
+            return "redirect:/pacientes/duplicados";
+        }
+
+        String dpiConservar = normalizarDpi(conservar.getDpi());
+        String dpiEliminar = normalizarDpi(eliminar.getDpi());
+        if (dpiConservar != null && dpiEliminar != null && !dpiConservar.equalsIgnoreCase(dpiEliminar)) {
+            ra.addFlashAttribute("errMsg", "No se puede unificar: los pacientes tienen DPI distintos.");
+            return "redirect:/pacientes/duplicados";
+        }
+
+        fusionarDatosBasicosPaciente(conservar, eliminar);
+        moverReferenciasPacienteDuplicado(conservar, eliminar, clinicaConservar);
+
+        pacienteRepository.save(conservar);
+        pacienteRepository.delete(eliminar);
+
+        ra.addFlashAttribute("okMsg", "Pacientes unificados correctamente. Se conservó el expediente #" + conservar.getId() + ".");
+        return "redirect:/pacientes/duplicados";
+    }
+
+    @PostMapping("/pacientes/duplicados/eliminar")
+    @Transactional
+    public String eliminarPacienteDuplicado(@RequestParam Long pacienteId, RedirectAttributes ra) {
+        Usuario usuarioActual = getUsuarioActual();
+        if (usuarioActual == null || !usuarioActual.esAdmin()) {
+            ra.addFlashAttribute("errMsg", "No es posible esta accion sin Administrador.");
+            return "redirect:/pacientes";
+        }
+
+        Paciente paciente = getPacienteDeClinicaOrThrow(pacienteId);
+        Long clinicaId = (paciente.getClinica() != null) ? paciente.getClinica().getId() : null;
+
+        if (tieneRelacionClinicaActiva(paciente.getId(), clinicaId)) {
+            ra.addFlashAttribute("errMsg", "No se pudo eliminar: este paciente tiene datos clínicos asociados. Usa la opción Unificar.");
+            return "redirect:/pacientes/duplicados";
+        }
+
+        try {
+            if (paciente.isTieneFotoPerfil()) {
+                pacienteArchivoStorageService.eliminarFotoPerfil(
+                        paciente,
+                        usuarioActual.getUsername()
+                );
+            }
+        } catch (Exception ignored) {
+            // Si falla la limpieza de foto, no bloqueamos la eliminación del registro.
+        }
+
+        pacienteRepository.delete(paciente);
+        ra.addFlashAttribute("okMsg", "Paciente duplicado eliminado correctamente.");
+        return "redirect:/pacientes/duplicados";
     }
 
     @GetMapping("/pacientes/excel")
@@ -251,24 +395,53 @@ public class PacienteController {
         }
     }
 
+    private Page<Paciente> obtenerPacientesFiltrados(String buscar, Pageable pageable) {
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
+        String texto = (buscar == null) ? "" : buscar.trim();
+
+        if (clinicaId == null) {
+            if (!texto.isBlank()) {
+                return pacienteRepository
+                        .findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
+                                texto, texto, texto, pageable
+                        );
+            }
+            return pacienteRepository.findAll(pageable);
+        }
+
+        if (!texto.isBlank()) {
+            return pacienteRepository.searchByClinica(clinicaId, texto, pageable);
+        }
+        return pacienteRepository.findByClinica_Id(clinicaId, pageable);
+    }
+
+    private String buildPacientesQuerySuffix(String buscar) {
+        String value = safe(buscar);
+        if (value.isBlank()) {
+            return "";
+        }
+        return "&buscar=" + URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
     private List<Paciente> obtenerPacientesFiltrados(String buscar) {
         Usuario usuarioActual = getUsuarioActual();
         Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
+        String texto = (buscar == null) ? "" : buscar.trim();
 
         List<Paciente> pacientes;
-
         if (clinicaId == null) {
-            if (buscar != null && !buscar.isBlank()) {
+            if (!texto.isBlank()) {
                 pacientes = pacienteRepository
                         .findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
-                                buscar, buscar, buscar
+                                texto, texto, texto
                         );
             } else {
                 pacientes = pacienteRepository.findAll();
             }
         } else {
-            if (buscar != null && !buscar.isBlank()) {
-                pacientes = pacienteRepository.searchByClinica(clinicaId, buscar.trim());
+            if (!texto.isBlank()) {
+                pacientes = pacienteRepository.searchByClinica(clinicaId, texto);
             } else {
                 pacientes = pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId);
             }
@@ -406,6 +579,41 @@ public class PacienteController {
         return mapa.values().stream().limit(10).toList();
     }
 
+    private Paciente buscarDuplicadoEstrictoPorIdentidad(
+            Long clinicaId,
+            String nombres,
+            String apellidos,
+            Integer edad,
+            String dpi
+    ) {
+        String dpiNorm = normalizarDpi(dpi);
+        if (dpiNorm != null) {
+            if (clinicaId != null) {
+                Optional<Paciente> porDpiClinica = pacienteRepository.findByDpiAndClinica_Id(dpiNorm, clinicaId);
+                if (porDpiClinica.isPresent()) {
+                    return porDpiClinica.get();
+                }
+            } else {
+                Optional<Paciente> porDpi = pacienteRepository.findByDpi(dpiNorm);
+                if (porDpi.isPresent()) {
+                    return porDpi.get();
+                }
+            }
+        }
+
+        if (clinicaId == null || nombres == null || apellidos == null || edad == null || edad < 0) {
+            return null;
+        }
+
+        List<Paciente> porNombreEdad = pacienteRepository.findDuplicadosPorNombreYEdad(
+                clinicaId,
+                nombres,
+                apellidos,
+                edad
+        );
+        return porNombreEdad.isEmpty() ? null : porNombreEdad.get(0);
+    }
+
     private PosibleDuplicadoPaciente toPosibleDuplicado(Paciente p, String coincidencia) {
         return new PosibleDuplicadoPaciente(
                 p.getId(),
@@ -511,28 +719,43 @@ public class PacienteController {
         String telefonoNorm = normalizarTelefono(telefono);
         String emailNorm = normalizarEmail(email);
 
-        if (!confirmarDuplicado) {
-            List<PosibleDuplicadoPaciente> duplicados = buscarPosiblesDuplicados(
-                    clinica != null ? clinica.getId() : null,
-                    nombresNorm,
-                    apellidosNorm,
-                    dpiNorm,
-                    telefonoNorm,
-                    emailNorm,
-                    fechaNacimientoValue,
-                    edad
-            );
+        if (nombresNorm == null) {
+            model.addAttribute("paciente", paciente);
+            model.addAttribute("errMsg", "Debes ingresar los nombres del paciente.");
+            return "pacientes/nuevo";
+        }
+        if (apellidosNorm == null) {
+            model.addAttribute("paciente", paciente);
+            model.addAttribute("errMsg", "Debes ingresar los apellidos del paciente.");
+            return "pacientes/nuevo";
+        }
+        if (edad == null || edad < 0) {
+            model.addAttribute("paciente", paciente);
+            model.addAttribute("errMsg", "Debes ingresar la edad del paciente.");
+            return "pacientes/nuevo";
+        }
 
-            if (!duplicados.isEmpty()) {
-                model.addAttribute("paciente", paciente);
-                model.addAttribute("duplicadosDetectados", duplicados);
-                model.addAttribute("mostrarAlertaDuplicados", true);
-                model.addAttribute("errMsg", "Encontramos pacientes posiblemente duplicados. Revisa antes de guardar.");
-                return "pacientes/nuevo";
-            }
+        Paciente duplicadoEstricto = buscarDuplicadoEstrictoPorIdentidad(
+                clinica != null ? clinica.getId() : null,
+                nombresNorm,
+                apellidosNorm,
+                edad,
+                dpiNorm
+        );
+        if (duplicadoEstricto != null) {
+            model.addAttribute("paciente", paciente);
+            model.addAttribute("duplicadosDetectados", List.of(toPosibleDuplicado(
+                    duplicadoEstricto,
+                    normalizarDpi(duplicadoEstricto.getDpi()) != null ? "Mismo DPI" : "Nombre completo + edad"
+            )));
+            model.addAttribute("mostrarAlertaDuplicados", true);
+            model.addAttribute("errMsg", "Este paciente ya existe. Usa \"Paciente registrado\" para evitar duplicados.");
+            return "pacientes/nuevo";
         }
 
         try {
+            paciente.setNombres(nombresNorm);
+            paciente.setApellidos(apellidosNorm);
             paciente.setDpi(dpiNorm);
             paciente.setTelefono(telefonoNorm);
             paciente.setEmail(emailNorm);
@@ -557,6 +780,275 @@ public class PacienteController {
             ra.addFlashAttribute("errMsg", ex.getMessage());
             return "redirect:/pacientes/nuevo";
         }
+    }
+
+    public record DuplicadoRevisionRow(
+            Long idA,
+            String nombreA,
+            String dpiA,
+            Long idB,
+            String nombreB,
+            String dpiB,
+            String coincidencia
+    ) {}
+
+    private List<DuplicadoRevisionRow> construirRevisionDuplicados(List<Paciente> pacientes) {
+        LinkedHashMap<String, List<Paciente>> porDpi = new LinkedHashMap<>();
+        LinkedHashMap<String, List<Paciente>> porNombreTelefono = new LinkedHashMap<>();
+        LinkedHashMap<String, List<Paciente>> porNombreCorreo = new LinkedHashMap<>();
+        LinkedHashMap<String, List<Paciente>> porNombreEdad = new LinkedHashMap<>();
+
+        for (Paciente p : pacientes) {
+            if (p == null || p.getId() == null) continue;
+
+            String nombres = normalizarTextoComparacionInterna(p.getNombres());
+            String apellidos = normalizarTextoComparacionInterna(p.getApellidos());
+            String nombreKey = (nombres == null || apellidos == null) ? null : (nombres + "|" + apellidos);
+
+            String dpi = normalizarTextoComparacionInterna(normalizarDpi(p.getDpi()));
+            if (dpi != null) {
+                porDpi.computeIfAbsent(dpi, k -> new ArrayList<>()).add(p);
+            }
+
+            String tel = normalizarTextoComparacionInterna(normalizarTelefono(p.getTelefono()));
+            if (nombreKey != null && tel != null) {
+                porNombreTelefono.computeIfAbsent(nombreKey + "|" + tel, k -> new ArrayList<>()).add(p);
+            }
+
+            String email = normalizarTextoComparacionInterna(normalizarEmail(p.getEmail()));
+            if (nombreKey != null && email != null) {
+                porNombreCorreo.computeIfAbsent(nombreKey + "|" + email, k -> new ArrayList<>()).add(p);
+            }
+
+            Integer edad = p.getEdadCalculada() != null ? p.getEdadCalculada() : p.getEdad();
+            if (nombreKey != null && edad != null && edad >= 0) {
+                porNombreEdad.computeIfAbsent(nombreKey + "|" + edad, k -> new ArrayList<>()).add(p);
+            }
+        }
+
+        List<DuplicadoRevisionRow> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        agregarDuplicadosDesdeMapa(porDpi, "Mismo DPI", out, seen);
+        agregarDuplicadosDesdeMapa(porNombreTelefono, "Nombre + Apellidos + Telefono", out, seen);
+        agregarDuplicadosDesdeMapa(porNombreCorreo, "Nombre + Apellidos + Correo", out, seen);
+        agregarDuplicadosDesdeMapa(porNombreEdad, "Nombre + Apellidos + Edad", out, seen);
+
+        out.sort(Comparator
+                .comparing(DuplicadoRevisionRow::coincidencia, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(DuplicadoRevisionRow::nombreA, String.CASE_INSENSITIVE_ORDER));
+        return out;
+    }
+
+    private void agregarDuplicadosDesdeMapa(
+            LinkedHashMap<String, List<Paciente>> mapa,
+            String coincidencia,
+            List<DuplicadoRevisionRow> out,
+            Set<String> seen
+    ) {
+        for (List<Paciente> grupo : mapa.values()) {
+            if (grupo == null || grupo.size() < 2) continue;
+
+            for (int i = 0; i < grupo.size(); i++) {
+                for (int j = i + 1; j < grupo.size(); j++) {
+                    Paciente a = grupo.get(i);
+                    Paciente b = grupo.get(j);
+                    if (a == null || b == null || a.getId() == null || b.getId() == null) continue;
+
+                    Long min = Math.min(a.getId(), b.getId());
+                    Long max = Math.max(a.getId(), b.getId());
+                    String key = coincidencia + ":" + min + ":" + max;
+                    if (!seen.add(key)) continue;
+
+                    out.add(new DuplicadoRevisionRow(
+                            a.getId(),
+                            (safe(a.getNombres()) + " " + safe(a.getApellidos())).trim(),
+                            safe(a.getDpi()),
+                            b.getId(),
+                            (safe(b.getNombres()) + " " + safe(b.getApellidos())).trim(),
+                            safe(b.getDpi()),
+                            coincidencia
+                    ));
+                }
+            }
+        }
+    }
+
+    private String normalizarTextoComparacionInterna(String valor) {
+        if (valor == null) return null;
+        String clean = Normalizer.normalize(valor, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\s+", " ")
+                .trim();
+        return clean.isBlank() ? null : clean;
+    }
+
+    private void fusionarDatosBasicosPaciente(Paciente destino, Paciente origen) {
+        if (destino == null || origen == null) return;
+
+        destino.setNombres(firstNonBlank(destino.getNombres(), origen.getNombres()));
+        destino.setApellidos(firstNonBlank(destino.getApellidos(), origen.getApellidos()));
+        destino.setDpi(firstNonBlank(destino.getDpi(), origen.getDpi()));
+        destino.setTelefono(firstNonBlank(destino.getTelefono(), origen.getTelefono()));
+        destino.setEmail(firstNonBlank(destino.getEmail(), origen.getEmail()));
+        destino.setNit(firstNonBlank(destino.getNit(), origen.getNit()));
+        destino.setDireccion(firstNonBlank(destino.getDireccion(), origen.getDireccion()));
+        destino.setLugarNacimiento(firstNonBlank(destino.getLugarNacimiento(), origen.getLugarNacimiento()));
+        destino.setEstadoCivil(firstNonBlank(destino.getEstadoCivil(), origen.getEstadoCivil()));
+        destino.setOcupacion(firstNonBlank(destino.getOcupacion(), origen.getOcupacion()));
+        destino.setReligion(firstNonBlank(destino.getReligion(), origen.getReligion()));
+
+        if (destino.getEdad() == null && origen.getEdad() != null && origen.getEdad() >= 0) {
+            destino.setEdad(origen.getEdad());
+        }
+        if (destino.getFechaNacimiento() == null && origen.getFechaNacimiento() != null) {
+            destino.setFechaNacimiento(origen.getFechaNacimiento());
+        }
+
+        if (!destino.isTieneFotoPerfil() && origen.isTieneFotoPerfil()) {
+            destino.setFotoPerfilPath(origen.getFotoPerfilPath());
+            destino.setFotoPerfilNombreOriginal(origen.getFotoPerfilNombreOriginal());
+            destino.setFotoPerfilActualizadaEn(origen.getFotoPerfilActualizadaEn());
+        }
+    }
+
+    private void moverReferenciasPacienteDuplicado(Paciente destino, Paciente origen, Long clinicaId) {
+        List<Cita> citas = (clinicaId != null)
+                ? citaRepository.findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, origen.getId())
+                : citaRepository.findAll().stream()
+                .filter(c -> c.getPaciente() != null && Objects.equals(c.getPaciente().getId(), origen.getId()))
+                .toList();
+        if (!citas.isEmpty()) {
+            citas.forEach(c -> c.setPaciente(destino));
+            citaRepository.saveAll(citas);
+        }
+
+        List<CalProcedimiento> procedimientos = (clinicaId != null)
+                ? calProcedimientoRepository.findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, origen.getId())
+                : calProcedimientoRepository.findAll().stream()
+                .filter(p -> p.getPaciente() != null && Objects.equals(p.getPaciente().getId(), origen.getId()))
+                .toList();
+        if (!procedimientos.isEmpty()) {
+            String nombreDestino = (safe(destino.getNombres()) + " " + safe(destino.getApellidos())).trim();
+            for (CalProcedimiento procedimiento : procedimientos) {
+                procedimiento.setPaciente(destino);
+                if (!nombreDestino.isBlank()) {
+                    procedimiento.setPacienteNombreSnapshot(nombreDestino);
+                }
+                if (destino.getEdadCalculada() != null) {
+                    procedimiento.setPacienteEdadSnapshot(destino.getEdadCalculada());
+                }
+                if (!safe(destino.getDpi()).isBlank()) {
+                    procedimiento.setPacienteDpiSnapshot(destino.getDpi());
+                }
+            }
+            calProcedimientoRepository.saveAll(procedimientos);
+        }
+
+        List<HistorialMedico> historial = historialMedicoRepository.findByPacienteId(origen.getId());
+        if (!historial.isEmpty()) {
+            historial.forEach(h -> h.setPaciente(destino));
+            historialMedicoRepository.saveAll(historial);
+        }
+
+        List<ImagenPaciente> imagenes = imagenPacienteRepository.findAll().stream()
+                .filter(img -> img.getPaciente() != null && Objects.equals(img.getPaciente().getId(), origen.getId()))
+                .toList();
+        if (!imagenes.isEmpty()) {
+            imagenes.forEach(img -> img.setPaciente(destino));
+            imagenPacienteRepository.saveAll(imagenes);
+        }
+
+        List<Receta> recetas = recetaRepository.findByPacienteId(origen.getId());
+        if (!recetas.isEmpty()) {
+            recetas.forEach(r -> r.setPaciente(destino));
+            recetaRepository.saveAll(recetas);
+        }
+
+        HistoriaClinica historiaDestino = historiaClinicaRepository.findByPacienteId(destino.getId()).orElse(null);
+        HistoriaClinica historiaOrigen = historiaClinicaRepository.findByPacienteId(origen.getId()).orElse(null);
+        if (historiaDestino == null && historiaOrigen != null) {
+            historiaOrigen.setPaciente(destino);
+            historiaClinicaRepository.save(historiaOrigen);
+        } else if (historiaDestino != null && historiaOrigen != null) {
+            fusionarHistoriaClinica(historiaDestino, historiaOrigen);
+            historiaClinicaRepository.save(historiaDestino);
+            historiaClinicaRepository.delete(historiaOrigen);
+        }
+
+        List<CobroCuentaHospitalaria> cobros = (clinicaId != null)
+                ? cobroCuentaHospitalariaRepository.findByClinica_IdAndPacienteIdOrderByFechaHoraDesc(clinicaId, origen.getId())
+                : cobroCuentaHospitalariaRepository.findAll().stream()
+                .filter(c -> Objects.equals(c.getPacienteId(), origen.getId()))
+                .toList();
+        if (!cobros.isEmpty()) {
+            String nombreDestino = (safe(destino.getNombres()) + " " + safe(destino.getApellidos())).trim();
+            for (CobroCuentaHospitalaria cobro : cobros) {
+                cobro.setPacienteId(destino.getId());
+                if (!nombreDestino.isBlank()) {
+                    cobro.setPacienteNombre(nombreDestino);
+                }
+                if (!safe(destino.getDpi()).isBlank()) {
+                    cobro.setPacienteDpi(destino.getDpi());
+                }
+                if (destino.getEdadCalculada() != null) {
+                    cobro.setPacienteEdad(destino.getEdadCalculada());
+                }
+            }
+            cobroCuentaHospitalariaRepository.saveAll(cobros);
+        }
+    }
+
+    private void fusionarHistoriaClinica(HistoriaClinica destino, HistoriaClinica origen) {
+        if (destino == null || origen == null) return;
+
+        destino.setMotivoConsulta(firstNonBlank(destino.getMotivoConsulta(), origen.getMotivoConsulta()));
+        destino.setEnfermedadActual(firstNonBlank(destino.getEnfermedadActual(), origen.getEnfermedadActual()));
+        destino.setAntecedentesMedicos(firstNonBlank(destino.getAntecedentesMedicos(), origen.getAntecedentesMedicos()));
+        destino.setAntecedentesQuirurgicos(firstNonBlank(destino.getAntecedentesQuirurgicos(), origen.getAntecedentesQuirurgicos()));
+        destino.setAntecedentesAlergicos(firstNonBlank(destino.getAntecedentesAlergicos(), origen.getAntecedentesAlergicos()));
+        destino.setAntecedentesTraumaticos(firstNonBlank(destino.getAntecedentesTraumaticos(), origen.getAntecedentesTraumaticos()));
+        destino.setAntecedentesGinecobstetricos(firstNonBlank(destino.getAntecedentesGinecobstetricos(), origen.getAntecedentesGinecobstetricos()));
+        destino.setAntecedentesViciosHabitos(firstNonBlank(destino.getAntecedentesViciosHabitos(), origen.getAntecedentesViciosHabitos()));
+        destino.setRevisionSistemas(firstNonBlank(destino.getRevisionSistemas(), origen.getRevisionSistemas()));
+        destino.setExamenPA(firstNonBlank(destino.getExamenPA(), origen.getExamenPA()));
+        destino.setExamenFc(firstNonBlank(destino.getExamenFc(), origen.getExamenFc()));
+        destino.setExamenFr(firstNonBlank(destino.getExamenFr(), origen.getExamenFr()));
+        destino.setExamenT(firstNonBlank(destino.getExamenT(), origen.getExamenT()));
+        destino.setExamenSo2(firstNonBlank(destino.getExamenSo2(), origen.getExamenSo2()));
+        destino.setExamenFisicoDescripcion(firstNonBlank(destino.getExamenFisicoDescripcion(), origen.getExamenFisicoDescripcion()));
+        destino.setImpresionClinica(firstNonBlank(destino.getImpresionClinica(), origen.getImpresionClinica()));
+        destino.setPlanAccion(firstNonBlank(destino.getPlanAccion(), origen.getPlanAccion()));
+    }
+
+    private boolean tieneRelacionClinicaActiva(Long pacienteId, Long clinicaId) {
+        if (pacienteId == null) return false;
+
+        boolean tieneCitas = (clinicaId != null)
+                ? !citaRepository.findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, pacienteId).isEmpty()
+                : citaRepository.findAll().stream()
+                .anyMatch(c -> c.getPaciente() != null && Objects.equals(c.getPaciente().getId(), pacienteId));
+        if (tieneCitas) return true;
+
+        boolean tieneProcedimientos = (clinicaId != null)
+                ? !calProcedimientoRepository.findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, pacienteId).isEmpty()
+                : calProcedimientoRepository.findAll().stream()
+                .anyMatch(p -> p.getPaciente() != null && Objects.equals(p.getPaciente().getId(), pacienteId));
+        if (tieneProcedimientos) return true;
+
+        if (!historialMedicoRepository.findByPacienteId(pacienteId).isEmpty()) return true;
+        if (historiaClinicaRepository.findByPacienteId(pacienteId).isPresent()) return true;
+        if (!recetaRepository.findByPacienteId(pacienteId).isEmpty()) return true;
+
+        boolean tieneImagenes = imagenPacienteRepository.findAll().stream()
+                .anyMatch(img -> img.getPaciente() != null && Objects.equals(img.getPaciente().getId(), pacienteId));
+        if (tieneImagenes) return true;
+
+        boolean tieneCobros = (clinicaId != null)
+                ? !cobroCuentaHospitalariaRepository.findByClinica_IdAndPacienteIdOrderByFechaHoraDesc(clinicaId, pacienteId).isEmpty()
+                : cobroCuentaHospitalariaRepository.findAll().stream()
+                .anyMatch(c -> Objects.equals(c.getPacienteId(), pacienteId));
+        return tieneCobros;
     }
 
     // ========= INFO COMPLETA =========
@@ -703,16 +1195,24 @@ public class PacienteController {
                     ))
                     .collect(Collectors.toList());
 
-            cirugias = calProcedimientoRepository
-                    .findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, id)
+            List<CalProcedimiento> procedimientosPaciente = calProcedimientoRepository
+                    .findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, id);
+
+            java.util.Set<Long> notasCuentaVinculadas = procedimientosPaciente.stream()
+                    .map(CalProcedimiento::getNotaOperatoriaCuentaId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+
+            cirugias = procedimientosPaciente
                     .stream()
                     .map(c -> new CirugiaHistorialItem(
                             c.getId(),
                             c.getFechaHora(),
                             valueOrDash(firstNonBlank(c.getTituloCirugiaSnapshot(), c.getDxPostOp(), c.getDxPreOp())),
-                            valueOrDash(c.getCirujano())
+                            valueOrDash(c.getCirujano()),
+                            "/cirugias/" + c.getId()
                     ))
-                    .collect(Collectors.toList());
+                    .collect(Collectors.toCollection(java.util.ArrayList::new));
 
             List<CobroCuentaHospitalaria> cobrosHospitalarios = cobroCuentaHospitalariaRepository
                     .findByClinica_IdAndPacienteIdOrderByFechaHoraDesc(clinicaId, id)
@@ -754,6 +1254,48 @@ public class PacienteController {
                             buildHistorialCuentaPdfUrl(c)
                     ))
                     .collect(Collectors.toList());
+
+            java.util.Map<Long, List<NotaOperatoriaCuenta>> notasFinalizadasPorHabitacion = new java.util.HashMap<>();
+
+            for (CobroCuentaHospitalaria cobro : cobrosUnicos.values()) {
+                if (cobro == null
+                        || cobro.getHabitacionId() == null
+                        || cobro.getModulo() != CobroCuentaHospitalaria.ModuloCuentaHospitalaria.GASTOS_MEDICOS) {
+                    continue;
+                }
+
+                List<NotaOperatoriaCuenta> notasHabitacion = notasFinalizadasPorHabitacion.computeIfAbsent(
+                        cobro.getHabitacionId(),
+                        habitacionId -> notaOperatoriaCuentaRepository
+                                .findByClinica_IdAndHabitacionIdAndFinalizadaTrueAndCirugiaPrincipalIdIsNullOrderByFinalizadaAtDesc(
+                                        clinicaId,
+                                        habitacionId
+                                )
+                );
+
+                NotaOperatoriaCuenta notaCoincidente = resolveNotaCuentaDesdeCobro(cobro, notasHabitacion, notasCuentaVinculadas);
+                if (notaCoincidente == null || notaCoincidente.getId() == null) {
+                    continue;
+                }
+
+                notasCuentaVinculadas.add(notaCoincidente.getId());
+                cirugias.add(new CirugiaHistorialItem(
+                        null,
+                        resolveNotaOperatoriaCuentaFecha(notaCoincidente, cobro),
+                        valueOrDash(firstNonBlank(
+                                notaCoincidente.getDxPostOp(),
+                                notaCoincidente.getDxPreOp(),
+                                cobro.getDiagnostico()
+                        )),
+                        "Pendiente",
+                        "/gastos-medicos/habitaciones/notas-cuenta/" + notaCoincidente.getId()
+                ));
+            }
+
+            cirugias.sort(Comparator.comparing(
+                    CirugiaHistorialItem::getFecha,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            ).reversed());
         }
 
         model.addAttribute("paciente", paciente);
@@ -2072,6 +2614,56 @@ public class PacienteController {
         return sb.toString();
     }
 
+    private NotaOperatoriaCuenta resolveNotaCuentaDesdeCobro(CobroCuentaHospitalaria cobro,
+                                                             List<NotaOperatoriaCuenta> candidatas,
+                                                             java.util.Set<Long> yaIncluidas) {
+        if (cobro == null || candidatas == null || candidatas.isEmpty()) {
+            return null;
+        }
+
+        LocalDateTime fechaCobro = cobro.getFechaHora();
+        NotaOperatoriaCuenta mejor = null;
+        long mejorDelta = Long.MAX_VALUE;
+
+        for (NotaOperatoriaCuenta nota : candidatas) {
+            if (nota == null || nota.getId() == null || yaIncluidas.contains(nota.getId())) {
+                continue;
+            }
+
+            LocalDateTime fechaNota = resolveNotaOperatoriaCuentaFecha(nota, cobro);
+            if (fechaCobro == null || fechaNota == null) {
+                if (mejor == null) {
+                    mejor = nota;
+                }
+                continue;
+            }
+
+            long deltaMin = Math.abs(java.time.Duration.between(fechaCobro, fechaNota).toMinutes());
+            if (deltaMin < mejorDelta) {
+                mejorDelta = deltaMin;
+                mejor = nota;
+            }
+        }
+
+        return mejor;
+    }
+
+    private LocalDateTime resolveNotaOperatoriaCuentaFecha(NotaOperatoriaCuenta nota, CobroCuentaHospitalaria cobro) {
+        if (nota == null) {
+            return cobro != null ? cobro.getFechaHora() : null;
+        }
+        if (nota.getFinalizadaAt() != null) {
+            return nota.getFinalizadaAt();
+        }
+        if (nota.getUpdatedAt() != null) {
+            return nota.getUpdatedAt();
+        }
+        if (nota.getCreatedAt() != null) {
+            return nota.getCreatedAt();
+        }
+        return cobro != null ? cobro.getFechaHora() : null;
+    }
+
     private String urlEncode(String value) {
         try {
             return URLEncoder.encode(value, StandardCharsets.UTF_8);
@@ -2125,15 +2717,18 @@ public class PacienteController {
         private final LocalDateTime fecha;
         private final String diagnostico;
         private final String doctor;
+        private final String url;
 
         public CirugiaHistorialItem(Long id,
                                     LocalDateTime fecha,
                                     String diagnostico,
-                                    String doctor) {
+                                    String doctor,
+                                    String url) {
             this.id = id;
             this.fecha = fecha;
             this.diagnostico = diagnostico;
             this.doctor = doctor;
+            this.url = url;
         }
 
         public Long getId() {
@@ -2150,6 +2745,10 @@ public class PacienteController {
 
         public String getDoctor() {
             return doctor;
+        }
+
+        public String getUrl() {
+            return url;
         }
     }
 

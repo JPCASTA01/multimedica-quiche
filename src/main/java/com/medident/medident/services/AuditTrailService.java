@@ -9,6 +9,9 @@ import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.AuditoriaEventoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
@@ -29,6 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class AuditTrailService {
@@ -171,6 +175,49 @@ public class AuditTrailService {
                 .stream()
                 .map(this::toRow)
                 .toList();
+    }
+
+    public Page<AuditoriaEventoRow> buscarPaginado(String usuario,
+                                                   String modulo,
+                                                   String accion,
+                                                   String entidad,
+                                                   LocalDate fecha,
+                                                   String resultado,
+                                                   Pageable pageable) {
+        Specification<AuditoriaEvento> spec = Specification.where(null);
+
+        if (StringUtils.hasText(usuario)) {
+            String like = "%" + usuario.trim().toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.get("usuarioNombre")), like));
+        }
+        if (StringUtils.hasText(modulo)) {
+            String v = modulo.trim().toUpperCase(Locale.ROOT);
+            spec = spec.and((root, query, cb) -> cb.equal(cb.upper(root.get("modulo")), v));
+        }
+        if (StringUtils.hasText(accion)) {
+            String v = accion.trim().toUpperCase(Locale.ROOT);
+            spec = spec.and((root, query, cb) -> cb.equal(cb.upper(root.get("accion")), v));
+        }
+        if (StringUtils.hasText(entidad)) {
+            String v = entidad.trim().toUpperCase(Locale.ROOT);
+            spec = spec.and((root, query, cb) -> cb.equal(cb.upper(root.get("entidad")), v));
+        }
+        if (fecha != null) {
+            LocalDateTime inicio = fecha.atStartOfDay();
+            LocalDateTime fin = fecha.plusDays(1).atStartOfDay().minusNanos(1);
+            spec = spec.and((root, query, cb) -> cb.between(root.get("fechaHora"), inicio, fin));
+        }
+        if (StringUtils.hasText(resultado)) {
+            String v = resultado.trim().toUpperCase(Locale.ROOT);
+            spec = spec.and((root, query, cb) -> cb.equal(cb.upper(root.get("resultado")), v));
+        }
+
+        Page<AuditoriaEvento> page = auditoriaEventoRepository.findAll(spec, pageable);
+        return new PageImpl<>(
+                page.getContent().stream().map(this::toRow).collect(Collectors.toList()),
+                pageable,
+                page.getTotalElements()
+        );
     }
 
     public List<String> modulosDisponibles() {

@@ -22,6 +22,10 @@ import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +38,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -43,6 +49,7 @@ import java.util.Locale;
 @Controller
 @RequestMapping("/general/auditoria")
 public class AuditoriaController {
+    private static final int DEFAULT_PAGE_SIZE = 25;
 
     private static final DateTimeFormatter DATE_TIME_EXPORT_FORMAT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy hh:mma", Locale.forLanguageTag("es-GT"));
@@ -63,13 +70,26 @@ public class AuditoriaController {
                          @RequestParam(required = false) String entidad,
                          @RequestParam(required = false) LocalDate fecha,
                          @RequestParam(required = false) String resultado,
+                         @RequestParam(defaultValue = "1") int page,
+                         @RequestParam(defaultValue = "25") int size,
                          Model model,
                          Authentication authentication) {
         LocalDate fechaFiltro = fecha != null ? fecha : LocalDate.now();
-        List<AuditoriaEventoRow> rows = cargarRows(usuario, modulo, accion, entidad, fechaFiltro, resultado);
+        int currentPage = Math.max(1, page);
+        int pageSize = (size == DEFAULT_PAGE_SIZE) ? DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize, Sort.by(Sort.Direction.DESC, "fechaHora", "id"));
+        Page<AuditoriaEventoRow> rowsPage = auditTrailService.buscarPaginado(
+                usuario, modulo, accion, entidad, fechaFiltro, resultado, pageable
+        );
+        List<AuditoriaEventoRow> rows = rowsPage.getContent();
         cargarUsuarioTopbar(model, authentication);
 
         model.addAttribute("rows", rows);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, rowsPage.getTotalPages()));
+        model.addAttribute("totalItems", rowsPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", buildQuerySuffix(usuario, modulo, accion, entidad, fechaFiltro, resultado));
         model.addAttribute("totalRegistros", rows.size());
         model.addAttribute("usuario", usuario == null ? "" : usuario);
         model.addAttribute("modulo", modulo == null ? "" : modulo);
@@ -82,6 +102,34 @@ public class AuditoriaController {
         model.addAttribute("entidadOptions", auditTrailService.entidadesDisponibles());
         model.addAttribute("resultadoOptions", auditTrailService.resultadosDisponibles());
         return "general/auditoria";
+    }
+
+    private String buildQuerySuffix(String usuario,
+                                    String modulo,
+                                    String accion,
+                                    String entidad,
+                                    LocalDate fecha,
+                                    String resultado) {
+        StringBuilder out = new StringBuilder();
+        appendQueryParam(out, "usuario", usuario);
+        appendQueryParam(out, "modulo", modulo);
+        appendQueryParam(out, "accion", accion);
+        appendQueryParam(out, "entidad", entidad);
+        if (fecha != null) {
+            appendQueryParam(out, "fecha", fecha.toString());
+        }
+        appendQueryParam(out, "resultado", resultado);
+        return out.toString();
+    }
+
+    private void appendQueryParam(StringBuilder out, String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        out.append("&")
+                .append(key)
+                .append("=")
+                .append(URLEncoder.encode(value.trim(), StandardCharsets.UTF_8));
     }
 
     @GetMapping("/excel")

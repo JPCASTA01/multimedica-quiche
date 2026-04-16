@@ -108,6 +108,7 @@ public class GmHabitacion {
     // ✅ Campos manuales de ingreso / egreso
     private LocalDateTime fechaHoraIngreso;
     private LocalDateTime fechaHoraEgreso;
+    private String cuentaActivaUuid;
 
     // =========================
     // FARMACIA INTERNA
@@ -321,6 +322,9 @@ public class GmHabitacion {
         this.fechaHoraEgreso = fechaHoraEgreso;
     }
 
+    public String getCuentaActivaUuid() { return cuentaActivaUuid; }
+    public void setCuentaActivaUuid(String cuentaActivaUuid) { this.cuentaActivaUuid = cuentaActivaUuid; }
+
     public List<GmGastoFarmaciaItem> getGastosFarmacia() { return gastosFarmacia; }
     public void setGastosFarmacia(List<GmGastoFarmaciaItem> gastosFarmacia) {
         this.gastosFarmacia = (gastosFarmacia == null) ? new ArrayList<>() : gastosFarmacia;
@@ -397,6 +401,7 @@ public class GmHabitacion {
 
         this.fechaHoraIngreso = null;
         this.fechaHoraEgreso = null;
+        this.cuentaActivaUuid = null;
     }
 
     /**

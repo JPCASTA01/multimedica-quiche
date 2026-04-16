@@ -56,6 +56,15 @@
                 .actividad-filter-row th{ padding:10px 6px 12px; background:#f8fafc; border-top:1px solid #e5e7eb; }
                 .table-filter-input{ width:100%; min-height:38px; border:1px solid #dbe3ef; border-radius:10px; padding:8px 10px; background:#fff; color:#0f172a; font-size:12px; font-weight:700; }
                 .table-filter-input:focus{ outline:none; border-color:#1d4ed8; box-shadow:0 0 0 3px rgba(29, 78, 216, .12); }
+                .actividad-filter-row [data-md-date-picker]{ min-width:160px; }
+                .actividad-filter-row .md-date-trigger{
+                    min-height:38px;
+                    border-radius:10px;
+                    padding:8px 10px;
+                    font-size:12px;
+                    font-weight:700;
+                    box-shadow:none;
+                }
                 .filter-ip-wrap{ display:flex; align-items:center; gap:8px; }
                 .btn-mini-filter{ min-height:38px; min-width:84px; background:#0b1f3a; border-color:#0b1f3a; color:#fff; font-size:12px; font-weight:800; flex:0 0 auto; }
                 .col-sep{ width:18px; min-width:18px; max-width:18px; text-align:center; color:#cbd5e1; font-weight:900; font-size:15px; padding-left:0 !important; padding-right:0 !important; }
@@ -157,7 +166,26 @@
                             <th>IP</th>
                         </tr>
                         <tr class="actividad-filter-row">
-                            <th><input class="table-filter-input" type="date" id="cf0" th:value="${cf0}" /></th>
+                            <th>
+                                <div data-md-date-picker data-target-input="#cf0" data-submit="window.__mdActividadApplyFilter && window.__mdActividadApplyFilter()">
+                                    <input type="hidden" id="cf0" th:value="${cf0}" />
+                                    <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                    <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                    <div class="md-date-popover" data-md-date-popover hidden>
+                                        <div class="md-date-head">
+                                            <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                            <div class="md-date-title" data-md-date-title>Mes</div>
+                                            <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                        </div>
+                                        <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                        <div class="md-date-grid" data-md-date-grid></div>
+                                        <div class="md-date-actions">
+                                            <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                            <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </th>
                             <th class="col-sep">|</th>
                             <th><input class="table-filter-input" type="text" id="cf1" th:value="${cf1}" placeholder="Filtrar usuario" /></th>
                             <th class="col-sep">|</th>
@@ -239,6 +267,8 @@
                         No se encontraron registros con ese criterio.
                     </div>
                 </div>
+
+                <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/general/actividad', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
             </div>
 
             <script>
@@ -334,6 +364,8 @@
                         window.history.replaceState({}, '', url);
                     }
 
+                    window.__mdActividadApplyFilter = applyFilter;
+
                     columnInputs.forEach(inputEl => {
                         if (!inputEl) return;
                         inputEl.addEventListener('input', applyFilter);
@@ -344,6 +376,8 @@
                         columnInputs.forEach(inputEl => {
                             if (inputEl) inputEl.value = '';
                         });
+                        const dateLabel = document.querySelector('[data-md-date-picker] [data-md-date-label]');
+                        if (dateLabel) dateLabel.textContent = 'Seleccionar fecha';
                         applyFilter();
                     });
 

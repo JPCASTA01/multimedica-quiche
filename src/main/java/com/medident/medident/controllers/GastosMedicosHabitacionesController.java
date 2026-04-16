@@ -32,6 +32,7 @@ import com.medident.medident.services.GmFarmaciaInternaService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
 import com.medident.medident.services.HonorarioDoctorMatcherService;
+import com.medident.medident.services.NotaOperatoriaCuentaService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
@@ -75,6 +76,7 @@ public class GastosMedicosHabitacionesController {
     private final UsuarioRepository usuarioRepository;
     private final HonorarioDoctorMatcherService honorarioDoctorMatcherService;
     private final AuditTrailService auditTrailService;
+    private final NotaOperatoriaCuentaService notaOperatoriaCuentaService;
     private final ObjectMapper objectMapper;
 
     private static final String VIEWS_BASE = "gastos-medicos/habitaciones";
@@ -95,7 +97,8 @@ public class GastosMedicosHabitacionesController {
             DoctorRepository doctorRepository,
             UsuarioRepository usuarioRepository,
             HonorarioDoctorMatcherService honorarioDoctorMatcherService,
-            AuditTrailService auditTrailService
+            AuditTrailService auditTrailService,
+            NotaOperatoriaCuentaService notaOperatoriaCuentaService
     ) {
         this.habitacionService = habitacionService;
         this.farmaciaInternaService = farmaciaInternaService;
@@ -111,6 +114,7 @@ public class GastosMedicosHabitacionesController {
         this.usuarioRepository = usuarioRepository;
         this.honorarioDoctorMatcherService = honorarioDoctorMatcherService;
         this.auditTrailService = auditTrailService;
+        this.notaOperatoriaCuentaService = notaOperatoriaCuentaService;
         this.objectMapper = new ObjectMapper().findAndRegisterModules();
     }
 
@@ -222,7 +226,7 @@ public class GastosMedicosHabitacionesController {
                         )
                 );
                 ra.addFlashAttribute("success", "Habitación actualizada.");
-                return "redirect:/gastos-medicos/habitaciones/" + id;
+                return "redirect:/gastos-medicos/habitaciones";
             }
 
             habitacionService.crear(n, mostrarBotonEliminarEnLista);
@@ -277,6 +281,8 @@ public class GastosMedicosHabitacionesController {
         model.addAttribute("pagosParciales", pagos);
         model.addAttribute("totalPagado", totalPagado);
         model.addAttribute("gmPuedeLimpiarHabitacion", usuarioActualEsAdmin());
+        boolean tienePacienteCuenta = trimOrNull(habitacion.getPacienteNombre()) != null || trimOrNull(habitacion.getPacienteDpi()) != null;
+        model.addAttribute("gmMostrarNotasOperatorias", tienePacienteCuenta);
 
         return VIEWS_BASE + "/detalle";
     }
@@ -290,6 +296,8 @@ public class GastosMedicosHabitacionesController {
             @RequestParam(required = false, name = "gmTipoPaciente") String gmTipoPaciente,
             @RequestParam(required = false) String accionPaciente,
             @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombres,
+            @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
             @RequestParam(required = false) String pacienteEdadMeses,
@@ -331,7 +339,14 @@ public class GastosMedicosHabitacionesController {
 
             Long pacienteIdFinal = pacienteId;
 
-            String nombreFinal = trimOrNull(pacienteNombre);
+            String nombresFinal = trimOrNull(pacienteNombres);
+            String apellidosFinal = trimOrNull(pacienteApellidos);
+            if (nombresFinal == null && apellidosFinal == null) {
+                NameParts legacy = splitNombreCompletoGm(pacienteNombre);
+                nombresFinal = legacy.nombres;
+                apellidosFinal = legacy.apellidos;
+            }
+            String nombreFinal = joinNombre(nombresFinal, apellidosFinal);
             Integer edadFinal = edadParsed;
             Integer edadMesesFinal = edadMesesParsed;
             String dpiFinal = trimOrNull(pacienteDpi);
@@ -366,7 +381,7 @@ public class GastosMedicosHabitacionesController {
                 if (pacienteIdFinal == null) {
                     pacienteIdFinal = resolverPacienteIdPorDatosHabitacion(
                             dpiFinal,
-                            nombreFinal,
+                            joinNombre(nombresFinal, apellidosFinal),
                             correoFinal,
                             telefonoFinal
                     );
@@ -382,6 +397,8 @@ public class GastosMedicosHabitacionesController {
                 String nombres = trimOrNull(p.getNombres());
                 String apellidos = trimOrNull(p.getApellidos());
 
+                nombresFinal = nombres;
+                apellidosFinal = apellidos;
                 nombreFinal = joinNombre(nombres, apellidos);
                 edadFinal = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
                 edadMesesFinal = null;
@@ -437,13 +454,23 @@ public class GastosMedicosHabitacionesController {
             }
 
             if ("GUARDAR_NUEVO".equals(accion)) {
-                if (nombreFinal == null) {
-                    ra.addFlashAttribute("error", "Ingresa el nombre del paciente.");
+                if (nombresFinal == null) {
+                    ra.addFlashAttribute("error", "Ingresa los nombres del paciente.");
+                    return redirectDetalle(id, "paciente");
+                }
+                if (apellidosFinal == null) {
+                    ra.addFlashAttribute("error", "Ingresa los apellidos del paciente.");
+                    return redirectDetalle(id, "paciente");
+                }
+                if (edadFinal == null && edadMesesFinal == null) {
+                    ra.addFlashAttribute("error", "Debes ingresar edad en años o meses para el paciente.");
                     return redirectDetalle(id, "paciente");
                 }
 
                 Paciente duplicado = buscarPacienteDuplicadoGm(
-                        nombreFinal,
+                        nombresFinal,
+                        apellidosFinal,
+                        edadComparableParaDuplicado(edadFinal, edadMesesFinal),
                         dpiFinal,
                         telefonoFinal,
                         correoFinal
@@ -489,7 +516,8 @@ public class GastosMedicosHabitacionesController {
 
             if ("GUARDAR_NUEVO".equals(accion)) {
                 crearPacienteDesdeGm(
-                        nombreFinal,
+                        nombresFinal,
+                        apellidosFinal,
                         edadFinal,
                         dpiFinal,
                         telefonoFinal,
@@ -1265,6 +1293,7 @@ public class GastosMedicosHabitacionesController {
             );
 
             registrarMovimientosCierre(h);
+            notaOperatoriaCuentaService.finalizarCuenta(usuario.getClinica().getId(), h);
             habitacionService.finalizar(id);
 
             auditTrailService.registrarCambio(
@@ -1409,7 +1438,7 @@ public class GastosMedicosHabitacionesController {
     public String eliminarHabitacion(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
         if (!usuarioActualEsAdmin()) {
             ra.addFlashAttribute("error", "No es posible realizar esta acción sin Administrador.");
-            return "redirect:/gastos-medicos/habitaciones/" + id + "#paciente";
+            return "redirect:/gastos-medicos/habitaciones";
         }
 
         try {
@@ -1433,7 +1462,7 @@ public class GastosMedicosHabitacionesController {
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/gastos-medicos/habitaciones/" + id + "#paciente";
+        return "redirect:/gastos-medicos/habitaciones";
     }
 
     // =========================
@@ -1526,20 +1555,35 @@ public class GastosMedicosHabitacionesController {
     }
 
     private Paciente buscarPacienteDuplicadoGm(
-            String nombreCompleto,
+            String nombres,
+            String apellidos,
+            Integer edad,
             String dpi,
             String telefono,
             String correo
     ) {
+        Usuario usuario = getUsuarioActual();
+        Long clinicaId = (usuario != null && usuario.getClinica() != null) ? usuario.getClinica().getId() : null;
+        List<Paciente> candidatos = (clinicaId != null)
+                ? pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId)
+                : pacienteRepository.findAll();
+
         String dpiNorm = trimOrNull(dpi);
         if (dpiNorm != null) {
-            Optional<Paciente> porDpi = pacienteRepository.findByDpi(dpiNorm);
-            if (porDpi.isPresent()) {
-                return porDpi.get();
+            if (clinicaId != null) {
+                Optional<Paciente> porDpiClinica = pacienteRepository.findByDpiAndClinica_Id(dpiNorm, clinicaId);
+                if (porDpiClinica.isPresent()) {
+                    return porDpiClinica.get();
+                }
+            } else {
+                Optional<Paciente> porDpi = pacienteRepository.findByDpi(dpiNorm);
+                if (porDpi.isPresent()) {
+                    return porDpi.get();
+                }
             }
         }
 
-        String nombreNorm = normalizarTextoComparacion(nombreCompleto);
+        String nombreNorm = normalizarTextoComparacion(joinNombre(nombres, apellidos));
         String correoNorm = normalizarTextoComparacion(correo);
         String telefonoNorm = normalizarTelefono(telefono);
 
@@ -1547,12 +1591,19 @@ public class GastosMedicosHabitacionesController {
             return null;
         }
 
-        for (Paciente p : pacienteRepository.findAll()) {
+        for (Paciente p : candidatos) {
             if (p == null) continue;
 
             String nombrePaciente = normalizarTextoComparacion(joinNombre(p.getNombres(), p.getApellidos()));
             if (nombrePaciente == null || !nombrePaciente.equals(nombreNorm)) {
                 continue;
+            }
+
+            if (edad != null && edad >= 0) {
+                Integer edadPaciente = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
+                if (edadPaciente != null && edadPaciente.equals(edad)) {
+                    return p;
+                }
             }
 
             String correoPaciente = normalizarTextoComparacion(p.getEmail());
@@ -1587,17 +1638,16 @@ public class GastosMedicosHabitacionesController {
     }
 
     private Paciente crearPacienteDesdeGm(
-            String nombreCompleto,
+            String nombres,
+            String apellidos,
             Integer edad,
             String dpi,
             String telefono,
             String correo
     ) {
-        NameParts parts = splitNombreCompletoGm(nombreCompleto);
-
         Paciente nuevo = new Paciente();
-        nuevo.setNombres(parts.nombres);
-        nuevo.setApellidos(parts.apellidos);
+        nuevo.setNombres(trimOrNull(nombres));
+        nuevo.setApellidos(trimOrNull(apellidos));
         nuevo.setDpi(trimOrNull(dpi));
         nuevo.setTelefono(trimOrNull(telefono));
         nuevo.setEmail(trimOrNull(correo));
@@ -1617,12 +1667,29 @@ public class GastosMedicosHabitacionesController {
         try {
             return pacienteRepository.save(nuevo);
         } catch (org.springframework.dao.DataIntegrityViolationException dup) {
-            Paciente existente = buscarPacienteDuplicadoGm(nombreCompleto, dpi, telefono, correo);
+            Paciente existente = buscarPacienteDuplicadoGm(
+                    nombres,
+                    apellidos,
+                    (edad != null && edad >= 0) ? edad : null,
+                    dpi,
+                    telefono,
+                    correo
+            );
             if (existente != null) {
                 return existente;
             }
             throw dup;
         }
+    }
+
+    private Integer edadComparableParaDuplicado(Integer edadAnios, Integer edadMeses) {
+        if (edadAnios != null && edadAnios >= 0) {
+            return edadAnios;
+        }
+        if (edadMeses != null && edadMeses >= 0) {
+            return 0;
+        }
+        return null;
     }
 
     private NameParts splitNombreCompletoGm(String nombreCompleto) {

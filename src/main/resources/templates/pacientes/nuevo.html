@@ -278,12 +278,29 @@
 
                     <div>
                         <label>Fecha nacimiento</label>
-                        <input type="date" name="fechaNacimiento" th:value="${paciente != null ? paciente.fechaNacimiento : ''}">
+                        <div data-md-date-picker data-target-input="#pacFechaNacNuevo">
+                            <input id="pacFechaNacNuevo" type="hidden" name="fechaNacimiento" th:value="${paciente != null ? paciente.fechaNacimiento : ''}">
+                            <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                            <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                            <div class="md-date-popover" data-md-date-popover hidden>
+                                <div class="md-date-head">
+                                    <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                    <div class="md-date-title" data-md-date-title>Mes</div>
+                                    <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                </div>
+                                <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                <div class="md-date-grid" data-md-date-grid></div>
+                                <div class="md-date-actions">
+                                    <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                    <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div>
                         <label>Edad</label>
-                        <input type="number" name="edad" min="0" th:value="${paciente != null ? paciente.edad : ''}">
+                        <input type="number" id="edad" name="edad" min="0" required th:value="${paciente != null ? paciente.edad : ''}">
                     </div>
 
                     <div class="span2">
@@ -373,6 +390,22 @@
                 </div>
             </div>
 
+            <div class="md-dup-modal" id="mdCamposRequeridos" aria-hidden="true">
+                <div class="md-dup-backdrop"></div>
+                <div class="md-dup-dialog" role="dialog" aria-modal="true" aria-labelledby="mdCamposTitle">
+                    <div class="md-dup-head">
+                        <h3 class="md-dup-title" id="mdCamposTitle">Datos incompletos</h3>
+                        <button type="button" class="md-dup-close" id="btnCerrarCamposRequeridos" aria-label="Cerrar">×</button>
+                    </div>
+                    <div class="md-dup-body">
+                        <p class="md-dup-text" id="mdCamposTexto">Completa los campos obligatorios del paciente para continuar.</p>
+                    </div>
+                    <div class="md-dup-actions">
+                        <button type="button" class="btn btn-primary" id="btnAceptarCamposRequeridos">Entendido</button>
+                    </div>
+                </div>
+            </div>
+
             <script>
                 (function () {
                     const form = document.getElementById('frmNuevoPaciente');
@@ -382,6 +415,7 @@
                     const text = document.getElementById('fotoPreviewText');
                     const nombres = document.getElementById('nombres');
                     const apellidos = document.getElementById('apellidos');
+                    const edad = document.getElementById('edad');
                     const confirmarDuplicado = document.getElementById('confirmarDuplicado');
 
                     const modal = document.getElementById('mdDuplicados');
@@ -390,6 +424,12 @@
                     const btnCancelarDuplicados = document.getElementById('btnCancelarDuplicados');
                     const btnConfirmarDuplicados = document.getElementById('btnConfirmarDuplicados');
                     const backdrop = modal ? modal.querySelector('.md-dup-backdrop') : null;
+                    const modalCampos = document.getElementById('mdCamposRequeridos');
+                    const modalCamposTexto = document.getElementById('mdCamposTexto');
+                    const btnCerrarCamposRequeridos = document.getElementById('btnCerrarCamposRequeridos');
+                    const btnAceptarCamposRequeridos = document.getElementById('btnAceptarCamposRequeridos');
+                    const backdropCampos = modalCampos ? modalCampos.querySelector('.md-dup-backdrop') : null;
+                    let focusPendiente = null;
 
                     function iniciales() {
                         const n = (nombres?.value || '').trim();
@@ -424,6 +464,26 @@
                         form.submit();
                     }
 
+                    function abrirModalCampos(msg, focusEl) {
+                        if (!modalCampos) return;
+                        if (modalCamposTexto) {
+                            modalCamposTexto.textContent = msg || 'Completa los campos obligatorios del paciente para continuar.';
+                        }
+                        focusPendiente = focusEl || null;
+                        modalCampos.classList.add('show');
+                        document.body.classList.add('modal-open');
+                    }
+
+                    function cerrarModalCampos() {
+                        if (!modalCampos) return;
+                        modalCampos.classList.remove('show');
+                        document.body.classList.remove('modal-open');
+                        if (focusPendiente) {
+                            focusPendiente.focus();
+                        }
+                        focusPendiente = null;
+                    }
+
                     if (btnVerDuplicados) {
                         btnVerDuplicados.addEventListener('click', abrirModalDuplicados);
                     }
@@ -442,6 +502,16 @@
 
                     if (btnConfirmarDuplicados) {
                         btnConfirmarDuplicados.addEventListener('click', forzarGuardado);
+                    }
+
+                    if (btnCerrarCamposRequeridos) {
+                        btnCerrarCamposRequeridos.addEventListener('click', cerrarModalCampos);
+                    }
+                    if (btnAceptarCamposRequeridos) {
+                        btnAceptarCamposRequeridos.addEventListener('click', cerrarModalCampos);
+                    }
+                    if (backdropCampos) {
+                        backdropCampos.addEventListener('click', cerrarModalCampos);
                     }
 
                     if (document.querySelector('.dup-alert')) {
@@ -479,7 +549,27 @@
                     }
 
                     if (form && btn) {
-                        form.addEventListener('submit', function () {
+                        form.addEventListener('submit', function (ev) {
+                            const n = (nombres?.value || '').trim();
+                            const a = (apellidos?.value || '').trim();
+                            const e = String(edad?.value || '').trim();
+
+                            if (!n) {
+                                ev.preventDefault();
+                                abrirModalCampos('Debes ingresar los nombres del paciente.', nombres);
+                                return;
+                            }
+                            if (!a) {
+                                ev.preventDefault();
+                                abrirModalCampos('Debes ingresar los apellidos del paciente.', apellidos);
+                                return;
+                            }
+                            if (!e) {
+                                ev.preventDefault();
+                                abrirModalCampos('Debes ingresar la edad del paciente.', edad);
+                                return;
+                            }
+
                             btn.disabled = true;
                             btn.dataset.originalText = btn.textContent;
                             btn.textContent = 'Guardando...';

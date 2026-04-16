@@ -1,0 +1,350 @@
+﻿
+src\main\resources\templates\index.html:738:                                   onclick="event.stopPropagation();">
+src\main\resources\templates\index.html:851:                                   onclick="event.stopPropagation();">
+src\main\resources\templates\citas\calendario.html:1067:                       onclick="openItem(this)">
+src\main\resources\templates\citas\calendario.html:1216:                 onclick="openItem(this)">
+src\main\resources\templates\citas\calendario.html:1274:                   onclick="openItem(this)">
+src\main\resources\templates\citas\calendario.html:1306:        <div class="md-backdrop" onclick="closeDetail()"></div>
+src\main\resources\templates\citas\calendario.html:1311:            <button type="button" class="md-x" 
+onclick="closeDetail()" aria-label="Cerrar">×</button>
+src\main\resources\templates\citas\calendario.html:1340:              <button type="button" class="btn btn-danger" 
+onclick="openConfirmDelete()">Eliminar</button>
+src\main\resources\templates\citas\calendario.html:1346:              <button type="button" class="btn btn-danger" 
+onclick="openConfirmDelete()">Eliminar</button>
+src\main\resources\templates\citas\calendario.html:1349:            <button type="button" class="btn" 
+onclick="closeDetail()">Cerrar</button>
+src\main\resources\templates\citas\calendario.html:1360:              <button type="button" class="btn" 
+onclick="closeConfirmDelete()">Cancelar</button>
+src\main\resources\templates\citas\editar.html:344:      <script type="application/json" id="pacientesData" 
+th:utext="${pacientesJson}">[]</script>
+src\main\resources\templates\citas\editar.html:351:            <button type="button" class="btn-danger-soft" 
+onclick="document.getElementById('dlgErrorPaciente').close()">
+src\main\resources\templates\citas\lista.html:119:                                            onclick="return 
+confirm('¿Eliminar esta cita?');"
+src\main\resources\templates\citas\nueva-consulta.html:417:      <script type="application/json" id="pacientesData" 
+th:utext="${pacientesJson}">[]</script>
+src\main\resources\templates\citas\nuevo-procedimiento.html:744:    <script type="application/json" id="pacientesData" 
+th:utext="${pacientesJson}">[]</script>
+src\main\resources\templates\citas\por-paciente.html:87:                <button type="button" class="md-x" 
+onclick="closeEmpty()" aria-label="Cerrar">×</button>
+src\main\resources\templates\citas\por-paciente.html:109:                <button type="button" class="md-x" 
+onclick="closeConfirm()" aria-label="Cerrar">×</button>
+src\main\resources\templates\citas\por-paciente.html:115:                <button type="button" class="btn btn-outline" 
+onclick="closeConfirm()">Cancelar</button>
+src\main\resources\templates\citas\por-paciente.html:116:                <button type="button" class="btn btn-danger" 
+onclick="confirmSubmit()">Eliminar</button>
+src\main\resources\templates\doctores\lista.html:401:                <button type="button" class="btn 
+btn-import-custom" onclick="DoctorImport.openImport()">
+src\main\resources\templates\doctores\lista.html:512:                                    
+onclick="DoctorImport.openDelete(this)">
+src\main\resources\templates\doctores\lista.html:525:        <div class="m-backdrop" 
+onclick="DoctorImport.closeImport()"></div>
+src\main\resources\templates\doctores\lista.html:535:                <button type="button" class="btn btn-outline" 
+onclick="DoctorImport.closeImport()">Cerrar</button>
+src\main\resources\templates\doctores\lista.html:548:                <div id="doctorDropzone" class="drop" 
+onclick="DoctorImport.pickFile()">
+src\main\resources\templates\doctores\lista.html:561:                    <button type="button" class="btn btn-outline" 
+onclick="DoctorImport.closeImport()">Cancelar</button>
+src\main\resources\templates\doctores\lista.html:569:        <div class="m-backdrop" 
+onclick="DoctorImport.closeDelete()"></div>
+src\main\resources\templates\doctores\lista.html:576:                <button type="button" class="btn btn-outline" 
+onclick="DoctorImport.closeDelete()">Cerrar</button>
+src\main\resources\templates\doctores\lista.html:588:                    <button type="button" class="btn btn-outline" 
+onclick="DoctorImport.closeDelete()">Cancelar</button>
+src\main\resources\templates\emergencia\resumen-pdf.html:46:    <button onclick="window.print()">Imprimir / Guardar 
+PDF</button>
+src\main\resources\templates\emergencia\resumen.html:675:                <button type="button" class="btn 
+em-btn-cobrar" onclick="emOpenCobroModal()">
+src\main\resources\templates\emergencia\resumen.html:683:        <div class="em-pay-backdrop" 
+onclick="emCloseCobroModal()"></div>
+src\main\resources\templates\emergencia\resumen.html:797:                            <button type="button" class="btn 
+btn-primary em-small-btn" onclick="emOpenCuentaModal('crear')">
+src\main\resources\templates\emergencia\resumen.html:800:                            <button type="button" class="btn 
+btn-secondary em-small-btn" onclick="emOpenCuentaModal('editar')">
+src\main\resources\templates\emergencia\resumen.html:834:                    <button type="button" class="btn 
+btn-secondary" onclick="emCloseCobroModal()">Cancelar</button>
+src\main\resources\templates\emergencia\resumen.html:845:        <div class="em-pay-backdrop" 
+onclick="emCloseCuentaModal()"></div>
+src\main\resources\templates\emergencia\resumen.html:887:                <button type="button" class="btn 
+btn-secondary" onclick="emCloseCuentaModal()">Cancelar</button>
+src\main\resources\templates\emergencia\resumen.html:888:                <button type="button" class="btn btn-primary" 
+id="emCuentaGuardarBtn" onclick="emGuardarCuenta()">Guardar</button>
+src\main\resources\templates\emergencia\resumen.html:894:        <div class="em-pay-backdrop" 
+onclick="emCloseMsgModal()"></div>
+src\main\resources\templates\emergencia\resumen.html:902:                <button type="button" class="btn btn-primary" 
+onclick="emCloseMsgModal()">Aceptar</button>
+src\main\resources\templates\farmacia\atencion.html:567:                    <button type="button" class="btn 
+btn-secondary fx-head-btn" onclick="Fx.openModal('modalAbrir')">
+src\main\resources\templates\farmacia\atencion.html:571:                    <button type="button" class="btn btn-pdf 
+fx-head-btn" onclick="Fx.openCerrarCuenta()">
+src\main\resources\templates\farmacia\atencion.html:623:                    <button type="button" class="btn 
+btn-secondary" onclick="Fx.resetSearch()">Limpiar búsqueda</button>
+src\main\resources\templates\farmacia\atencion.html:657:                                <button class="btn 
+btn-secondary" type="button" onclick="Fx.addFromRow(this)">Agregar</button>
+src\main\resources\templates\farmacia\atencion.html:682:                        <button type="button" class="btn 
+btn-primary fx-btn-cobrar" onclick="Fx.openConfirmCobro()">Cobrar</button>
+src\main\resources\templates\farmacia\atencion.html:683:                        <button type="button" class="btn 
+fx-btn-cancelar" onclick="Fx.clearCart()">Cancelar</button>
+src\main\resources\templates\farmacia\atencion.html:711:                    <div class="fx-collapsed-head" 
+onclick="Fx.toggleInsumos()">
+src\main\resources\templates\farmacia\atencion.html:770:                        <button type="button" class="btn 
+btn-secondary" onclick="Fx.changeResumenDate(-1)">◀</button>
+src\main\resources\templates\farmacia\atencion.html:771:                        <button type="button" class="btn 
+btn-secondary" onclick="Fx.changeResumenDate(1)">▶</button>
+src\main\resources\templates\farmacia\atencion.html:826:                    <button type="button" class="btn 
+fx-btn-exportar fx-head-btn" onclick="Fx.exportarTotales()">
+src\main\resources\templates\farmacia\atencion.html:866:        <div class="fx-backdrop" 
+onclick="Fx.closeModal('modalAbrir')"></div>
+src\main\resources\templates\farmacia\atencion.html:883:                <button type="button" class="btn 
+btn-secondary" onclick="Fx.closeModal('modalAbrir')">Cancelar</button>
+src\main\resources\templates\farmacia\atencion.html:884:                <button type="button" class="btn btn-primary" 
+onclick="Fx.abrirCuenta()">Confirmar</button>
+src\main\resources\templates\farmacia\atencion.html:891:        <div class="fx-backdrop" 
+onclick="Fx.closeModal('modalConfirmCobro')"></div>
+src\main\resources\templates\farmacia\atencion.html:970:                    <button type="button" class="btn 
+btn-secondary" onclick="Fx.cargarCuentasMixto()">Actualizar cuentas</button>
+src\main\resources\templates\farmacia\atencion.html:997:                <button type="button" class="btn 
+btn-secondary" onclick="Fx.closeModal('modalConfirmCobro')">Cancelar</button>
+src\main\resources\templates\farmacia\atencion.html:998:                <button type="button" class="btn btn-primary" 
+onclick="Fx.confirmarCobro()">Confirmar</button>
+src\main\resources\templates\farmacia\atencion.html:1005:        <div class="fx-backdrop" 
+onclick="Fx.closeModal('modalResumen')"></div>
+src\main\resources\templates\farmacia\atencion.html:1017:                <button type="button" class="btn 
+btn-secondary" onclick="Fx.cerrarResumen()">Cerrar</button>
+src\main\resources\templates\farmacia\atencion.html:1018:                <button type="button" class="btn btn-pdf" 
+onclick="Fx.abrirPdfVenta()">Generar PDF</button>
+src\main\resources\templates\farmacia\atencion.html:1025:        <div class="fx-backdrop" 
+onclick="Fx.closeModal('modalCerrar')"></div>
+src\main\resources\templates\farmacia\atencion.html:1072:                <button type="button" class="btn 
+btn-secondary" onclick="Fx.closeModal('modalCerrar')">Cancelar</button>
+src\main\resources\templates\farmacia\atencion.html:1074:                <button type="button" class="btn btn-pdf" 
+id="fxBtnContinuarCierre" onclick="Fx.continuarCierre()">Continuar</button>
+src\main\resources\templates\farmacia\atencion.html:1076:                <button type="button" class="btn 
+btn-secondary" id="fxBtnVolverCierre" onclick="Fx.volverCierre()" style="display:none;">Volver</button>
+src\main\resources\templates\farmacia\atencion.html:1077:                <button type="button" class="btn btn-pdf" 
+id="fxBtnCerrarDia" onclick="Fx.cerrarCuenta()" style="display:none;">Cerrar día</button>
+src\main\resources\templates\farmacia\atencion.html:1084:        <div class="fx-backdrop" 
+onclick="Fx.closeModal('modalTransferencia')"></div>
+src\main\resources\templates\farmacia\atencion.html:1091:                <button type="button" class="btn btn-primary" 
+onclick="Fx.openNuevaCuenta()">Agregar Cuenta</button>
+src\main\resources\templates\farmacia\atencion.html:1131:                <button type="button" class="btn 
+btn-secondary" onclick="Fx.closeModal('modalTransferencia')">Cancelar</button>
+src\main\resources\templates\farmacia\atencion.html:1132:                <button type="button" class="btn btn-primary" 
+onclick="Fx.confirmarTransferencia()">Confirmar</button>
+src\main\resources\templates\farmacia\atencion.html:1139:        <div class="fx-backdrop" 
+onclick="Fx.closeModal('modalAddCuenta')"></div>
+src\main\resources\templates\farmacia\atencion.html:1173:                <button type="button" class="btn 
+btn-secondary" onclick="Fx.closeModal('modalAddCuenta')">Cancelar</button>
+src\main\resources\templates\farmacia\atencion.html:1174:                <button type="button" class="btn btn-primary" 
+onclick="Fx.guardarNuevaCuenta()">Guardar</button>
+src\main\resources\templates\farmacia\atencion.html:1181:        <div class="fx-backdrop" 
+onclick="Fx.closeModal('modalMsg')"></div>
+src\main\resources\templates\farmacia\atencion.html:1191:                <button type="button" class="btn btn-primary" 
+onclick="Fx.closeModal('modalMsg')">Aceptar</button>
+src\main\resources\templates\farmacia\atencion.html:1198:        <div class="fx-backdrop" 
+onclick="Fx.pinCancel()"></div>
+src\main\resources\templates\farmacia\atencion.html:1215:                <button type="button" class="btn 
+btn-secondary" onclick="Fx.pinCancel()">Cancelar</button>
+src\main\resources\templates\farmacia\atencion.html:1216:                <button type="button" class="btn btn-primary" 
+onclick="Fx.pinOk()">Aceptar</button>
+src\main\resources\templates\farmacia\atencion.html:1363:                        <button type="button" class="btn 
+btn-secondary" onclick="Fx.removeItem(${it.id})">Quitar</button>
+src\main\resources\templates\farmacia\atencion.html:2413:    <div class="fx-backdrop" 
+onclick="cerrarModalPinIncorrecto()"></div>
+src\main\resources\templates\farmacia\atencion.html:2424:            <button type="button" class="btn btn-primary" 
+onclick="cerrarModalPinIncorrecto()">
+src\main\resources\templates\gastos-medicos\habitaciones\resumen-pdf.html:83:    <button 
+onclick="window.print()">Imprimir / Guardar PDF</button>
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:675:                <button type="button" 
+class="btn gm-btn-cobrar" onclick="gmOpenCobroModal()">
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:683:        <div class="gm-pay-backdrop" 
+onclick="gmCloseCobroModal()"></div>
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:797:                            <button 
+type="button" class="btn btn-primary gm-small-btn" onclick="gmOpenCuentaModal('crear')">
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:800:                            <button 
+type="button" class="btn btn-secondary gm-small-btn" onclick="gmOpenCuentaModal('editar')">
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:834:                    <button type="button" 
+class="btn btn-secondary" onclick="gmCloseCobroModal()">Cancelar</button>
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:842:        <div class="gm-pay-backdrop" 
+onclick="gmCloseCuentaModal()"></div>
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:884:                <button type="button" 
+class="btn btn-secondary" onclick="gmCloseCuentaModal()">Cancelar</button>
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:885:                <button type="button" 
+class="btn btn-primary" id="gmCuentaGuardarBtn" onclick="gmGuardarCuenta()">Guardar</button>
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:891:        <div class="gm-pay-backdrop" 
+onclick="gmCloseMsgModal()"></div>
+src\main\resources\templates\gastos-medicos\habitaciones\resumen.html:899:                <button type="button" 
+class="btn btn-primary" onclick="gmCloseMsgModal()">Aceptar</button>
+src\main\resources\templates\historial-financiero\farmacia.html:267:              <button class="btn btn-pdf" 
+type="button" onclick="window.print()">PDF (vista)</button>
+src\main\resources\templates\inventario-sala-operaciones\interna.html:392:                <button type="button" 
+class="btn btn-import-custom" onclick="InvSO.openImport()">Importar Excel</button>
+src\main\resources\templates\inventario-sala-operaciones\interna.html:463:                                    
+onclick="InvSO.openDelete(this)">
+src\main\resources\templates\inventario-sala-operaciones\interna.html:479:        <div class="m-backdrop" 
+onclick="InvSO.closeImport()"></div>
+src\main\resources\templates\inventario-sala-operaciones\interna.html:489:                <button type="button" 
+class="btn btn-outline" onclick="InvSO.closeImport()">Cerrar</button>
+src\main\resources\templates\inventario-sala-operaciones\interna.html:499:                <div id="dropzoneSO" 
+class="drop" onclick="InvSO.pickFile()">
+src\main\resources\templates\inventario-sala-operaciones\interna.html:518:                        <button 
+type="button" class="btn btn-outline" onclick="InvSO.closeImport()">Cancelar</button>
+src\main\resources\templates\inventario-sala-operaciones\interna.html:527:        <div class="m-backdrop" 
+onclick="InvSO.closeDelete()"></div>
+src\main\resources\templates\inventario-sala-operaciones\interna.html:534:                <button type="button" 
+class="btn btn-outline" onclick="InvSO.closeDelete()">Cerrar</button>
+src\main\resources\templates\inventario-sala-operaciones\interna.html:546:                    <button type="button" 
+class="btn btn-outline" onclick="InvSO.closeDelete()">Cancelar</button>
+src\main\resources\templates\laboratorios\interna.html:366:        <button type="button" class="btn btn-import-custom" 
+onclick="InvLab.openImport()">Importar Excel</button>
+src\main\resources\templates\laboratorios\interna.html:431:                      onclick="InvLab.openDelete(this)">
+src\main\resources\templates\laboratorios\interna.html:447:    <div class="m-backdrop" 
+onclick="InvLab.closeImport()"></div>
+src\main\resources\templates\laboratorios\interna.html:458:        <button type="button" class="btn btn-outline" 
+onclick="InvLab.closeImport()">Cerrar</button>
+src\main\resources\templates\laboratorios\interna.html:468:        <div id="dropzoneLab" class="drop" 
+onclick="InvLab.pickFile()">
+src\main\resources\templates\laboratorios\interna.html:495:    <div class="m-backdrop" 
+onclick="InvLab.closeDelete()"></div>
+src\main\resources\templates\laboratorios\interna.html:504:        <button type="button" class="btn btn-outline" 
+onclick="InvLab.closeDelete()">Cerrar</button>
+src\main\resources\templates\laboratorios\interna.html:516:          <button type="button" class="btn btn-outline" 
+onclick="InvLab.closeDelete()">Cancelar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:466:                <button type="button" class="btn 
+btn-import-custom" onclick="Enf.openImport()">Importar plantilla</button>
+src\main\resources\templates\medicamentos\enfermeria.html:467:                <button th:if="${hasNoImportados}" 
+type="button" class="btn btn-warning-custom" 
+onclick="window.location.href='/medicamentos/enfermeria/no-importados-excel'">
+src\main\resources\templates\medicamentos\enfermeria.html:470:                <button type="button" class="btn 
+btn-new-custom" onclick="Enf.openAdd()">Nuevo registro</button>
+src\main\resources\templates\medicamentos\enfermeria.html:532:                                    
+onclick="Enf.openMore(this)">
+src\main\resources\templates\medicamentos\enfermeria.html:542:                                    
+onclick="Enf.openEdit(this)">
+src\main\resources\templates\medicamentos\enfermeria.html:549:                                    
+onclick="Enf.openDelete(this)">
+src\main\resources\templates\medicamentos\enfermeria.html:563:        <div class="m-backdrop" 
+onclick="Enf.closeImport()"></div>
+src\main\resources\templates\medicamentos\enfermeria.html:573:                <button type="button" class="btn 
+btn-outline" onclick="Enf.closeImport()">Cerrar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:581:                <div id="dropzone" class="drop" 
+onclick="Enf.pickFile()">
+src\main\resources\templates\medicamentos\enfermeria.html:622:                    <button type="button" class="btn 
+btn-outline" onclick="Enf.closeImport()">Cancelar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:630:        <div class="m-backdrop" 
+onclick="Enf.closeAdd()"></div>
+src\main\resources\templates\medicamentos\enfermeria.html:637:                <button type="button" class="btn 
+btn-outline" onclick="Enf.closeAdd()">Cerrar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:658:                    <button type="button" class="btn 
+btn-outline" onclick="Enf.closeAdd()">Cancelar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:666:        <div class="m-backdrop" 
+onclick="Enf.closeMore()"></div>
+src\main\resources\templates\medicamentos\enfermeria.html:673:                <button type="button" class="btn 
+btn-outline" onclick="Enf.closeMore()">Cerrar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:692:                    <button type="button" class="btn 
+btn-outline" onclick="Enf.closeMore()">Cancelar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:700:        <div class="m-backdrop" 
+onclick="Enf.closeEdit()"></div>
+src\main\resources\templates\medicamentos\enfermeria.html:707:                <button type="button" class="btn 
+btn-outline" onclick="Enf.closeEdit()">Cerrar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:726:                    <button type="button" class="btn 
+btn-outline" onclick="Enf.closeEdit()">Cancelar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:734:        <div class="m-backdrop" 
+onclick="Enf.closeDelete()"></div>
+src\main\resources\templates\medicamentos\enfermeria.html:741:                <button type="button" class="btn 
+btn-outline" onclick="Enf.closeDelete()">Cerrar</button>
+src\main\resources\templates\medicamentos\enfermeria.html:753:                    <button type="button" class="btn 
+btn-outline" onclick="Enf.closeDelete()">Cancelar</button>
+src\main\resources\templates\medicamentos\insumos.html:334:        <button type="button" class="btn btn-import-custom" 
+onclick="InsumosView.openImport()">Importar Excel</button>
+src\main\resources\templates\medicamentos\insumos.html:402:                      
+onclick="InsumosView.openDelete(this)">
+src\main\resources\templates\medicamentos\insumos.html:424:    <div class="m-backdrop" 
+onclick="InsumosView.closeImport()"></div>
+src\main\resources\templates\medicamentos\insumos.html:433:        <button type="button" class="btn btn-outline" 
+onclick="InsumosView.closeImport()">Cerrar</button>
+src\main\resources\templates\medicamentos\insumos.html:454:    <div class="m-backdrop" 
+onclick="InsumosView.closeDelete()"></div>
+src\main\resources\templates\medicamentos\insumos.html:461:        <button type="button" class="btn btn-outline" 
+onclick="InsumosView.closeDelete()">Cerrar</button>
+src\main\resources\templates\medicamentos\insumos.html:473:          <button type="button" class="btn btn-outline" 
+onclick="InsumosView.closeDelete()">Cancelar</button>
+src\main\resources\templates\medicamentos\interna.html:368:                <button type="button" class="btn 
+btn-import-custom" onclick="Inv.openImport()">Importar Excel</button>
+src\main\resources\templates\medicamentos\interna.html:442:                                    
+onclick="Inv.openDelete(this)">
+src\main\resources\templates\medicamentos\interna.html:456:        <div class="m-backdrop" 
+onclick="Inv.closeImport()"></div>
+src\main\resources\templates\medicamentos\interna.html:466:                <button type="button" class="btn 
+btn-outline" onclick="Inv.closeImport()">Cerrar</button>
+src\main\resources\templates\medicamentos\interna.html:475:                <div id="dropzone" class="drop" 
+onclick="Inv.pickFile()">
+src\main\resources\templates\medicamentos\interna.html:494:                        <button type="button" class="btn 
+btn-outline" onclick="Inv.closeImport()">Cancelar</button>
+src\main\resources\templates\medicamentos\interna.html:503:        <div class="m-backdrop" 
+onclick="Inv.closeDelete()"></div>
+src\main\resources\templates\medicamentos\interna.html:510:                <button type="button" class="btn 
+btn-outline" onclick="Inv.closeDelete()">Cerrar</button>
+src\main\resources\templates\medicamentos\interna.html:523:                    <button type="button" class="btn 
+btn-outline" onclick="Inv.closeDelete()">Cancelar</button>
+src\main\resources\templates\medicamentos\inventario-pdf.html:45:        <button class="btn" 
+onclick="window.print()">Imprimir</button>
+src\main\resources\templates\medicamentos\inventario-pdf.html:46:        <button class="btn" 
+onclick="window.close()">Cerrar</button>
+src\main\resources\templates\medicamentos\publico.html:427:                <button type="button" class="btn 
+btn-import-custom" onclick="Pub.openImport()">Importar Excel</button>
+src\main\resources\templates\medicamentos\publico.html:512:                                    
+onclick="Pub.openDelete(this)">
+src\main\resources\templates\medicamentos\publico.html:526:        <div class="m-backdrop" 
+onclick="Pub.closeImport()"></div>
+src\main\resources\templates\medicamentos\publico.html:536:                <button type="button" class="btn" 
+style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeImport()">Cerrar</button>
+src\main\resources\templates\medicamentos\publico.html:545:                <div id="dropzonePublico" class="drop" 
+onclick="Pub.pickFile()">
+src\main\resources\templates\medicamentos\publico.html:564:                        <button type="button" class="btn" 
+style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeImport()">Cancelar</button>
+src\main\resources\templates\medicamentos\publico.html:573:        <div class="m-backdrop" 
+onclick="Pub.closeDelete()"></div>
+src\main\resources\templates\medicamentos\publico.html:580:                <button type="button" class="btn" 
+style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeDelete()">Cerrar</button>
+src\main\resources\templates\medicamentos\publico.html:593:                    <button type="button" class="btn" 
+style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeDelete()">Cancelar</button>
+src\main\resources\templates\pacientes\atencion.html:413:                                     
+onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+src\main\resources\templates\pacientes\atencion.html:478:                                     
+onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+src\main\resources\templates\pacientes\historial-detalle.html:113:                                 
+onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+src\main\resources\templates\pacientes\historial-detalle.html:143:                                 
+onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+src\main\resources\templates\pacientes\lista.html:137:                <button type="button" class="md-x" 
+onclick="closeConfirm()" aria-label="Cerrar">×</button>
+src\main\resources\templates\pacientes\lista.html:143:                <button type="button" class="btn btn-outline" 
+onclick="closeConfirm()">Cancelar</button>
+src\main\resources\templates\pacientes\lista.html:144:                <button type="button" class="btn btn-danger" 
+onclick="confirmSubmit()">Eliminar</button>
+src\main\resources\templates\pacientes\lista.html:154:                <button type="button" class="md-x" 
+onclick="closeAdminOnly()" aria-label="Cerrar">X</button>
+src\main\resources\templates\pacientes\lista.html:160:                <button type="button" class="btn btn-primary" 
+onclick="closeAdminOnly()">Entendido</button>
+src\main\resources\templates\personal\lista.html:66:                <button type="button" class="btn 
+btn-import-custom" onclick="PersonalImport.openImport()">Importar listado</button>
+src\main\resources\templates\personal\lista.html:112:                            <button type="button" 
+class="btn-danger-soft" th:attr="data-id=${p.id},data-nombre=${p.nombre}" 
+onclick="PersonalImport.openDelete(this)">Eliminar</button>
+src\main\resources\templates\personal\lista.html:122:        <div class="m-backdrop" 
+onclick="PersonalImport.closeImport()"></div>
+src\main\resources\templates\personal\lista.html:129:                <button type="button" class="btn btn-outline" 
+onclick="PersonalImport.closeImport()">Cerrar</button>
+src\main\resources\templates\personal\lista.html:136:                <div id="personalDropzone" class="drop" 
+onclick="PersonalImport.pickFile()">
+src\main\resources\templates\personal\lista.html:149:                    <button type="button" class="btn btn-outline" 
+onclick="PersonalImport.closeImport()">Cancelar</button>
+src\main\resources\templates\personal\lista.html:157:        <div class="m-backdrop" 
+onclick="PersonalImport.closeDelete()"></div>
+src\main\resources\templates\personal\lista.html:164:                <button type="button" class="btn btn-outline" 
+onclick="PersonalImport.closeDelete()">Cerrar</button>
+src\main\resources\templates\personal\lista.html:175:                    <button type="button" class="btn btn-outline" 
+onclick="PersonalImport.closeDelete()">Cancelar</button>
+
+

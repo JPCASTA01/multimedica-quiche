@@ -17,6 +17,12 @@
             border:1px solid var(--border);
             box-sizing:border-box;
         }
+        .grid-row [data-md-date-picker]{ width:100%; }
+        .grid-row .md-date-trigger{
+            min-height:42px;
+            border-radius:10px;
+            box-shadow:none;
+        }
         textarea.input{ min-height: 90px; resize: vertical; }
         .actions{ margin-top:16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
     </style>
@@ -92,7 +98,24 @@
             <div class="grid-row" style="margin-top:2px;">
                 <div>
                     <label>Fecha</label>
-                    <input class="input" type="date" name="fecha" required>
+                    <div data-md-date-picker data-target-input="#citaNuevaFecha">
+                        <input type="hidden" id="citaNuevaFecha" name="fecha" required>
+                        <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                        <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                        <div class="md-date-popover" data-md-date-popover hidden>
+                            <div class="md-date-head">
+                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                <div class="md-date-title" data-md-date-title>Mes</div>
+                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                            </div>
+                            <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                            <div class="md-date-grid" data-md-date-grid></div>
+                            <div class="md-date-actions">
+                                <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <label>Hora</label>

@@ -116,6 +116,19 @@
             background: rgba(15,23,42,.02);
             font-size:12px; color:#0f172a; font-weight:800;
         }
+        .fx-estado-abierta{
+            border-color:#14532d;
+            background:#86efac;
+            color:#111827;
+        }
+        .fx-estado-cerrada{
+            border-color:#991b1b;
+            background:#fecaca;
+            color:#111827;
+        }
+        .fx-hide-insumos-publico{
+            display:none !important;
+        }
 
         .fx-empty{ padding:12px; color:#64748b; font-size:13px; }
 
@@ -580,7 +593,9 @@
                 <div class="fx-title">Caja del día</div>
                 <div class="fx-muted">
                     Estado:
-                    <span class="fx-badge" id="fxEstado"
+                    <span class="fx-badge"
+                          th:classappend="${caja != null && caja.abierta} ? ' fx-estado-abierta' : ' fx-estado-cerrada'"
+                          id="fxEstado"
                           th:text="${caja != null && caja.abierta} ? 'Abierta' : 'Cerrada'">Cerrada</span>
                     &nbsp;|&nbsp;
                     Inicio: <b id="fxInicio" th:text="${caja != null && caja.abiertaAt != null} ? ${#temporals.format(caja.abiertaAt, 'dd-MM-yyyy, HH:mm')} : '—'">—</b>
@@ -702,12 +717,8 @@
                     </tbody>
                 </table>
 
-                <div class="fx-help">
-                    * Al cobrar se descuenta stock del inventario externo y se registra la venta (para Historial Financiero).
-                </div>
-
                 <!-- ✅ Hospitalización e Insumos (Opcional) -->
-                <div class="fx-collapsed-wrap" style="margin-top:12px;">
+                <div class="fx-collapsed-wrap fx-hide-insumos-publico" style="margin-top:12px;">
                     <div class="fx-collapsed-head" onclick="Fx.toggleInsumos()">
                         <div>
                             <div style="font-weight:900; font-size:16px; color:#0f172a;">Hospitalización e Insumos (Opcional)</div>
@@ -742,10 +753,6 @@
                         </div>
 
                         <div class="fx-empty" id="fxInsumosEmpty" style="display:none;">No hay resultados.</div>
-
-                        <div class="fx-help" style="margin-top:10px;">
-                            * Los insumos agregados aquí se verán en el carrito y total, igual que medicamentos.
-                        </div>
                     </div>
                 </div>
 
@@ -1315,7 +1322,10 @@
 
             const setCajaUI = () => {
                 const abierta = state.caja && state.caja.abierta;
-                document.getElementById('fxEstado').textContent = abierta ? 'Abierta' : 'Cerrada';
+                const estadoEl = document.getElementById('fxEstado');
+                estadoEl.textContent = abierta ? 'Abierta' : 'Cerrada';
+                estadoEl.classList.toggle('fx-estado-abierta', !!abierta);
+                estadoEl.classList.toggle('fx-estado-cerrada', !abierta);
                 document.getElementById('fxOperacion').textContent = abierta ? 'Venta habilitada' : 'Sin cuenta abierta';
                 document.getElementById('fxInicio').textContent = (state.caja && state.caja.abiertaAt)
                     ? formatFechaHora(state.caja.abiertaAt)
@@ -2430,4 +2440,3 @@
 
 </body>
 </html>
-

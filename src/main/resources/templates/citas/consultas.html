@@ -36,11 +36,30 @@
                            th:value="${q}"
                            placeholder="Buscar por paciente o doctor" />
 
-                    <input class="input input-fecha"
-                           id="fechaInput"
-                           type="date"
-                           name="fecha"
-                           th:value="${fecha != null ? #temporals.format(fecha, 'yyyy-MM-dd') : ''}" />
+                    <div class="input-fecha"
+                         data-md-date-picker
+                         data-target-input="#fechaInput"
+                         data-submit="window.__consultasApplyFilter && window.__consultasApplyFilter()">
+                        <input type="hidden"
+                               id="fechaInput"
+                               name="fecha"
+                               th:value="${fecha != null ? #temporals.format(fecha, 'yyyy-MM-dd') : ''}" />
+                        <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                        <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                        <div class="md-date-popover" data-md-date-popover hidden>
+                            <div class="md-date-head">
+                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                <div class="md-date-title" data-md-date-title>Mes</div>
+                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                            </div>
+                            <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                            <div class="md-date-grid" data-md-date-grid></div>
+                            <div class="md-date-actions">
+                                <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                            </div>
+                        </div>
+                    </div>
 
                     <input type="hidden" name="cf0" id="cf0Hidden" th:value="${cf0}">
                     <input type="hidden" name="cf1" id="cf1Hidden" th:value="${cf1}">
@@ -50,6 +69,7 @@
                     <input type="hidden" name="cf5" id="cf5Hidden" th:value="${cf5}">
                     <input type="hidden" name="cf6" id="cf6Hidden" th:value="${cf6}">
                     <input type="hidden" name="cf7" id="cf7Hidden" th:value="${cf7}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
 
                     <button class="btn btn-search" type="submit">Buscar</button>
                     <a class="btn btn-ghost" th:href="@{/citas/consultas}">Limpiar</a>
@@ -84,10 +104,28 @@
                         </tr>
                         <tr class="consultas-filter-row">
                             <th>
-                                <input class="table-filter-input"
-                                       type="date"
-                                       id="cf0"
-                                       th:value="${cf0}" />
+                                <div data-md-date-picker
+                                     data-target-input="#cf0"
+                                     data-submit="window.__consultasApplyFilter && window.__consultasApplyFilter()">
+                                    <input type="hidden"
+                                           id="cf0"
+                                           th:value="${cf0}" />
+                                    <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                    <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                    <div class="md-date-popover" data-md-date-popover hidden>
+                                        <div class="md-date-head">
+                                            <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                            <div class="md-date-title" data-md-date-title>Mes</div>
+                                            <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                        </div>
+                                        <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                        <div class="md-date-grid" data-md-date-grid></div>
+                                        <div class="md-date-actions">
+                                            <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                            <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </th>
                             <th>
                                 <input class="table-filter-input"
@@ -246,6 +284,8 @@
                         No se encontraron consultas con ese criterio.
                     </div>
                 </div>
+
+                <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/citas/consultas', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
             </div>
 
             <dialog id="dlgDelete" class="md-dialog">
@@ -335,6 +375,11 @@
                     flex:0 0 190px;
                     min-width:190px;
                 }
+                .search-live .input-fecha .md-date-trigger{
+                    min-height:44px;
+                    border-radius:12px;
+                    box-shadow:none;
+                }
 
                 .consultas-export-actions{
                     display:flex;
@@ -411,6 +456,17 @@
                     outline:none;
                     border-color:#1d4ed8;
                     box-shadow:0 0 0 3px rgba(29, 78, 216, .12);
+                }
+                .consultas-filter-row [data-md-date-picker]{
+                    min-width:140px;
+                }
+                .consultas-filter-row .md-date-trigger{
+                    min-height:38px;
+                    border-radius:10px;
+                    padding:8px 10px;
+                    font-size:12px;
+                    font-weight:700;
+                    box-shadow:none;
                 }
 
                 .btn-mini-filter{
@@ -784,6 +840,7 @@
                         if (emptyServer) emptyServer.style.display = 'none';
                         emptyClient.style.display = (visible === 0) ? '' : 'none';
                     }
+                    window.__consultasApplyFilter = applyFilter;
 
                     input && input.addEventListener('input', applyFilter);
                     fechaInput && fechaInput.addEventListener('input', applyFilter);
@@ -796,6 +853,8 @@
                         columnInputs.forEach(inputEl => {
                             if (inputEl) inputEl.value = '';
                         });
+                        const dateLabel = document.querySelector('.consultas-filter-row [data-md-date-picker] [data-md-date-label]');
+                        if (dateLabel) dateLabel.textContent = 'Seleccionar fecha';
                         applyFilter();
                     });
                     exportButtons.forEach(button => {

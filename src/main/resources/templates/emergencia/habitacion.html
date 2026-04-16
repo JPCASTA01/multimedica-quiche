@@ -1788,9 +1788,9 @@
         </div>
     </div>
 
-    <div class="gm-modal" id="gmModalPacienteRequerido">
-        <div class="gm-backdrop" data-close="gmModalPacienteRequerido"></div>
-        <div class="gm-dialog">
+            <div class="gm-modal" id="gmModalPacienteRequerido">
+                <div class="gm-backdrop" data-close="gmModalPacienteRequerido"></div>
+                <div class="gm-dialog">
             <h3>Paciente requerido</h3>
             <p>
                 No puedes agregar items a la cuenta sin guardar o asignar paciente primero.
@@ -1799,9 +1799,22 @@
                 <button class="btn btn-primary" type="button" data-close="gmModalPacienteRequerido">
                     Entendido
                 </button>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
+
+            <div class="gm-modal" id="gmModalPacienteInvalido">
+                <div class="gm-backdrop" data-close="gmModalPacienteInvalido"></div>
+                <div class="gm-dialog">
+                    <h3>Datos incompletos</h3>
+                    <p id="gmPacienteInvalidoTexto">Completa los datos obligatorios del paciente para continuar.</p>
+                    <div class="gm-dialog-actions">
+                        <button class="btn btn-primary" type="button" data-close="gmModalPacienteInvalido">
+                            Entendido
+                        </button>
+                    </div>
+                </div>
+            </div>
 
     <div class="gm-modal" id="gmModalActualizarPaciente">
         <div class="gm-backdrop" data-close="gmModalActualizarPaciente"></div>
@@ -2673,6 +2686,20 @@
                     if (ev.key === 'Escape') closePanel();
                 });
 
+                const modalPacienteInvalido = document.getElementById('gmModalPacienteInvalido');
+                const modalPacienteInvalidoTexto = document.getElementById('gmPacienteInvalidoTexto');
+                const openPacienteInvalido = (msg, focusEl) => {
+                    if (modalPacienteInvalidoTexto) {
+                        modalPacienteInvalidoTexto.textContent = msg || 'Completa los datos obligatorios del paciente para continuar.';
+                    }
+                    if (modalPacienteInvalido) {
+                        openModal(modalPacienteInvalido);
+                    }
+                    if (focusEl) {
+                        setTimeout(() => focusEl.focus(), 50);
+                    }
+                };
+
                 form.addEventListener('submit', (ev) => {
                     if (hasPaciente && !editEnabled) {
                         ev.preventDefault();
@@ -2685,7 +2712,27 @@
                     const modo = getMode();
                     if (!hasPaciente && modo === 'REGISTRADO' && !(hidId && String(hidId.value || '').trim())) {
                         ev.preventDefault();
-                        alert('Selecciona un paciente registrado de la lista antes de confirmar.');
+                        openPacienteInvalido('Selecciona un paciente registrado de la lista antes de confirmar.', inputBuscar);
+                        return;
+                    }
+
+                    if (!hasPaciente && modo === 'NUEVO' && !String(inNombres?.value || '').trim()) {
+                        ev.preventDefault();
+                        openPacienteInvalido('Debes ingresar los nombres del paciente.', inNombres);
+                        return;
+                    }
+
+                    if (!hasPaciente && modo === 'NUEVO' && !String(inApellidos?.value || '').trim()) {
+                        ev.preventDefault();
+                        openPacienteInvalido('Debes ingresar los apellidos del paciente.', inApellidos);
+                        return;
+                    }
+
+                    const hasEdad = String(inEdad?.value || '').trim();
+                    const hasEdadMeses = String(inEdadMeses?.value || '').trim();
+                    if (!hasPaciente && modo === 'NUEVO' && !hasEdad && !hasEdadMeses) {
+                        ev.preventDefault();
+                        openPacienteInvalido('Debes ingresar edad en años o meses para el paciente.', inEdad);
                         return;
                     }
 

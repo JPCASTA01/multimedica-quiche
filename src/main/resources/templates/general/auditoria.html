@@ -37,6 +37,12 @@
                 .summary-sub{ margin-top:8px; color:#475569; font-size:.93rem; line-height:1.4; }
                 .auditoria-filters{ margin-bottom:18px; padding:18px 20px; background:#fff; border:1px solid #dbe3ef; border-radius:24px; box-shadow:0 10px 30px rgba(15,23,42,.05); }
                 .auditoria-filters-grid{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px; }
+                .auditoria-filters-grid [data-md-date-picker]{ width:100%; }
+                .auditoria-filters-grid .md-date-trigger{
+                    min-height:44px;
+                    border-radius:12px;
+                    box-shadow:none;
+                }
                 .auditoria-filters-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
                 .auditoria-table-wrap{ margin-top:0; width:100%; overflow-x:auto; }
                 .auditoria-table{ width:100%; min-width:1020px; table-layout:fixed; border-collapse:separate; border-spacing:0; }
@@ -100,6 +106,7 @@
                 </div>
 
                 <form class="auditoria-filters" method="get" th:action="@{/general/auditoria}">
+                    <input type="hidden" name="size" th:value="${pageSize}" />
                     <div class="auditoria-filters-grid">
                         <label>
                             <span class="form-label">Usuario</span>
@@ -128,7 +135,24 @@
                         </label>
                         <label>
                             <span class="form-label">Fecha</span>
-                            <input class="form-input" type="date" name="fecha" th:value="${fecha}" />
+                            <div data-md-date-picker data-target-input="#auditFecha" data-submit-form="nearest">
+                                <input type="hidden" id="auditFecha" name="fecha" th:value="${fecha}" />
+                                <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                <div class="md-date-popover" data-md-date-popover hidden>
+                                    <div class="md-date-head">
+                                        <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                        <div class="md-date-title" data-md-date-title>Mes</div>
+                                        <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                    </div>
+                                    <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                    <div class="md-date-grid" data-md-date-grid></div>
+                                    <div class="md-date-actions">
+                                        <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                        <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                    </div>
+                                </div>
+                            </div>
                         </label>
                         <label>
                             <span class="form-label">Estado</span>
@@ -219,6 +243,8 @@
                         </tbody>
                     </table>
                 </div>
+
+                <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/general/auditoria', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
 
                 <div class="audit-modal-backdrop" id="auditModalBackdrop">
                     <div class="audit-modal">

@@ -10,8 +10,11 @@ import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.AgendaNotificacionService;
 import com.medident.medident.services.GmHabitacionService;
+import com.medident.medident.services.NotaOperatoriaCuentaService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +32,7 @@ public class CitaController {
 
     private static final DateTimeFormatter ISO_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter HHMM = DateTimeFormatter.ofPattern("HH:mm");
+    private static final Logger log = LoggerFactory.getLogger(CitaController.class);
 
     private final CitaRepository citaRepository;
     private final CalProcedimientoRepository procedimientoRepository;
@@ -41,6 +45,7 @@ public class CitaController {
 
     private final GmHabitacionService gmHabitacionService;
     private final AgendaNotificacionService agendaNotificacionService;
+    private final NotaOperatoriaCuentaService notaOperatoriaCuentaService;
 
     public CitaController(
             CitaRepository citaRepository,
@@ -51,7 +56,8 @@ public class CitaController {
             ClinicaRepository clinicaRepository,
             DoctorRepository doctorRepository,
             GmHabitacionService gmHabitacionService,
-            AgendaNotificacionService agendaNotificacionService
+            AgendaNotificacionService agendaNotificacionService,
+            NotaOperatoriaCuentaService notaOperatoriaCuentaService
     ) {
         this.citaRepository = citaRepository;
         this.procedimientoRepository = procedimientoRepository;
@@ -62,6 +68,7 @@ public class CitaController {
         this.doctorRepository = doctorRepository;
         this.gmHabitacionService = gmHabitacionService;
         this.agendaNotificacionService = agendaNotificacionService;
+        this.notaOperatoriaCuentaService = notaOperatoriaCuentaService;
     }
 
     // =========================================================
@@ -211,6 +218,8 @@ public class CitaController {
     public String guardarNuevaConsulta(
             @RequestParam(required = false) String tipoPaciente,
             @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombres,
+            @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
             @RequestParam(required = false) String pacienteTelefono,
@@ -238,6 +247,8 @@ public class CitaController {
                     clinica,
                     tipoPaciente,
                     pacienteId,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteNombre,
                     pacienteEdad,
                     pacienteTelefono,
@@ -248,7 +259,9 @@ public class CitaController {
             Paciente duplicado = esErrorPacienteDuplicado(ex.getMessage())
                     ? buscarPacienteDuplicadoEnClinica(
                     clinica.getId(),
-                    pacienteNombre,
+                    pacienteNombres,
+                    pacienteApellidos,
+                    parseIntegerOrNull(pacienteEdad),
                     pacienteDpi,
                     pacienteTelefono,
                     pacienteCorreo
@@ -262,7 +275,8 @@ public class CitaController {
                     duplicado != null ? "REGISTRADO" : tipoPaciente,
                     duplicado != null ? duplicado.getId() : pacienteId,
                     duplicado != null ? buildPacienteLabel(duplicado) : null,
-                    duplicado != null ? buildPacienteLabel(duplicado) : pacienteNombre,
+                    duplicado != null ? safeTrim(duplicado.getNombres()) : pacienteNombres,
+                    duplicado != null ? safeTrim(duplicado.getApellidos()) : pacienteApellidos,
                     duplicado != null ? buildPacienteEdadTexto(duplicado) : pacienteEdad,
                     duplicado != null ? safeTrim(duplicado.getTelefono()) : pacienteTelefono,
                     duplicado != null ? normalizarDpiPaciente(duplicado.getDpi()) : pacienteDpi,
@@ -294,7 +308,8 @@ public class CitaController {
                     tipoPaciente,
                     pacienteId,
                     null,
-                    pacienteNombre,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteEdad,
                     pacienteTelefono,
                     pacienteDpi,
@@ -327,7 +342,8 @@ public class CitaController {
                     tipoPaciente,
                     pacienteId,
                     null,
-                    pacienteNombre,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteEdad,
                     pacienteTelefono,
                     pacienteDpi,
@@ -414,7 +430,8 @@ public class CitaController {
         Paciente paciente = cita.getPaciente();
         Long pacienteId = (paciente != null) ? paciente.getId() : null;
         String pacienteLabel = "";
-        String pacienteNombre = "";
+        String pacienteNombres = "";
+        String pacienteApellidos = "";
         Integer pacienteEdad = null;
         String pacienteTelefono = "";
         String pacienteDpi = "";
@@ -422,7 +439,8 @@ public class CitaController {
 
         if (paciente != null) {
             pacienteLabel = (nz(paciente.getNombres()) + " " + nz(paciente.getApellidos())).trim();
-            pacienteNombre = pacienteLabel;
+            pacienteNombres = nz(paciente.getNombres()).trim();
+            pacienteApellidos = nz(paciente.getApellidos()).trim();
             pacienteEdad = (paciente.getEdadCalculada() != null) ? paciente.getEdadCalculada() : paciente.getEdad();
             pacienteTelefono = nz(paciente.getTelefono()).trim();
             pacienteDpi = nz(paciente.getDpi()).trim();
@@ -451,7 +469,9 @@ public class CitaController {
         model.addAttribute("tipoPacienteSel", "REGISTRADO");
         model.addAttribute("pacienteSelectedId", pacienteId);
         model.addAttribute("pacienteSelectedLabel", pacienteLabel);
-        model.addAttribute("pacienteNombreSel", pacienteNombre);
+        model.addAttribute("pacienteNombresSel", pacienteNombres);
+        model.addAttribute("pacienteApellidosSel", pacienteApellidos);
+        model.addAttribute("pacienteNombreSel", joinNombre(pacienteNombres, pacienteApellidos));
         model.addAttribute("pacienteEdadSel", pacienteEdad);
         model.addAttribute("pacienteTelefonoSel", pacienteTelefono);
         model.addAttribute("pacienteDpiSel", pacienteDpi);
@@ -471,6 +491,8 @@ public class CitaController {
             @PathVariable Long id,
             @RequestParam(required = false) String tipoPaciente,
             @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombres,
+            @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
             @RequestParam(required = false) String pacienteTelefono,
@@ -502,6 +524,8 @@ public class CitaController {
                     clinica,
                     tipoPaciente,
                     pacienteId,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteNombre,
                     pacienteEdad,
                     pacienteTelefono,
@@ -617,7 +641,12 @@ public class CitaController {
         model.addAttribute("tipoPacienteSel", "NUEVO");
         model.addAttribute("pacienteSelectedId", null);
         model.addAttribute("pacienteSelectedLabel", "");
-        model.addAttribute("pacienteNombreSel", buildPacienteProcedimientoNombre(null, habitacionSeleccionada));
+        model.addAttribute("pacienteNombresSel", buildPacienteProcedimientoNombres(null, habitacionSeleccionada));
+        model.addAttribute("pacienteApellidosSel", buildPacienteProcedimientoApellidos(null, habitacionSeleccionada));
+        model.addAttribute("pacienteNombreSel", joinNombre(
+                buildPacienteProcedimientoNombres(null, habitacionSeleccionada),
+                buildPacienteProcedimientoApellidos(null, habitacionSeleccionada)
+        ));
         model.addAttribute("pacienteEdadSel", buildPacienteProcedimientoEdad(null, habitacionSeleccionada));
         model.addAttribute("pacienteTelefonoSel", "");
         model.addAttribute("pacienteDpiSel", "");
@@ -639,6 +668,8 @@ public class CitaController {
     public String guardarNuevoProcedimiento(
             @RequestParam(required = false) String tipoPaciente,
             @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombres,
+            @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
             @RequestParam(required = false) String pacienteTelefono,
@@ -672,6 +703,8 @@ public class CitaController {
                     clinica,
                     tipoPaciente,
                     pacienteId,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteNombre,
                     pacienteEdad,
                     pacienteTelefono,
@@ -682,7 +715,9 @@ public class CitaController {
             Paciente duplicado = esErrorPacienteDuplicado(ex.getMessage())
                     ? buscarPacienteDuplicadoEnClinica(
                     clinica.getId(),
-                    pacienteNombre,
+                    pacienteNombres,
+                    pacienteApellidos,
+                    parseIntegerOrNull(pacienteEdad),
                     pacienteDpi,
                     pacienteTelefono,
                     pacienteCorreo
@@ -696,7 +731,8 @@ public class CitaController {
                     duplicado != null ? "REGISTRADO" : tipoPaciente,
                     duplicado != null ? duplicado.getId() : pacienteId,
                     duplicado != null ? buildPacienteLabel(duplicado) : null,
-                    duplicado != null ? buildPacienteLabel(duplicado) : pacienteNombre,
+                    duplicado != null ? safeTrim(duplicado.getNombres()) : pacienteNombres,
+                    duplicado != null ? safeTrim(duplicado.getApellidos()) : pacienteApellidos,
                     duplicado != null ? buildPacienteEdadTexto(duplicado) : pacienteEdad,
                     duplicado != null ? safeTrim(duplicado.getTelefono()) : pacienteTelefono,
                     duplicado != null ? normalizarDpiPaciente(duplicado.getDpi()) : pacienteDpi,
@@ -731,7 +767,8 @@ public class CitaController {
                     tipoPaciente,
                     pacienteId,
                     null,
-                    pacienteNombre,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteEdad,
                     pacienteTelefono,
                     pacienteDpi,
@@ -762,7 +799,8 @@ public class CitaController {
                     tipoPaciente,
                     pacienteId,
                     null,
-                    pacienteNombre,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteEdad,
                     pacienteTelefono,
                     pacienteDpi,
@@ -800,7 +838,8 @@ public class CitaController {
                     tipoPaciente,
                     pacienteId,
                     null,
-                    pacienteNombre,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteEdad,
                     pacienteTelefono,
                     pacienteDpi,
@@ -861,6 +900,10 @@ public class CitaController {
         completarSnapshotPacienteDesdeHabitacionSiHaceFalta(p, hab);
 
         procedimientoRepository.save(p);
+        if (habitacionRelacionadaId != null && hab != null) {
+            GmHabitacion habConCuenta = gmHabitacionService.asegurarCuentaActivaUuid(habitacionRelacionadaId);
+            notaOperatoriaCuentaService.enlazarProcedimientoPorHabitacion(usuario.getClinica().getId(), habConCuenta, p);
+        }
         if (!p.isJornadaMedica()) {
             agendaNotificacionService.notificarCirugia(p);
         }
@@ -895,7 +938,6 @@ public class CitaController {
         List<Paciente> pacientes = pacienteRepository.findByClinica_IdOrderByNombresAsc(clinicaId);
         List<Doctor> doctoresAgenda = doctorRepository.findByActivoTrueOrderByNombreAsc();
 
-        String pacienteNombreCompleto = buildPacienteProcedimientoNombre(p, habitacionSeleccionada);
         Integer pacienteEdad = buildPacienteProcedimientoEdad(p, habitacionSeleccionada);
 
         Paciente pacienteRegistrado = p.getPaciente();
@@ -916,7 +958,16 @@ public class CitaController {
         model.addAttribute("pacienteSelectedLabel", pacienteRegistrado != null
                 ? joinNombre(safeTrim(pacienteRegistrado.getNombres()), safeTrim(pacienteRegistrado.getApellidos()))
                 : "");
-        model.addAttribute("pacienteNombreSel", pacienteNombreCompleto);
+        model.addAttribute("pacienteNombresSel", pacienteRegistrado != null
+                ? safeTrim(pacienteRegistrado.getNombres())
+                : buildPacienteProcedimientoNombres(p, habitacionSeleccionada));
+        model.addAttribute("pacienteApellidosSel", pacienteRegistrado != null
+                ? safeTrim(pacienteRegistrado.getApellidos())
+                : buildPacienteProcedimientoApellidos(p, habitacionSeleccionada));
+        model.addAttribute("pacienteNombreSel", joinNombre(
+                pacienteRegistrado != null ? safeTrim(pacienteRegistrado.getNombres()) : buildPacienteProcedimientoNombres(p, habitacionSeleccionada),
+                pacienteRegistrado != null ? safeTrim(pacienteRegistrado.getApellidos()) : buildPacienteProcedimientoApellidos(p, habitacionSeleccionada)
+        ));
         model.addAttribute("pacienteEdadSel", pacienteEdad);
         model.addAttribute("pacienteTelefonoSel", pacienteRegistrado != null ? safeTrim(pacienteRegistrado.getTelefono()) : "");
         model.addAttribute("pacienteDpiSel", p.getPacienteDpiSnapshot());
@@ -946,6 +997,8 @@ public class CitaController {
             @PathVariable Long id,
             @RequestParam(required = false) String tipoPaciente,
             @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteNombres,
+            @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
             @RequestParam(required = false) String pacienteTelefono,
@@ -980,6 +1033,8 @@ public class CitaController {
                     usuario.getClinica(),
                     tipoPaciente,
                     pacienteId,
+                    pacienteNombres,
+                    pacienteApellidos,
                     pacienteNombre,
                     pacienteEdad,
                     pacienteTelefono,
@@ -1052,6 +1107,10 @@ public class CitaController {
         completarSnapshotPacienteDesdeHabitacionSiHaceFalta(p, hab);
 
         procedimientoRepository.save(p);
+        if (habitacionRelacionadaId != null && hab != null) {
+            GmHabitacion habConCuenta = gmHabitacionService.asegurarCuentaActivaUuid(habitacionRelacionadaId);
+            notaOperatoriaCuentaService.enlazarProcedimientoPorHabitacion(usuario.getClinica().getId(), habConCuenta, p);
+        }
 
         ra.addFlashAttribute("success", "Procedimiento actualizado.");
         return redirectTo(returnTo, "/citas/calendario?view=dia");
@@ -1607,7 +1666,17 @@ public class CitaController {
         return "true".equals(s) || "on".equals(s) || "1".equals(s);
     }
 
-    private String buildPacienteProcedimientoNombre(CalProcedimiento procedimiento, GmHabitacion habitacion) {
+    private String buildPacienteProcedimientoNombres(CalProcedimiento procedimiento, GmHabitacion habitacion) {
+        String[] parts = splitPacienteNombreSnapshot(buildPacienteProcedimientoNombreCompleto(procedimiento, habitacion));
+        return parts[0] == null ? "" : parts[0];
+    }
+
+    private String buildPacienteProcedimientoApellidos(CalProcedimiento procedimiento, GmHabitacion habitacion) {
+        String[] parts = splitPacienteNombreSnapshot(buildPacienteProcedimientoNombreCompleto(procedimiento, habitacion));
+        return parts[1] == null ? "" : parts[1];
+    }
+
+    private String buildPacienteProcedimientoNombreCompleto(CalProcedimiento procedimiento, GmHabitacion habitacion) {
         if (procedimiento != null) {
             String nombre = safeTrim(procedimiento.getPacienteNombreSnapshot());
             if (nombre != null) {
@@ -1623,6 +1692,21 @@ public class CitaController {
         }
 
         return "";
+    }
+
+    private String[] splitPacienteNombreSnapshot(String fullName) {
+        String name = safeTrim(fullName);
+        if (name == null) {
+            return new String[]{null, null};
+        }
+        String[] parts = name.split("\\s+");
+        if (parts.length == 1) {
+            return new String[]{parts[0], null};
+        }
+        int cut = Math.max(1, parts.length / 2);
+        String nombres = String.join(" ", Arrays.copyOfRange(parts, 0, cut)).trim();
+        String apellidos = String.join(" ", Arrays.copyOfRange(parts, cut, parts.length)).trim();
+        return new String[]{safeTrim(nombres), safeTrim(apellidos)};
     }
 
     private Integer buildPacienteProcedimientoEdad(CalProcedimiento procedimiento, GmHabitacion habitacion) {
@@ -1645,6 +1729,8 @@ public class CitaController {
         for (Paciente p : pacientes) {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", p.getId());
+            row.put("nombres", safeTrim(p.getNombres()));
+            row.put("apellidos", safeTrim(p.getApellidos()));
             row.put("nombre", (nz(p.getNombres()) + " " + nz(p.getApellidos())).trim());
             row.put("edad", (p.getEdadCalculada() != null ? p.getEdadCalculada() : p.getEdad()));
             row.put("dpi", safeTrim(p.getDpi()));
@@ -1666,7 +1752,8 @@ public class CitaController {
             String tipoPaciente,
             Long pacienteSelectedId,
             String pacienteSelectedLabel,
-            String pacienteNombre,
+            String pacienteNombres,
+            String pacienteApellidos,
             String pacienteEdad,
             String pacienteTelefono,
             String pacienteDpi,
@@ -1704,7 +1791,9 @@ public class CitaController {
         model.addAttribute("pacienteSelectedId", seleccionado != null ? seleccionado.getId() : pacienteSelectedId);
         model.addAttribute("pacienteSelectedLabel", nz(label));
 
-        model.addAttribute("pacienteNombreSel", nz(pacienteNombre));
+        model.addAttribute("pacienteNombresSel", nz(pacienteNombres));
+        model.addAttribute("pacienteApellidosSel", nz(pacienteApellidos));
+        model.addAttribute("pacienteNombreSel", joinNombre(nz(pacienteNombres), nz(pacienteApellidos)));
         model.addAttribute("pacienteEdadSel", parseIntegerOrNull(pacienteEdad));
         model.addAttribute("pacienteTelefonoSel", nz(pacienteTelefono));
         model.addAttribute("pacienteDpiSel", nz(pacienteDpi));
@@ -1731,7 +1820,8 @@ public class CitaController {
             String tipoPaciente,
             Long pacienteSelectedId,
             String pacienteSelectedLabel,
-            String pacienteNombre,
+            String pacienteNombres,
+            String pacienteApellidos,
             String pacienteEdad,
             String pacienteTelefono,
             String pacienteDpi,
@@ -1784,7 +1874,9 @@ public class CitaController {
         model.addAttribute("pacienteSelectedId", seleccionado != null ? seleccionado.getId() : pacienteSelectedId);
         model.addAttribute("pacienteSelectedLabel", nz(label));
 
-        model.addAttribute("pacienteNombreSel", nz(pacienteNombre));
+        model.addAttribute("pacienteNombresSel", nz(pacienteNombres));
+        model.addAttribute("pacienteApellidosSel", nz(pacienteApellidos));
+        model.addAttribute("pacienteNombreSel", joinNombre(nz(pacienteNombres), nz(pacienteApellidos)));
         model.addAttribute("pacienteEdadSel", parseIntegerOrNull(pacienteEdad));
         model.addAttribute("pacienteTelefonoSel", nz(pacienteTelefono));
         model.addAttribute("pacienteDpiSel", nz(pacienteDpi));
@@ -1846,6 +1938,8 @@ public class CitaController {
             Clinica clinica,
             String tipoPaciente,
             Long pacienteId,
+            String pacienteNombres,
+            String pacienteApellidos,
             String pacienteNombre,
             String pacienteEdad,
             String pacienteTelefono,
@@ -1871,9 +1965,27 @@ public class CitaController {
             return existente;
         }
 
-        String nombreCompleto = safeTrim(pacienteNombre);
-        if (nombreCompleto == null) {
-            throw new IllegalArgumentException("Debes ingresar el nombre del paciente.");
+        String nombres = safeTrim(pacienteNombres);
+        String apellidos = safeTrim(pacienteApellidos);
+
+        // Compatibilidad temporal con payload legado que solo enviaba pacienteNombre.
+        if (nombres == null && apellidos == null) {
+            String legacyNombreCompleto = safeTrim(pacienteNombre);
+            if (legacyNombreCompleto != null) {
+                log.warn("Payload legado detectado en /citas: pacienteNombre sin campos separados.");
+                String[] legacy = partirNombreCompletoLegacy(legacyNombreCompleto);
+                nombres = legacy[0];
+                apellidos = legacy[1];
+            }
+        }
+
+        if (nombres == null || apellidos == null) {
+            throw new IllegalArgumentException("Debes ingresar nombres y apellidos del paciente.");
+        }
+
+        Integer edad = parseIntegerOrNull(pacienteEdad);
+        if (edad == null || edad < 0) {
+            throw new IllegalArgumentException("Debes ingresar la edad del paciente.");
         }
 
         String dpi = normalizarDpiPaciente(pacienteDpi);
@@ -1882,7 +1994,9 @@ public class CitaController {
 
         Paciente duplicado = buscarPacienteDuplicadoEnClinica(
                 clinica.getId(),
-                nombreCompleto,
+                nombres,
+                apellidos,
+                edad,
                 dpi,
                 telefono,
                 correo
@@ -1892,13 +2006,10 @@ public class CitaController {
             throw new IllegalArgumentException(buildMensajeDuplicadoPaciente(duplicado));
         }
 
-        String[] partes = partirNombreCompleto(nombreCompleto);
-        Integer edad = parseIntegerOrNull(pacienteEdad);
-
         Paciente nuevo = new Paciente();
         nuevo.setClinica(clinica);
-        nuevo.setNombres(partes[0]);
-        nuevo.setApellidos(partes[1]);
+        nuevo.setNombres(nombres);
+        nuevo.setApellidos(apellidos);
         nuevo.setEdad(edad);
         nuevo.setTelefono(telefono);
         nuevo.setDpi(dpi);
@@ -1922,7 +2033,9 @@ public class CitaController {
 
     private Paciente buscarPacienteDuplicadoEnClinica(
             Long clinicaId,
-            String nombreCompleto,
+            String nombres,
+            String apellidos,
+            Integer edad,
             String dpi,
             String telefono,
             String correo
@@ -1935,7 +2048,7 @@ public class CitaController {
             }
         }
 
-        String nombreNorm = normalizarTextoComparacion(nombreCompleto);
+        String nombreNorm = normalizarTextoComparacion(joinNombre(nombres, apellidos));
         String telefonoNorm = normalizarTelefonoPaciente(telefono);
         String correoNorm = normalizarTextoComparacion(correo);
 
@@ -1954,6 +2067,13 @@ public class CitaController {
 
             if (nombreActual == null || !nombreActual.equals(nombreNorm)) {
                 continue;
+            }
+
+            if (edad != null && edad >= 0) {
+                Integer edadActual = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
+                if (edadActual != null && edadActual.equals(edad)) {
+                    return p;
+                }
             }
 
             String telefonoActual = normalizarTelefonoPaciente(p.getTelefono());
@@ -2033,27 +2153,22 @@ public class CitaController {
         return s;
     }
 
-    private String[] partirNombreCompleto(String nombreCompleto) {
+    private String[] partirNombreCompletoLegacy(String nombreCompleto) {
         String limpio = safeTrim(nombreCompleto);
         if (limpio == null) {
-            return new String[]{"", ""};
+            return new String[]{null, null};
         }
 
         String[] partes = limpio.split("\\s+");
         if (partes.length == 1) {
-            return new String[]{partes[0], ""};
+            return new String[]{partes[0], null};
         }
 
         int corte = Math.max(1, partes.length / 2);
 
         String nombres = String.join(" ", Arrays.copyOfRange(partes, 0, corte)).trim();
         String apellidos = String.join(" ", Arrays.copyOfRange(partes, corte, partes.length)).trim();
-
-        if (apellidos.isBlank()) {
-            apellidos = "-";
-        }
-
-        return new String[]{nombres, apellidos};
+        return new String[]{safeTrim(nombres), safeTrim(apellidos)};
     }
 
     private Integer parseIntegerOrNull(String raw) {

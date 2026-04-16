@@ -1,6 +1,8 @@
 package com.medident.medident.repositories;
 
 import com.medident.medident.model.GmResumenHistorico;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
@@ -20,5 +22,11 @@ public interface GmResumenHistoricoRepository extends JpaRepository<GmResumenHis
     List<GmResumenHistorico> findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(
             LocalDateTime desde,
             LocalDateTime hasta
+    );
+
+    Page<GmResumenHistorico> findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(
+            LocalDateTime desde,
+            LocalDateTime hasta,
+            Pageable pageable
     );
 }

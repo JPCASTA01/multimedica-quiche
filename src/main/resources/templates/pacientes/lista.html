@@ -16,6 +16,7 @@
                 </div>
 
                 <div class="module-actions">
+                    <a th:if="${esAdmin}" class="btn btn-navy" th:href="@{/pacientes/duplicados}">Revisar duplicados</a>
                     <a class="btn btn-primary" th:href="@{/pacientes/nuevo}">Nuevo</a>
                 </div>
             </div>
@@ -24,6 +25,7 @@
                 <input class="search-input" id="liveSearch" type="text" name="buscar"
                        th:value="${buscar}"
                        placeholder="Buscar por ID, nombre o DPI">
+                <input type="hidden" name="size" th:value="${pageSize}">
 
                 <div class="search-actions">
                     <button class="btn btn-primary" type="submit">Buscar</button>
@@ -125,6 +127,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/pacientes', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
 
         </div>
     </div>
@@ -287,31 +291,6 @@
             }
         });
 
-        (function(){
-            const input = document.getElementById('liveSearch');
-            const table = document.getElementById('patientsTable');
-            if(!input || !table) return;
-
-            const getText = (el) => (el?.textContent || '').trim().toLowerCase();
-
-            input.addEventListener('input', () => {
-                const q = (input.value || '').trim().toLowerCase();
-                const rows = table.querySelectorAll('tbody tr');
-
-                rows.forEach(tr => {
-                    if(tr.querySelector('td[colspan]')) return;
-
-                    const tds = tr.querySelectorAll('td');
-
-                    const id = getText(tds[0]);
-                    const nombre = getText(tds[2]);
-                    const dpi = getText(tds[6]);
-
-                    const match = !q || id.includes(q) || nombre.includes(q) || dpi.includes(q);
-                    tr.style.display = match ? '' : 'none';
-                });
-            });
-        })();
     </script>
 
 </div>

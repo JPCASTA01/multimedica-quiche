@@ -107,6 +107,7 @@
             </div>
 
             <form method="get" th:action="@{/contabilidad/reporte-mensual}" id="rmAutoForm">
+                <input type="hidden" name="size" th:value="${pageSize}">
                 <div class="rm-grid">
                     <div class="rm-field">
                         <label>Mes</label>
@@ -258,6 +259,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/contabilidad/reporte-mensual', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
 
             <div class="rm-total"><div>Total filtrado</div><span th:text="${'Q. ' + #numbers.formatDecimal(totalFiltrado,1,'COMMA',2,'POINT')}">Q. 0.00</span></div>
         </div>

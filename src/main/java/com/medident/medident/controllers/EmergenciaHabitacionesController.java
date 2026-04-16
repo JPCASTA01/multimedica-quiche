@@ -220,7 +220,7 @@ public class EmergenciaHabitacionesController {
                         )
                 );
                 ra.addFlashAttribute("success", "Habitación actualizada.");
-                return "redirect:/emergencia/" + id;
+                return "redirect:/emergencia";
             }
 
             habitacionService.crear(n, orden, mostrarBotonEliminarEnLista);
@@ -711,31 +711,25 @@ public class EmergenciaHabitacionesController {
             }
 
             if (nombresRaw == null) {
-                ra.addFlashAttribute("error", "Ingresa el nombre del paciente.");
+                ra.addFlashAttribute("error", "Ingresa los nombres del paciente.");
+                return redirectDetalle(id, "paciente");
+            }
+            if (apellidosRaw == null) {
+                ra.addFlashAttribute("error", "Ingresa los apellidos del paciente.");
+                return redirectDetalle(id, "paciente");
+            }
+            if (edadParsed == null && edadMesesParsed == null) {
+                ra.addFlashAttribute("error", "Debes ingresar edad en años o meses para el paciente.");
                 return redirectDetalle(id, "paciente");
             }
 
             String nombresFinal = nombresRaw;
             String apellidosFinal = apellidosRaw;
 
-            if (apellidosFinal == null) {
-                NameParts parts = splitNombreApellido(nombresFinal);
-                nombresFinal = parts.nombres;
-                apellidosFinal = parts.apellidos;
-            } else {
-                String nClean = nombresFinal.trim().replaceAll("\\s+", " ");
-                String aClean = apellidosFinal.trim().replaceAll("\\s+", " ");
-
-                if (nClean.toLowerCase(Locale.ROOT).endsWith((" " + aClean).toLowerCase(Locale.ROOT))) {
-                    nClean = nClean.substring(0, nClean.length() - (aClean.length() + 1)).trim();
-                    nombresFinal = trimOrNull(nClean);
-                    if (nombresFinal == null) nombresFinal = nombresRaw;
-                }
-            }
-
             Paciente duplicado = buscarPacienteDuplicadoEmergencia(
                     nombresFinal,
                     apellidosFinal,
+                    edadComparableParaDuplicado(edadParsed, edadMesesParsed),
                     trimOrNull(pacienteDpi),
                     trimOrNull(pacienteTelefono),
                     trimOrNull(pacienteCorreo)
@@ -1568,7 +1562,7 @@ public class EmergenciaHabitacionesController {
     public String eliminarHabitacion(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
         if (!usuarioActualEsAdmin()) {
             ra.addFlashAttribute("error", "No es posible realizar esta acción sin Administrador.");
-            return "redirect:/emergencia/" + id + "#paciente";
+            return "redirect:/emergencia";
         }
 
         try {
@@ -1580,7 +1574,7 @@ public class EmergenciaHabitacionesController {
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/emergencia/" + id + "#paciente";
+        return "redirect:/emergencia";
     }
 
     // =========================
@@ -1679,15 +1673,29 @@ public class EmergenciaHabitacionesController {
     private Paciente buscarPacienteDuplicadoEmergencia(
             String nombres,
             String apellidos,
+            Integer edad,
             String dpi,
             String telefono,
             String correo
     ) {
+        Usuario usuario = getUsuarioActual();
+        Long clinicaId = (usuario != null && usuario.getClinica() != null) ? usuario.getClinica().getId() : null;
+        List<Paciente> candidatos = (clinicaId != null)
+                ? pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId)
+                : pacienteRepository.findAll();
+
         String dpiNorm = trimOrNull(dpi);
         if (dpiNorm != null) {
-            Optional<Paciente> porDpi = pacienteRepository.findByDpi(dpiNorm);
-            if (porDpi.isPresent()) {
-                return porDpi.get();
+            if (clinicaId != null) {
+                Optional<Paciente> porDpiClinica = pacienteRepository.findByDpiAndClinica_Id(dpiNorm, clinicaId);
+                if (porDpiClinica.isPresent()) {
+                    return porDpiClinica.get();
+                }
+            } else {
+                Optional<Paciente> porDpi = pacienteRepository.findByDpi(dpiNorm);
+                if (porDpi.isPresent()) {
+                    return porDpi.get();
+                }
             }
         }
 
@@ -1699,12 +1707,19 @@ public class EmergenciaHabitacionesController {
             return null;
         }
 
-        for (Paciente p : pacienteRepository.findAll()) {
+        for (Paciente p : candidatos) {
             if (p == null) continue;
 
             String nombrePaciente = normalizarTextoComparacion(joinNombre(p.getNombres(), p.getApellidos()));
             if (nombrePaciente == null || !nombrePaciente.equals(nombreNorm)) {
                 continue;
+            }
+
+            if (edad != null && edad >= 0) {
+                Integer edadPaciente = (p.getEdadCalculada() != null) ? p.getEdadCalculada() : p.getEdad();
+                if (edadPaciente != null && edadPaciente.equals(edad)) {
+                    return p;
+                }
             }
 
             String correoPaciente = normalizarTextoComparacion(p.getEmail());
@@ -1768,12 +1783,29 @@ public class EmergenciaHabitacionesController {
         try {
             return pacienteRepository.save(nuevo);
         } catch (org.springframework.dao.DataIntegrityViolationException dup) {
-            Paciente existente = buscarPacienteDuplicadoEmergencia(nombres, apellidos, dpi, telefono, correo);
+            Paciente existente = buscarPacienteDuplicadoEmergencia(
+                    nombres,
+                    apellidos,
+                    (edad != null && edad >= 0) ? edad : null,
+                    dpi,
+                    telefono,
+                    correo
+            );
             if (existente != null) {
                 return existente;
             }
             throw dup;
         }
+    }
+
+    private Integer edadComparableParaDuplicado(Integer edadAnios, Integer edadMeses) {
+        if (edadAnios != null && edadAnios >= 0) {
+            return edadAnios;
+        }
+        if (edadMeses != null && edadMeses >= 0) {
+            return 0;
+        }
+        return null;
     }
 
     private String normalizarTextoComparacion(String valor) {

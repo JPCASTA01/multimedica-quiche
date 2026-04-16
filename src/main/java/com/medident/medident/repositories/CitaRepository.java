@@ -3,12 +3,13 @@ package com.medident.medident.repositories;
 import com.medident.medident.model.Cita;
 import com.medident.medident.model.EstadoCita;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface CitaRepository extends JpaRepository<Cita, Long> {
+public interface CitaRepository extends JpaRepository<Cita, Long>, JpaSpecificationExecutor<Cita> {
 
     List<Cita> findByClinica_IdOrderByFechaHoraDesc(Long clinicaId);
 

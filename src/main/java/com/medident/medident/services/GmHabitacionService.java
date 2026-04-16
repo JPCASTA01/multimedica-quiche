@@ -486,6 +486,11 @@ public class GmHabitacionService {
             }
         }
 
+        if ((h.getPacienteNombre() != null && !h.getPacienteNombre().isBlank())
+                && trimOrNull(h.getCuentaActivaUuid()) == null) {
+            h.setCuentaActivaUuid(UUID.randomUUID().toString());
+        }
+
         // El alta de pacientes en el modulo Pacientes se hace desde el controlador.
         // Aqui solo guardamos el snapshot del paciente en la cuenta/habitacion.
 
@@ -494,6 +499,16 @@ public class GmHabitacionService {
 
         safeRecalcular(h, "guardarPaciente");
         persist(h);
+    }
+
+    public GmHabitacion asegurarCuentaActivaUuid(Long habitacionId) {
+        GmHabitacion h = getOrThrow(habitacionId);
+        if (trimOrNull(h.getCuentaActivaUuid()) != null) {
+            return h;
+        }
+        h.setCuentaActivaUuid(UUID.randomUUID().toString());
+        persist(h);
+        return h;
     }
 
     public void guardarPlanTratamiento(Long id, String planTratamiento) {

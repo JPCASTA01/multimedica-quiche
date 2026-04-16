@@ -27,6 +27,10 @@ import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -60,6 +64,7 @@ import java.util.Set;
 @Controller
 @RequestMapping("/contabilidad")
 public class ContabilidadController {
+    private static final int DEFAULT_PAGE_SIZE = 25;
 
     private final ContabilidadHonorariosService contabilidadHonorariosService;
     private final ContabilidadNominaService contabilidadNominaService;
@@ -93,6 +98,8 @@ public class ContabilidadController {
             @RequestParam(value = "anio", required = false) Integer anio,
             @RequestParam(value = "mesNumero", required = false) Integer mesNumero,
             @RequestParam(value = "modulo", required = false, defaultValue = "gastos-medicos") String modulo,
+            @RequestParam(value = "page", defaultValue = "1") int page,
+            @RequestParam(value = "size", defaultValue = "25") int size,
             @RequestParam(value = "tf0", required = false) String tf0,
             @RequestParam(value = "tf1", required = false) String tf1,
             @RequestParam(value = "tf2", required = false) String tf2,
@@ -111,10 +118,16 @@ public class ContabilidadController {
         ContabilidadReporteMensualService.ReporteMensualResultado reporte =
                 contabilidadReporteMensualService.generarReporte(mes, modulo, null, null);
 
-        List<ContabilidadReporteMensualService.ReporteMensualFila> filas = applyTableFiltersReporteMensual(
+        List<ContabilidadReporteMensualService.ReporteMensualFila> filasFiltradas = applyTableFiltersReporteMensual(
                 reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11
         );
-        BigDecimal totalFiltrado = sumTotalPacienteReporteMensual(filas);
+        int currentPage = Math.max(1, page);
+        int pageSize = (size == DEFAULT_PAGE_SIZE) ? DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+        Page<ContabilidadReporteMensualService.ReporteMensualFila> filasPage =
+                paginateRows(filasFiltradas, currentPage, pageSize);
+
+        List<ContabilidadReporteMensualService.ReporteMensualFila> filas = filasPage.getContent();
+        BigDecimal totalFiltrado = sumTotalPacienteReporteMensual(filasFiltradas);
         Map<String, String> filtrosTabla = buildTableFiltersMapReporteMensual(tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11);
 
         model.addAttribute("mes", reporte.mes().toString());
@@ -130,12 +143,32 @@ public class ContabilidadController {
         model.addAttribute("volumenPorTipo", reporte.volumenPorTipo());
 
         model.addAttribute("filas", filas);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, filasPage.getTotalPages()));
+        model.addAttribute("totalItems", filasPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", buildReporteMensualPageQuerySuffix(reporte.mes(), reporte.moduloSeleccionado(), filtrosTabla));
         model.addAttribute("totalFiltrado", totalFiltrado);
-        model.addAttribute("registrosFiltrados", filas.size());
+        model.addAttribute("registrosFiltrados", filasFiltradas.size());
 
         model.addAttribute("excelUrl", buildReporteMensualExportUrl("excel", reporte.mes(), reporte.moduloSeleccionado(), filtrosTabla));
         model.addAttribute("pdfUrl", buildReporteMensualExportUrl("pdf", reporte.mes(), reporte.moduloSeleccionado(), filtrosTabla));
         return "contabilidad/reporte-mensual";
+    }
+
+    private Page<ContabilidadReporteMensualService.ReporteMensualFila> paginateRows(
+            List<ContabilidadReporteMensualService.ReporteMensualFila> rows,
+            int page,
+            int size
+    ) {
+        List<ContabilidadReporteMensualService.ReporteMensualFila> source = rows == null ? List.of() : rows;
+        int safePage = Math.max(1, page);
+        int safeSize = Math.max(1, size);
+        int from = Math.min((safePage - 1) * safeSize, source.size());
+        int to = Math.min(from + safeSize, source.size());
+        List<ContabilidadReporteMensualService.ReporteMensualFila> content = source.subList(from, to);
+        Pageable pageable = PageRequest.of(safePage - 1, safeSize);
+        return new PageImpl<>(content, pageable, source.size());
     }
 
     @GetMapping("/reporte-mensual/excel")
@@ -1076,6 +1109,34 @@ public class ContabilidadController {
             }
         }
         return url.toString();
+    }
+
+    private String buildReporteMensualPageQuerySuffix(YearMonth mes,
+                                                      String modulo,
+                                                      Map<String, String> tableFilters) {
+        int anio = mes == null ? YearMonth.now().getYear() : mes.getYear();
+        int mesNumero = mes == null ? YearMonth.now().getMonthValue() : mes.getMonthValue();
+
+        StringBuilder out = new StringBuilder();
+        out.append("&mes=").append(URLEncoder.encode(mes == null ? YearMonth.now().toString() : mes.toString(), StandardCharsets.UTF_8));
+        out.append("&anio=").append(anio);
+        out.append("&mesNumero=").append(mesNumero);
+        out.append("&modulo=").append(URLEncoder.encode(modulo == null ? "gastos-medicos" : modulo, StandardCharsets.UTF_8));
+
+        if (tableFilters != null) {
+            for (Map.Entry<String, String> entry : tableFilters.entrySet()) {
+                String value = entry.getValue();
+                if (value == null || value.isBlank()) {
+                    continue;
+                }
+                out.append("&")
+                        .append(entry.getKey())
+                        .append("=")
+                        .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+            }
+        }
+
+        return out.toString();
     }
 
     private YearMonth resolveReporteMensualYearMonth(String mesRaw, Integer anio, Integer mesNumero) {

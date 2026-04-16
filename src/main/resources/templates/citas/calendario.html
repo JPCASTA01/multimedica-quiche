@@ -28,6 +28,13 @@
     }
     .controls-left{ display:flex; align-items:center; gap:10px; }
     .controls-mid{ display:flex; align-items:center; justify-content:center; gap:10px; }
+    .controls-mid [data-md-date-picker]{ width:180px; max-width:180px; flex:0 0 auto; }
+    .controls-mid .md-date-trigger{
+      min-height:36px;
+      border-radius:10px;
+      padding:0 10px;
+      box-shadow:none;
+    }
     .controls-right{ display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
 
     @media (max-width: 900px){
@@ -996,7 +1003,25 @@
 
           <div class="controls-mid">
             <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${prevDate})}">◀</a>
-            <input class="input" type="date" id="fecha" th:value="${#temporals.format(baseDate,'yyyy-MM-dd')}"/>
+            <div data-md-date-picker data-target-input="#fecha"
+                 data-submit="window.__mdCalendarNavigateByDate && window.__mdCalendarNavigateByDate()">
+              <input type="hidden" id="fecha" th:value="${#temporals.format(baseDate,'yyyy-MM-dd')}"/>
+              <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+              <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+              <div class="md-date-popover" data-md-date-popover hidden>
+                <div class="md-date-head">
+                  <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                  <div class="md-date-title" data-md-date-title>Mes</div>
+                  <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                </div>
+                <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                <div class="md-date-grid" data-md-date-grid></div>
+                <div class="md-date-actions">
+                  <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                  <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                </div>
+              </div>
+            </div>
             <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${nextDate})}">▶</a>
           </div>
 
@@ -1368,14 +1393,13 @@
       <script>
         document.addEventListener('DOMContentLoaded', () => {
           const inp = document.getElementById('fecha');
-          if (inp) {
-            inp.addEventListener('change', () => {
-              const v = inp.value;
-              if (!v) return;
-              const view = '[[${view}]]';
-              window.location.href = '/citas/calendario?view=' + encodeURIComponent(view) + '&fecha=' + v;
-            });
-          }
+          window.__mdCalendarNavigateByDate = function () {
+            if (!inp) return;
+            const v = inp.value;
+            if (!v) return;
+            const view = '[[${view}]]';
+            window.location.href = '/citas/calendario?view=' + encodeURIComponent(view) + '&fecha=' + v;
+          };
 
           hydrateCards();
           initDayFilters();

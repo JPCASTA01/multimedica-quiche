@@ -1,0 +1,35 @@
+﻿
+src\main\java\com\medident\medident\config\SecurityConfig.java:179:                
+response.setHeader(HttpHeaders.CACHE_CONTROL, STATIC_CACHE_CONTROL);
+src\main\java\com\medident\medident\config\SecurityConfig.java:180:                
+response.setHeader(HttpHeaders.PRAGMA, "");
+src\main\java\com\medident\medident\config\SecurityConfig.java:194:                
+response.sendRedirect(request.getContextPath() + "/inicio");
+src\main\java\com\medident\medident\config\SecurityConfig.java:232:            
+response.sendRedirect(request.getContextPath() + target);
+src\main\java\com\medident\medident\config\SecurityConfig.java:289:                    response.sendRedirect(loginPath 
++ "?error");
+src\main\java\com\medident\medident\config\SecurityConfig.java:295:                    
+response.sendRedirect(safeBackPath);
+src\main\java\com\medident\medident\config\SecurityConfig.java:300:                response.sendRedirect(loginPath + 
+"?error");
+src\main\java\com\medident\medident\config\SecurityConfig.java:312:            
+response.sendRedirect(request.getContextPath() + "/acceso-denegado");
+src\main\java\com\medident\medident\config\SecurityConfig.java:327:            
+response.sendRedirect(request.getContextPath() + "/login?logout");
+src\main\java\com\medident\medident\config\SecurityConfig.java:356:                        ).permitAll()
+src\main\java\com\medident\medident\config\SecurityConfig.java:358:                        .requestMatchers("/login", 
+"/error", "/acceso-denegado").permitAll()
+src\main\java\com\medident\medident\config\SecurityConfig.java:482:                        .permitAll()
+src\main\java\com\medident\medident\config\SecurityConfig.java:489:                        .permitAll()
+src\main\java\com\medident\medident\config\SecurityConfig.java:725:            response.sendRedirect(loginErrorUrl);
+src\main\java\com\medident\medident\config\SecurityConfig.java:730:        response.sendRedirect(loginErrorUrl + 
+"&msg=" + mensajeCodificado);
+src\main\java\com\medident\medident\controllers\CertificacionController.java:477:        
+response.setHeader("Content-Disposition", "inline; filename=" + nombreArchivo);
+src\main\java\com\medident\medident\controllers\RecetaController.java:208:        
+response.setHeader("Content-Disposition",
+src\main\java\com\medident\medident\services\DoctorImportService.java:122:            response.setHeader(
+src\main\java\com\medident\medident\services\PersonalImportService.java:110:            response.setHeader(
+
+

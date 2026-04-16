@@ -116,6 +116,15 @@
       gap:10px;
       flex-wrap:nowrap;
     }
+    .day-head [data-md-date-picker]{
+      width:220px;
+      min-width:220px;
+    }
+    .day-head .md-date-trigger{
+      min-height:44px;
+      border-radius:12px;
+      box-shadow:none;
+    }
     .day-list{ padding: 10px 12px; }
     .event{
       border: 2px solid rgba(22,163,74,.35);
@@ -302,7 +311,24 @@
               </div>
 
               <form method="get" th:action="@{/agenda-hospital}" style="display:flex; gap:10px; align-items:center; margin:0; flex-wrap:nowrap; flex-shrink:0;">
-                <input class="input" type="date" name="date" th:value="${date}" style="width:220px; min-width:220px;">
+                <div data-md-date-picker data-target-input="#ahDate">
+                  <input type="hidden" id="ahDate" name="date" th:value="${date}">
+                  <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                  <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                  <div class="md-date-popover" data-md-date-popover hidden>
+                    <div class="md-date-head">
+                      <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                      <div class="md-date-title" data-md-date-title>Mes</div>
+                      <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                    </div>
+                    <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                    <div class="md-date-grid" data-md-date-grid></div>
+                    <div class="md-date-actions">
+                      <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                      <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                    </div>
+                  </div>
+                </div>
                 <button class="btn btn-secondary" type="submit">Ver</button>
               </form>
             </div>

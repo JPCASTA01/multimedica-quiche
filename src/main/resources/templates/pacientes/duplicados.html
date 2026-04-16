@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Duplicados de Pacientes - Multimedica Quiche', 'Pacientes', 'pacientes', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <div class="page-container">
+        <div class="card card-xl">
+            <div class="card-header">
+                <div>
+                    <h1 class="page-title">Revision de Duplicados</h1>
+                    <p class="page-subtitle">Candidatos detectados por clinica para revisar y depurar manualmente.</p>
+                </div>
+                <div class="module-actions">
+                    <a class="btn btn-outline" th:href="@{/pacientes}">Volver a Pacientes</a>
+                </div>
+            </div>
+
+            <form class="search-row" th:action="@{/pacientes/duplicados}" method="get" autocomplete="off">
+                <input class="search-input" type="text" name="buscar" th:value="${buscar}" placeholder="Buscar por nombre, DPI o tipo de coincidencia">
+                <div class="search-actions">
+                    <button class="btn btn-primary" type="submit">Buscar</button>
+                    <a class="btn btn-outline" th:href="@{/pacientes/duplicados}">Limpiar</a>
+                </div>
+            </form>
+
+            <div style="overflow:auto;">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th>Coincidencia</th>
+                        <th>Paciente A</th>
+                        <th>DPI A</th>
+                        <th>Paciente B</th>
+                        <th>DPI B</th>
+                        <th style="text-align:center;">Acciones</th>
+                        <th style="text-align:center;" th:if="${esAdmin}">Gestion duplicado</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${rows}">
+                        <td th:text="${r.coincidencia}">Mismo DPI</td>
+                        <td th:text="${r.nombreA}">Paciente A</td>
+                        <td th:text="${#strings.isEmpty(r.dpiA) ? '-' : r.dpiA}">-</td>
+                        <td th:text="${r.nombreB}">Paciente B</td>
+                        <td th:text="${#strings.isEmpty(r.dpiB) ? '-' : r.dpiB}">-</td>
+                        <td style="text-align:center;">
+                            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                                <a class="btn btn-primary" th:href="@{|/pacientes/${r.idA}/info|}">Abrir A</a>
+                                <a class="btn btn-navy" th:href="@{|/pacientes/${r.idB}/info|}">Abrir B</a>
+                            </div>
+                        </td>
+                        <td style="text-align:center;" th:if="${esAdmin}">
+                            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                                <form th:action="@{/pacientes/duplicados/unificar}" method="post" style="margin:0;">
+                                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="conservarId" th:value="${r.idA}">
+                                    <input type="hidden" name="eliminarId" th:value="${r.idB}">
+                                    <button type="submit"
+                                            class="btn btn-primary js-confirm-action"
+                                            data-confirm-title="Unificar duplicados"
+                                            th:attr="data-confirm-message=|Se conservará A (#${r.idA}) y se eliminará B (#${r.idB}) después de mover referencias.|">
+                                        Conservar A
+                                    </button>
+                                </form>
+                                <form th:action="@{/pacientes/duplicados/unificar}" method="post" style="margin:0;">
+                                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="conservarId" th:value="${r.idB}">
+                                    <input type="hidden" name="eliminarId" th:value="${r.idA}">
+                                    <button type="submit"
+                                            class="btn btn-navy js-confirm-action"
+                                            data-confirm-title="Unificar duplicados"
+                                            th:attr="data-confirm-message=|Se conservará B (#${r.idB}) y se eliminará A (#${r.idA}) después de mover referencias.|">
+                                        Conservar B
+                                    </button>
+                                </form>
+                                <form th:action="@{/pacientes/duplicados/eliminar}" method="post" style="margin:0;">
+                                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="pacienteId" th:value="${r.idB}">
+                                    <button type="submit"
+                                            class="btn btn-danger js-confirm-action"
+                                            data-confirm-title="Eliminar duplicado"
+                                            th:attr="data-confirm-message=|Se eliminará B (#${r.idB}) únicamente si no tiene datos clínicos asociados.|">
+                                        Eliminar B
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(rows)}">
+                        <td th:colspan="${esAdmin ? 7 : 6}" style="text-align:center; color:#64748b; padding:22px;">
+                            No se detectaron pares duplicados con las reglas activas.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="md-confirm-action" class="md-modal" aria-hidden="true">
+        <div class="md-backdrop"></div>
+        <div class="md-dialog" role="dialog" aria-modal="true" aria-labelledby="md-confirm-title">
+            <div class="md-head">
+                <div class="md-title" id="md-confirm-title">Confirmar acción</div>
+                <button type="button" class="md-x" onclick="closeConfirmAction()" aria-label="Cerrar">X</button>
+            </div>
+            <div class="md-body" id="md-confirm-body">Confirma para continuar.</div>
+            <div class="md-actions">
+                <button type="button" class="btn btn-outline" onclick="closeConfirmAction()">Cancelar</button>
+                <button type="button" class="btn btn-danger" onclick="submitConfirmAction()">Continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .btn.btn-danger{
+            background:#dc2626;
+            border:1px solid #dc2626;
+            color:#fff;
+        }
+        .btn.btn-danger:hover{ filter:brightness(.95); }
+
+        .btn.btn-navy{
+            background:#0b1f3a;
+            border:1px solid #0b1f3a;
+            color:#fff;
+        }
+        .btn.btn-navy:hover{ filter:brightness(.95); }
+
+        .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
+        .md-modal.show{ display:block; }
+        .md-backdrop{
+            position:absolute; inset:0;
+            background:rgba(15,23,42,.35);
+            backdrop-filter: blur(6px);
+        }
+        .md-dialog{
+            position:relative;
+            width:min(520px, calc(100% - 32px));
+            margin: 12vh auto 0;
+            background:#fff;
+            border-radius:14px;
+            box-shadow:0 20px 60px rgba(2,6,23,.25);
+            border:1px solid #e5e7eb;
+            overflow:hidden;
+        }
+        .md-head{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:14px 16px;
+            border-bottom:1px solid #eef2f7;
+        }
+        .md-title{ font-weight:800; color:#0f172a; }
+        .md-x{
+            width:34px;
+            height:34px;
+            border-radius:10px;
+            border:1px solid #e5e7eb;
+            background:#fff;
+            cursor:pointer;
+            font-size:20px;
+            line-height:28px;
+            color:#334155;
+        }
+        .md-body{
+            padding:14px 16px;
+            color:#334155;
+        }
+        .md-actions{
+            padding:14px 16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            border-top:1px solid #eef2f7;
+        }
+    </style>
+
+    <script>
+        let _pendingConfirmForm = null;
+
+        function openConfirmAction(form, title, message){
+            _pendingConfirmForm = form;
+            document.getElementById('md-confirm-title').textContent = title || 'Confirmar acción';
+            document.getElementById('md-confirm-body').textContent = message || 'Confirma para continuar.';
+            const modal = document.getElementById('md-confirm-action');
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeConfirmAction(){
+            _pendingConfirmForm = null;
+            const modal = document.getElementById('md-confirm-action');
+            modal.classList.remove('show');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        function submitConfirmAction(){
+            if (_pendingConfirmForm) {
+                _pendingConfirmForm.submit();
+            }
+        }
+
+        document.querySelectorAll('.js-confirm-action').forEach(btn => {
+            btn.addEventListener('click', function(e){
+                e.preventDefault();
+                const title = this.getAttribute('data-confirm-title');
+                const message = this.getAttribute('data-confirm-message');
+                openConfirmAction(this.form, title, message);
+            });
+        });
+
+        (() => {
+            const modal = document.getElementById('md-confirm-action');
+            if (!modal) return;
+            const backdrop = modal.querySelector('.md-backdrop');
+            if (backdrop) backdrop.addEventListener('click', closeConfirmAction);
+        })();
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('md-confirm-action');
+                if (modal && modal.classList.contains('show')) {
+                    closeConfirmAction();
+                }
+            }
+        });
+    </script>
+</div>
+</body>
+</html>

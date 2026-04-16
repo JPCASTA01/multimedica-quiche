@@ -9,6 +9,144 @@
 
 ---
 
+### 2026-04-16 - Historial clinico: notas operatorias sin cirugia desde habitaciones
+- Objetivo: reflejar en historial clinico del paciente las notas operatorias cerradas desde habitaciones cuando no exista una cirugia creada/enlazada.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/PacienteController.java
+    - src/main/java/com/medident/medident/repositories/NotaOperatoriaCuentaRepository.java
+    - src/main/resources/templates/pacientes/historial.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - en `PacienteController` se mantiene el listado de cirugias (`CalProcedimiento`) y se agrega merge con `NotaOperatoriaCuenta` finalizada sin `cirugiaPrincipalId`, tomando como pivote los cobros hospitalarios del paciente por `habitacionId`.
+    - para evitar duplicados, se excluyen notas de cuenta ya enlazadas a un procedimiento y se selecciona la nota mas cercana al `fechaHora` del cobro cuando hay multiples cierres en una misma habitacion.
+    - en la UI de historial (`pacientes/historial.html`) la columna `Acciones` de `Notas operatorias y procedimientos` ahora usa enlace dinamico (cirugia o nota-cuenta) y boton visual en amarillo oscuro con texto blanco.
+    - se ajusta el estado vacio del bloque a mensaje centrado en notas operatorias.
+- Pendientes:
+    - validar en QA un caso con multiples cierres de la misma habitacion para confirmar emparejamiento esperado entre cobro y nota.
+    - revisar con cirugia el copy de columna `Dr.` cuando el registro proviene de nota-cuenta sin cirujano enlazado (actual: `Pendiente`).
+
+### 2026-04-16 - Pacientes/Citas/GM/Emergencia: bloqueo estricto de duplicados por identidad
+- Objetivo: reforzar el alta de `Paciente nuevo` para bloquear duplicados no solo por DPI, sino también por `Nombres + Apellidos + Edad` en todos los flujos críticos.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/PacienteController.java
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - en `Pacientes > Nuevo`, el bloqueo ahora es estricto por identidad (`DPI` o `Nombre+Apellido+Edad`) y ya no depende del bypass de confirmación manual.
+    - en `Nueva consulta` y `Nuevo procedimiento`, la detección de duplicado en modo `NUEVO` ahora considera explícitamente `Nombre+Apellido+Edad` además de DPI.
+    - en `Gastos Médicos` y `Emergencia`, la detección de duplicado también valida `Nombre+Apellido+Edad`; si la captura viene solo en meses, se usa edad comparable `0` para recién nacidos/lactantes.
+    - se mantiene alcance por clínica para evitar cruces entre clínicas distintas.
+- Pendientes:
+    - validar en QA casos frontera de pediatría (edad en meses) para confirmar sensibilidad adecuada del criterio de duplicado.
+
+### 2026-04-16 - Pacientes: duplicados solo admin + unificacion controlada
+- Objetivo: cerrar operativa de duplicados en `Pacientes` con visibilidad restringida a administrador y acciones seguras para unificar o eliminar duplicados.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/PacienteController.java
+    - src/main/resources/templates/pacientes/lista.html
+    - src/main/resources/templates/pacientes/duplicados.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - el boton `Revisar duplicados` se muestra solo para `esAdmin`.
+    - la ruta `/pacientes/duplicados` se restringe a admin (usuarios no admin regresan a listado).
+    - se agrega accion `Unificar` (conservar A o conservar B) con modal de confirmacion blur, migrando referencias clinicas al paciente conservado:
+      citas, procedimientos, historial medico, historia clinica, imagenes, recetas y cobros hospitalarios.
+    - la accion `Eliminar` desde duplicados solo procede si el paciente no tiene relaciones clinicas activas; si tiene, se bloquea y se pide usar `Unificar`.
+    - se bloquea unificacion cuando ambos pacientes tienen DPI distintos para evitar mezcla de identidad.
+- Pendientes:
+    - validar en entorno real 3 casos: unificar con historia en ambos expedientes, unificar con cobros hospitalarios y eliminar duplicado sin referencias.
+    - evaluar fase futura de merge asistido con comparacion campo-a-campo antes de confirmar.
+
+### 2026-04-15 - Habitaciones/Cirugias: notas operatorias compartidas por cuenta activa
+- Objetivo: habilitar notas operatorias desde `Habitaciones` y compartirlas con `Cirugias` cuando el procedimiento se crea con `Asignar por habitacion`, conservando trazabilidad al finalizar cuenta.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/CalProcedimiento.java
+    - src/main/java/com/medident/medident/model/GmHabitacion.java
+    - src/main/java/com/medident/medident/model/NotaOperatoriaCuenta.java
+    - src/main/java/com/medident/medident/model/NotaOperatoriaCuentaEntry.java
+    - src/main/java/com/medident/medident/model/NotaOperatoriaCuentaDocumento.java
+    - src/main/java/com/medident/medident/repositories/NotaOperatoriaCuentaRepository.java
+    - src/main/java/com/medident/medident/repositories/NotaOperatoriaCuentaEntryRepository.java
+    - src/main/java/com/medident/medident/repositories/NotaOperatoriaCuentaDocumentoRepository.java
+    - src/main/java/com/medident/medident/services/GmHabitacionService.java
+    - src/main/java/com/medident/medident/services/NotaOperatoriaCuentaService.java
+    - src/main/java/com/medident/medident/services/ArchivoStorageService.java
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/java/com/medident/medident/controllers/CirugiasController.java
+    - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+    - src/main/java/com/medident/medident/controllers/HabitacionNotasOperatoriasController.java
+    - src/main/resources/templates/cirugias/index.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/notas-cuenta.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - se crea agregado `NotaOperatoriaCuenta*` para notas, entradas y documentos por `habitacionId + cuentaActivaUuid`.
+    - se agrega `notaOperatoriaCuentaId` en `CalProcedimiento` y `cuentaActivaUuid` en `GmHabitacion`.
+    - al crear/editar cirugia con switch de habitacion activo, se enlaza al expediente compartido; si luego se apaga switch no se rompe vinculo existente.
+    - en `Cirugias` el boton `Notas` ahora usa resolvedor (`/cirugias/{id}/notas`) para redirigir a notas de habitacion cuando la cuenta sigue activa.
+    - al cobrar/finalizar cuenta en `Habitaciones`, se marca expediente como finalizado y se copia snapshot al procedimiento principal para historial.
+    - se agrega boton `Notas Operatorias` en `detalle.html` entre `Volver` y `Generar PDF` (amarillo oscuro, texto blanco), visible con paciente en cuenta activa.
+- Pendientes:
+    - validar flujo funcional end-to-end: habitacion sin cirugia, enlace con cirugia asignada, multiples cirugias en misma cuenta y cierre de cuenta.
+    - confirmar en UI de historial de pacientes que el snapshot final de notas se refleja como esperado.
+
+### 2026-04-15 - Estandar visual: boton Eliminar canonico y compacto en listados
+- Objetivo: reemplazar la variacion de botones `Eliminar` en listados por el patron canonico circular rojo suave (referencia `Usuarios`), con tamano menor para optimizar espacio en columnas de acciones.
+- Archivos tocados:
+    - src/main/resources/static/css/app.css
+    - src/main/resources/static/js/app.js
+    - src/main/resources/templates/usuarios/lista.html
+    - src/main/resources/templates/layout/page.html
+    - docs/BITACORA_OPERATIVA.md
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se define clase global `btn-delete-icon` en `app.css` con tamano compacto (`34x34`), color rojo suave institucional y hover consistente.
+    - se implementa normalizacion en `app.js` (`normalizeDeleteActionButtons`) para identificar botones/enlaces con texto `Eliminar` y `Eliminar ...` dentro de contextos de listado (`table`, `.table`, `.row-actions`, `.td-actions`, `.acciones-grid`) y aplicar el estilo canonico.
+    - se agrega `MutationObserver` en `app.js` para re-aplicar normalizacion cuando las filas/acciones se renderizan de forma dinamica.
+    - se evita transformar acciones de confirmacion tipo `Si, eliminar` para no degradar claridad en modales.
+    - se reduce el boton de eliminar en `usuarios/lista.html` de `38px` a `34px` para alinear referencia base con el nuevo canon compacto.
+    - se incrementa `staticVersion` a `medident-static-v9` para forzar recarga de assets en navegadores con cache.
+- Pendientes:
+    - validar visualmente en modulos de alto uso (Pacientes, Citas, Proveedores, Clinicas, Personal) que el boton canonico quede correctamente alineado en desktop y movil.
+
+### 2026-04-15 - Optimizacion de tokens: indice ligero y protocolo operativo
+- Objetivo: reducir lecturas repetitivas y compilaciones innecesarias, manteniendo cambio seguro en produccion.
+- Archivos tocados:
+    - AGENTS.md
+    - docs/CONTEXTO_MEDIDENT.md
+    - docs/INDICE_OPERATIVO.md
+    - docs/BITACORA_OPERATIVA.md
+    - docs/PROTOCOLO_TOKEN_GATING.md
+    - docs/TOKEN_METRICAS_2_SEMANAS.md
+    - codex/framework/core/token-policy.md
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - se crea `INDICE_OPERATIVO` como fuente unica de entrada rapida por modulo con validacion minima.
+    - se crea `BITACORA_OPERATIVA` (ventana corta 7-14 dias) para lectura diaria de bajo costo.
+    - se formaliza `PROTOCOLO_TOKEN_GATING` con stop conditions y lectura por intencion.
+    - compilacion se estandariza por hitos funcionales (controllers/services sensibles, seguridad/login y cierre de tarea).
+    - se define contrato estable del indice (`modulo`, `paths_criticos`, `dependencias`, `riesgo`, `validacion`) para futura automatizacion.
+- Pendientes:
+    - ejecutar medicion de 2 semanas usando `docs/TOKEN_METRICAS_2_SEMANAS.md`.
+    - ajustar filas del indice operativo conforme aparezcan nuevos modulos criticos.
+
+### 2026-04-15 - Produccion DB/JPA: endurecimiento configurable sin cambio disruptivo
+- Objetivo: reducir riesgo operativo en produccion permitiendo endurecer estrategia JPA por variable de entorno, manteniendo comportamiento actual por defecto.
+- Archivos tocados:
+    - src/main/resources/application-prod.properties
+    - docs/BITACORA_ACTUAL.md
+- Decisiones:
+    - `spring.jpa.hibernate.ddl-auto` pasa a ser configurable por entorno (`JPA_DDL_AUTO`) con fallback `update` para no alterar el despliegue actual.
+    - `spring.jpa.database-platform` queda configurable (`JPA_DATABASE_PLATFORM`) con fallback al dialecto PostgreSQL existente para mantener compatibilidad.
+    - no se modifican claves internas `com.medident...` ni `medident.*`; cambio reversible y no disruptivo.
+- Pendientes:
+    - alinear variables de entorno de produccion para usar `JPA_DDL_AUTO=validate` cuando el esquema este estabilizado.
+
 ### 2026-04-13 - Doctores: especialidad manual cuando no exista en catalogo
 - Objetivo: permitir que en `Doctores` se pueda capturar una especialidad nueva cuando no aparezca en el listado predefinido del formulario.
 - Archivos tocados:
@@ -1154,6 +1292,39 @@
 - Pendientes:
     - validar en UI los 3 escenarios: `Paciente nuevo`, `Paciente registrado` y `Actualizar paciente`.
     - confirmar en ambiente real que no vuelve a aparecer el modal "Paciente ya registrado" al confirmar un paciente registrado.
+
+### 2026-04-15 - Paginacion server-side en listados criticos
+- Objetivo: reducir carga inicial y mejorar velocidad percibida en listas de alto volumen con paginas de 25 filas.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/PacienteController.java
+    - src/main/java/com/medident/medident/controllers/ConsultasController.java
+    - src/main/java/com/medident/medident/controllers/CirugiasController.java
+    - src/main/java/com/medident/medident/controllers/RegistroActividadController.java
+    - src/main/java/com/medident/medident/controllers/AuditoriaController.java
+    - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+    - src/main/java/com/medident/medident/services/RegistroActividadService.java
+    - src/main/java/com/medident/medident/services/AuditTrailService.java
+    - src/main/java/com/medident/medident/repositories/PacienteRepository.java
+    - src/main/java/com/medident/medident/repositories/CitaRepository.java
+    - src/main/java/com/medident/medident/repositories/CalProcedimientoRepository.java
+    - src/main/java/com/medident/medident/repositories/GmResumenHistoricoRepository.java
+    - src/main/resources/templates/layout/ui.html
+    - src/main/resources/static/css/app.css
+    - src/main/resources/templates/layout/page.html
+    - src/main/resources/templates/pacientes/lista.html
+    - src/main/resources/templates/citas/consultas.html
+    - src/main/resources/templates/cirugias/index.html
+    - src/main/resources/templates/general/actividad.html
+    - src/main/resources/templates/general/auditoria.html
+    - src/main/resources/templates/contabilidad/reporte-mensual.html
+- Decisiones:
+    - estandar de pagina fijo en `size=25` con `page` visible 1-based en URL.
+    - paginador visual global pequeno en `layout/ui.html` con estado activo verde oscuro.
+    - se mantiene exportacion Excel/PDF sobre dataset filtrado completo de cada modulo.
+    - se incremento `staticVersion` a `medident-static-v8` por cambios globales de `app.css`.
+- Pendientes:
+    - validar en QA funcional la navegacion de pagina + filtros por modulo, especialmente en Consultas y Actividad.
+    - evaluar refinamiento de filtros de columnas actualmente asistidos por frontend para llevarlos todos a backend en una fase posterior.
 
 
 

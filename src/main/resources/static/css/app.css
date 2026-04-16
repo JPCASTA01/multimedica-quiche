@@ -632,6 +632,32 @@ h1,h2,h3{ margin-top:0; }
 }
 .btn-danger:hover{ filter: brightness(0.95); }
 
+/* Boton eliminar canonico (listados/tablas) */
+.btn-delete-icon{
+    width:34px !important;
+    height:34px !important;
+    min-width:34px !important;
+    border-radius:999px;
+    border:1px solid #fecaca !important;
+    background:#fee2e2 !important;
+    color:#dc2626 !important;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:19px;
+    font-weight:900;
+    line-height:1;
+    cursor:pointer;
+    transition:background .18s ease, border-color .18s ease, transform .18s ease;
+    padding:0 !important;
+    text-decoration:none;
+}
+.btn-delete-icon:hover{
+    background:#fecaca !important;
+    border-color:#fca5a5 !important;
+    transform:scale(1.03);
+}
+
 /* =========================
    Filters
    ========================= */
@@ -916,6 +942,49 @@ textarea{ min-height:80px; resize:vertical; }
     text-align:center;
     color:#64748b;
     padding:22px;
+}
+
+.mini-pager{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin-top:14px;
+}
+
+.mini-pager-btn{
+    min-width:32px;
+    height:32px;
+    padding:0 8px;
+    border-radius:10px;
+    border:1px solid #214535;
+    background:#fff;
+    color:#214535;
+    font-size:12px;
+    font-weight:800;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    text-decoration:none;
+    line-height:1;
+    transition:all .15s ease;
+}
+
+.mini-pager-btn:hover{
+    background:#f1f5f9;
+}
+
+.mini-pager-btn.is-active{
+    background:#214535;
+    border-color:#214535;
+    color:#fff;
+}
+
+.mini-pager-btn.is-disabled{
+    opacity:.45;
+    cursor:default;
+    pointer-events:none;
 }
 
 /* =========================
@@ -1306,11 +1375,29 @@ body.md-date-open{
     border:0;
     padding:0;
     margin:0;
-    background:rgba(15,23,42,.22);
-    backdrop-filter:blur(7px);
-    -webkit-backdrop-filter:blur(7px);
+    background:rgba(15,23,42,.34);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
     z-index:9990;
     cursor:default;
+}
+
+.md-date-global-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    border:0;
+    padding:0;
+    margin:0;
+    background:rgba(15,23,42,.34);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    z-index:9989;
+    cursor:default;
+}
+
+.md-date-global-overlay.is-active{
+    display:block;
 }
 
 .md-date-picker.is-open .md-date-overlay{

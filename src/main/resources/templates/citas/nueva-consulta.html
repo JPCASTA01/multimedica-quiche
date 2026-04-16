@@ -24,6 +24,12 @@
       padding:0 12px;
       box-sizing:border-box;
     }
+    .grid [data-md-date-picker]{ width:100%; }
+    .grid .md-date-trigger{
+      min-height:40px;
+      border-radius:12px;
+      box-shadow:none;
+    }
 
     .help{
       margin-top:6px;
@@ -297,10 +303,16 @@
 
           <div class="section-title">Datos básicos del paciente</div>
 
-          <div style="grid-column:1 / -1;">
-            <label>Nombre completo</label>
-            <input class="input" id="pacienteNombre" name="pacienteNombre" placeholder="Ej: Juan Pérez López"
-                   th:value="${pacienteNombreSel != null ? pacienteNombreSel : ''}"/>
+          <div>
+            <label>Nombres</label>
+            <input class="input" id="pacienteNombres" name="pacienteNombres" placeholder="Ej: Juan Carlos"
+                   th:value="${pacienteNombresSel != null ? pacienteNombresSel : ''}"/>
+          </div>
+
+          <div>
+            <label>Apellidos</label>
+            <input class="input" id="pacienteApellidos" name="pacienteApellidos" placeholder="Ej: Perez Lopez"
+                   th:value="${pacienteApellidosSel != null ? pacienteApellidosSel : ''}"/>
           </div>
 
           <div>
@@ -331,7 +343,24 @@
 
           <div>
             <label>Fecha</label>
-            <input class="input" type="date" name="fecha" required th:value="${fechaSel != null ? fechaSel : fecha}"/>
+            <div data-md-date-picker data-target-input="#citaNuevaConsultaFecha">
+              <input type="hidden" id="citaNuevaConsultaFecha" name="fecha" required th:value="${fechaSel != null ? fechaSel : fecha}"/>
+              <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+              <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+              <div class="md-date-popover" data-md-date-popover hidden>
+                <div class="md-date-head">
+                  <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                  <div class="md-date-title" data-md-date-title>Mes</div>
+                  <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                </div>
+                <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                <div class="md-date-grid" data-md-date-grid></div>
+                <div class="md-date-actions">
+                  <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                  <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div>
@@ -446,6 +475,18 @@
         </div>
       </dialog>
 
+      <dialog id="dlgPacienteInvalido" class="blur-dialog">
+        <div class="blur-card">
+          <h3 class="blur-title">Datos incompletos</h3>
+          <p class="blur-text" id="dlgPacienteInvalidoText">Completa los datos del paciente para continuar.</p>
+          <div class="blur-actions">
+            <button type="button" class="btn-danger-soft" id="dlgPacienteInvalidoOk">
+              Entendido
+            </button>
+          </div>
+        </div>
+      </dialog>
+
       <script>
         (function(){
           const form = document.getElementById('formConsulta');
@@ -458,7 +499,8 @@
           const list = document.getElementById('pacienteList');
           const hint = document.getElementById('pacienteHint');
 
-          const inNombre = document.getElementById('pacienteNombre');
+          const inNombres = document.getElementById('pacienteNombres');
+          const inApellidos = document.getElementById('pacienteApellidos');
           const inEdad = document.getElementById('pacienteEdad');
           const inTelefono = document.getElementById('pacienteTelefono');
           const inDpi = document.getElementById('pacienteDpi');
@@ -521,21 +563,62 @@
           }
 
           function limpiarCamposPaciente(){
-            inNombre.value = '';
+            inNombres.value = '';
+            inApellidos.value = '';
             inEdad.value = '';
             inTelefono.value = '';
             inDpi.value = '';
             inCorreo.value = '';
           }
 
+          function splitNombreCompleto(fullName){
+            const raw = (fullName || '').trim();
+            if (!raw) return { nombres: '', apellidos: '' };
+            const parts = raw.split(/\s+/);
+            if (parts.length === 1) return { nombres: parts[0], apellidos: '' };
+            const cut = Math.max(1, Math.floor(parts.length / 2));
+            return {
+              nombres: parts.slice(0, cut).join(' '),
+              apellidos: parts.slice(cut).join(' ')
+            };
+          }
+
           function llenarCamposPaciente(p){
             if (!p) return;
 
-            inNombre.value = p.nombre || '';
+            const split = splitNombreCompleto(p.nombre || '');
+            inNombres.value = p.nombres || split.nombres || '';
+            inApellidos.value = p.apellidos || split.apellidos || '';
             inEdad.value = p.edad != null ? p.edad : '';
             inTelefono.value = p.telefono || '';
             inDpi.value = p.dpi || '';
             inCorreo.value = p.correo || '';
+          }
+
+          function showPacienteInvalido(message, focusEl){
+            const dlg = document.getElementById('dlgPacienteInvalido');
+            const txt = document.getElementById('dlgPacienteInvalidoText');
+            const ok = document.getElementById('dlgPacienteInvalidoOk');
+
+            if (txt) txt.textContent = message || 'Completa los datos del paciente para continuar.';
+
+            if (!dlg || typeof dlg.showModal !== 'function') {
+              alert(message || 'Completa los datos del paciente para continuar.');
+              if (focusEl) focusEl.focus();
+              return;
+            }
+
+            const close = () => {
+              if (dlg.open) dlg.close();
+              if (focusEl) focusEl.focus();
+            };
+
+            if (ok && !ok.dataset.bound) {
+              ok.addEventListener('click', close);
+              ok.dataset.bound = '1';
+            }
+
+            if (!dlg.open) dlg.showModal();
           }
 
           function setMode(mode, preserveCurrentValues){
@@ -749,15 +832,26 @@
 
               if (modo === 'REGISTRADO' && !hid.value) {
                 ev.preventDefault();
-                alert('Selecciona un paciente registrado de la lista antes de guardar.');
+                showPacienteInvalido('Selecciona un paciente registrado de la lista antes de guardar.', q);
                 if (q) q.focus();
                 return;
               }
 
-              if (modo === 'NUEVO' && !inNombre.value.trim()) {
+              if (modo === 'NUEVO' && !inNombres.value.trim()) {
                 ev.preventDefault();
-                alert('Debes ingresar al menos el nombre del paciente.');
-                inNombre.focus();
+                showPacienteInvalido('Debes ingresar los nombres del paciente.', inNombres);
+                return;
+              }
+
+              if (modo === 'NUEVO' && !inApellidos.value.trim()) {
+                ev.preventDefault();
+                showPacienteInvalido('Debes ingresar los apellidos del paciente.', inApellidos);
+                return;
+              }
+
+              if (modo === 'NUEVO' && !String(inEdad.value || '').trim()) {
+                ev.preventDefault();
+                showPacienteInvalido('Debes ingresar la edad del paciente.', inEdad);
                 return;
               }
 

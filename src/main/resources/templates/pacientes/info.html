@@ -264,9 +264,26 @@
 
                             <div>
                                 <label>Fecha nacimiento</label>
-                                <input type="date"
-                                       name="fechaNacimiento"
-                                       th:value="${paciente.fechaNacimiento}">
+                                <div data-md-date-picker data-target-input="#pacFechaNacInfo">
+                                    <input id="pacFechaNacInfo" type="hidden"
+                                           name="fechaNacimiento"
+                                           th:value="${paciente.fechaNacimiento}">
+                                    <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                    <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                    <div class="md-date-popover" data-md-date-popover hidden>
+                                        <div class="md-date-head">
+                                            <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                            <div class="md-date-title" data-md-date-title>Mes</div>
+                                            <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                        </div>
+                                        <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                        <div class="md-date-grid" data-md-date-grid></div>
+                                        <div class="md-date-actions">
+                                            <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                            <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div>

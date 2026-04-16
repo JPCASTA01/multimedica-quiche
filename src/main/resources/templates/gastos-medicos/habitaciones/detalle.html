@@ -702,6 +702,13 @@
                 <div class="gm-actions">
                     <a class="btn btn-back" th:href="@{/gastos-medicos/habitaciones}">Volver</a>
 
+                    <a class="btn"
+                       th:if="${gmMostrarNotasOperatorias}"
+                       th:href="@{|/gastos-medicos/habitaciones/${habitacion.id}/notas-operatorias|}"
+                       style="background:#A16207; border-color:#854D0E; color:#fff;">
+                        Notas Operatorias
+                    </a>
+
                     <a class="btn btn-success"
                        th:href="@{|/gastos-medicos/habitaciones/${habitacion.id}/resumen/parcial/pdf|}"
                        target="_blank" rel="noopener">
@@ -901,11 +908,16 @@
                         </div>
                     </div>
 
-                    <div class="gm-grid-3" style="grid-template-columns: 2fr 1fr 1fr; gap:14px; margin-top:14px;">
+                    <div class="gm-grid-3" style="grid-template-columns: 1.2fr 1.2fr .7fr .7fr; gap:14px; margin-top:14px;">
                         <div class="gm-field">
-                            <label>Nombre</label>
-                            <input class="input" type="text" id="gmPacienteNombre" name="pacienteNombre"
+                            <label>Nombres</label>
+                            <input class="input" type="text" id="gmPacienteNombres" name="pacienteNombres"
                                    th:value="${habitacion.pacienteNombre}" />
+                        </div>
+
+                        <div class="gm-field">
+                            <label>Apellidos</label>
+                            <input class="input" type="text" id="gmPacienteApellidos" name="pacienteApellidos" />
                         </div>
 
                         <div class="gm-field">
@@ -1710,7 +1722,7 @@
         </div>
     </div>
 
-    <div class="gm-modal" id="gmModalPacienteRequerido">
+            <div class="gm-modal" id="gmModalPacienteRequerido">
         <div class="gm-backdrop" data-close="gmModalPacienteRequerido"></div>
         <div class="gm-dialog">
             <h3>Paciente requerido</h3>
@@ -1721,8 +1733,19 @@
                 <button class="btn btn-primary" type="button" data-close="gmModalPacienteRequerido">
                     Entendido
                 </button>
+                </div>
             </div>
-        </div>
+
+            <div class="gm-modal" id="gmModalPacienteInvalido">
+                <div class="gm-backdrop" data-close="gmModalPacienteInvalido"></div>
+                <div class="gm-dialog">
+                    <h3>Datos incompletos</h3>
+                    <p id="gmPacienteInvalidoTexto">Completa los datos obligatorios del paciente para continuar.</p>
+                    <div class="gm-dialog-actions">
+                        <button class="btn btn-primary" type="button" data-close="gmModalPacienteInvalido">Entendido</button>
+                    </div>
+                </div>
+            </div>
     </div>
 
     <script>
@@ -2404,7 +2427,8 @@
                 const modalActualizar = document.getElementById('gmModalActualizarPaciente');
                 const btnConfirmEditar = document.getElementById('gmConfirmEditarPacienteCuenta');
 
-                const inNombre = document.getElementById('gmPacienteNombre');
+                const inNombres = document.getElementById('gmPacienteNombres');
+                const inApellidos = document.getElementById('gmPacienteApellidos');
                 const inEdad = document.getElementById('gmPacienteEdad');
                 const inEdadMeses = document.getElementById('gmPacienteEdadMeses');
                 const inTel = document.getElementById('gmPacienteTelefono');
@@ -2413,7 +2437,7 @@
 
                 const form = document.getElementById('gmPacienteForm');
 
-                if (!radios.length || !buscadorWrap || !inputBuscar || !panel || !inNombre || !form || !btnGuardar || !accionPaciente) return;
+                if (!radios.length || !buscadorWrap || !inputBuscar || !panel || !inNombres || !form || !btnGuardar || !accionPaciente) return;
 
                 const hasPaciente = String(form.getAttribute('data-has-paciente') || '0') === '1';
                 let editEnabled = false;
@@ -2426,7 +2450,7 @@
                     return checked ? String(checked.value || '').toUpperCase() : 'NUEVO';
                 };
 
-                const camposPersonales = [inNombre, inEdad, inEdadMeses, inTel, inDpi, inCorreo];
+                const camposPersonales = [inNombres, inApellidos, inEdad, inEdadMeses, inTel, inDpi, inCorreo];
 
                 function setPersonalReadonly(locked) {
                     camposPersonales.forEach((el) => {
@@ -2512,7 +2536,7 @@
                         setPersonalReadonly(false);
                         closeModal(modalActualizar);
                         syncBtnState();
-                        inNombre?.focus();
+                        inNombres?.focus();
                     });
                 }
 
@@ -2573,8 +2597,8 @@
                                 const p = await fetchPacienteJson(id);
                                 if (!p) return;
 
-                                const fullName = ((p.nombres || '') + ' ' + (p.apellidos || '')).trim();
-                                if (inNombre) inNombre.value = fullName;
+                                if (inNombres) inNombres.value = (p.nombres || '');
+                                if (inApellidos) inApellidos.value = (p.apellidos || '');
                                 if (inEdad) inEdad.value = (p.edad != null ? p.edad : '');
                                 if (inEdadMeses) inEdadMeses.value = '';
                                 if (inTel) inTel.value = (p.telefono || '');
@@ -2606,6 +2630,16 @@
                     if (ev.key === 'Escape') closePanel();
                 });
 
+                const modalPacienteInvalido = document.getElementById('gmModalPacienteInvalido');
+                const modalPacienteInvalidoTexto = document.getElementById('gmPacienteInvalidoTexto');
+                const openPacienteInvalido = (msg, focusEl) => {
+                    if (modalPacienteInvalidoTexto) modalPacienteInvalidoTexto.textContent = msg || 'Completa los datos obligatorios del paciente para continuar.';
+                    if (modalPacienteInvalido) openModal(modalPacienteInvalido);
+                    if (focusEl) {
+                        setTimeout(() => focusEl.focus(), 50);
+                    }
+                };
+
                 form.addEventListener('submit', (ev) => {
                     if (hasPaciente && !editEnabled) {
                         ev.preventDefault();
@@ -2618,7 +2652,27 @@
                     const modo = getMode();
                     if (!hasPaciente && modo === 'REGISTRADO' && !(hidIdSel && String(hidIdSel.value || '').trim())) {
                         ev.preventDefault();
-                        alert('Selecciona un paciente registrado de la lista antes de confirmar.');
+                        openPacienteInvalido('Selecciona un paciente registrado de la lista antes de confirmar.', inputBuscar);
+                        return;
+                    }
+
+                    if (!hasPaciente && modo === 'NUEVO' && !String(inNombres?.value || '').trim()) {
+                        ev.preventDefault();
+                        openPacienteInvalido('Debes ingresar los nombres del paciente.', inNombres);
+                        return;
+                    }
+
+                    if (!hasPaciente && modo === 'NUEVO' && !String(inApellidos?.value || '').trim()) {
+                        ev.preventDefault();
+                        openPacienteInvalido('Debes ingresar los apellidos del paciente.', inApellidos);
+                        return;
+                    }
+
+                    const hasEdad = String(inEdad?.value || '').trim();
+                    const hasEdadMeses = String(inEdadMeses?.value || '').trim();
+                    if (!hasPaciente && modo === 'NUEVO' && !hasEdad && !hasEdadMeses) {
+                        ev.preventDefault();
+                        openPacienteInvalido('Debes ingresar edad en años o meses para el paciente.', inEdad);
                         return;
                     }
 

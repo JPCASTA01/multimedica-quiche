@@ -588,6 +588,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!pickers.length) return;
 
         let openPickerApi = null;
+        let globalOverlay = document.querySelector('.md-date-global-overlay');
+
+        if (!globalOverlay) {
+            globalOverlay = document.createElement('button');
+            globalOverlay.type = 'button';
+            globalOverlay.className = 'md-date-global-overlay';
+            globalOverlay.setAttribute('aria-label', 'Cerrar calendario');
+            document.body.appendChild(globalOverlay);
+        }
+
+        const setGlobalOverlayVisible = (visible) => {
+            if (!globalOverlay) return;
+            globalOverlay.classList.toggle('is-active', !!visible);
+        };
 
         const closeAllPickers = () => {
             pickers.forEach((picker) => {
@@ -599,6 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             document.body.classList.remove('md-date-open');
+            setGlobalOverlayVisible(false);
             openPickerApi = null;
         };
 
@@ -709,6 +724,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 picker.classList.add('is-open');
                 popover.hidden = false;
                 document.body.classList.add('md-date-open');
+                setGlobalOverlayVisible(true);
                 openPickerApi = api;
 
                 requestAnimationFrame(() => {
@@ -727,6 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (!document.querySelector('[data-md-date-picker].is-open')) {
                     document.body.classList.remove('md-date-open');
+                    setGlobalOverlayVisible(false);
                 }
             };
 
@@ -749,6 +766,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             picker.querySelectorAll('[data-md-nav]').forEach((navBtn) => {
+                const navDelta = Number(navBtn.getAttribute('data-md-nav') || '0');
+                navBtn.textContent = navDelta < 0 ? '<' : '>';
+
                 navBtn.addEventListener('click', () => {
                     const delta = Number(navBtn.getAttribute('data-md-nav') || '0');
                     viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1, 12, 0, 0);
@@ -814,6 +834,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        if (globalOverlay) {
+            globalOverlay.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                closeAllPickers();
+            });
+        }
+
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeAllPickers();
@@ -833,6 +861,68 @@ document.addEventListener('DOMContentLoaded', () => {
         }, { passive: true });
     }
 
+    function normalizeDeleteActionButtons() {
+        const scopes = document.querySelectorAll('table, .table, .row-actions, .td-actions, .acciones-grid');
+        if (!scopes.length) return;
+
+        const isDeleteLabel = (label) => {
+            const normalized = (label || '').replace(/\s+/g, ' ').trim().toLowerCase();
+            return normalized === 'eliminar' || normalized.startsWith('eliminar ');
+        };
+        const candidates = new Set();
+
+        scopes.forEach((scope) => {
+            scope.querySelectorAll('button, a').forEach((el) => candidates.add(el));
+        });
+
+        candidates.forEach((el) => {
+            if (el.dataset.deleteCanonicalReady === 'true') return;
+            if (!isDeleteLabel(el.textContent)) return;
+
+            el.classList.add('btn-delete-icon');
+            if (!el.getAttribute('title')) el.setAttribute('title', 'Eliminar');
+            if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Eliminar');
+            el.textContent = '\u00D7';
+            el.dataset.deleteCanonicalReady = 'true';
+        });
+    }
+
+    function installDeleteButtonNormalizerObserver() {
+        let rafId = null;
+        const scheduleNormalize = () => {
+            if (rafId !== null) return;
+            rafId = requestAnimationFrame(() => {
+                normalizeDeleteActionButtons();
+                rafId = null;
+            });
+        };
+
+        const observer = new MutationObserver((mutations) => {
+            for (const mutation of mutations) {
+                if (!mutation.addedNodes || mutation.addedNodes.length === 0) continue;
+
+                for (const node of mutation.addedNodes) {
+                    if (!(node instanceof Element)) continue;
+
+                    if (
+                        node.matches('table, .table, .row-actions, .td-actions, .acciones-grid, button, a') ||
+                        node.querySelector('table, .table, .row-actions, .td-actions, .acciones-grid, button, a')
+                    ) {
+                        scheduleNormalize();
+                        return;
+                    }
+                }
+            }
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+    }
+
     restoreSavedScrollPosition();
     initMedidentDatePickers();
+    normalizeDeleteActionButtons();
+    installDeleteButtonNormalizerObserver();
 });

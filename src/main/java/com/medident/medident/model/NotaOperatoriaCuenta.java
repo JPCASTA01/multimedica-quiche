@@ -1,0 +1,107 @@
+package com.medident.medident.model;
+
+import jakarta.persistence.*;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "nota_operatoria_cuenta")
+public class NotaOperatoriaCuenta {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(optional = false)
+    private Clinica clinica;
+
+    @Column(nullable = false)
+    private Long habitacionId;
+
+    @Column(nullable = false, length = 120)
+    private String cuentaActivaUuid;
+
+    private Long cirugiaPrincipalId;
+
+    @Column(nullable = false)
+    private Boolean finalizada = false;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private LocalDateTime finalizadaAt;
+
+    @Column(columnDefinition = "TEXT")
+    private String dxPreOp;
+
+    @Column(columnDefinition = "TEXT")
+    private String dxPostOp;
+
+    @Column(columnDefinition = "TEXT")
+    private String posicionPaciente;
+
+    @Column(columnDefinition = "TEXT")
+    private String incisionCirugia;
+
+    @Column(columnDefinition = "TEXT")
+    private String notaEvolucion;
+
+    @Column(columnDefinition = "TEXT")
+    private String notaHallazgos;
+
+    @Column(columnDefinition = "TEXT")
+    private String notaProcedimiento;
+
+    @Column(columnDefinition = "TEXT")
+    private String notaComplicaciones;
+
+    public Long getId() { return id; }
+
+    public Clinica getClinica() { return clinica; }
+    public void setClinica(Clinica clinica) { this.clinica = clinica; }
+
+    public Long getHabitacionId() { return habitacionId; }
+    public void setHabitacionId(Long habitacionId) { this.habitacionId = habitacionId; }
+
+    public String getCuentaActivaUuid() { return cuentaActivaUuid; }
+    public void setCuentaActivaUuid(String cuentaActivaUuid) { this.cuentaActivaUuid = cuentaActivaUuid; }
+
+    public Long getCirugiaPrincipalId() { return cirugiaPrincipalId; }
+    public void setCirugiaPrincipalId(Long cirugiaPrincipalId) { this.cirugiaPrincipalId = cirugiaPrincipalId; }
+
+    public Boolean getFinalizada() { return finalizada; }
+    public boolean isFinalizada() { return Boolean.TRUE.equals(finalizada); }
+    public void setFinalizada(Boolean finalizada) { this.finalizada = Boolean.TRUE.equals(finalizada); }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public LocalDateTime getFinalizadaAt() { return finalizadaAt; }
+    public void setFinalizadaAt(LocalDateTime finalizadaAt) { this.finalizadaAt = finalizadaAt; }
+
+    public String getDxPreOp() { return dxPreOp; }
+    public void setDxPreOp(String dxPreOp) { this.dxPreOp = dxPreOp; }
+
+    public String getDxPostOp() { return dxPostOp; }
+    public void setDxPostOp(String dxPostOp) { this.dxPostOp = dxPostOp; }
+
+    public String getPosicionPaciente() { return posicionPaciente; }
+    public void setPosicionPaciente(String posicionPaciente) { this.posicionPaciente = posicionPaciente; }
+
+    public String getIncisionCirugia() { return incisionCirugia; }
+    public void setIncisionCirugia(String incisionCirugia) { this.incisionCirugia = incisionCirugia; }
+
+    public String getNotaEvolucion() { return notaEvolucion; }
+    public void setNotaEvolucion(String notaEvolucion) { this.notaEvolucion = notaEvolucion; }
+
+    public String getNotaHallazgos() { return notaHallazgos; }
+    public void setNotaHallazgos(String notaHallazgos) { this.notaHallazgos = notaHallazgos; }
+
+    public String getNotaProcedimiento() { return notaProcedimiento; }
+    public void setNotaProcedimiento(String notaProcedimiento) { this.notaProcedimiento = notaProcedimiento; }
+
+    public String getNotaComplicaciones() { return notaComplicaciones; }
+    public void setNotaComplicaciones(String notaComplicaciones) { this.notaComplicaciones = notaComplicaciones; }
+}

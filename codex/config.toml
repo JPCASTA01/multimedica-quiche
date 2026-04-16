@@ -1,4 +1,4 @@
 model = "gpt-5.4"
 
-[projects."/RUTA/ABSOLUTA/A/TU/REPO"]
+[projects."C:/Proyectos/Multimedica Quiche"]
 trusted = true

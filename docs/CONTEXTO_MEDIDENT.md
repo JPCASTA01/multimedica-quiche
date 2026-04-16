@@ -1,10 +1,15 @@
 # CONTEXTO_MEDIDENT
 
 ## Proyecto
-MEDIDENT / Multimédica Quiché
+Multimedica Quiche (compatibilidad tecnica legacy: MEDIDENT)
 
 ## Objetivo general
-Sistema hospitalario/clinico desarrollado en Java + Spring Boot con enfoque administrativo, clínico, financiero y operativo, manteniendo una estética visual canónica consistente entre todos los módulos.
+Sistema hospitalario/clinico en Java + Spring Boot con enfoque administrativo, clinico, financiero y operativo, con estetica canonica consistente entre modulos.
+
+## Identidad y alcance
+- Nombre oficial: `Multimedica Quiche`.
+- Regla de compatibilidad en esta fase: mantener `com.medident...` y `medident.*`.
+- El sistema esta en produccion: priorizar cambios seguros, reversibles y con validacion tecnica.
 
 ## Stack principal
 - Java 21
@@ -13,12 +18,11 @@ Sistema hospitalario/clinico desarrollado en Java + Spring Boot con enfoque admi
 - Thymeleaf
 - Spring Data JPA / Hibernate
 - PostgreSQL
-- HTML fragmentado con layout reutilizable
-- CSS/JS globales para estandarización visual y comportamiento del sistema
+- HTML con layout fragmentado reutilizable
+- CSS/JS globales para estandarizacion visual y de comportamiento
 
-## Base visual y layout canónico
-Los archivos globales principales del sistema son:
-
+## Base visual y layout canonico
+Archivos globales principales:
 - `src/main/resources/templates/layout/page.html`
 - `src/main/resources/templates/layout/sidebar.html`
 - `src/main/resources/templates/layout/topbar.html`
@@ -27,36 +31,35 @@ Los archivos globales principales del sistema son:
 - `src/main/resources/static/js/app.js`
 
 ### Reglas del layout
-- Navbar/layout canónico = sidebar izquierda + topbar superior
-- Debe mantenerse la misma estructura en todos los módulos
-- No romper jerarquía, espaciados ni comportamiento general
-- En caso de duda, priorizar la estructura del layout base ya existente
+- Sidebar izquierda + topbar superior.
+- Mantener estructura consistente en todos los modulos.
+- No romper jerarquia, espaciado ni comportamiento general.
 
 ## Reglas visuales obligatorias
-- Toda vista debe respetar el estándar visual MEDIDENT
-- Usar colores corporativos azul marino y verde oscuro
-- Mantener consistencia en botones, cards, tablas, títulos y separación visual
-- No mezclar estilos nuevos improvisados con el estándar ya definido
-- El selector de fecha premium centrado con blur es parte del canon visual global
+- Toda vista debe respetar el estandar visual institucional.
+- Base cromatica: azul marino y verde oscuro.
+- Consistencia en botones, cards, tablas, titulos y separacion visual.
+- Selector de fecha premium centrado con blur es parte del canon.
 
-## Reglas del usuario para cambios
-- Trabajar paso a paso
-- Pedir o revisar archivos uno por uno o máximo dos a la vez cuando el cambio sea delicado
-- Entregar código completo cuando sea razonable
-- Si el archivo supera ~500 líneas, preferir:
-    - bloque anterior
-    - bloque nuevo
-    - explicación exacta de ubicación
-- Mostrar código listo para copiar y reemplazar
-- No entregar archivos descargables como salida principal
-- Si el usuario vuelve a escribir en el mismo chat, asumir que los cambios anteriores ya fueron aplicados
+## Reglas operativas de trabajo
+- Trabajo paso a paso.
+- Revisar archivos con cuidado cuando el cambio sea sensible.
+- Entregar codigo completo cuando sea razonable.
+- Si un archivo supera ~500 lineas, entregar bloque anterior + bloque nuevo + ubicacion exacta.
+- Para ahorro de tokens, usar primero:
+  - `docs/BITACORA_OPERATIVA.md`
+  - `docs/INDICE_OPERATIVO.md`
+  - `docs/PROTOCOLO_TOKEN_GATING.md`
 
-## Regla especial de assets estáticos
-Cuando se hagan cambios fuertes en:
-- `app.css`
-- `app.js`
-
-Debe actualizarse en `page.html`:
+## Regla especial de assets estaticos
+Si hay cambios fuertes en `app.css` o `app.js`, actualizar `staticVersion` en `page.html`.
+Ejemplo:
 
 ```html
 staticVersion='medident-static-v1'
+```
+
+## Marco reusable (core + overlays)
+- `codex/framework/core`: reglas comunes multiempresa (seguridad, arquitectura, reportes, performance, tokens).
+- `codex/framework/overlays/multimedica-quiche`: branding y reglas operativas especificas del cliente.
+- Base preparada para replicar en nuevas empresas con overlays adicionales.

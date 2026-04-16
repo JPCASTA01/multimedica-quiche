@@ -32,16 +32,21 @@
             <form class="search-live" th:action="@{/cirugias}" method="get" style="margin-top:14px;">
                 <input class="input"
                        id="qPaciente"
+                       name="paciente"
+                       th:value="${pacienteFiltro}"
                        type="text"
                        placeholder="Filtrar por paciente" />
 
                 <input class="input"
                        id="qDx"
+                       name="dx"
+                       th:value="${dxFiltro}"
                        type="text"
                        placeholder="Filtrar por diagnóstico / procedimiento (ej. vesícula)" />
 
-                <button class="btn btn-primary" type="button" id="btnBuscar">Buscar</button>
-                <button class="btn btn-ghost" type="button" id="btnLimpiar">Limpiar</button>
+                <input type="hidden" name="size" th:value="${pageSize}"/>
+                <button class="btn btn-primary" type="submit" id="btnBuscar">Buscar</button>
+                <a class="btn btn-ghost" id="btnLimpiar" th:href="@{/cirugias}">Limpiar</a>
             </form>
 
             <div class="table-wrap cir-table-wrap" style="margin-top:14px; position:relative;">
@@ -156,7 +161,7 @@
                         <td>
                             <div class="cir-actions">
                                 <a class="btn btn-green"
-                                   th:href="@{/cirugias/{id}(id=${r.id})}">
+                                   th:href="@{/cirugias/{id}/notas(id=${r.id})}">
                                     Notas
                                 </a>
 
@@ -212,6 +217,8 @@
                 </div>
 
             </div>
+
+            <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/cirugias', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
 
             <dialog id="dlgDelete" class="md-dialog">
                 <form method="dialog" class="md-dialog-card">

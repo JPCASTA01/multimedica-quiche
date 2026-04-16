@@ -84,4 +84,37 @@
   No hay datos.
 </div>
 
+<nav th:fragment="miniPager(basePath, currentPage, totalPages, pageSize, querySuffix)"
+     class="mini-pager"
+     th:if="${totalPages != null and totalPages > 1}"
+     th:with="start=${T(java.lang.Math).max(1, currentPage - 2)}, end=${T(java.lang.Math).min(totalPages, currentPage + 2)}">
+  <a class="mini-pager-btn"
+     th:if="${currentPage > 1}"
+     th:href="${basePath + '?page=' + (currentPage - 1) + '&size=' + pageSize + (querySuffix != null ? querySuffix : '')}">‹</a>
+  <span class="mini-pager-btn is-disabled" th:if="${currentPage <= 1}">‹</span>
+
+  <a class="mini-pager-btn"
+     th:if="${start > 1}"
+     th:href="${basePath + '?page=1&size=' + pageSize + (querySuffix != null ? querySuffix : '')}">1</a>
+  <span class="mini-pager-btn is-disabled" th:if="${start > 2}">…</span>
+
+  <th:block th:each="p : ${#numbers.sequence(start, end)}">
+    <a class="mini-pager-btn"
+       th:classappend="${p == currentPage} ? ' is-active' : ''"
+       th:href="${basePath + '?page=' + p + '&size=' + pageSize + (querySuffix != null ? querySuffix : '')}"
+       th:text="${p}">1</a>
+  </th:block>
+
+  <span class="mini-pager-btn is-disabled" th:if="${end < totalPages - 1}">…</span>
+  <a class="mini-pager-btn"
+     th:if="${end < totalPages}"
+     th:href="${basePath + '?page=' + totalPages + '&size=' + pageSize + (querySuffix != null ? querySuffix : '')}"
+     th:text="${totalPages}">99</a>
+
+  <a class="mini-pager-btn"
+     th:if="${currentPage < totalPages}"
+     th:href="${basePath + '?page=' + (currentPage + 1) + '&size=' + pageSize + (querySuffix != null ? querySuffix : '')}">›</a>
+  <span class="mini-pager-btn is-disabled" th:if="${currentPage >= totalPages}">›</span>
+</nav>
+
 </html>

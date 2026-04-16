@@ -23,6 +23,11 @@ import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -36,6 +41,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.text.Normalizer;
 import java.time.LocalDate;
@@ -51,6 +58,7 @@ import java.util.Map;
 @Controller
 @RequestMapping("/citas")
 public class ConsultasController {
+    private static final int DEFAULT_PAGE_SIZE = 25;
     private static final DateTimeFormatter DATE_FILTER_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter DATE_VIEW_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME_VIEW_FORMAT = DateTimeFormatter.ofPattern("h:mma", Locale.forLanguageTag("es-GT"));
@@ -70,6 +78,8 @@ public class ConsultasController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "25") int size,
             @RequestParam(required = false) String cf0,
             @RequestParam(required = false) String cf1,
             @RequestParam(required = false) String cf2,
@@ -86,14 +96,23 @@ public class ConsultasController {
 
         String query = safeTrim(q);
         List<String> columnFilters = normalizeColumnFilters(cf0, cf1, cf2, cf3, cf4, cf5, cf6, cf7);
-        List<ConsultaRow> allRows = loadRows(clinicaId);
-        List<ConsultaRow> rows = filtrarRows(allRows, query, fecha, columnFilters);
-        List<DoctorOption> doctorOptions = buildDoctorOptions(allRows);
+        int currentPage = Math.max(1, page);
+        int pageSize = (size == DEFAULT_PAGE_SIZE) ? DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize, Sort.by(Sort.Direction.DESC, "fechaHora"));
+
+        Page<Cita> citasPage = buscarConsultasPaginadas(clinicaId, query, fecha, columnFilters, pageable);
+        List<ConsultaRow> rows = citasPage.getContent().stream().map(this::toRow).toList();
+        List<DoctorOption> doctorOptions = buildDoctorOptions(rows);
 
         model.addAttribute("activeKey", "citas");
         model.addAttribute("q", query);
         model.addAttribute("fecha", fecha);
         model.addAttribute("rows", rows);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, citasPage.getTotalPages()));
+        model.addAttribute("totalItems", citasPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", buildConsultasQuerySuffix(query, fecha, columnFilters));
         model.addAttribute("doctorOptions", doctorOptions);
         model.addAttribute("tipoOptions", TIPO_OPTIONS);
         for (int i = 0; i < columnFilters.size(); i++) {
@@ -105,6 +124,119 @@ public class ConsultasController {
         model.addAttribute("pacienteAtencionBase", "/pacientes");
 
         return "citas/consultas";
+    }
+
+    private Page<Cita> buscarConsultasPaginadas(Long clinicaId,
+                                                String q,
+                                                LocalDate fecha,
+                                                List<String> columnFilters,
+                                                Pageable pageable) {
+        LocalDate fechaFiltro = fecha;
+        String cf0 = safeTrim(columnFilters.get(0));
+        if (!cf0.isBlank()) {
+            try {
+                fechaFiltro = LocalDate.parse(cf0);
+            } catch (Exception ignored) {
+            }
+        }
+
+        Specification<Cita> spec = (root, query, cb) -> cb.equal(root.get("clinica").get("id"), clinicaId);
+
+        if (fechaFiltro != null) {
+            LocalDateTime inicio = fechaFiltro.atStartOfDay();
+            LocalDateTime fin = fechaFiltro.plusDays(1).atStartOfDay().minusNanos(1);
+            spec = spec.and((root, query, cb) -> cb.between(root.get("fechaHora"), inicio, fin));
+        }
+
+        String queryText = safeTrim(q);
+        if (!queryText.isBlank()) {
+            String like = "%" + queryText.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("paciente").get("nombres")), like),
+                    cb.like(cb.lower(root.get("paciente").get("apellidos")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("paciente").get("telefono"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("motivo"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("doctorAsignado"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("doctorSuplente"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("doctor").get("nombreCompleto"), "")), like)
+            ));
+        }
+
+        String cf1 = safeTrim(columnFilters.get(1));
+        if (!cf1.isBlank()) {
+            String like = "%" + cf1.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("paciente").get("nombres")), like),
+                    cb.like(cb.lower(root.get("paciente").get("apellidos")), like)
+            ));
+        }
+
+        String cf2 = safeTrim(columnFilters.get(2));
+        if (!cf2.isBlank()) {
+            try {
+                Integer edad = Integer.parseInt(cf2);
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("paciente").get("edad"), edad));
+            } catch (Exception ignored) {
+            }
+        }
+
+        String cf3 = safeTrim(columnFilters.get(3));
+        if (!cf3.isBlank()) {
+            String like = "%" + cf3.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("paciente").get("telefono"), "")), like));
+        }
+
+        String cf4 = safeTrim(columnFilters.get(4));
+        if (!cf4.isBlank()) {
+            String like = "%" + cf4.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("motivo"), "")), like));
+        }
+
+        String cf5 = safeTrim(columnFilters.get(5)).toUpperCase(Locale.ROOT);
+        if ("PRIMERA".equals(cf5)) {
+            spec = spec.and((root, query, cb) -> cb.like(cb.upper(cb.coalesce(root.get("motivo"), "")), "PRIMERA_CONSULTA - %"));
+        } else if ("RE_CONSULTA".equals(cf5)) {
+            spec = spec.and((root, query, cb) -> cb.like(cb.upper(cb.coalesce(root.get("motivo"), "")), "RECONSULTA - %"));
+        }
+
+        String cf6 = safeTrim(columnFilters.get(6));
+        if (!cf6.isBlank()) {
+            String like = "%" + cf6.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(cb.coalesce(root.get("doctorAsignado"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("doctor").get("nombreCompleto"), "")), like)
+            ));
+        }
+
+        String cf7 = safeTrim(columnFilters.get(7));
+        if (!cf7.isBlank()) {
+            String like = "%" + cf7.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("doctorSuplente"), "")), like));
+        }
+
+        return citaRepository.findAll(spec, pageable);
+    }
+
+    private String buildConsultasQuerySuffix(String q, LocalDate fecha, List<String> columnFilters) {
+        StringBuilder out = new StringBuilder();
+        appendQueryParam(out, "q", safeTrim(q));
+        if (fecha != null) {
+            appendQueryParam(out, "fecha", fecha.toString());
+        }
+        for (int i = 0; i < columnFilters.size(); i++) {
+            appendQueryParam(out, "cf" + i, safeTrim(columnFilters.get(i)));
+        }
+        return out.toString();
+    }
+
+    private void appendQueryParam(StringBuilder out, String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        out.append("&")
+                .append(key)
+                .append("=")
+                .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
     }
 
     @GetMapping("/consultas/excel")

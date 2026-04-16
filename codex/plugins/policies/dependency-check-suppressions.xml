@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress until="2026-10-31Z">
+        <notes><![CDATA[
+Owner: seguridad-medident
+Reason: CVE-2022-24196 is documented for iText 7.x (NVD/MITRE), while this project uses com.itextpdf:itextpdf:5.5.13.3.
+Scope: only package com.itextpdf:itextpdf@5.5.13.3.
+Revalidation date: 2026-10-31.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.itextpdf/itextpdf@5\.5\.13\.3$</packageUrl>
+        <cve>CVE-2022-24196</cve>
+    </suppress>
+
+    <suppress until="2026-10-31Z">
+        <notes><![CDATA[
+Owner: seguridad-medident
+Reason: CVE-2022-24197 is documented for iText 7.1.17/7.x ranges (NVD/MITRE), while this project uses com.itextpdf:itextpdf:5.5.13.3.
+Scope: only package com.itextpdf:itextpdf@5.5.13.3.
+Revalidation date: 2026-10-31.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.itextpdf/itextpdf@5\.5\.13\.3$</packageUrl>
+        <cve>CVE-2022-24197</cve>
+    </suppress>
+</suppressions>

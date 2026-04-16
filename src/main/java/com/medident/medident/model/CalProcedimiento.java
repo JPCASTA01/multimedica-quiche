@@ -21,6 +21,9 @@ public class CalProcedimiento {
     @Column(nullable = true)
     private Long habitacionId;
 
+    @Column(nullable = true)
+    private Long notaOperatoriaCuentaId;
+
     @Column(nullable = false)
     private String quirofano;
 
@@ -113,6 +116,14 @@ public class CalProcedimiento {
 
     public void setHabitacionId(Long habitacionId) {
         this.habitacionId = habitacionId;
+    }
+
+    public Long getNotaOperatoriaCuentaId() {
+        return notaOperatoriaCuentaId;
+    }
+
+    public void setNotaOperatoriaCuentaId(Long notaOperatoriaCuentaId) {
+        this.notaOperatoriaCuentaId = notaOperatoriaCuentaId;
     }
 
     public String getQuirofano() {

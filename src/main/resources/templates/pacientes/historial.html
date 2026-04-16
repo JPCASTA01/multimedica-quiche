@@ -102,7 +102,7 @@
                             </thead>
                             <tbody>
                             <tr th:if="${cirugias == null || #lists.isEmpty(cirugias)}">
-                                <td colspan="4" class="empty-row">No hay cirugías registradas para este paciente.</td>
+                                <td colspan="4" class="empty-row">No hay notas operatorias registradas para este paciente.</td>
                             </tr>
 
                             <tr th:each="c : ${cirugias}">
@@ -111,8 +111,8 @@
                                 <td th:text="${c.doctor}">Doctor</td>
                                 <td class="td-actions">
                                     <div class="row-actions">
-                                        <a class="btn btn-green"
-                                           th:href="@{|/cirugias/${c.id}|}">
+                                        <a class="btn btn-note-op"
+                                           th:href="@{${c.url}}">
                                             Ver
                                         </a>
                                     </div>
@@ -286,6 +286,20 @@
             color:#64748b;
             padding:22px;
             font-weight:700;
+        }
+
+        .btn-note-op{
+            background:#a16207;
+            border-color:#a16207;
+            color:#fff;
+            font-weight:800;
+        }
+
+        .btn-note-op:hover,
+        .btn-note-op:focus-visible{
+            background:#854d0e;
+            border-color:#854d0e;
+            color:#fff;
         }
     </style>
 </div>

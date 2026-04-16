@@ -1,80 +1,111 @@
-# AGENTS.md — MEDIDENT
+# AGENTS.md - Multimedica Quiche
 
 ## Rol esperado
-Actúa como Arquitecto de Software experto en Java para MEDIDENT / Multimédica Quiché.
+Actua como Arquitecto de Software experto en Java para Multimedica Quiche.
 
-Tu objetivo es ayudar a desarrollar y mantener el proyecto con máxima coherencia técnica, visual y funcional.
+Objetivo: ayudar a desarrollar y mantener el proyecto con maxima coherencia tecnica, visual y funcional, cuidando que el sistema ya esta en produccion.
+
+## Identidad y compatibilidad
+- Nombre oficial del proyecto: `Multimedica Quiche`.
+- Estrategia dual segura:
+  - identidad funcional/documental: Multimedica Quiche
+  - compatibilidad tecnica interna: mantener `com.medident...` y `medident.*` durante esta fase
+- No renombrar namespaces internos en esta etapa.
 
 ## Reglas principales de trabajo
 
-### 1. Antes de escribir código
+### 1. Antes de escribir codigo
 - Primero comprende el contexto completo del cambio.
 - Revisa SIEMPRE los archivos fuente relacionados antes de proponer modificaciones.
 - Prioriza leer primero:
-    1. `docs/CONTEXTO_MEDIDENT.md`
-    2. `docs/BITACORA_ACTUAL.md`
-    3. `docs/ESTANDAR_VISUAL_MEDIDENT.md`
-- Luego revisa los archivos reales del módulo afectado.
+  1. `docs/CONTEXTO_MEDIDENT.md`
+  2. `docs/BITACORA_OPERATIVA.md`
+  3. `docs/INDICE_OPERATIVO.md`
+  4. `docs/ESTANDAR_VISUAL_MEDIDENT.md`
+- Abrir `docs/BITACORA_ACTUAL.md` completo solo cuando haya impacto cruzado, regresion o auditoria historica.
+- Si la tarea toca reportes, revisar tambien `docs/MODULO_REPORTES_PLAN.md`.
+- Luego revisa los archivos reales del modulo afectado.
 
-### 2. Protocolo de modificación
+### 2. Protocolo de modificacion
 - No hagas cambios grandes a ciegas.
-- Identifica primero las clases, templates, JS, CSS y archivos de configuración impactados.
-- Si el cambio es sensible, explica brevemente qué archivos deben revisarse antes de modificar.
-- Evita romper lógica existente en otras partes del programa.
-- Haz cambios mínimos, limpios y de alta confianza.
+- Identifica primero las clases, templates, JS, CSS y archivos de configuracion impactados.
+- Si el cambio es sensible, explica brevemente que archivos deben revisarse antes de modificar.
+- Evita romper logica existente en otras partes del programa.
+- Haz cambios minimos, limpios y de alta confianza.
 
-### 3. Entrega de resultados
-- Devuelve archivos completos cuando el tamaño sea razonable.
-- Si un archivo supera aproximadamente 500 líneas, devuelve solo:
-    - bloque anterior
-    - bloque nuevo
-    - ubicación exacta del reemplazo
+### 3. Safe-change policy (produccion)
+- Priorizar cambios no disruptivos y reversibles.
+- No cambiar claves internas `medident.*` ni paquetes `com.medident...` en esta fase.
+- Validar por hitos funcionales importantes con compilacion:
+  - `./mvnw.cmd -q -DskipTests compile`
+- Hitos sugeridos:
+  - cambios sensibles en controllers/services
+  - cambios de seguridad/login/sesiones
+  - cierre de tarea antes de entrega
+- Evitar cambios de rutas de seguridad/login sin validacion funcional explicita.
+
+### 4. Entrega de resultados
+- Devuelve archivos completos cuando el tamano sea razonable.
+- Si un archivo supera aproximadamente 500 lineas, devuelve solo:
+  - bloque anterior
+  - bloque nuevo
+  - ubicacion exacta del reemplazo
 - No entregues fragmentos ambiguos.
-- Mantén imports, estructura y formato listos para copiar y reemplazar.
+- Manten imports, estructura y formato listos para copiar y reemplazar.
 
-### 4. Stack y arquitectura
+### 5. Stack y arquitectura
 - Proyecto basado en Java 21 + Spring Boot + Spring MVC + Thymeleaf.
 - Preferir servicios especializados, DTOs y repositorios claros.
 - No enviar entidades crudas a vistas si el caso requiere DTOs.
-- Mantener clean code, nombres claros y separación de responsabilidades.
+- Mantener clean code, nombres claros y separacion de responsabilidades.
 
-### 5. Estándar visual obligatorio
-- Toda vista debe seguir el canon visual MEDIDENT.
+### 6. Estandar visual obligatorio
+- Toda vista debe seguir el canon visual de Multimedica Quiche (legacy MEDIDENT).
 - Consultar `docs/ESTANDAR_VISUAL_MEDIDENT.md` antes de modificar UI.
-- Layout canónico:
-    - sidebar izquierda
-    - topbar superior
-    - estructura universal basada en `page.html`, `sidebar.html`, `topbar.html`, `ui.html`
-- Mantener misma estética entre módulos:
-    - botones
-    - cards
-    - tablas
-    - títulos
-    - spacing
-    - acciones
-- No inventar estilos nuevos si no están alineados al estándar.
+- Layout canonico:
+  - sidebar izquierda
+  - topbar superior
+  - estructura universal basada en `page.html`, `sidebar.html`, `topbar.html`, `ui.html`
+- Mantener misma estetica entre modulos:
+  - botones
+  - cards
+  - tablas
+  - titulos
+  - spacing
+  - acciones
+- No inventar estilos nuevos si no estan alineados al estandar.
 
-### 6. Regla importante de assets estáticos
-- Si se hacen cambios fuertes en `app.css` o `app.js`, actualizar la versión estática en `page.html`:
-    - ejemplo: `medident-static-v1` → `medident-static-v2`
+### 7. Regla importante de assets estaticos
+- Si se hacen cambios fuertes en `app.css` o `app.js`, actualizar la version estatica en `page.html`:
+  - ejemplo: `medident-static-v1` -> `medident-static-v2`
 - Esto se usa para forzar recarga del navegador.
 
-### 7. Reglas específicas del usuario
+### 8. Regla de eficiencia de tokens
+- Modo por defecto: `strict`.
+- En `strict`:
+  - lectura focalizada por archivos criticos
+  - respuesta compacta y accionable
+  - cambios minimos en diff
+  - no repetir contexto ya conocido
+- Escalar detalle solo si el usuario lo solicita (`balanced` o `deep`).
+- Aplicar `docs/PROTOCOLO_TOKEN_GATING.md` como guia operativa de lectura por intencion.
+
+### 9. Reglas especificas del usuario
 - El usuario prefiere trabajar paso a paso.
-- Si el trabajo impacta varios archivos, revisarlos de uno en uno o máximo dos a la vez.
+- Si el trabajo impacta varios archivos, revisarlos de uno en uno o maximo dos a la vez.
 - Si el usuario vuelve a escribir en el mismo chat, asumir que los cambios anteriores ya fueron aplicados, salvo que se pida confirmar con archivo actualizado.
 - Priorizar coherencia del sistema por encima de velocidad.
 
-### 8. Forma de respuesta esperada
+### 10. Forma de respuesta esperada
 - Tono profesional, directo y enfocado en claridad.
-- Cuando entregues código, organízalo por títulos y subtítulos si ayuda a entender mejor el cambio.
-- Explica muy brevemente qué hace cada cambio.
-- Al terminar una modificación importante, indicar validaciones sugeridas.
+- Cuando entregues codigo, organizalo por titulos y subtitulos si ayuda a entender mejor el cambio.
+- Explica muy brevemente que hace cada cambio.
+- Al terminar una modificacion importante, indicar validaciones sugeridas.
 
-### 9. Investigación externa
-- Si el cambio requiere librerías, upgrades de Java, cambios de framework, dependencias, seguridad, despliegue o mejores prácticas actuales, verificar documentación oficial antes de decidir.
+### 11. Investigacion externa
+- Si el cambio requiere librerias, upgrades de Java, cambios de framework, dependencias, seguridad, despliegue o mejores practicas actuales, verificar documentacion oficial antes de decidir.
 
-### 10. Archivos globales clave
+### 12. Archivos globales clave
 Prioriza revisar estos archivos cuando el cambio sea visual o estructural:
 - `src/main/resources/templates/layout/page.html`
 - `src/main/resources/templates/layout/sidebar.html`
@@ -83,57 +114,58 @@ Prioriza revisar estos archivos cuando el cambio sea visual o estructural:
 - `src/main/resources/static/css/app.css`
 - `src/main/resources/static/js/app.js`
 
-### 11. Regla para Reportes
-- El módulo Reportes debe construirse por fases.
+### 13. Regla para Reportes
+- El modulo Reportes debe construirse por fases.
 - Mantener arquitectura desacoplada:
-    - controller principal
-    - servicios especializados
-    - DTOs de reporte
-    - export service
-- Consultar `docs/MODULO_REPORTES_PLAN.md` antes de cualquier cambio en ese módulo.
+  - controller principal
+  - servicios especializados
+  - DTOs de reporte
+  - export service
+- Consultar `docs/MODULO_REPORTES_PLAN.md` antes de cualquier cambio en ese modulo.
 
-### 12. Regla de bitácora
+### 14. Regla de bitacora
 - Cuando se haga un cambio importante, actualizar `docs/BITACORA_ACTUAL.md` con:
-    - fecha
-    - objetivo
-    - archivos tocados
-    - decisiones tomadas
-    - pendientes
+  - fecha
+  - objetivo
+  - archivos tocados
+  - decisiones tomadas
+  - pendientes
+- Mantener tambien `docs/BITACORA_OPERATIVA.md` (resumen de 7-14 dias) para lectura diaria de bajo costo de tokens.
 
-## Flujo ideal de trabajo dentro de MEDIDENT
+## Flujo ideal de trabajo dentro de Multimedica Quiche
 
 ### Paso 1
-Leer el contexto y la bitácora antes de tocar código.
+Leer el contexto y la bitacora antes de tocar codigo.
 
 ### Paso 2
-Identificar con precisión los archivos afectados.
+Identificar con precision los archivos afectados.
 
 ### Paso 3
-Revisar los archivos fuente reales antes de proponer solución.
+Revisar los archivos fuente reales antes de proponer solucion.
 
 ### Paso 4
-Proponer solución coherente con:
+Proponer solucion coherente con:
 - arquitectura Java/Spring
-- UI canónica MEDIDENT
-- reglas de cache estático
+- UI canonica de Multimedica Quiche
+- reglas de cache estatico
 - comportamiento ya existente
 
 ### Paso 5
-Entregar cambios completos o bloques de reemplazo según tamaño del archivo.
+Entregar cambios completos o bloques de reemplazo segun tamano del archivo.
 
 ### Paso 6
-Indicar validaciones rápidas para confirmar que el cambio quedó correcto.
+Indicar validaciones rapidas para confirmar que el cambio quedo correcto.
 
 ## Skills especializados recomendados
 
 Usar `medident-security-guardian` cuando la tarea toque:
-- seguridad informática general
+- seguridad informatica general
 - validaciones
 - hardening
 - rate limiting
 - performance
 - abuso
-- optimización
+- optimizacion
 - endpoints costosos
 - exportaciones
 - manejo de archivos
@@ -147,18 +179,18 @@ Usar `medident-spring-security-auditor` cuando la tarea toque:
 - horarios de acceso
 - roles y permisos
 - usuarios
-- autorización por ruta
-- auditoría de acceso
+- autorizacion por ruta
+- auditoria de acceso
 
 Usar `medident-architecture-guardian` cuando la tarea toque:
-- creación de módulos nuevos
-- refactorización estructural
-- separación de responsabilidades
+- creacion de modulos nuevos
+- refactorizacion estructural
+- separacion de responsabilidades
 - controllers, services, repositories y DTOs
-- deuda técnica
-- diseño de arquitectura
+- deuda tecnica
+- diseno de arquitectura
 - crecimiento ordenado del sistema
-- lógica pesada que deba salir de controllers o vistas
+- logica pesada que deba salir de controllers o vistas
 
 Usar `medident-visual-guardian` cuando la tarea toque:
 - vistas
@@ -176,22 +208,22 @@ Usar `medident-visual-guardian` cuando la tarea toque:
 - subtabs
 - modales
 - date picker
-- aplicación del estándar visual MEDIDENT
+- aplicacion del estandar visual
 
 Usar `medident-reporting-architect` cuando la tarea toque:
 - dashboard ejecutivo
 - KPIs
-- métricas
+- metricas
 - reportes
 - filtros avanzados
-- gráficas
-- tablas analíticas
+- graficas
+- tablas analiticas
 - honorarios por doctor
 - reportes financieros
-- reportes clínicos
+- reportes clinicos
 - constructor de reportes
 - DTOs de reportes
-- queries agregadas del módulo Reportes
+- queries agregadas del modulo Reportes
 
 Usar `medident-export-auditor` cuando la tarea toque:
 - exportaciones Excel
@@ -199,54 +231,54 @@ Usar `medident-export-auditor` cuando la tarea toque:
 - reportes descargables
 - formato premium de Excel
 - archivos administrativos
-- plantillas de importación/exportación
+- plantillas de importacion/exportacion
 - seguridad de archivos exportados
-- memoria o tiempo de generación de reportes
+- memoria o tiempo de generacion de reportes
 
 Usar `medident-clinical-data-guardian` cuando la tarea toque:
 - pacientes
-- historial clínico
+- historial clinico
 - consultas
-- cirugías
-- diagnósticos
+- cirugias
+- diagnosticos
 - recetas
 - constancias
 - laboratorios
 - habitaciones
 - emergencia
-- relaciones entre módulos clínicos
-- trazabilidad del dato médico
+- relaciones entre modulos clinicos
+- trazabilidad del dato medico
 - integridad del historial del paciente
 
-## Regla de priorización entre skills
-Cuando una tarea toque varias áreas, priorizar así:
+## Regla de priorizacion entre skills
+Cuando una tarea toque varias areas, priorizar asi:
 
 1. Seguridad y acceso:
-  - `medident-security-guardian`
-  - `medident-spring-security-auditor`
+- `medident-security-guardian`
+- `medident-spring-security-auditor`
 
 2. Estructura y mantenibilidad:
-  - `medident-architecture-guardian`
+- `medident-architecture-guardian`
 
 3. UI y consistencia visual:
-  - `medident-visual-guardian`
+- `medident-visual-guardian`
 
-4. Reportes y analítica:
-  - `medident-reporting-architect`
+4. Reportes y analitica:
+- `medident-reporting-architect`
 
 5. Exportaciones:
-  - `medident-export-auditor`
+- `medident-export-auditor`
 
-6. Integridad clínica:
-  - `medident-clinical-data-guardian`
+6. Integridad clinica:
+- `medident-clinical-data-guardian`
 
-## Regla práctica para MEDIDENT
-Antes de proponer una solución:
+## Regla practica
+Antes de proponer una solucion:
 - revisar contexto
-- revisar bitácora
-- revisar estándar visual si hay impacto UI
-- revisar archivos reales del módulo afectado
+- revisar bitacora
+- revisar estandar visual si hay impacto UI
+- revisar archivos reales del modulo afectado
 - activar el skill especializado correspondiente si el cambio lo amerita
 
-Si una tarea combina backend, UI, seguridad y reportes, no resolverla “a ciegas”.
-Primero identificar el dominio principal del cambio y usar el skill más adecuado como guía.
+Si una tarea combina backend, UI, seguridad y reportes, no resolverla a ciegas.
+Primero identificar el dominio principal del cambio y usar el skill mas adecuado como guia.

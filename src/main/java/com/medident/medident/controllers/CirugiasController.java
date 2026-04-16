@@ -17,6 +17,11 @@ import com.medident.medident.services.GmHabitacionService;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -37,6 +44,7 @@ import java.util.stream.Collectors;
 
 @Controller
 public class CirugiasController {
+    private static final int DEFAULT_PAGE_SIZE = 25;
 
     private static final DateTimeFormatter F_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter F_HORA  = DateTimeFormatter.ofPattern("HH:mm");
@@ -45,6 +53,7 @@ public class CirugiasController {
     private final CalProcedimientoRepository procedimientoRepository;
     private final CirugiaDocumentoRepository documentoRepository;
     private final CirugiaNotaEntryRepository notaEntryRepository;
+    private final NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository;
     private final UsuarioRepository usuarioRepository;
     private final GmHabitacionService gmHabitacionService;
     private final ArchivoStorageService archivoStorageService;
@@ -53,6 +62,7 @@ public class CirugiasController {
             CalProcedimientoRepository procedimientoRepository,
             CirugiaDocumentoRepository documentoRepository,
             CirugiaNotaEntryRepository notaEntryRepository,
+            NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository,
             UsuarioRepository usuarioRepository,
             GmHabitacionService gmHabitacionService,
             ArchivoStorageService archivoStorageService
@@ -60,6 +70,7 @@ public class CirugiasController {
         this.procedimientoRepository = procedimientoRepository;
         this.documentoRepository = documentoRepository;
         this.notaEntryRepository = notaEntryRepository;
+        this.notaOperatoriaCuentaRepository = notaOperatoriaCuentaRepository;
         this.usuarioRepository = usuarioRepository;
         this.gmHabitacionService = gmHabitacionService;
         this.archivoStorageService = archivoStorageService;
@@ -69,17 +80,32 @@ public class CirugiasController {
     // INDEX
     // ==========================
     @GetMapping("/cirugias")
-    public String cirugias(Model model, Principal principal) {
+    public String cirugias(Model model,
+                           Principal principal,
+                           @RequestParam(name = "paciente", required = false) String paciente,
+                           @RequestParam(name = "dx", required = false) String dx,
+                           @RequestParam(defaultValue = "1") int page,
+                           @RequestParam(defaultValue = "25") int size) {
         Usuario usuario = usuarioActual(principal);
         Long clinicaId = usuario.getClinica().getId();
 
-        List<CalProcedimiento> procedimientos = procedimientoRepository.findByClinica_IdOrderByFechaHoraDesc(clinicaId);
+        int currentPage = Math.max(1, page);
+        int pageSize = (size == DEFAULT_PAGE_SIZE) ? DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize, Sort.by(Sort.Direction.DESC, "fechaHora"));
 
+        Page<CalProcedimiento> procedimientosPage = buscarCirugiasPaginadas(clinicaId, paciente, dx, pageable);
         List<CirugiaRow> rows = new ArrayList<>();
-        for (CalProcedimiento p : procedimientos) rows.add(toRow(p));
+        for (CalProcedimiento p : procedimientosPage.getContent()) rows.add(toRow(p));
 
         model.addAttribute("rows", rows);
         model.addAttribute("activeKey", "citas");
+        model.addAttribute("pacienteFiltro", safeTrim(paciente));
+        model.addAttribute("dxFiltro", safeTrim(dx));
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, procedimientosPage.getTotalPages()));
+        model.addAttribute("totalItems", procedimientosPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", buildCirugiasQuerySuffix(paciente, dx));
 
         model.addAttribute("backHref", "/citas/calendario?view=dia");
         model.addAttribute("nuevoHref", "/citas/nuevo-procedimiento?returnTo=/cirugias");
@@ -92,6 +118,48 @@ public class CirugiasController {
         model.addAttribute("fCirugia", unique(rows.stream().map(r -> r.tituloCirugia).toList()));
 
         return "cirugias/index";
+    }
+
+    private Page<CalProcedimiento> buscarCirugiasPaginadas(Long clinicaId,
+                                                            String paciente,
+                                                            String dx,
+                                                            Pageable pageable) {
+        Specification<CalProcedimiento> spec = (root, query, cb) -> cb.equal(root.get("clinica").get("id"), clinicaId);
+
+        String pacienteFiltro = safeTrim(paciente);
+        if (!pacienteFiltro.isBlank()) {
+            String like = "%" + pacienteFiltro.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(cb.coalesce(root.get("pacienteNombreSnapshot"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("paciente").get("nombres"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("paciente").get("apellidos"), "")), like)
+            ));
+        }
+
+        String dxFiltro = safeTrim(dx);
+        if (!dxFiltro.isBlank()) {
+            String like = "%" + dxFiltro.toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("tituloCirugiaSnapshot"), "")), like));
+        }
+
+        return procedimientoRepository.findAll(spec, pageable);
+    }
+
+    private String buildCirugiasQuerySuffix(String paciente, String dx) {
+        StringBuilder out = new StringBuilder();
+        appendQueryParam(out, "paciente", safeTrim(paciente));
+        appendQueryParam(out, "dx", safeTrim(dx));
+        return out.toString();
+    }
+
+    private void appendQueryParam(StringBuilder out, String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        out.append("&")
+                .append(key)
+                .append("=")
+                .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
     }
 
     // ==========================
@@ -246,6 +314,24 @@ public class CirugiasController {
     // ==========================
     // VER CIRUGÍA
     // ==========================
+    @GetMapping("/cirugias/{id}/notas")
+    public String resolverNotas(@PathVariable Long id, Principal principal) {
+        Usuario usuario = usuarioActual(principal);
+        Long clinicaId = usuario.getClinica().getId();
+
+        CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
+                .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
+
+        if (p.getNotaOperatoriaCuentaId() != null) {
+            Optional<NotaOperatoriaCuenta> cuentaOpt = notaOperatoriaCuentaRepository.findByIdAndClinica_Id(p.getNotaOperatoriaCuentaId(), clinicaId);
+            if (cuentaOpt.isPresent() && !cuentaOpt.get().isFinalizada()) {
+                return "redirect:/gastos-medicos/habitaciones/notas-cuenta/" + cuentaOpt.get().getId();
+            }
+        }
+
+        return "redirect:/cirugias/" + id;
+    }
+
     @GetMapping("/cirugias/{id}")
     public String verCirugia(@PathVariable Long id, Model model, Principal principal) {
         Usuario usuario = usuarioActual(principal);
@@ -793,6 +879,10 @@ public class CirugiasController {
 
     private static String norm(String s) {
         return (s == null) ? "" : s.trim().toLowerCase();
+    }
+
+    private static String safeTrim(String s) {
+        return s == null ? "" : s.trim();
     }
 
     private static String safeFilename(String name) {

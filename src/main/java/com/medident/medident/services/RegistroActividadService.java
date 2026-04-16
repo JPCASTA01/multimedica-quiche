@@ -7,6 +7,9 @@ import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.RegistroActividadRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.session.SessionInformation;
@@ -27,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 @Service
 public class RegistroActividadService {
@@ -263,6 +267,87 @@ public class RegistroActividadService {
             }
         }
         return rows;
+    }
+
+    public Page<RegistroActividadAccesoRow> obtenerActividadAccesoPaginada(LocalDate fecha,
+                                                                            List<String> columnFilters,
+                                                                            Pageable pageable) {
+        List<String> filters = normalizarColumnFilters(columnFilters);
+        String fechaFilter = filters.size() > 0 ? safeTrim(filters.get(0)) : "";
+        LocalDate targetDate = fecha;
+        if (!fechaFilter.isBlank()) {
+            try {
+                targetDate = LocalDate.parse(fechaFilter);
+            } catch (Exception ignored) {
+            }
+        }
+
+        Specification<RegistroActividad> spec = Specification.where((root, query, cb) ->
+                root.get("accion").in(ACCION_LOGIN, ACCION_LOGOUT, ACCION_ACCESO_DENEGADO, ACCION_LOGIN_FALLIDO)
+        );
+
+        if (targetDate != null) {
+            LocalDateTime inicio = targetDate.atStartOfDay();
+            LocalDateTime fin = targetDate.plusDays(1).atStartOfDay().minusNanos(1);
+            spec = spec.and((root, query, cb) -> cb.between(root.get("fechaHora"), inicio, fin));
+        }
+
+        if (filters.size() > 1 && !safeTrim(filters.get(1)).isBlank()) {
+            String like = "%" + safeTrim(filters.get(1)).toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("usuarioNombre"), "")), like));
+        }
+
+        if (filters.size() > 2 && !safeTrim(filters.get(2)).isBlank()) {
+            String like = "%" + safeTrim(filters.get(2)).toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("rol"), "")), like));
+        }
+
+        if (filters.size() > 3 && !safeTrim(filters.get(3)).isBlank()) {
+            String like = "%" + safeTrim(filters.get(3)).toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(cb.coalesce(root.get("modulo"), "")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("descripcion"), "")), like)
+            ));
+        }
+
+        if (filters.size() > 4 && !safeTrim(filters.get(4)).isBlank()) {
+            String evento = safeTrim(filters.get(4)).toUpperCase(Locale.ROOT);
+            if ("BLOQUEO".equals(evento)) {
+                spec = spec.and((root, query, cb) -> cb.and(
+                        cb.equal(root.get("accion"), ACCION_LOGIN_FALLIDO),
+                        cb.or(
+                                cb.like(cb.lower(cb.coalesce(root.get("descripcion"), "")), "%bloqueo%"),
+                                cb.like(cb.lower(cb.coalesce(root.get("descripcion"), "")), "%limite de sesiones%"),
+                                cb.like(cb.lower(cb.coalesce(root.get("descripcion"), "")), "%sesiones excedido%")
+                        )
+                ));
+            } else {
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("accion"), evento));
+            }
+        }
+
+        if (filters.size() > 5 && !safeTrim(filters.get(5)).isBlank()) {
+            String like = "%" + safeTrim(filters.get(5)).toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("descripcion"), "")), like));
+        }
+
+        if (filters.size() > 6 && !safeTrim(filters.get(6)).isBlank()) {
+            String like = "%" + safeTrim(filters.get(6)).toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("resultado"), "")), like));
+        }
+
+        if (filters.size() > 7 && !safeTrim(filters.get(7)).isBlank()) {
+            String like = "%" + safeTrim(filters.get(7)).toLowerCase(Locale.ROOT) + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("ip"), "")), like));
+        }
+
+        Page<RegistroActividad> page = registroActividadRepository.findAll(spec, pageable);
+        List<RegistroActividadAccesoRow> rows = page.getContent().stream()
+                .map(this::toAccesoRow)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toList());
+
+        return new PageImpl<>(rows, pageable, page.getTotalElements());
     }
 
     public List<RegistroActividadAccesoRow> filtrarActividadAcceso(List<RegistroActividadAccesoRow> source,

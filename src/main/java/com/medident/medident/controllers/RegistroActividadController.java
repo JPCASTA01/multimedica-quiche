@@ -23,6 +23,10 @@ import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +39,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -44,6 +50,7 @@ import java.util.Locale;
 @Controller
 @RequestMapping("/general/actividad")
 public class RegistroActividadController {
+    private static final int DEFAULT_PAGE_SIZE = 25;
     private static final DateTimeFormatter DATE_TIME_EXPORT_FORMAT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy hh:mma", Locale.forLanguageTag("es-GT"));
 
@@ -65,6 +72,8 @@ public class RegistroActividadController {
                          @RequestParam(required = false) String cf5,
                          @RequestParam(required = false) String cf6,
                          @RequestParam(required = false) String cf7,
+                         @RequestParam(defaultValue = "1") int page,
+                         @RequestParam(defaultValue = "25") int size,
                          Model model,
                          Authentication authentication) {
 
@@ -74,16 +83,25 @@ public class RegistroActividadController {
         String fechaFiltro = columnFilters.isEmpty() ? "" : columnFilters.get(0);
         LocalDate fechaSeleccionada = fechaFiltro.isBlank() ? LocalDate.now() : LocalDate.parse(fechaFiltro);
         columnFilters.set(0, fechaSeleccionada.toString());
-
-        List<RegistroActividadAccesoRow> allRows = registroActividadService.obtenerActividadAcceso(fechaSeleccionada);
-        List<RegistroActividadAccesoRow> rows = registroActividadService.filtrarActividadAcceso(allRows, columnFilters);
+        int currentPage = Math.max(1, page);
+        int pageSize = (size == DEFAULT_PAGE_SIZE) ? DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize, Sort.by(Sort.Direction.DESC, "fechaHora"));
+        Page<RegistroActividadAccesoRow> rowsPage =
+                registroActividadService.obtenerActividadAccesoPaginada(fechaSeleccionada, columnFilters, pageable);
+        List<RegistroActividadAccesoRow> rows = rowsPage.getContent();
         List<UsuarioSesionActivaRow> usuariosActivos = registroActividadService.obtenerUsuariosActivos();
+        List<RegistroActividadAccesoRow> rowsForOptions = registroActividadService.obtenerActividadAcceso(fechaSeleccionada);
 
         cargarUsuarioTopbar(model, authentication);
 
         model.addAttribute("rows", rows);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, rowsPage.getTotalPages()));
+        model.addAttribute("totalItems", rowsPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", buildQuerySuffix(columnFilters));
         model.addAttribute("usuariosActivos", usuariosActivos);
-        model.addAttribute("moduloOptions", registroActividadService.modulosAccesoDisponibles(allRows));
+        model.addAttribute("moduloOptions", registroActividadService.modulosAccesoDisponibles(rowsForOptions));
         model.addAttribute("eventoOptions", registroActividadService.eventosAccesoDisponibles());
         model.addAttribute("estadoOptions", registroActividadService.estadosAccesoDisponibles());
         model.addAttribute("totalUsuariosActivos", usuariosActivos.size());
@@ -94,6 +112,21 @@ public class RegistroActividadController {
         }
 
         return "general/actividad";
+    }
+
+    private String buildQuerySuffix(List<String> columnFilters) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < columnFilters.size(); i++) {
+            String value = columnFilters.get(i);
+            if (value == null || value.isBlank()) {
+                continue;
+            }
+            out.append("&cf")
+                    .append(i)
+                    .append("=")
+                    .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+        }
+        return out.toString();
     }
 
     @GetMapping("/excel")
