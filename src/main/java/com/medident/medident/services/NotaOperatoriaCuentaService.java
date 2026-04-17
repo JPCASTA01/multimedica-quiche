@@ -126,6 +126,7 @@ public class NotaOperatoriaCuentaService {
                     p.setIncisionCirugia(cuenta.getIncisionCirugia());
                     p.setNotaProcedimiento(cuenta.getNotaProcedimiento());
                     p.setNotaHallazgos(cuenta.getNotaHallazgos());
+                    p.setNotaCierre(cuenta.getNotaCierre());
                     p.setNotaComplicaciones(cuenta.getNotaComplicaciones());
                     p.setNotaEvolucion(cuenta.getNotaEvolucion());
                     p.setNotaOperatoriaCuentaId(cuenta.getId());
@@ -141,6 +142,7 @@ public class NotaOperatoriaCuentaService {
             String incisionCirugia,
             String notaProcedimiento,
             String notaHallazgos,
+            String notaCierre,
             String notaComplicaciones,
             String notaEvolucion
     ) {
@@ -151,6 +153,7 @@ public class NotaOperatoriaCuentaService {
         cuenta.setIncisionCirugia(incisionCirugia);
         cuenta.setNotaProcedimiento(notaProcedimiento);
         cuenta.setNotaHallazgos(notaHallazgos);
+        cuenta.setNotaCierre(notaCierre);
         cuenta.setNotaComplicaciones(notaComplicaciones);
         cuenta.setNotaEvolucion(notaEvolucion);
         cuenta.setUpdatedAt(LocalDateTime.now());

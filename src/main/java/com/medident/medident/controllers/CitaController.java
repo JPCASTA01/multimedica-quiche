@@ -1197,6 +1197,10 @@ public class CitaController {
                 "-",
                 "-",
                 null,
+                null,
+                null,
+                null,
+                null,
                 doctorAgenda,
                 doctorEspecialidad,
                 doctorBadgeStyle,
@@ -1281,6 +1285,10 @@ public class CitaController {
                 habitacion,
                 quirofano,
                 cirujanoAgenda,
+                safeTrim(p.getPrimerAyudante()),
+                safeTrim(p.getSegundoAyudante()),
+                safeTrim(p.getAnestesiologo()),
+                safeTrim(p.getEnfermeria()),
                 cirujanoAgenda,
                 doctorEspecialidad,
                 doctorBadgeStyle,
@@ -2393,6 +2401,10 @@ public class CitaController {
         private final String habitacion;
         private final String quirofano;
         private final String cirujano;
+        private final String primerAyudante;
+        private final String segundoAyudante;
+        private final String anestesiologo;
+        private final String enfermeria;
         private final String doctor;
         private final String doctorEspecialidad;
         private final String doctorBadgeStyle;
@@ -2422,6 +2434,10 @@ public class CitaController {
                 String habitacion,
                 String quirofano,
                 String cirujano,
+                String primerAyudante,
+                String segundoAyudante,
+                String anestesiologo,
+                String enfermeria,
                 String doctor,
                 String doctorEspecialidad,
                 String doctorBadgeStyle,
@@ -2445,6 +2461,10 @@ public class CitaController {
             this.habitacion = habitacion;
             this.quirofano = quirofano;
             this.cirujano = cirujano;
+            this.primerAyudante = primerAyudante;
+            this.segundoAyudante = segundoAyudante;
+            this.anestesiologo = anestesiologo;
+            this.enfermeria = enfermeria;
             this.doctor = doctor;
             this.doctorEspecialidad = doctorEspecialidad;
             this.doctorBadgeStyle = doctorBadgeStyle;
@@ -2474,7 +2494,8 @@ public class CitaController {
 
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, primerAyudante, segundoAyudante, anestesiologo, enfermeria,
+                    doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
                     colorClass, newTop, newHeight,
                     durationMin,
                     laneIndex, laneCount, leftPct, widthPct, conflict
@@ -2484,7 +2505,8 @@ public class CitaController {
         public CalendarItem withLane(int laneIdx) {
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, primerAyudante, segundoAyudante, anestesiologo, enfermeria,
+                    doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
                     colorClass, top, height,
                     duracionMinutos,
                     laneIdx, laneCount, leftPct, widthPct, conflict
@@ -2494,7 +2516,8 @@ public class CitaController {
         public CalendarItem withLaneMeta(int laneCount, int leftPct, int widthPct, boolean conflict) {
             return new CalendarItem(
                     id, tipo, fechaHora, paciente, diagnostico,
-                    habitacion, quirofano, cirujano, doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
+                    habitacion, quirofano, cirujano, primerAyudante, segundoAyudante, anestesiologo, enfermeria,
+                    doctor, doctorEspecialidad, doctorBadgeStyle, pacienteId, habitacionId,
                     colorClass, top, height,
                     duracionMinutos,
                     laneIndex, laneCount, leftPct, widthPct, conflict
@@ -2531,6 +2554,22 @@ public class CitaController {
 
         public String getCirujano() {
             return cirujano;
+        }
+
+        public String getPrimerAyudante() {
+            return primerAyudante;
+        }
+
+        public String getSegundoAyudante() {
+            return segundoAyudante;
+        }
+
+        public String getAnestesiologo() {
+            return anestesiologo;
+        }
+
+        public String getEnfermeria() {
+            return enfermeria;
         }
 
         public String getDoctor() {

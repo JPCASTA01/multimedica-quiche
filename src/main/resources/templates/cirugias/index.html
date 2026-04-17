@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page(
         'Cirugías - Multimedica Quiche',
@@ -136,7 +136,12 @@
                           data-enfermeria=${r.enfermeria}
                         ">
 
-                        <td th:text="${r.paciente}">Paciente</td>
+                        <td>
+                            <div class="cir-cell-stack">
+                                <div class="cir-main" th:text="${r.paciente}">Paciente</div>
+                                <div class="cir-sub cir-age-sub" th:if="${r.pacienteEdad != null}" th:text="${r.pacienteEdad}">Edad: 40 años</div>
+                            </div>
+                        </td>
 
                         <td>
                             <div class="cir-cell-stack">
@@ -361,6 +366,15 @@
                 .cir-sub{
                     opacity:.8;
                     text-align:center;
+                }
+                .cir-age-sub{
+                    font-size:.74rem;
+                    line-height:1;
+                    font-weight:700;
+                    white-space:nowrap;
+                    overflow:hidden;
+                    text-overflow:ellipsis;
+                    max-width:100%;
                 }
 
                 .th-filter {
@@ -776,3 +790,5 @@
     </div>
 </div>
 </html>
+
+

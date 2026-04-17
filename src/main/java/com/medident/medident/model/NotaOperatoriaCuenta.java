@@ -54,6 +54,9 @@ public class NotaOperatoriaCuenta {
     @Column(columnDefinition = "TEXT")
     private String notaComplicaciones;
 
+    @Column(columnDefinition = "TEXT")
+    private String notaCierre;
+
     public Long getId() { return id; }
 
     public Clinica getClinica() { return clinica; }
@@ -104,4 +107,7 @@ public class NotaOperatoriaCuenta {
 
     public String getNotaComplicaciones() { return notaComplicaciones; }
     public void setNotaComplicaciones(String notaComplicaciones) { this.notaComplicaciones = notaComplicaciones; }
+
+    public String getNotaCierre() { return notaCierre; }
+    public void setNotaCierre(String notaCierre) { this.notaCierre = notaCierre; }
 }

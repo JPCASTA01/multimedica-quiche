@@ -1285,6 +1285,7 @@ public class PacienteController {
                         valueOrDash(firstNonBlank(
                                 notaCoincidente.getDxPostOp(),
                                 notaCoincidente.getDxPreOp(),
+                                notaCoincidente.getNotaEvolucion(),
                                 cobro.getDiagnostico()
                         )),
                         "Pendiente",

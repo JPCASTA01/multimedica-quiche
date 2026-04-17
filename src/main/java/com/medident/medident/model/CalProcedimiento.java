@@ -88,6 +88,9 @@ public class CalProcedimiento {
     @Column(columnDefinition = "TEXT")
     private String notaComplicaciones;
 
+    @Column(columnDefinition = "TEXT")
+    private String notaCierre;
+
     // ===================== GETTERS / SETTERS =====================
 
     public Long getId() {
@@ -306,5 +309,13 @@ public class CalProcedimiento {
 
     public void setNotaComplicaciones(String notaComplicaciones) {
         this.notaComplicaciones = notaComplicaciones;
+    }
+
+    public String getNotaCierre() {
+        return notaCierre;
+    }
+
+    public void setNotaCierre(String notaCierre) {
+        this.notaCierre = notaCierre;
     }
 }

@@ -21,6 +21,19 @@ public class NotaOperatoriaCuentaDocumento {
         }
     }
 
+    public enum Seccion {
+        OPERATORIA, EVOLUCION;
+
+        public static Seccion from(String v) {
+            if (v == null) return OPERATORIA;
+            try {
+                return Seccion.valueOf(v.trim().toUpperCase());
+            } catch (Exception e) {
+                return OPERATORIA;
+            }
+        }
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,8 +45,14 @@ public class NotaOperatoriaCuentaDocumento {
     @Column(nullable = false)
     private Tipo tipo = Tipo.OTRO;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Seccion seccion = Seccion.OPERATORIA;
+
     @Column(nullable = false)
     private String nombreOriginal;
+
+    private String titulo;
 
     @Column(nullable = false)
     private String storedFilename;
@@ -57,8 +76,14 @@ public class NotaOperatoriaCuentaDocumento {
     public Tipo getTipo() { return tipo; }
     public void setTipo(Tipo tipo) { this.tipo = (tipo != null ? tipo : Tipo.OTRO); }
 
+    public Seccion getSeccion() { return seccion; }
+    public void setSeccion(Seccion seccion) { this.seccion = (seccion != null ? seccion : Seccion.OPERATORIA); }
+
     public String getNombreOriginal() { return nombreOriginal; }
     public void setNombreOriginal(String nombreOriginal) { this.nombreOriginal = nombreOriginal; }
+
+    public String getTitulo() { return titulo; }
+    public void setTitulo(String titulo) { this.titulo = titulo; }
 
     public String getStoredFilename() { return storedFilename; }
     public void setStoredFilename(String storedFilename) { this.storedFilename = storedFilename; }

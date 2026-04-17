@@ -33,7 +33,9 @@
 
         .gm-tabs{
             display:flex;
-            gap:10px;
+            align-items:center;
+            justify-content:center;
+            gap:0;
             flex-wrap:nowrap;
             overflow-x:auto;
             overflow-y:hidden;
@@ -46,6 +48,15 @@
             border-radius: 12px;
             font-weight: 900;
             white-space:nowrap;
+            flex:0 0 auto;
+        }
+        .gm-tabs .gm-tab-sep{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            color:#94a3b8;
+            font-weight:900;
+            padding:0 8px;
             flex:0 0 auto;
         }
         .gm-tabs a.gm-active{ box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
@@ -700,13 +711,18 @@
                 </div>
 
                 <div class="gm-actions">
-                    <a class="btn btn-back" th:href="@{/gastos-medicos/habitaciones}">Volver</a>
-
                     <a class="btn"
                        th:if="${gmMostrarNotasOperatorias}"
                        th:href="@{|/gastos-medicos/habitaciones/${habitacion.id}/notas-operatorias|}"
                        style="background:#A16207; border-color:#854D0E; color:#fff;">
                         Notas Operatorias
+                    </a>
+
+                    <a class="btn"
+                       th:if="${gmMostrarNotasOperatorias}"
+                       th:href="@{|/gastos-medicos/habitaciones/${habitacion.id}/notas-evolucion|}"
+                       style="background:#7E22CE; border-color:#6B21A8; color:#fff;">
+                        Notas de Evolución
                     </a>
 
                     <a class="btn btn-success"
@@ -731,12 +747,19 @@
             <!-- TABS -->
             <div class="gm-tabs">
                 <a class="btn btn-secondary" href="#paciente">Paciente</a>
+                <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#farmacia">Farmacia Global</a>
+                <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#farmacia-publico">Farmacia al Público</a>
+                <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#insumos">Hospitalización e insumos</a>
+                <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#laboratorios">Laboratorios</a>
+                <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#honorarios">Honorarios</a>
+                <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#totales">Totales</a>
+                <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#finalizar">Finalizar</a>
             </div>
 
@@ -789,9 +812,9 @@
 
                                         <div class="md-date-popover" data-md-date-popover hidden>
                                             <div class="md-date-head">
-                                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
+                                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">&larr;</button>
                                                 <div class="md-date-title" data-md-date-title>Mes</div>
-                                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
+                                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">&rarr;</button>
                                             </div>
 
                                             <div class="md-date-weekdays">
@@ -842,9 +865,9 @@
 
                                         <div class="md-date-popover" data-md-date-popover hidden>
                                             <div class="md-date-head">
-                                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
+                                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">&larr;</button>
                                                 <div class="md-date-title" data-md-date-title>Mes</div>
-                                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
+                                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">&rarr;</button>
                                             </div>
 
                                             <div class="md-date-weekdays">
@@ -1468,12 +1491,12 @@
                                            min="0"
                                            name="monto"
                                            th:value="${h.monto}">
-                                    <button class="gm-money-save" type="submit" aria-label="Guardar monto">↵</button>
+                                    <button class="gm-money-save" type="submit" aria-label="Guardar monto">&#8629;</button>
                                 </form>
 
                                 <button type="button"
                                         class="gm-icon-btn gm-icon-btn-edit js-inline-money-edit"
-                                        aria-label="Editar monto">✎</button>
+                                        aria-label="Editar monto">&#9998;</button>
                             </div>
                         </td>
                         <td class="gm-right">
@@ -1598,7 +1621,7 @@
     <div class="gm-modal" id="gmModalEliminarHabitacion">
         <div class="gm-backdrop"></div>
         <div class="gm-dialog">
-            <h3>⚠️ Limpiar habitación</h3>
+            <h3>&#9888; Limpiar habitación</h3>
             <p>
                 Se limpiará completamente la habitación, no se guardará la información cargada
                 y todo el stock de farmacia regresará a su inventario de origen.
@@ -3294,7 +3317,3 @@
 </div>
 </body>
 </html>
-
-
-
-

@@ -271,4 +271,5 @@ public class Usuario {
         }
         return r.trim().equalsIgnoreCase("ADMIN");
     }
+
 }

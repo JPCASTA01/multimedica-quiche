@@ -9,6 +9,86 @@
 
 ---
 
+### 2026-04-17 - Ajuste final visual: Mes compacto y subtitulo de edad unificado
+- Objetivo: cerrar refinamientos visuales finales en Agenda y Cirugias segun feedback operativo.
+- Archivos tocados:
+    - src/main/resources/templates/citas/calendario.html
+    - src/main/resources/templates/cirugias/index.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - en vista Mes de Agenda, los roles de soporte se compactan a `Ay1`, `Ay2`, `Anes`, `Enf` para reducir saturacion de texto.
+    - se agrega mini titulo `Edad: X a√±os` en tarjetas de Calendario (Dia/Semana/Mes), con tipografia mas pequena y una sola linea.
+    - en lista de Cirugias se conserva el mismo patron de mini titulo de edad con clase dedicada `cir-age-sub`.
+    - se mantiene consistencia visual sin tocar logica de negocio ni endpoints.
+- Pendientes:
+    - validar en QA una semana con nombres largos para confirmar truncado elegante del subtitulo de edad en todas las vistas.
+
+### 2026-04-17 - Ajuste final Agenda/Cirugias: deduplicacion profesional y formato Edad
+- Objetivo: resolver detalles visuales finales detectados en QA (duplicacion Dr./Cirujano y formato de edad en listado de cirugias).
+- Archivos tocados:
+    - src/main/resources/templates/citas/calendario.html
+    - src/main/java/com/medident/medident/controllers/CirugiasController.java
+    - src/main/resources/templates/cirugias/index.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - en calendario se evita repetir al profesional principal en tarjeta de procedimiento (no se vuelve a inyectar rol `CIRUJANO` en la linea secundaria).
+    - en modal de calendario se agrega control de visibilidad: si `Doctor` y `Cirujano` son la misma persona, se oculta el bloque `Doctor` para ahorrar espacio y evitar duplicado.
+    - en listado de cirugias se separa `paciente` y `pacienteEdad`, mostrando la edad como subtitulo (`Edad: X a√±os`) debajo del nombre.
+    - se corrigen textos con acentos/simbolos en `cirugias/index.html` para evitar presencia de caracteres corruptos (`√Ç`, `√É`).
+- Pendientes:
+    - validar visualmente casos con pacientes sin edad para confirmar que no se renderiza subtitulo vacio.
+
+### 2026-04-17 - Agenda/Calendario: normalizacion UTF-8 y equipo quirurgico en tarjetas
+- Objetivo: eliminar problemas recurrentes de codificacion visual (acentos, tildes y simbolos) y mostrar personal completo asignado en procedimientos desde calendario.
+- Archivos tocados:
+    - AGENTS.md
+    - src/main/java/com/medident/medident/controllers/CitaController.java
+    - src/main/resources/templates/citas/calendario.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - se agregan reglas explicitas en `AGENTS.md` para guardar archivos en UTF-8, evitar mojibake y preferir entidades HTML seguras para flechas (`&larr;`, `&rarr;`).
+    - en `CalendarItem` se incorporan `primerAyudante`, `segundoAyudante`, `anestesiologo` y `enfermeria` para habilitar render en plantilla.
+    - en `calendario.html` se corrigen textos con acentos/simbolos y se muestra resumen de equipo quirurgico en tarjetas de procedimiento (Dia/Semana/Mes) y en modal de detalle.
+    - se mantiene enfoque no disruptivo: no se alteran endpoints ni estructura de BD.
+- Pendientes:
+    - validacion visual manual en datos reales con nombres largos para confirmar legibilidad de `Ay1/Ay2/Anestesia/Enfermeria` en tarjetas compactas.
+
+### 2026-04-17 - Agenda/Calendario: tarjetas compactas y resumen con equipo involucrado
+- Objetivo: mejorar orden visual de Agenda/Calendario con tarjeta estandar y asegurar visibilidad de personas involucradas en consulta/cirugia desde tarjeta y modal de detalle.
+- Archivos tocados:
+    - src/main/resources/templates/citas/calendario.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - se ajustan tarjetas de Dia/Semana/Mes con min-height estandar, espaciado compacto y tipografia menor para aumentar densidad informativa sin romper el layout canonico.
+    - en tarjetas de procedimiento se prioriza `Cirujano` y, cuando aplica y es distinto, se agrega `Dr.` como segunda linea para mostrar equipo real involucrado.
+    - el modal de detalle ahora incluye campos separados `Doctor` y `Cirujano`, ademas de bloque `Equipo involucrado` con chips para lectura rapida.
+    - se mantiene cambio no disruptivo: sin alterar controladores, rutas ni modelo de datos.
+- Pendientes:
+    - validar visualmente en QA vistas Dia/Semana/Mes con casos de texto largo (paciente, diagnostico, doctor/cirujano).
+    - confirmar con operacion si desean aumentar de 3 a 4 items visibles por dia en vista Mes.
+
+### 2026-04-17 - Notas operatorias: PDF premium unificado entre Cirugias y Habitaciones
+- Objetivo: corregir y estandarizar la exportacion PDF de notas operatorias para que funcione de forma consistente en ambos flujos y con presentacion formal.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/controllers/CirugiasController.java
+    - src/main/java/com/medident/medident/controllers/HabitacionNotasOperatoriasController.java
+    - src/main/java/com/medident/medident/repositories/CalProcedimientoRepository.java
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - el PDF de `/cirugias/{id}/pdf` ahora prioriza datos de `NotaOperatoriaCuenta` cuando la cirugia esta enlazada a una cuenta activa/finalizada de habitacion, para evitar desalineacion entre lo capturado en Habitaciones y lo exportado.
+    - se rediseno visual del PDF: logo institucional, encabezado con metadatos, titulos en negrita, secciones por bloque clinico y tablas para contenidos/entradas.
+    - se agrega endpoint `/cirugias/notas-cuenta/{cuentaId}/pdf` para soportar exportacion de cuentas sin `cirugiaPrincipalId`.
+    - `HabitacionNotasOperatoriasController` redirige al nuevo endpoint cuando no hay cirugia principal, evitando ciclo de retorno sin PDF.
+    - se estandariza naming del archivo exportado a `NotasOperatorias<NOMBREPACIENTE><DIAGNOSTICO><FECHA>.pdf` con sanitizacion segura.
+- Pendientes:
+    - validar en QA 3 escenarios: cirugia clasica sin cuenta, cuenta con cirugia principal, cuenta sin cirugia principal.
+    - confirmar con usuario final si el filename requiere separadores adicionales (actual: concatenado continuo segun solicitud).
+
 ### 2026-04-16 - Historial clinico: notas operatorias sin cirugia desde habitaciones
 - Objetivo: reflejar en historial clinico del paciente las notas operatorias cerradas desde habitaciones cuando no exista una cirugia creada/enlazada.
 - Archivos tocados:
@@ -1326,5 +1406,153 @@
     - validar en QA funcional la navegacion de pagina + filtros por modulo, especialmente en Consultas y Actividad.
     - evaluar refinamiento de filtros de columnas actualmente asistidos por frontend para llevarlos todos a backend en una fase posterior.
 
+### 2026-04-17 - Notas operatorias: nuevo bloque Cierre en flujo Cirugias/Habitaciones
+- Objetivo: agregar el campo `Cierre` en Notas Operatorias entre `Hallazgos` y `Complicaciones`, con el mismo comportamiento de entradas guardadas/autosave.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/model/CirugiaNotaEntry.java
+    - src/main/java/com/medident/medident/model/NotaOperatoriaCuentaEntry.java
+    - src/main/java/com/medident/medident/model/CalProcedimiento.java
+    - src/main/java/com/medident/medident/model/NotaOperatoriaCuenta.java
+    - src/main/java/com/medident/medident/controllers/CirugiasController.java
+    - src/main/java/com/medident/medident/controllers/HabitacionNotasOperatoriasController.java
+    - src/main/java/com/medident/medident/services/NotaOperatoriaCuentaService.java
+    - src/main/java/com/medident/medident/config/NotaOperatoriaCierreMigration.java
+    - src/main/resources/templates/cirugias/ver.html
+    - src/main/resources/templates/gastos-medicos/habitaciones/notas-cuenta.html
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - se crea `Campo.CIERRE` en ambos tipos de entrada (`CirugiaNotaEntry` y `NotaOperatoriaCuentaEntry`) para mantener simetria funcional.
+    - se agrega `notaCierre` en `CalProcedimiento` y `NotaOperatoriaCuenta` para persistir borrador/autosave.
+    - se extiende autosave y sincronizacion de cierre de cuenta para copiar tambien `notaCierre` a la cirugia principal.
+    - en PDF de Cirugia se agrega `Borrador actual (Cierre)` y `Cierre (Entradas)`.
+    - se agrega migracion idempotente `NotaOperatoriaCierreMigration` para:
+        - crear columnas `nota_cierre` si no existen
+        - actualizar checks de `campo` para aceptar `CIERRE` en tablas de entradas.
+- Pendientes:
+    - validar visualmente en QA el orden exacto del bloque (`Hallazgos -> Cierre -> Complicaciones`) en ambas vistas.
+    - validar creacion/eliminacion/carga de entradas guardadas de `Cierre` en Cirugias y en Notas de Habitacion.
+
+### 2026-04-17 - Reversion de SUPERADMIN y normalizacion a ADMIN
+- Objetivo: quitar el rol `SUPERADMIN` por problemas operativos y retornar al esquema previo de roles con `ADMIN` como rol administrativo.
+- Archivos tocados:
+    - src/main/java/com/medident/medident/config/DataLoader.java
+    - src/main/java/com/medident/medident/config/SecurityModelAdvice.java
+    - src/main/java/com/medident/medident/config/UsuarioRolConstraintMigration.java
+    - src/main/java/com/medident/medident/controllers/UsuarioController.java
+    - src/main/java/com/medident/medident/model/RolUsuario.java
+    - src/main/java/com/medident/medident/model/Usuario.java
+    - src/main/resources/templates/usuarios/form.html
+    - src/main/resources/application-dev.properties
+    - src/main/resources/application-prod.properties
+    - docs/BITACORA_ACTUAL.md
+    - docs/BITACORA_OPERATIVA.md
+- Decisiones:
+    - se elimino la creacion/aseguramiento de `SUPERADMIN` desde `DataLoader`.
+    - se agrega normalizacion automatica de usuarios existentes con rol `SUPERADMIN` hacia `ADMIN`.
+    - se ajusto migracion de constraint de roles para dejar de permitir `SUPERADMIN`.
+    - se retiro `SUPERADMIN` del enum de roles y de la UI/formulario de usuarios.
+    - se elimino la propiedad `app.superadmin.username` de perfiles `dev` y `prod`.
+- Pendientes:
+    - validar en ambiente productivo que usuarios historicos con `SUPERADMIN` queden con `ADMIN` despues del primer arranque.
+    - confirmar login/menus con usuario `admin` en flujo completo.
 
 
+
+
+## 2026-04-17 - Habitaciones / Gastos MÈdicos - Notas de EvoluciÛn por dÌa + adjuntos con tÌtulo
+- Objetivo:
+  - Reemplazar el flujo de evoluciÛn en cuenta activa de habitaciÛn por captura diaria (dÌa a dÌa) con autoguardado.
+  - Mejorar adjuntos para incluir tÌtulo, mini preview y apertura de documento en pestaÒa nueva.
+
+- Archivos tocados:
+  - `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`
+  - `src/main/resources/templates/gastos-medicos/habitaciones/notas-cuenta.html`
+  - `src/main/java/com/medident/medident/controllers/HabitacionNotasOperatoriasController.java`
+  - `src/main/java/com/medident/medident/services/ArchivoStorageService.java`
+  - `src/main/java/com/medident/medident/model/NotaOperatoriaCuentaDocumento.java`
+  - `src/main/java/com/medident/medident/config/NotaOperatoriaCierreMigration.java`
+  - `src/main/java/com/medident/medident/controllers/PacienteController.java`
+
+- Decisiones tÈcnicas:
+  - Se conserva la arquitectura de `NotaOperatoriaCuenta` y `NotaOperatoriaCuentaEntry` para evitar refactor disruptivo.
+  - EvoluciÛn por dÌa se modela como entradas `EVOLUCION` independientes (tÌtulo + contenido), con endpoint nuevo de actualizaciÛn para autoguardado (`POST /notas-cuenta/entry/{id}/update`).
+  - Se agrega endpoint de visualizaciÛn inline (`GET /notas-cuenta/docs/{id}/view`) para preview/lectura r·pida sin descarga forzada.
+  - Adjuntos incorporan `titulo` persistido en BD (`nota_operatoria_cuenta_documento.titulo`) con migraciÛn idempotente y fallback a nombre original.
+  - Se mantiene limpieza operativa al finalizar cuenta vÌa flujo existente (`finalizarCuenta` + `limpiarCuentaCompleta`), sin alterar rutas crÌticas de cobro/cierre.
+
+- Integridad de historial:
+  - En historial clÌnico de paciente, para notas de cuenta de habitaciÛn se toma tambiÈn `notaEvolucion` cuando no exista diagnÛstico pre/post, mejorando trazabilidad clÌnica de este nuevo flujo.
+
+- Pendientes sugeridos:
+  - Validar en entorno funcional con 1 cuenta real: crear 2-3 dÌas de evoluciÛn, adjuntar imagen/PDF con tÌtulo, cerrar cuenta, y verificar visualizaciÛn en historial del paciente.
+
+## 2026-04-17 - CorrecciÛn de alcance (segundo pase): Notas de EvoluciÛn separadas de Notas Operatorias
+- Contexto:
+  - Se detectÛ que el primer ajuste dejÛ evoluciÛn dentro del flujo operatorio.
+  - Requerimiento confirmado: deben ser dos apartados independientes.
+
+- CorrecciÛn aplicada:
+  - `detalle.html`: ahora muestra ambos botones: `Notas Operatorias` (·mbar) y `Notas de EvoluciÛn` (morado).
+  - `HabitacionNotasOperatoriasController`:
+    - se agrega navegaciÛn de evoluciÛn:
+      - `GET /gastos-medicos/habitaciones/{habitacionId}/notas-evolucion`
+      - `GET /gastos-medicos/habitaciones/notas-evolucion-cuenta/{cuentaId}`
+    - se agrega autosave especÌfico para evoluciÛn:
+      - `POST /gastos-medicos/habitaciones/notas-evolucion-cuenta/{cuentaId}/autosave`
+    - se agregan endpoints de adjuntos para evoluciÛn con redirecciÛn correcta:
+      - `POST /gastos-medicos/habitaciones/notas-evolucion-cuenta/{cuentaId}/docs/upload`
+      - `POST /gastos-medicos/habitaciones/notas-evolucion-cuenta/docs/{docId}/delete`
+  - `notas-cuenta.html` queda como flujo operatorio (con aviso y acceso separado a evoluciÛn).
+  - `notas-evolucion-cuenta.html` queda como flujo dedicado por dÌa (tÌtulo + contenido + autoguardado + adjuntos con tÌtulo/preview).
+
+- ValidaciÛn tÈcnica:
+  - CompilaciÛn final satisfactoria: `./mvnw.cmd -q -DskipTests compile`.
+
+## 2026-04-17 - Ajuste final solicitado: adjuntos separados por apartado (Operatorias vs EvoluciÛn)
+- Objetivo:
+  - Garantizar separaciÛn estricta de archivos entre Notas Operatorias y Notas de EvoluciÛn.
+
+- ImplementaciÛn tÈcnica:
+  - `NotaOperatoriaCuentaDocumento` incorpora enum/campo `seccion` (`OPERATORIA`, `EVOLUCION`).
+  - MigraciÛn idempotente (`NotaOperatoriaCierreMigration`) agrega columna `seccion`, rellena nulos con `OPERATORIA` y establece NOT NULL.
+  - `ArchivoStorageService.guardarDocumentoNotaOperatoriaCuenta(...)` ahora recibe `seccion` y la persiste en documento.
+  - `HabitacionNotasOperatoriasController`:
+    - filtra `docs` por secciÛn seg˙n vista cargada.
+    - upload de operatorias guarda como `OPERATORIA`.
+    - upload de evoluciÛn guarda como `EVOLUCION`.
+    - rutas de evoluciÛn para archivos separadas:
+      - `GET /notas-evolucion-cuenta/docs/{id}/view`
+      - `GET /notas-evolucion-cuenta/docs/{id}/download`
+      - `POST /notas-evolucion-cuenta/docs/{id}/delete`
+    - validaciÛn de pertenencia por secciÛn en endpoints de operatorias/evoluciÛn.
+  - `notas-evolucion-cuenta.html` actualiza links de archivo a rutas propias de evoluciÛn.
+
+- Resultado funcional:
+  - Un archivo subido en Operatorias no aparece en EvoluciÛn.
+  - Un archivo subido en EvoluciÛn no aparece en Operatorias.
+
+- ValidaciÛn:
+  - CompilaciÛn correcta: `./mvnw.cmd -q -DskipTests compile`.
+
+## 2026-04-17 - Correcci√≥n UI/UTF-8: Detalle Gastos M√©dicos y Habitaci√≥n de Emergencia
+- Objetivo:
+  - Eliminar problemas de codificaci√≥n (tildes/s√≠mbolos/√≠conos) reportados en vistas de habitaciones.
+  - Centrar los hiperv√≠nculos superiores y separarlos con `|` para consistencia visual.
+
+- Implementaci√≥n t√©cnica:
+  - `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`
+    - normalizaci√≥n de texto mojibake a UTF-8.
+    - reemplazo de √≠conos da√±ados por entidades seguras (`&larr;`, `&rarr;`, `&#8629;`, `&#9998;`, `&#9888;`).
+    - `gm-tabs` centrado y separadores expl√≠citos con clase `gm-tab-sep`.
+  - `src/main/resources/templates/emergencia/habitacion.html`
+    - ajuste equivalente en `gm-tabs` (centrado + `gm-tab-sep`).
+    - correcci√≥n de √≠conos de edici√≥n/guardado de honorarios por entidades seguras.
+
+- Resultado funcional:
+  - Textos con acentos y signos se renderizan correctamente.
+  - √çconos ya no aparecen como caracteres corruptos.
+  - Barra superior de tabs queda centrada con `|` entre enlaces en ambos m√≥dulos.
+
+- Validaci√≥n:
+  - Compilaci√≥n correcta: `./mvnw.cmd -q -DskipTests compile`.

@@ -5,6 +5,41 @@ Regla: esta bitacora resume los ultimos 7-14 dias. Para detalle completo usar `d
 
 ## Resumen reciente (ventana activa)
 
+### 2026-04-17 - Agenda/Mes compacto + mini titulo de edad en Calendario y Cirugias
+- Objetivo: reducir ruido visual en vista Mes y unificar el patron de edad como subtitulo pequeno bajo el nombre del paciente.
+- Cambio clave: en `templates/citas/calendario.html` la vista Mes usa etiquetas compactas de soporte (`Ay1/Ay2/Anes/Enf`) y se agrega mini titulo `Edad: X aÃ±os` en tarjetas Dia/Semana/Mes; en `templates/cirugias/index.html` la edad queda como subtitulo `cir-age-sub` en una sola linea.
+- Riesgo: bajo (ajuste visual sin impacto de persistencia ni rutas).
+
+### 2026-04-17 - Agenda/Cirugias: sin duplicados de profesional y edad legible en listado
+- Objetivo: eliminar duplicidad de Dr./Cirujano en calendario y corregir visualizacion de paciente/edad en listado de cirugias.
+- Cambio clave: en `templates/citas/calendario.html` se oculta `Doctor` en modal cuando coincide con `Cirujano` y se evita repetir rol principal en tarjetas; en `CirugiasController` se separa `paciente` y `pacienteEdad` (`Edad: X aÃ±os`), y en `templates/cirugias/index.html` se muestra la edad como subtitulo bajo el nombre junto a limpieza de textos con acentos.
+- Riesgo: bajo (ajuste de presentacion y mapeo de fila sin impacto de rutas ni persistencia).
+
+### 2026-04-17 - Agenda/Calendario: fix de codificacion + equipo quirurgico en tarjetas
+- Objetivo: corregir textos corruptos (tildes/acentos/simbolos) en Agenda y ampliar la visualizacion de personal asignado en cirugias.
+- Cambio clave: en `templates/citas/calendario.html` se normalizan cadenas visibles a UTF-8 (incluyendo flechas con entidades HTML) y en tarjetas de procedimiento (dia/semana/mes) se agrega resumen de `Ay1`, `Ay2`, `Anestesia` y `Enfermeria`; en `CitaController.CalendarItem` se exponen estos campos para el template.
+- Riesgo: medio-bajo (ajuste de presentacion y mapeo DTO de calendario sin cambios de persistencia ni rutas).
+
+### 2026-04-17 - Agenda/Calendario: tarjetas estandar y resumen con personas involucradas
+- Objetivo: ordenar visualmente las tarjetas en Dia/Semana/Mes y asegurar que tarjeta + resumen muestren claramente a los profesionales involucrados en consulta/cirugia.
+- Cambio clave: en `templates/citas/calendario.html` se estandarizan alturas/min-heights y tipografia compacta de tarjetas, se agrega logica para mostrar en procedimientos `Cirujano` y `Doctor` cuando ambos aplican, y el modal de detalle incorpora campos `Doctor`, `Cirujano` y bloque `Equipo involucrado` con chips.
+- Riesgo: medio-bajo (ajuste visual y de render JS en calendario sin cambio de rutas ni persistencia).
+
+### 2026-04-17 - Notas operatorias PDF: formato premium y export unificado Cirugias/Habitaciones
+- Objetivo: corregir la generacion de PDF de notas operatorias desde ambos flujos (Cirugias y Habitaciones) y elevar la presentacion del documento para uso clinico/administrativo.
+- Cambio clave: `CirugiasController` ahora construye el PDF tomando datos de `NotaOperatoriaCuenta` cuando exista vinculo activo (drafts + entradas), agrega encabezado con logo institucional, tablas ordenadas y titulos en negrita; se agrega endpoint de respaldo `/cirugias/notas-cuenta/{cuentaId}/pdf` para cuentas sin `cirugiaPrincipalId`; se normaliza nombre de archivo a `NotasOperatorias<NOMBREPACIENTE><DIAGNOSTICO><FECHA>.pdf`.
+- Riesgo: medio (ajuste funcional en rutas de exportacion PDF y nuevo origen de datos en notas vinculadas a cuenta).
+
+### 2026-04-17 - Seguridad usuarios: retiro de SUPERADMIN y retorno a ADMIN
+- Objetivo: eliminar el uso de `SUPERADMIN` por conflictos operativos y volver al esquema historico con `ADMIN`.
+- Cambio clave: se quita creacion/uso de `SUPERADMIN` en seed/UI/modelo y se agrega normalizacion automatica de usuarios existentes `SUPERADMIN -> ADMIN` junto con ajuste de constraint de roles en BD.
+- Riesgo: medio (ajuste de rol en usuarios existentes durante arranque).
+
+### 2026-04-17 - Notas operatorias: nuevo campo Cierre entre Hallazgos y Complicaciones
+- Objetivo: agregar la entrada `Cierre` en notas operatorias con el mismo comportamiento de campos existentes y orden visual solicitado.
+- Cambio clave: se extiende backend/DB/UI en Cirugias y Habitaciones (`Campo.CIERRE`, `notaCierre`, autosave, entradas guardadas, PDF y bloque visual entre Hallazgos y Complicaciones), incluyendo migracion idempotente para columnas/check constraints en produccion.
+- Riesgo: medio (ajuste de constraints y persistencia compartida en flujo Cirugias-Habitaciones).
+
 ### 2026-04-16 - Historial clinico: notas operatorias desde cierre de habitaciones sin cirugia
 - Objetivo: asegurar que el bloque `Notas operatorias y procedimientos` en historial del paciente incluya tambien cuentas cerradas de habitaciones sin cirugia creada.
 - Cambio clave: en `PacienteController` se combina listado de `CalProcedimiento` con `NotaOperatoriaCuenta` finalizada sin `cirugiaPrincipalId`, emparejando por cierre de cobro/habitacion; en `historial.html` el boton `Ver` de notas operatorias usa fondo amarillo oscuro y texto blanco para enfasis quirurgico.
@@ -79,3 +114,29 @@ Regla: esta bitacora resume los ultimos 7-14 dias. Para detalle completo usar `d
 1. Leer esta bitacora primero.
 2. Si el cambio toca solo un modulo, no abrir `BITACORA_ACTUAL.md` completo.
 3. Abrir historial completo solo ante regresion, impacto cruzado o auditoria de decisiones antiguas.
+
+### 2026-04-17 - Habitaciones: Notas de Evolución por día + adjuntos con título y preview
+- Objetivo: convertir el apartado de notas en Habitaciones hacia flujo de evolución diaria (por día) con autoguardado y adjuntos más útiles para trabajo clínico.
+- Cambio clave: en `gastos-medicos/habitaciones/detalle` se retira botón Volver y se cambia CTA a `Notas de Evolución` en morado; en `notas-cuenta` se reemplaza evolución única por bloques dinámicos por día (agregar/eliminar día, título + contenido, autoguardado por bloque), y adjuntos ahora aceptan `título` con mini previsualización (imagen/PDF) y apertura en pestaña nueva.
+- Backend: se agrega update de entradas (`/entry/{id}/update`), vista inline de documento (`/docs/{id}/view`), columna `titulo` en `nota_operatoria_cuenta_documento` con migración idempotente, y persistencia de título en `ArchivoStorageService`.
+- Historial clínico: al construir bloque de notas operatorias en paciente se considera también `notaEvolucion` cuando no haya diagnóstico pre/post.
+- Riesgo: medio-bajo (cambio funcional en UI de notas y adjuntos, manteniendo estructura de cuenta y cierre existente).
+
+### 2026-04-17 - Corrección funcional: separación real de Notas Operatorias y Notas de Evolución
+- Ajuste solicitado: se separan en dos flujos distintos (antes estaban mezcladas en una sola vista).
+- Implementación:
+  - botón `Notas Operatorias` (ámbar) mantiene su expediente operatorio.
+  - botón `Notas de Evolución` (morado) abre vista independiente con captura por día (agregar/eliminar día, título, autoguardado).
+  - nuevas rutas en controlador para evolución (`/notas-evolucion`, `/notas-evolucion-cuenta/{id}`) y autosave dedicado (`/notas-evolucion-cuenta/{id}/autosave`).
+  - upload/delete de adjuntos en evolución redirigen de vuelta a su misma vista.
+- Riesgo: bajo-medio (separación de navegación y plantillas sin alterar cierre/cobro de cuenta).
+
+### 2026-04-17 - Separación de adjuntos entre Operatorias y Evolución
+- Objetivo: evitar que ambos apartados compartan archivos y asegurar trazabilidad independiente por sección.
+- Cambio clave: se agrega `seccion` en `nota_operatoria_cuenta_documento` (OPERATORIA/EVOLUCION), con migración idempotente (backfill a OPERATORIA), filtrado por sección en listados y endpoints dedicados de view/download/delete para evolución.
+- Riesgo: bajo (cambio encapsulado en notas de habitación; sin impacto en cobro/cierre).
+
+### 2026-04-17 - Habitaciones/Emergencia: fix de tildes/sÃ­mbolos + tabs centrados con separador
+- Objetivo: corregir mojibake visible (tildes, signos e Ã­conos) y centrar los hipervÃ­nculos superiores con separador `|` en Detalle de Gastos MÃ©dicos y HabitaciÃ³n de Emergencia.
+- Cambio clave: en `templates/gastos-medicos/habitaciones/detalle.html` y `templates/emergencia/habitacion.html` se normalizan cadenas corruptas, se reemplazan sÃ­mbolos daÃ±ados por entidades HTML seguras (`&larr;`, `&rarr;`, `&#8629;`, `&#9998;`, `&#9888;`) y se actualiza `.gm-tabs` para centrado + separadores visuales `|` (`.gm-tab-sep`).
+- Riesgo: bajo (ajuste visual/textual sin cambios de persistencia ni rutas).

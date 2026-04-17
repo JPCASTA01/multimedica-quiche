@@ -106,6 +106,8 @@ public class ArchivoStorageService {
     public NotaOperatoriaCuentaDocumento guardarDocumentoNotaOperatoriaCuenta(
             NotaOperatoriaCuenta cuenta,
             String tipo,
+            String seccion,
+            String titulo,
             MultipartFile file,
             String uploadedBy
     ) {
@@ -124,7 +126,9 @@ public class ArchivoStorageService {
         NotaOperatoriaCuentaDocumento doc = new NotaOperatoriaCuentaDocumento();
         doc.setCuenta(cuenta);
         doc.setTipo(NotaOperatoriaCuentaDocumento.Tipo.from(tipo));
+        doc.setSeccion(NotaOperatoriaCuentaDocumento.Seccion.from(seccion));
         doc.setNombreOriginal(nombreOriginal);
+        doc.setTitulo(safeTitle(titulo, nombreOriginal));
         doc.setStoredFilename(extraerNombreArchivo(upload.objectPath()));
         doc.setMimeType(upload.contentType());
         doc.setSizeBytes(upload.sizeBytes());
@@ -216,6 +220,13 @@ public class ArchivoStorageService {
             return "documento";
         }
         return name.trim();
+    }
+
+    private String safeTitle(String title, String fallback) {
+        if (StringUtils.hasText(title)) {
+            return title.trim();
+        }
+        return fallback;
     }
 
     private String extraerNombreArchivo(String objectPath) {

@@ -323,9 +323,10 @@
       width:calc(100% - 24px);
       min-width:280px;
       max-width:none;
+      min-height:110px;
       border-radius:16px;
       border:2px solid #cbd5e1;
-      padding:12px 14px;
+      padding:10px 12px;
       cursor:pointer;
       box-shadow:0 8px 24px rgba(2,6,23,.08);
       overflow:hidden;
@@ -364,10 +365,29 @@
       min-width:0;
       font-weight:900;
       color:#0f172a;
-      font-size:1.06rem;
-      line-height:1.22;
+      font-size:.93rem;
+      line-height:1.2;
       white-space:normal;
       word-break:break-word;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+    }
+    .pt-title{
+      display:block;
+      line-height:1.2;
+    }
+    .pt-age{
+      display:block;
+      margin-top:2px;
+      color:#64748b;
+      font-size:.66rem;
+      font-weight:800;
+      line-height:1;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
     }
 
     .ev .pill{
@@ -383,9 +403,9 @@
     }
 
     .ev .row2{
-      margin-top:10px;
+      margin-top:7px;
       display:flex;
-      gap:8px;
+      gap:6px;
       align-items:center;
       flex-wrap:wrap;
     }
@@ -393,18 +413,26 @@
     .ev .sum{
       font-weight:800;
       color:#334155;
-      font-size:.92rem;
-      line-height:1.22;
+      font-size:.78rem;
+      line-height:1.2;
       white-space:normal;
       word-break:break-word;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
     }
 
     .ev .row3{
-      margin-top:10px;
+      margin-top:7px;
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:5px;
       color:#475569;
       font-weight:800;
-      font-size:.9rem;
-      line-height:1.24;
+      font-size:.76rem;
+      line-height:1.2;
       white-space:normal;
       word-break:break-word;
     }
@@ -418,28 +446,36 @@
     .provider-badge{
       display:inline-flex;
       align-items:center;
-      min-height:30px;
-      padding:5px 12px;
+      min-height:24px;
+      padding:3px 9px;
       border-radius:999px;
       border:1px solid #cbd5e1;
       background:#f8fafc;
       color:#0f172a;
       font-weight:900;
-      font-size:.84rem;
+      font-size:.72rem;
       line-height:1.1;
+      max-width:100%;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
     }
 
     .provider-role{
       color:#64748b;
       font-weight:800;
-      font-size:.8rem;
+      font-size:.7rem;
       line-height:1.1;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
     }
 
     .tag{
-      font-size:.74rem;
+      font-size:.68rem;
       font-weight:900;
-      padding:4px 10px;
+      padding:3px 8px;
       border-radius:999px;
       border:1px solid rgba(2,6,23,.08);
       background:#fff;
@@ -738,7 +774,8 @@
     .wk-item{
       border:2px solid #cbd5e1;
       border-radius:14px;
-      padding:10px;
+      padding:8px;
+      min-height:112px;
       margin-bottom:10px;
       cursor:pointer;
       background:#ffffff;
@@ -776,20 +813,37 @@
       min-width:0;
     }
     .wk-title{
-      font-size:.95rem;
+      font-size:.82rem;
       line-height:1.2;
       font-weight:900;
       color:#0f172a;
       white-space:normal;
       word-break:break-word;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
     }
     .wk-sub{
-      font-size:.82rem;
+      font-size:.74rem;
       line-height:1.25;
       color:#64748b;
       font-weight:700;
       white-space:normal;
       word-break:break-word;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+    }
+    .wk-age{
+      color:#64748b;
+      font-size:.66rem;
+      font-weight:800;
+      line-height:1;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
     }
 
     .wk-doctor-row{
@@ -803,22 +857,26 @@
     .wk-doctor-badge{
       display:inline-flex;
       align-items:center;
-      min-height:28px;
-      padding:4px 10px;
+      min-height:24px;
+      padding:3px 8px;
       border-radius:999px;
       border:1px solid #cbd5e1;
       background:#f8fafc;
       color:#0f172a;
-      font-size:.76rem;
+      font-size:.7rem;
       font-weight:900;
       line-height:1.1;
     }
 
     .wk-doctor-role{
       color:#64748b;
-      font-size:.74rem;
+      font-size:.68rem;
       font-weight:800;
       line-height:1.1;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
     }
 
     /* =========================
@@ -878,7 +936,8 @@
     .md-pill{
       border:2px solid #cbd5e1;
       border-radius:12px;
-      padding:8px 9px;
+      padding:7px 8px;
+      min-height:96px;
       cursor:pointer;
       background:#fff;
       overflow:hidden;
@@ -910,20 +969,38 @@
       white-space:nowrap;
     }
     .md-title{
-      font-size:.84rem;
+      font-size:.74rem;
       line-height:1.18;
       font-weight:900;
       color:#0f172a;
       white-space:normal;
       word-break:break-word;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
     }
     .md-sub{
-      font-size:.75rem;
+      font-size:.68rem;
       line-height:1.2;
       color:#64748b;
       font-weight:700;
       white-space:normal;
       word-break:break-word;
+      margin-top:2px;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+    }
+    .md-age{
+      color:#64748b;
+      font-size:.62rem;
+      font-weight:800;
+      line-height:1;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
       margin-top:2px;
     }
 
@@ -939,21 +1016,25 @@
       display:inline-flex;
       align-items:center;
       min-height:24px;
-      padding:3px 9px;
+      padding:2px 8px;
       border-radius:999px;
       border:1px solid #cbd5e1;
       background:#f8fafc;
       color:#0f172a;
-      font-size:.72rem;
+      font-size:.66rem;
       font-weight:900;
       line-height:1.05;
     }
 
     .md-doctor-role{
       color:#64748b;
-      font-size:.7rem;
+      font-size:.64rem;
       font-weight:800;
       line-height:1.05;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
     }
     .md-more{
       margin-top:2px;
@@ -969,15 +1050,30 @@
     .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
     .md-modal.show{ display:block; }
     .md-backdrop{ position:absolute; inset:0; background:rgba(15,23,42,.35); backdrop-filter: blur(6px); }
-    .md-dialog{ position:relative; width:min(760px, calc(100% - 32px)); margin:10vh auto 0; background:#fff; border-radius:14px; box-shadow:0 20px 60px rgba(2,6,23,.25); border:1px solid #e5e7eb; overflow:hidden; }
+    .md-dialog{ position:relative; width:min(820px, calc(100% - 32px)); margin:8vh auto 0; background:#fff; border-radius:16px; box-shadow:0 20px 60px rgba(2,6,23,.25); border:1px solid #e5e7eb; overflow:hidden; }
     .md-head{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #eef2f7; }
     .md-title{ font-weight:900; color:#0f172a; }
     .md-x{ width:34px; height:34px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; cursor:pointer; font-size:20px; line-height:28px; color:#334155; }
-    .md-body{ padding:14px 16px; color:#334155; }
+    .md-body{ padding:14px 16px; color:#334155; background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%); }
     .md-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
-    .kv{ border:1px solid #eef2f7; border-radius:12px; padding:10px; background:#fafafa; }
+    .kv{ border:1px solid #e6edf6; border-radius:12px; padding:10px; background:#ffffff; }
     .kv .k{ color:#64748b; font-weight:900; font-size:.8rem; }
-    .kv .v{ margin-top:4px; font-weight:900; color:#0f172a; }
+    .kv .v{ margin-top:4px; font-weight:900; color:#0f172a; line-height:1.3; word-break:break-word; }
+    .kv .v.is-compact{ font-size:.88rem; font-weight:800; color:#334155; }
+    .people-chip{
+      display:inline-flex;
+      align-items:center;
+      min-height:24px;
+      border-radius:999px;
+      border:1px solid #dbe4f0;
+      background:#f8fafc;
+      color:#0f172a;
+      font-size:.76rem;
+      font-weight:900;
+      line-height:1.1;
+      padding:3px 9px;
+      margin:2px 6px 2px 0;
+    }
     .md-actions{ padding:14px 16px; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #eef2f7; flex-wrap:wrap; align-items:center; }
     .hidden{ display:none !important; }
 
@@ -1002,7 +1098,7 @@
           </div>
 
           <div class="controls-mid">
-            <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${prevDate})}">◀</a>
+            <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${prevDate})}">&larr;</a>
             <div data-md-date-picker data-target-input="#fecha"
                  data-submit="window.__mdCalendarNavigateByDate && window.__mdCalendarNavigateByDate()">
               <input type="hidden" id="fecha" th:value="${#temporals.format(baseDate,'yyyy-MM-dd')}"/>
@@ -1022,7 +1118,7 @@
                 </div>
               </div>
             </div>
-            <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${nextDate})}">▶</a>
+            <a class="btn btn-ghost" th:href="@{/citas/calendario(view=${view}, fecha=${nextDate})}">&rarr;</a>
           </div>
 
           <div class="controls-right">
@@ -1084,6 +1180,10 @@
                                 data-habitacion=${it.habitacion},
                                 data-quirofano=${it.quirofano},
                                 data-cirujano=${it.cirujano},
+                                data-ayudante1=${it.primerAyudante},
+                                data-ayudante2=${it.segundoAyudante},
+                                data-anestesia=${it.anestesiologo},
+                                data-enfermeria=${it.enfermeria},
                                 data-doctor=${it.doctor},
                                 data-doctor-role=${it.doctorEspecialidad},
                                 data-doctor-style=${it.doctorBadgeStyle},
@@ -1094,6 +1194,7 @@
                     <div class="row1">
                       <div class="t">
                         <span class="pt-title">Paciente</span>
+                        <span class="pt-age" style="display:none;">Edad: 40 años</span>
                       </div>
                       <div class="pill">8:00 a.m.</div>
                     </div>
@@ -1140,7 +1241,7 @@
                   <input id="daySearchInput"
                          class="filter-input"
                          type="text"
-                         placeholder="Paciente, motivo, quirófano..." />
+                         placeholder="Paciente, motivo, Quirófano..." />
                 </div>
 
                 <div>
@@ -1233,6 +1334,10 @@
                           data-habitacion=${it.habitacion},
                           data-quirofano=${it.quirofano},
                           data-cirujano=${it.cirujano},
+                          data-ayudante1=${it.primerAyudante},
+                          data-ayudante2=${it.segundoAyudante},
+                          data-anestesia=${it.anestesiologo},
+                          data-enfermeria=${it.enfermeria},
                           data-doctor=${it.doctor},
                           data-doctor-role=${it.doctorEspecialidad},
                           data-doctor-style=${it.doctorBadgeStyle},
@@ -1249,6 +1354,7 @@
 
               <div class="wk-body">
                 <div class="wk-title">Paciente</div>
+                <div class="wk-age" style="display:none;">Edad: 40 años</div>
                 <div class="wk-sub">Resumen</div>
                 <div class="wk-doctor-row">
                   <span class="wk-doctor-badge">Doctor</span>
@@ -1291,6 +1397,10 @@
                             data-habitacion=${it.habitacion},
                             data-quirofano=${it.quirofano},
                             data-cirujano=${it.cirujano},
+                            data-ayudante1=${it.primerAyudante},
+                            data-ayudante2=${it.segundoAyudante},
+                            data-anestesia=${it.anestesiologo},
+                            data-enfermeria=${it.enfermeria},
                             data-doctor=${it.doctor},
                             data-doctor-role=${it.doctorEspecialidad},
                             data-doctor-style=${it.doctorBadgeStyle},
@@ -1306,6 +1416,7 @@
                 </div>
 
                 <div class="md-title">Paciente</div>
+                <div class="md-age" style="display:none;">Edad: 40 años</div>
                 <div class="md-sub">Resumen</div>
                 <div class="md-doctor-row">
                   <span class="md-doctor-badge">Doctor</span>
@@ -1349,11 +1460,14 @@
                 <div class="k">Resumen</div><div class="v" id="d-diagnostico">-</div>
               </div>
 
+              <div class="kv" id="kv-doctor"><div class="k">Doctor</div><div class="v" id="d-doctor">-</div></div>
+              <div class="kv" id="kv-cirujano"><div class="k">Cirujano</div><div class="v" id="d-cirujano">-</div></div>
+
               <div class="kv"><div class="k">Habitación</div><div class="v" id="d-habitacion">-</div></div>
               <div class="kv"><div class="k">Quirófano</div><div class="v" id="d-quirofano">-</div></div>
 
-              <div class="kv" id="kv-cirujano" style="grid-column:1 / -1; display:none;">
-                <div class="k">Cirujano</div><div class="v" id="d-cirujano">-</div>
+              <div class="kv" style="grid-column:1 / -1;">
+                <div class="k">Equipo involucrado</div><div class="v is-compact" id="d-involucrados">-</div>
               </div>
             </div>
           </div>
@@ -1454,7 +1568,78 @@
         function normalizeQuirofano(raw){
           const s = (raw || '').trim();
           if(!s) return '-';
-          return s.replace(/^QF\s*/i,'').replace(/^QUIR[ÓO]FANO:\s*/i,'').trim() || '-';
+          return s.replace(/^QF\s*/i,'').replace(/^QUIR[OÓ]FANO:\s*/i,'').trim() || '-';
+        }
+
+        function normalizeIdentity(raw){
+          return (raw || '')
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .toLowerCase()
+                  .trim();
+        }
+
+        function isSamePerson(a, b){
+          const aa = normalizeIdentity(a);
+          const bb = normalizeIdentity(b);
+          return !!aa && aa === bb;
+        }
+
+        function buildProcedureSupportSummary(ayudante1, ayudante2, anestesia, enfermeria){
+          const support = [];
+          const ay1 = (ayudante1 || '').trim();
+          const ay2 = (ayudante2 || '').trim();
+          const anes = (anestesia || '').trim();
+          const enf = (enfermeria || '').trim();
+
+          if(ay1) support.push('Ay1: ' + ay1);
+          if(ay2) support.push('Ay2: ' + ay2);
+          if(anes) support.push('Anestesia: ' + anes);
+          if(enf) support.push('Enfermería: ' + enf);
+
+          return support.join(' | ');
+        }
+
+        function buildProcedureSupportSummaryCompact(ayudante1, ayudante2, anestesia, enfermeria){
+          const support = [];
+          const ay1 = (ayudante1 || '').trim();
+          const ay2 = (ayudante2 || '').trim();
+          const anes = (anestesia || '').trim();
+          const enf = (enfermeria || '').trim();
+
+          if(ay1) support.push('Ay1: ' + ay1);
+          if(ay2) support.push('Ay2: ' + ay2);
+          if(anes) support.push('Anes: ' + anes);
+          if(enf) support.push('Enf: ' + enf);
+
+          return support.join(' | ');
+        }
+
+        function buildInvolvedPeople(tipo, doctor, cirujano, ayudante1, ayudante2, anestesia, enfermeria){
+          const involved = [];
+          const proc = (tipo === 'procedimiento');
+          const doctorValue = (doctor || '').trim();
+          const cirujanoValue = (cirujano || '').trim();
+          const supportSummary = buildProcedureSupportSummary(ayudante1, ayudante2, anestesia, enfermeria);
+
+          if(proc){
+            if(cirujanoValue){
+              involved.push('Cirujano: ' + cirujanoValue);
+            }
+            if(doctorValue && !isSamePerson(doctorValue, cirujanoValue)){
+              involved.push('Doctor: ' + doctorValue);
+            }
+            if(supportSummary){
+              involved.push(supportSummary);
+            }
+            if(!involved.length){
+              involved.push('Sin profesional asignado');
+            }
+          }else{
+            involved.push('Doctor: ' + (doctorValue || 'Sin doctor'));
+          }
+
+          return involved.join(' | ');
         }
 
         function hydrateCards(){
@@ -1466,6 +1651,10 @@
             const diag = el.getAttribute('data-diagnostico') || '';
             const qfRaw = el.getAttribute('data-quirofano') || '';
             const cirujano = (el.getAttribute('data-cirujano') || '').trim();
+            const ayudante1 = (el.getAttribute('data-ayudante1') || '').trim();
+            const ayudante2 = (el.getAttribute('data-ayudante2') || '').trim();
+            const anestesia = (el.getAttribute('data-anestesia') || '').trim();
+            const enfermeria = (el.getAttribute('data-enfermeria') || '').trim();
             const doctor = (el.getAttribute('data-doctor') || '').trim();
             const doctorRole = (el.getAttribute('data-doctor-role') || '').trim();
             const doctorStyle = (el.getAttribute('data-doctor-style') || '').trim();
@@ -1474,6 +1663,7 @@
             const resumen = parseResumen(diag);
 
             const titleEl = el.querySelector('.pt-title');
+            const ageEl = el.querySelector('.pt-age');
             const pillEl = el.querySelector('.pill');
             const sumEl = el.querySelector('.sum');
             const qfEl = el.querySelector('.qf-pill');
@@ -1484,17 +1674,31 @@
             if(pillEl) pillEl.textContent = formatTimeValue(hora || '00:00');
 
             if(tipo === 'procedimiento'){
-              if(titleEl) titleEl.textContent = `${p.nombre}${p.edad ? (' · ' + p.edad + 'a') : ''}`;
+              if(titleEl) titleEl.textContent = p.nombre || 'Paciente';
+              if(ageEl){
+                ageEl.textContent = p.edad ? ('Edad: ' + p.edad + ' años') : '';
+                ageEl.style.display = p.edad ? '' : 'none';
+              }
               if(sumEl) sumEl.textContent = resumen || 'Cirugía programada';
               if(qfEl) qfEl.textContent = 'Quirófano: ' + normalizeQuirofano(qfRaw);
-              if(providerLabelEl) providerLabelEl.textContent = 'Cirujano:';
+              if(providerLabelEl) providerLabelEl.textContent = cirujano ? 'Cirujano:' : 'Dr.:';
               if(providerNameEl){
                 providerNameEl.textContent = cirujano || doctor || 'Sin cirujano';
                 providerNameEl.style.cssText = doctorStyle || '';
               }
+              if(providerRoleEl){
+                const extraDoctor = (doctor && !isSamePerson(doctor, cirujano)) ? ('Dr.: ' + doctor) : '';
+                const supportSummary = buildProcedureSupportSummary(ayudante1, ayudante2, anestesia, enfermeria);
+                providerRoleEl.textContent = [extraDoctor, supportSummary].filter(Boolean).join(' | ');
+                providerRoleEl.style.display = providerRoleEl.textContent ? '' : 'none';
+              }
             }else{
               const tipoConsulta = parseConsultaTipo(diag);
-              if(titleEl) titleEl.textContent = `${p.nombre}${p.edad ? (' · ' + p.edad + 'a') : ''}`;
+              if(titleEl) titleEl.textContent = p.nombre || 'Paciente';
+              if(ageEl){
+                ageEl.textContent = p.edad ? ('Edad: ' + p.edad + ' años') : '';
+                ageEl.style.display = p.edad ? '' : 'none';
+              }
               if(sumEl) sumEl.textContent = resumen ? (tipoConsulta + ' · ' + resumen) : tipoConsulta;
               if(qfEl) qfEl.textContent = '';
               if(providerLabelEl) providerLabelEl.textContent = 'Dr.:';
@@ -1502,11 +1706,10 @@
                 providerNameEl.textContent = doctor || 'Sin doctor';
                 providerNameEl.style.cssText = doctorStyle || '';
               }
-            }
-
-            if(providerRoleEl){
-              providerRoleEl.textContent = doctorRole || '';
-              providerRoleEl.style.display = doctorRole ? '' : 'none';
+              if(providerRoleEl){
+                providerRoleEl.textContent = doctorRole || '';
+                providerRoleEl.style.display = doctorRole ? '' : 'none';
+              }
             }
 
             if(!el.dataset.baseDuration){
@@ -1521,6 +1724,10 @@
             const pacienteRaw = el.getAttribute('data-paciente') || '';
             const diag = el.getAttribute('data-diagnostico') || '';
             const cirujano = (el.getAttribute('data-cirujano') || '').trim();
+            const ayudante1 = (el.getAttribute('data-ayudante1') || '').trim();
+            const ayudante2 = (el.getAttribute('data-ayudante2') || '').trim();
+            const anestesia = (el.getAttribute('data-anestesia') || '').trim();
+            const enfermeria = (el.getAttribute('data-enfermeria') || '').trim();
             const doctor = (el.getAttribute('data-doctor') || '').trim();
             const doctorRole = (el.getAttribute('data-doctor-role') || '').trim();
             const doctorStyle = (el.getAttribute('data-doctor-style') || '').trim();
@@ -1531,12 +1738,17 @@
 
             const timeEl = el.querySelector('.wk-time');
             const titleEl = el.querySelector('.wk-title');
+            const ageEl = el.querySelector('.wk-age');
             const subEl = el.querySelector('.wk-sub');
             const doctorBadgeEl = el.querySelector('.wk-doctor-badge');
             const doctorRoleEl = el.querySelector('.wk-doctor-role');
 
             if(timeEl) timeEl.textContent = hora || '--:--';
             if(titleEl) titleEl.textContent = p.nombre || 'Paciente';
+            if(ageEl){
+              ageEl.textContent = p.edad ? ('Edad: ' + p.edad + ' años') : '';
+              ageEl.style.display = p.edad ? '' : 'none';
+            }
 
             if(subEl){
               if(tipo === 'procedimiento'){
@@ -1551,8 +1763,15 @@
               doctorBadgeEl.style.cssText = doctorStyle || '';
             }
             if(doctorRoleEl){
-              doctorRoleEl.textContent = doctorRole || '';
-              doctorRoleEl.style.display = doctorRole ? '' : 'none';
+              if(tipo === 'procedimiento'){
+                const extraDoctor = (doctor && !isSamePerson(doctor, cirujano)) ? ('Dr.: ' + doctor) : '';
+                const supportSummary = buildProcedureSupportSummary(ayudante1, ayudante2, anestesia, enfermeria);
+                doctorRoleEl.textContent = [extraDoctor, supportSummary].filter(Boolean).join(' | ');
+                doctorRoleEl.style.display = doctorRoleEl.textContent ? '' : 'none';
+              }else{
+                doctorRoleEl.textContent = doctorRole || '';
+                doctorRoleEl.style.display = doctorRole ? '' : 'none';
+              }
             }
           });
 
@@ -1563,6 +1782,10 @@
             const pacienteRaw = el.getAttribute('data-paciente') || '';
             const diag = el.getAttribute('data-diagnostico') || '';
             const cirujano = (el.getAttribute('data-cirujano') || '').trim();
+            const ayudante1 = (el.getAttribute('data-ayudante1') || '').trim();
+            const ayudante2 = (el.getAttribute('data-ayudante2') || '').trim();
+            const anestesia = (el.getAttribute('data-anestesia') || '').trim();
+            const enfermeria = (el.getAttribute('data-enfermeria') || '').trim();
             const doctor = (el.getAttribute('data-doctor') || '').trim();
             const doctorRole = (el.getAttribute('data-doctor-role') || '').trim();
             const doctorStyle = (el.getAttribute('data-doctor-style') || '').trim();
@@ -1573,12 +1796,17 @@
 
             const timeEl = el.querySelector('.md-time');
             const titleEl = el.querySelector('.md-title');
+            const ageEl = el.querySelector('.md-age');
             const subEl = el.querySelector('.md-sub');
             const doctorBadgeEl = el.querySelector('.md-doctor-badge');
             const doctorRoleEl = el.querySelector('.md-doctor-role');
 
             if(timeEl) timeEl.textContent = hora || '--:--';
             if(titleEl) titleEl.textContent = p.nombre || 'Paciente';
+            if(ageEl){
+              ageEl.textContent = p.edad ? ('Edad: ' + p.edad + ' años') : '';
+              ageEl.style.display = p.edad ? '' : 'none';
+            }
 
             if(subEl){
               if(tipo === 'procedimiento'){
@@ -1593,8 +1821,15 @@
               doctorBadgeEl.style.cssText = doctorStyle || '';
             }
             if(doctorRoleEl){
-              doctorRoleEl.textContent = doctorRole || '';
-              doctorRoleEl.style.display = doctorRole ? '' : 'none';
+              if(tipo === 'procedimiento'){
+                const extraDoctor = (doctor && !isSamePerson(doctor, cirujano)) ? ('Dr.: ' + doctor) : '';
+                const supportSummary = buildProcedureSupportSummaryCompact(ayudante1, ayudante2, anestesia, enfermeria);
+                doctorRoleEl.textContent = [extraDoctor, supportSummary].filter(Boolean).join(' | ');
+                doctorRoleEl.style.display = doctorRoleEl.textContent ? '' : 'none';
+              }else{
+                doctorRoleEl.textContent = doctorRole || '';
+                doctorRoleEl.style.display = doctorRole ? '' : 'none';
+              }
             }
           });
         }
@@ -1772,7 +2007,7 @@
             }
 
             const newTop = (overlapStart - halfStartMin) * 2;
-            const newHeight = Math.max(92, (overlapEnd - overlapStart) * 2);
+            const newHeight = Math.max(110, (overlapEnd - overlapStart) * 2);
 
             el.style.top = newTop + 'px';
             el.style.height = newHeight + 'px';
@@ -1977,28 +2212,52 @@
           const diagnostico = el.getAttribute('data-diagnostico') || '-';
           const habitacion = el.getAttribute('data-habitacion') || '-';
           const quirofano = el.getAttribute('data-quirofano') || '-';
-          const cirujano = el.getAttribute('data-cirujano') || '-';
+          const cirujano = (el.getAttribute('data-cirujano') || '').trim();
+          const ayudante1 = (el.getAttribute('data-ayudante1') || '').trim();
+          const ayudante2 = (el.getAttribute('data-ayudante2') || '').trim();
+          const anestesia = (el.getAttribute('data-anestesia') || '').trim();
+          const enfermeria = (el.getAttribute('data-enfermeria') || '').trim();
+          const doctor = (el.getAttribute('data-doctor') || '').trim();
 
           const pacienteId = el.getAttribute('data-pacienteid') || '';
           const habitacionId = el.getAttribute('data-habitacionid') || '';
           const id = el.getAttribute('data-id') || '';
 
           const isProc = (tipo === 'procedimiento');
+          const involvedPeople = buildInvolvedPeople(tipo, doctor, cirujano, ayudante1, ayudante2, anestesia, enfermeria);
 
           document.getElementById('d-tipo').textContent = isProc ? 'Cirugía' : 'Consulta';
-          document.getElementById('d-fechaHora').textContent = fecha + ' ' + hora;
+          document.getElementById('d-fechaHora').textContent = fecha + ' ' + formatTimeValue(hora);
           document.getElementById('d-paciente').textContent = paciente;
           document.getElementById('d-diagnostico').textContent = diagnostico;
+          document.getElementById('d-doctor').textContent = doctor || '-';
+          document.getElementById('d-cirujano').textContent = cirujano || '-';
           document.getElementById('d-habitacion').textContent = habitacion;
           document.getElementById('d-quirofano').textContent = normalizeQuirofano(quirofano);
 
-          const kvCir = document.getElementById('kv-cirujano');
+          const kvDoctor = document.getElementById('kv-doctor');
+          const kvCirujano = document.getElementById('kv-cirujano');
+          const sameMain = isSamePerson(doctor, cirujano);
           if(isProc){
-            kvCir.style.display = '';
-            document.getElementById('d-cirujano').textContent = (cirujano && cirujano.trim()) ? cirujano.trim() : '-';
+            if(kvDoctor) kvDoctor.style.display = sameMain ? 'none' : '';
+            if(kvCirujano) kvCirujano.style.display = '';
           }else{
-            kvCir.style.display = 'none';
-            document.getElementById('d-cirujano').textContent = '-';
+            if(kvDoctor) kvDoctor.style.display = '';
+            if(kvCirujano) kvCirujano.style.display = 'none';
+          }
+
+          const involvedWrap = document.getElementById('d-involucrados');
+          if(involvedWrap){
+            involvedWrap.innerHTML = '';
+            involvedPeople.split('|').map(v => v.trim()).filter(Boolean).forEach(item => {
+              const chip = document.createElement('span');
+              chip.className = 'people-chip';
+              chip.textContent = item;
+              involvedWrap.appendChild(chip);
+            });
+            if(!involvedWrap.children.length){
+              involvedWrap.textContent = '-';
+            }
           }
 
           const view = '[[${view}]]';

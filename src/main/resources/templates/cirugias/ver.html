@@ -176,6 +176,28 @@
                                   th:text="${cirugia.notaHallazgos}"></textarea>
                     </div>
 
+                    <!-- CIERRE -->
+                    <div>
+                        <label style="font-weight:900;">Cierre</label>
+
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin: 8px 0;">
+                            <select class="input" id="selCie" style="max-width:320px;">
+                                <option value="">Entradas guardadas (Cierre)…</option>
+                                <option th:each="e : ${entriesCie}" th:value="${e.id}" th:text="${e.titulo}"></option>
+                            </select>
+
+                            <input class="input" id="ttlCie" type="text" placeholder="Título para guardar (Cierre)" style="max-width:320px;"/>
+
+                            <button class="btn btn-green" type="button" id="btnSaveCie">Guardar entrada</button>
+                            <button class="btn btn-danger" type="button" id="btnDelCie" disabled>Eliminar entrada</button>
+
+                            <input type="hidden" id="entryCieId" value="">
+                        </div>
+
+                        <textarea class="input nota" id="notaCierre" rows="6"
+                                  th:text="${cirugia.notaCierre}"></textarea>
+                    </div>
+
                     <!-- COMPLICACIONES -->
                     <div>
                         <label style="font-weight:900;">Complicaciones</label>
@@ -384,11 +406,13 @@
 
                             notaProcedimiento: document.getElementById("notaProcedimiento")?.value || "",
                             notaHallazgos: document.getElementById("notaHallazgos")?.value || "",
+                            notaCierre: document.getElementById("notaCierre")?.value || "",
                             notaComplicaciones: document.getElementById("notaComplicaciones")?.value || "",
                             notaEvolucion: document.getElementById("notaEvolucion")?.value || "",
 
                             entryProId: document.getElementById("entryProId")?.value || null,
                             entryHalId: document.getElementById("entryHalId")?.value || null,
+                            entryCieId: document.getElementById("entryCieId")?.value || null,
                             entryComId: document.getElementById("entryComId")?.value || null,
                             entryEvoId: document.getElementById("entryEvoId")?.value || null
                         };
@@ -606,6 +630,7 @@
 
                     setupEntry("PROCEDIMIENTO",  "selPro", "ttlPro", "btnSavePro", "btnDelPro", "entryProId", "notaProcedimiento");
                     setupEntry("HALLAZGOS",      "selHal", "ttlHal", "btnSaveHal", "btnDelHal", "entryHalId", "notaHallazgos");
+                    setupEntry("CIERRE",         "selCie", "ttlCie", "btnSaveCie", "btnDelCie", "entryCieId", "notaCierre");
                     setupEntry("COMPLICACIONES", "selCom", "ttlCom", "btnSaveCom", "btnDelCom", "entryComId", "notaComplicaciones");
                     setupEntry("EVOLUCION",      "selEvo", "ttlEvo", "btnSaveEvo", "btnDelEvo", "entryEvoId", "notaEvolucion");
 

@@ -49,12 +49,14 @@ public class DataLoader implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (!seedEnabled) {
-            return;
-        }
+        Clinica clinicaBase = seedEnabled
+                ? getOrCreateClinicaBase()
+                : clinicaRepository.findAll().stream().findFirst().orElse(null);
 
-        Clinica clinicaBase = getOrCreateClinicaBase();
-        getOrCreateAdmin(clinicaBase);
+        if (seedEnabled) {
+            getOrCreateAdmin(clinicaBase);
+        }
+        normalizarSuperadminsAAdmin(clinicaBase);
     }
 
     private Clinica getOrCreateClinicaBase() {
@@ -118,6 +120,29 @@ public class DataLoader implements CommandLineRunner {
 
         if (changed) {
             usuarioRepository.save(admin);
+        }
+    }
+
+    private void normalizarSuperadminsAAdmin(Clinica clinicaBase) {
+        boolean huboCambios = false;
+        for (Usuario usuario : usuarioRepository.findAll()) {
+            if (usuario == null) continue;
+
+            String rol = usuario.getRol() == null ? "" : usuario.getRol().trim();
+            if (!"SUPERADMIN".equalsIgnoreCase(rol)) {
+                continue;
+            }
+
+            usuario.setRol("ADMIN");
+            if (usuario.getClinica() == null && clinicaBase != null) {
+                usuario.setClinica(clinicaBase);
+            }
+            usuarioRepository.save(usuario);
+            huboCambios = true;
+        }
+
+        if (huboCambios) {
+            System.out.println("[DataLoader] Se normalizaron usuarios SUPERADMIN a ADMIN.");
         }
     }
 }

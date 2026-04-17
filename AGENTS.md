@@ -80,6 +80,17 @@ Objetivo: ayudar a desarrollar y mantener el proyecto con maxima coherencia tecn
   - ejemplo: `medident-static-v1` -> `medident-static-v2`
 - Esto se usa para forzar recarga del navegador.
 
+### 7.1 Regla obligatoria de codificacion y caracteres (UTF-8)
+- Todo archivo `.html`, `.js`, `.css`, `.java`, `.md`, `.properties` debe guardarse en `UTF-8`.
+- No introducir texto mojibake (ejemplos prohibidos: `Ã`, `Â`, `â€”`, `âœ”`).
+- Si se detectan cadenas corruptas despues de editar, corregirlas en el mismo cambio antes de entregar.
+- Para flechas o simbolos en vistas, preferir entidades HTML seguras:
+  - izquierda: `&larr;`
+  - derecha: `&rarr;`
+- En JavaScript evitar identificadores con tildes o caracteres especiales en nombres de funciones/variables.
+- Despues de cambios visuales, validar rapidamente que se lean bien:
+  - `Día`, `Cirugía`, `Quirófano`, `Sí`, `más`, `¿... ?`
+
 ### 8. Regla de eficiencia de tokens
 - Modo por defecto: `strict`.
 - En `strict`:

@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 public class NotaOperatoriaCuentaEntry {
 
     public enum Campo {
-        EVOLUCION, HALLAZGOS, PROCEDIMIENTO, COMPLICACIONES;
+        EVOLUCION, HALLAZGOS, PROCEDIMIENTO, CIERRE, COMPLICACIONES;
 
         public static Campo from(String v) {
             if (v == null) return null;

@@ -1,8 +1,12 @@
 package com.medident.medident.controllers;
 
+import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.DocumentException;
+import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
+import com.itextpdf.text.FontFactory;
+import com.itextpdf.text.Image;
 import com.itextpdf.text.PageSize;
 import com.itextpdf.text.Paragraph;
 import com.itextpdf.text.Phrase;
@@ -23,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +42,8 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import java.text.Normalizer;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -54,6 +61,7 @@ public class CirugiasController {
     private final CirugiaDocumentoRepository documentoRepository;
     private final CirugiaNotaEntryRepository notaEntryRepository;
     private final NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository;
+    private final NotaOperatoriaCuentaEntryRepository notaOperatoriaCuentaEntryRepository;
     private final UsuarioRepository usuarioRepository;
     private final GmHabitacionService gmHabitacionService;
     private final ArchivoStorageService archivoStorageService;
@@ -63,6 +71,7 @@ public class CirugiasController {
             CirugiaDocumentoRepository documentoRepository,
             CirugiaNotaEntryRepository notaEntryRepository,
             NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository,
+            NotaOperatoriaCuentaEntryRepository notaOperatoriaCuentaEntryRepository,
             UsuarioRepository usuarioRepository,
             GmHabitacionService gmHabitacionService,
             ArchivoStorageService archivoStorageService
@@ -71,6 +80,7 @@ public class CirugiasController {
         this.documentoRepository = documentoRepository;
         this.notaEntryRepository = notaEntryRepository;
         this.notaOperatoriaCuentaRepository = notaOperatoriaCuentaRepository;
+        this.notaOperatoriaCuentaEntryRepository = notaOperatoriaCuentaEntryRepository;
         this.usuarioRepository = usuarioRepository;
         this.gmHabitacionService = gmHabitacionService;
         this.archivoStorageService = archivoStorageService;
@@ -199,9 +209,9 @@ public class CirugiasController {
     private byte[] buildExcel(List<CirugiaRow> rows, Usuario usuario) {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-            Sheet sheet = wb.createSheet("Cirugías");
+            Sheet sheet = wb.createSheet("CirugÃƒÂ­as");
 
-            // ✅ POI Font (para no chocar con iText Font)
+            // Ã¢Å“â€¦ POI Font (para no chocar con iText Font)
             org.apache.poi.ss.usermodel.Font titleFont = wb.createFont();
             titleFont.setBold(true);
             titleFont.setFontHeightInPoints((short) 16);
@@ -246,14 +256,14 @@ public class CirugiasController {
             org.apache.poi.ss.usermodel.Row poiR0 = sheet.createRow(rowIdx++);
             poiR0.setHeightInPoints(26);
             Cell c0 = poiR0.createCell(0);
-            c0.setCellValue("MEDIDENT · Historial de Cirugías");
+            c0.setCellValue("MEDIDENT Ã‚Â· Historial de CirugÃƒÂ­as");
             c0.setCellStyle(titleStyle);
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 10));
 
             org.apache.poi.ss.usermodel.Row poiR1 = sheet.createRow(rowIdx++);
             Cell c1 = poiR1.createCell(0);
-            String clinica = (usuario.getClinica() != null) ? String.valueOf(usuario.getClinica().getNombre()) : "Clínica";
-            c1.setCellValue("Clínica: " + clinica + " · Exportado: " +
+            String clinica = (usuario.getClinica() != null) ? String.valueOf(usuario.getClinica().getNombre()) : "ClÃƒÂ­nica";
+            c1.setCellValue("ClÃƒÂ­nica: " + clinica + " Ã‚Â· Exportado: " +
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             c1.setCellStyle(subStyle);
             sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 10));
@@ -261,8 +271,8 @@ public class CirugiasController {
             rowIdx++;
 
             String[] headers = new String[]{
-                    "Fecha", "Hora", "Paciente", "Diagnóstico / Procedimiento", "Quirófano",
-                    "Cirujano", "1er Ayudante", "2do Ayudante", "Anestesiólogo", "Enfermería", "ID"
+                    "Fecha", "Hora", "Paciente", "DiagnÃƒÂ³stico / Procedimiento", "QuirÃƒÂ³fano",
+                    "Cirujano", "1er Ayudante", "2do Ayudante", "AnestesiÃƒÂ³logo", "EnfermerÃƒÂ­a", "ID"
             };
 
             org.apache.poi.ss.usermodel.Row h = sheet.createRow(rowIdx++);
@@ -312,7 +322,7 @@ public class CirugiasController {
     }
 
     // ==========================
-    // VER CIRUGÍA
+    // VER CIRUGÃƒÂA
     // ==========================
     @GetMapping("/cirugias/{id}/notas")
     public String resolverNotas(@PathVariable Long id, Principal principal) {
@@ -320,7 +330,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
+                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
 
         if (p.getNotaOperatoriaCuentaId() != null) {
             Optional<NotaOperatoriaCuenta> cuentaOpt = notaOperatoriaCuentaRepository.findByIdAndClinica_Id(p.getNotaOperatoriaCuentaId(), clinicaId);
@@ -338,7 +348,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
+                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
 
         List<CirugiaDocumento> docs = documentoRepository
                 .findByProcedimiento_IdAndProcedimiento_Clinica_IdOrderByUploadedAtDesc(id, clinicaId);
@@ -348,6 +358,8 @@ public class CirugiasController {
                 notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.PROCEDIMIENTO));
         model.addAttribute("entriesHal",
                 notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.HALLAZGOS));
+        model.addAttribute("entriesCie",
+                notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.CIERRE));
         model.addAttribute("entriesCom",
                 notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.COMPLICACIONES));
         model.addAttribute("entriesEvo",
@@ -359,15 +371,17 @@ public class CirugiasController {
         model.addAttribute("posicionPaciente", asStr(p.getPosicionPaciente()));
         model.addAttribute("incisionCirugia", asStr(p.getIncisionCirugia()));
 
-        // ✅ IMPORTANTE: al abrir "Ver", las notas actuales deben iniciar con lo persistido
+        // Ã¢Å“â€¦ IMPORTANTE: al abrir "Ver", las notas actuales deben iniciar con lo persistido
         model.addAttribute("notaProcedimiento", asStr(p.getNotaProcedimiento()));
         model.addAttribute("notaHallazgos", asStr(p.getNotaHallazgos()));
+        model.addAttribute("notaCierre", asStr(p.getNotaCierre()));
         model.addAttribute("notaComplicaciones", asStr(p.getNotaComplicaciones()));
         model.addAttribute("notaEvolucion", asStr(p.getNotaEvolucion()));
 
-        // ✅ También arrancamos “sin selección” explícita
+        // Ã¢Å“â€¦ TambiÃƒÂ©n arrancamos Ã¢â‚¬Å“sin selecciÃƒÂ³nÃ¢â‚¬Â explÃƒÂ­cita
         model.addAttribute("selectedProId", null);
         model.addAttribute("selectedHalId", null);
+        model.addAttribute("selectedCieId", null);
         model.addAttribute("selectedComId", null);
         model.addAttribute("selectedEvoId", null);
 
@@ -410,13 +424,13 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
+                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
 
         CirugiaNotaEntry.Campo campo = CirugiaNotaEntry.Campo.from(payload.get("campo"));
-        if (campo == null) throw new RuntimeException("Campo inválido");
+        if (campo == null) throw new RuntimeException("Campo invÃƒÂ¡lido");
 
         String titulo = (payload.getOrDefault("titulo", "")).trim();
-        if (titulo.isBlank()) titulo = "Sin título";
+        if (titulo.isBlank()) titulo = "Sin tÃƒÂ­tulo";
 
         String contenido = payload.getOrDefault("contenido", "");
 
@@ -468,7 +482,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
+                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
 
         String dxPreOp = asStr(payload.get("dxPreOp")).trim();
         String dxPostOp = asStr(payload.get("dxPostOp")).trim();
@@ -477,6 +491,7 @@ public class CirugiasController {
 
         String pro = asStr(payload.get("notaProcedimiento"));
         String hal = asStr(payload.get("notaHallazgos"));
+        String cie = asStr(payload.get("notaCierre"));
         String com = asStr(payload.get("notaComplicaciones"));
         String evo = asStr(payload.get("notaEvolucion"));
 
@@ -487,6 +502,7 @@ public class CirugiasController {
 
         p.setNotaProcedimiento(pro);
         p.setNotaHallazgos(hal);
+        p.setNotaCierre(cie);
         p.setNotaComplicaciones(com);
         p.setNotaEvolucion(evo);
 
@@ -494,6 +510,7 @@ public class CirugiasController {
 
         updateEntryIfPresent(payload.get("entryProId"), clinicaId, pro);
         updateEntryIfPresent(payload.get("entryHalId"), clinicaId, hal);
+        updateEntryIfPresent(payload.get("entryCieId"), clinicaId, cie);
         updateEntryIfPresent(payload.get("entryComId"), clinicaId, com);
         updateEntryIfPresent(payload.get("entryEvoId"), clinicaId, evo);
 
@@ -524,7 +541,7 @@ public class CirugiasController {
     }
 
     // ==========================
-    // PDF: CIRUGÍA ACTUAL
+    // PDF: CIRUGÃƒÂA ACTUAL
     // ==========================
     @GetMapping("/cirugias/{id}/pdf")
     public ResponseEntity<byte[]> pdfCirugia(@PathVariable Long id, Principal principal) {
@@ -532,167 +549,436 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Cirugia no encontrada"));
 
-        List<CirugiaNotaEntry> evo = notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.EVOLUCION);
-        List<CirugiaNotaEntry> hal = notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.HALLAZGOS);
-        List<CirugiaNotaEntry> pro = notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.PROCEDIMIENTO);
-        List<CirugiaNotaEntry> com = notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.COMPLICACIONES);
+        NotaOperatoriaCuenta cuenta = null;
+        if (p.getNotaOperatoriaCuentaId() != null) {
+            cuenta = notaOperatoriaCuentaRepository.findByIdAndClinica_Id(p.getNotaOperatoriaCuentaId(), clinicaId).orElse(null);
+        }
 
-        byte[] pdf = buildPdf(p, usuario, evo, hal, pro, com);
+        List<NotaPdfItem> evo;
+        List<NotaPdfItem> hal;
+        List<NotaPdfItem> cie;
+        List<NotaPdfItem> pro;
+        List<NotaPdfItem> com;
 
-        String filename = "cirugia_" + id + "_" + LocalDateTime.now().format(F_EXPORT_TS) + ".pdf";
+        if (cuenta != null) {
+            Long cuentaId = cuenta.getId();
+            evo = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.EVOLUCION));
+            hal = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.HALLAZGOS));
+            cie = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.CIERRE));
+            pro = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.PROCEDIMIENTO));
+            com = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.COMPLICACIONES));
+        } else {
+            evo = toPdfItemsFromCirugia(notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.EVOLUCION));
+            hal = toPdfItemsFromCirugia(notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.HALLAZGOS));
+            cie = toPdfItemsFromCirugia(notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.CIERRE));
+            pro = toPdfItemsFromCirugia(notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.PROCEDIMIENTO));
+            com = toPdfItemsFromCirugia(notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.COMPLICACIONES));
+        }
+
+        byte[] pdf = buildPdf(p, cuenta, usuario, evo, hal, cie, pro, com);
+        String filename = buildNotaOperatoriaFilename(p, cuenta);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
+    @GetMapping("/cirugias/notas-cuenta/{cuentaId}/pdf")
+    public ResponseEntity<byte[]> pdfNotasCuenta(@PathVariable Long cuentaId, Principal principal) {
+        Usuario usuario = usuarioActual(principal);
+        Long clinicaId = usuario.getClinica().getId();
+
+        NotaOperatoriaCuenta cuenta = notaOperatoriaCuentaRepository.findByIdAndClinica_Id(cuentaId, clinicaId)
+                .orElseThrow(() -> new RuntimeException("Cuenta de nota operatoria no encontrada"));
+
+        Optional<CalProcedimiento> procedimientoOpt = Optional.empty();
+        if (cuenta.getCirugiaPrincipalId() != null) {
+            procedimientoOpt = procedimientoRepository.findByIdAndClinica_Id(cuenta.getCirugiaPrincipalId(), clinicaId);
+        }
+        if (procedimientoOpt.isEmpty()) {
+            procedimientoOpt = procedimientoRepository.findTopByNotaOperatoriaCuentaIdAndClinica_IdOrderByFechaHoraDesc(cuentaId, clinicaId);
+        }
+
+        CalProcedimiento procedimiento = procedimientoOpt.orElseGet(() -> construirProcedimientoDesdeCuenta(cuenta));
+
+        List<NotaPdfItem> evo = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.EVOLUCION));
+        List<NotaPdfItem> hal = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.HALLAZGOS));
+        List<NotaPdfItem> cie = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.CIERRE));
+        List<NotaPdfItem> pro = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.PROCEDIMIENTO));
+        List<NotaPdfItem> com = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.COMPLICACIONES));
+
+        byte[] pdf = buildPdf(procedimiento, cuenta, usuario, evo, hal, cie, pro, com);
+        String filename = buildNotaOperatoriaFilename(procedimiento, cuenta);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
     }
 
     private byte[] buildPdf(CalProcedimiento p,
+                            NotaOperatoriaCuenta cuenta,
                             Usuario usuario,
-                            List<CirugiaNotaEntry> evo,
-                            List<CirugiaNotaEntry> hal,
-                            List<CirugiaNotaEntry> pro,
-                            List<CirugiaNotaEntry> com) {
+                            List<NotaPdfItem> evo,
+                            List<NotaPdfItem> hal,
+                            List<NotaPdfItem> cie,
+                            List<NotaPdfItem> pro,
+                            List<NotaPdfItem> com) {
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-
-            Document doc = new Document(PageSize.LETTER, 42, 42, 42, 42);
+            Document doc = new Document(PageSize.LETTER, 32, 32, 30, 30);
             PdfWriter.getInstance(doc, out);
             doc.open();
 
-            Font fTitle = new Font(Font.FontFamily.HELVETICA, 16, Font.BOLD);
-            Font fH = new Font(Font.FontFamily.HELVETICA, 12, Font.BOLD);
-            Font fN = new Font(Font.FontFamily.HELVETICA, 10, Font.NORMAL);
-            Font fB = new Font(Font.FontFamily.HELVETICA, 10, Font.BOLD);
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, BaseColor.BLACK);
+            Font subtitleFont = FontFactory.getFont(FontFactory.HELVETICA, 9, BaseColor.DARK_GRAY);
+            Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, BaseColor.WHITE);
+            Font labelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, BaseColor.BLACK);
+            Font valueFont = FontFactory.getFont(FontFactory.HELVETICA, 9, BaseColor.BLACK);
+            Font tableHeaderFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, BaseColor.WHITE);
+            Font tableValueFont = FontFactory.getFont(FontFactory.HELVETICA, 9, BaseColor.BLACK);
 
             String clinica = (usuario.getClinica() != null && usuario.getClinica().getNombre() != null)
                     ? usuario.getClinica().getNombre()
-                    : "Clínica";
+                    : "Clinica";
 
-            Paragraph title = new Paragraph("MEDIDENT · Nota operatoria", fTitle);
-            title.setSpacingAfter(10);
+            try {
+                Image logo = Image.getInstance(readLogoPngBytes());
+                logo.scaleToFit(120f, 50f);
+                logo.setAlignment(Element.ALIGN_LEFT);
+                doc.add(logo);
+            } catch (Exception ignored) {
+            }
+
+            Paragraph title = new Paragraph("Multimedica Quiche - Nota Operatoria", titleFont);
+            title.setAlignment(Element.ALIGN_CENTER);
+            title.setSpacingAfter(2f);
             doc.add(title);
-
-            PdfPTable meta = new PdfPTable(2);
-            meta.setWidthPercentage(100);
-            meta.setSpacingAfter(12);
-            meta.setWidths(new float[]{1f, 2f});
-
-            meta.addCell(metaCell("Clínica:", fH));
-            meta.addCell(metaCell(clinica, fN));
-
-            meta.addCell(metaCell("Procedimiento:", fH));
-            meta.addCell(metaCell(nz2(p.getTituloCirugiaSnapshot(), "Procedimiento"), fN));
-
-            String paciente = nz2(p.getPacienteNombreSnapshot(), "(Sin nombre)");
-            if (p.getPacienteEdadSnapshot() != null) paciente += " · " + p.getPacienteEdadSnapshot() + "a";
-
-            meta.addCell(metaCell("Paciente:", fH));
-            meta.addCell(metaCell(paciente, fN));
-
-            meta.addCell(metaCell("Quirófano:", fH));
-            meta.addCell(metaCell(nz2(p.getQuirofano(), "-"), fN));
 
             String fecha = (p.getFechaHora() != null)
                     ? p.getFechaHora().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                     : "-";
+            Paragraph subtitle = new Paragraph(
+                    "Clinica: " + clinica + " | Fecha de emision: " + fecha,
+                    subtitleFont
+            );
+            subtitle.setAlignment(Element.ALIGN_CENTER);
+            subtitle.setSpacingAfter(10f);
+            doc.add(subtitle);
 
-            meta.addCell(metaCell("Fecha/Hora:", fH));
-            meta.addCell(metaCell(fecha, fN));
-
-            if (!asStr(p.getDxPreOp()).trim().isBlank()) {
-                meta.addCell(metaCell("Dx Pre-Op:", fH));
-                meta.addCell(metaCell(asStr(p.getDxPreOp()).trim(), fN));
-            }
-
-            if (!asStr(p.getDxPostOp()).trim().isBlank()) {
-                meta.addCell(metaCell("Dx Post-Op:", fH));
-                meta.addCell(metaCell(asStr(p.getDxPostOp()).trim(), fN));
-            }
-
-            if (!asStr(p.getPosicionPaciente()).trim().isBlank()) {
-                meta.addCell(metaCell("Posición del paciente:", fH));
-                meta.addCell(metaCell(asStr(p.getPosicionPaciente()).trim(), fN));
-            }
-
-            if (!asStr(p.getIncisionCirugia()).trim().isBlank()) {
-                meta.addCell(metaCell("Incisión de la cirugía:", fH));
-                meta.addCell(metaCell(asStr(p.getIncisionCirugia()).trim(), fN));
-            }
-
+            PdfPTable meta = new PdfPTable(new float[]{1.1f, 1.9f, 1.1f, 1.9f});
+            meta.setWidthPercentage(100f);
+            meta.setSpacingAfter(10f);
+            addMetaPair(meta, "Paciente", resolvePacienteNombre(p, cuenta), "Edad", resolvePacienteEdad(p), labelFont, valueFont);
+            addMetaPair(meta, "Procedimiento", nz2(p.getTituloCirugiaSnapshot(), "Procedimiento"), "Quirofano", nz2(p.getQuirofano(), "-"), labelFont, valueFont);
+            addMetaPair(meta, "Dx Pre-Op", resolveDxPreOp(p, cuenta), "Dx Post-Op", resolveDxPostOp(p, cuenta), labelFont, valueFont);
+            addMetaPair(meta, "Posicion", resolvePosicionPaciente(p, cuenta), "Incision", resolveIncisionCirugia(p, cuenta), labelFont, valueFont);
             doc.add(meta);
 
-            addDraftIfAny(doc, "Borrador actual (Procedimiento realizado)", p.getNotaProcedimiento(), fH, fN);
-            addDraftIfAny(doc, "Borrador actual (Hallazgos)", p.getNotaHallazgos(), fH, fN);
-            addDraftIfAny(doc, "Borrador actual (Complicaciones)", p.getNotaComplicaciones(), fH, fN);
-            addDraftIfAny(doc, "Borrador actual (Evolución)", p.getNotaEvolucion(), fH, fN);
+            addDraftTable(
+                    doc,
+                    resolveDraftProcedimiento(p, cuenta),
+                    resolveDraftHallazgos(p, cuenta),
+                    resolveDraftCierre(p, cuenta),
+                    resolveDraftComplicaciones(p, cuenta),
+                    resolveDraftEvolucion(p, cuenta),
+                    sectionFont,
+                    tableHeaderFont,
+                    tableValueFont
+            );
 
-            addSection(doc, "Procedimiento realizado (Entradas)", pro, fH, fB, fN);
-            addSection(doc, "Hallazgos (Entradas)", hal, fH, fB, fN);
-            addSection(doc, "Complicaciones (Entradas)", com, fH, fB, fN);
-            addSection(doc, "Evolución (Entradas)", evo, fH, fB, fN);
+            addEntriesSection(doc, "Procedimiento Realizado", pro, sectionFont, tableHeaderFont, tableValueFont);
+            addEntriesSection(doc, "Hallazgos", hal, sectionFont, tableHeaderFont, tableValueFont);
+            addEntriesSection(doc, "Cierre", cie, sectionFont, tableHeaderFont, tableValueFont);
+            addEntriesSection(doc, "Complicaciones", com, sectionFont, tableHeaderFont, tableValueFont);
+            addEntriesSection(doc, "Evolucion", evo, sectionFont, tableHeaderFont, tableValueFont);
 
             doc.close();
             return out.toByteArray();
-
         } catch (Exception e) {
             return new byte[0];
         }
     }
 
-    private void addDraftIfAny(Document doc, String title, String text, Font fH, Font fN) throws DocumentException {
-        String t = (text == null) ? "" : text.trim();
-        if (t.isBlank()) return;
-
-        Paragraph h = new Paragraph(title, fH);
-        h.setSpacingBefore(6);
-        h.setSpacingAfter(4);
-        doc.add(h);
-
-        Paragraph p = new Paragraph(t, fN);
-        p.setSpacingAfter(8);
-        doc.add(p);
+    private void addMetaPair(PdfPTable table,
+                             String leftLabel,
+                             String leftValue,
+                             String rightLabel,
+                             String rightValue,
+                             Font labelFont,
+                             Font valueFont) {
+        table.addCell(metaCell(leftLabel + ":", labelFont, true));
+        table.addCell(metaCell(safeText(leftValue), valueFont, false));
+        table.addCell(metaCell(rightLabel + ":", labelFont, true));
+        table.addCell(metaCell(safeText(rightValue), valueFont, false));
     }
 
-    private void addSection(Document doc, String title, List<CirugiaNotaEntry> entries, Font fH, Font fB, Font fN) throws DocumentException {
-        Paragraph h = new Paragraph(title, fH);
-        h.setSpacingBefore(10);
-        h.setSpacingAfter(6);
-        doc.add(h);
+    private void addDraftTable(Document doc,
+                               String procedimiento,
+                               String hallazgos,
+                               String cierre,
+                               String complicaciones,
+                               String evolucion,
+                               Font sectionFont,
+                               Font headerFont,
+                               Font valueFont) throws DocumentException {
+        addSectionBanner(doc, "Borrador Actual", sectionFont);
+        PdfPTable table = new PdfPTable(new float[]{1.2f, 3.8f});
+        table.setWidthPercentage(100f);
+        table.setSpacingAfter(8f);
+        addTableHeader(table, "Campo", headerFont, Element.ALIGN_CENTER);
+        addTableHeader(table, "Contenido", headerFont, Element.ALIGN_CENTER);
+        addTableValue(table, "Procedimiento realizado", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(procedimiento), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Hallazgos", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(hallazgos), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Cierre", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(cierre), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Complicaciones", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(complicaciones), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Evolucion", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(evolucion), valueFont, Element.ALIGN_LEFT, false);
+        doc.add(table);
+    }
+
+    private void addEntriesSection(Document doc,
+                                   String title,
+                                   List<NotaPdfItem> entries,
+                                   Font sectionFont,
+                                   Font headerFont,
+                                   Font valueFont) throws DocumentException {
+        addSectionBanner(doc, title + " (Entradas)", sectionFont);
+
+        PdfPTable table = new PdfPTable(new float[]{1.4f, 3.6f, 1.2f});
+        table.setWidthPercentage(100f);
+        table.setSpacingAfter(8f);
+        addTableHeader(table, "Titulo", headerFont, Element.ALIGN_CENTER);
+        addTableHeader(table, "Contenido", headerFont, Element.ALIGN_CENTER);
+        addTableHeader(table, "Fecha", headerFont, Element.ALIGN_CENTER);
 
         if (entries == null || entries.isEmpty()) {
-            Paragraph p = new Paragraph("(Sin entradas)", fN);
-            p.setSpacingAfter(6);
-            doc.add(p);
+            addTableValue(table, "Sin entradas", valueFont, Element.ALIGN_LEFT, false, 3);
+            doc.add(table);
             return;
         }
 
-        List<CirugiaNotaEntry> ordered = new ArrayList<>(entries);
-        ordered.sort(Comparator.comparing(
-                e -> (e.getCreatedAt() != null ? e.getCreatedAt() : e.getUpdatedAt()),
-                Comparator.nullsLast(Comparator.naturalOrder())
-        ));
+        List<NotaPdfItem> ordered = new ArrayList<>(entries);
+        ordered.sort(Comparator.comparing(NotaPdfItem::when, Comparator.nullsLast(Comparator.naturalOrder())));
 
-        for (CirugiaNotaEntry e : ordered) {
-            String titulo = nz2(e.getTitulo(), "Sin título");
-            Paragraph pt = new Paragraph("• " + titulo, fB);
-            pt.setSpacingAfter(2);
-            doc.add(pt);
-
-            String body = nz2(e.getContenido(), "");
-            Paragraph pb = new Paragraph(body, fN);
-            pb.setSpacingAfter(8);
-            doc.add(pb);
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        for (NotaPdfItem item : ordered) {
+            addTableValue(table, nz2(item.title(), "Sin titulo"), valueFont, Element.ALIGN_LEFT, true);
+            addTableValue(table, safeText(item.content()), valueFont, Element.ALIGN_LEFT, false);
+            String when = item.when() != null ? item.when().format(f) : "-";
+            addTableValue(table, when, valueFont, Element.ALIGN_CENTER, false);
         }
+        doc.add(table);
     }
 
-    private PdfPCell metaCell(String text, Font font) {
+    private void addSectionBanner(Document doc, String title, Font font) throws DocumentException {
+        PdfPTable banner = new PdfPTable(1);
+        banner.setWidthPercentage(100f);
+        banner.setSpacingBefore(6f);
+        banner.setSpacingAfter(4f);
+        PdfPCell cell = new PdfPCell(new Phrase(title, font));
+        cell.setHorizontalAlignment(Element.ALIGN_LEFT);
+        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        cell.setPadding(6f);
+        cell.setBorder(Rectangle.NO_BORDER);
+        cell.setBackgroundColor(new BaseColor(11, 31, 58));
+        banner.addCell(cell);
+        doc.add(banner);
+    }
+
+    private PdfPCell metaCell(String text, Font font, boolean label) {
         PdfPCell c = new PdfPCell(new Phrase(text, font));
-        c.setBorder(Rectangle.NO_BORDER);
-        c.setPadding(4);
+        c.setPadding(5f);
+        c.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        c.setBorderColor(new BaseColor(220, 226, 233));
+        if (label) c.setBackgroundColor(new BaseColor(245, 247, 250));
         return c;
     }
+
+    private void addTableHeader(PdfPTable table, String text, Font font, int alignment) {
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        cell.setHorizontalAlignment(alignment);
+        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        cell.setPadding(6f);
+        cell.setBackgroundColor(new BaseColor(33, 69, 53));
+        cell.setBorderColor(new BaseColor(18, 42, 31));
+        table.addCell(cell);
+    }
+
+    private void addTableValue(PdfPTable table, String text, Font font, int alignment, boolean emphasize) {
+        addTableValue(table, text, font, alignment, emphasize, 1);
+    }
+
+    private void addTableValue(PdfPTable table, String text, Font font, int alignment, boolean emphasize, int colspan) {
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        cell.setHorizontalAlignment(alignment);
+        cell.setVerticalAlignment(Element.ALIGN_TOP);
+        cell.setPadding(5f);
+        cell.setBorderColor(new BaseColor(220, 226, 233));
+        cell.setColspan(Math.max(1, colspan));
+        if (emphasize) cell.setBackgroundColor(new BaseColor(248, 250, 252));
+        table.addCell(cell);
+    }
+
+    private CalProcedimiento construirProcedimientoDesdeCuenta(NotaOperatoriaCuenta cuenta) {
+        CalProcedimiento p = new CalProcedimiento();
+        p.setFechaHora(cuenta.getUpdatedAt() != null ? cuenta.getUpdatedAt() : LocalDateTime.now());
+        p.setDxPreOp(cuenta.getDxPreOp());
+        p.setDxPostOp(cuenta.getDxPostOp());
+        p.setPosicionPaciente(cuenta.getPosicionPaciente());
+        p.setIncisionCirugia(cuenta.getIncisionCirugia());
+        p.setNotaProcedimiento(cuenta.getNotaProcedimiento());
+        p.setNotaHallazgos(cuenta.getNotaHallazgos());
+        p.setNotaCierre(cuenta.getNotaCierre());
+        p.setNotaComplicaciones(cuenta.getNotaComplicaciones());
+        p.setNotaEvolucion(cuenta.getNotaEvolucion());
+        p.setTituloCirugiaSnapshot("Procedimiento");
+
+        if (cuenta.getHabitacionId() != null) {
+            try {
+                GmHabitacion h = gmHabitacionService.getOrThrow(cuenta.getHabitacionId());
+                if (h.getPacienteNombre() != null && !h.getPacienteNombre().trim().isBlank()) {
+                    p.setPacienteNombreSnapshot(h.getPacienteNombre().trim());
+                }
+                p.setPacienteEdadSnapshot(h.getPacienteEdad());
+                if (h.getTituloProcedimiento() != null && !h.getTituloProcedimiento().trim().isBlank()) {
+                    p.setTituloCirugiaSnapshot(h.getTituloProcedimiento().trim());
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        return p;
+    }
+
+    private String resolvePacienteNombre(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String paciente = nz2(p.getPacienteNombreSnapshot(), "");
+        if (!paciente.isBlank()) return paciente;
+        if (cuenta != null && cuenta.getHabitacionId() != null) {
+            try {
+                GmHabitacion h = gmHabitacionService.getOrThrow(cuenta.getHabitacionId());
+                if (h.getPacienteNombre() != null && !h.getPacienteNombre().trim().isBlank()) {
+                    return h.getPacienteNombre().trim();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return "(Sin nombre)";
+    }
+
+    private String resolvePacienteEdad(CalProcedimiento p) {
+        return p.getPacienteEdadSnapshot() == null ? "-" : p.getPacienteEdadSnapshot() + " anos";
+    }
+
+    private String resolveDxPreOp(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getDxPreOp()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getDxPreOp()).trim() : fromCuenta;
+    }
+
+    private String resolveDxPostOp(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getDxPostOp()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getDxPostOp()).trim() : fromCuenta;
+    }
+
+    private String resolvePosicionPaciente(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getPosicionPaciente()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getPosicionPaciente()).trim() : fromCuenta;
+    }
+
+    private String resolveIncisionCirugia(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getIncisionCirugia()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getIncisionCirugia()).trim() : fromCuenta;
+    }
+
+    private String resolveDraftProcedimiento(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getNotaProcedimiento()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getNotaProcedimiento()).trim() : fromCuenta;
+    }
+
+    private String resolveDraftHallazgos(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getNotaHallazgos()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getNotaHallazgos()).trim() : fromCuenta;
+    }
+
+    private String resolveDraftCierre(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getNotaCierre()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getNotaCierre()).trim() : fromCuenta;
+    }
+
+    private String resolveDraftComplicaciones(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getNotaComplicaciones()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getNotaComplicaciones()).trim() : fromCuenta;
+    }
+
+    private String resolveDraftEvolucion(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? asStr(cuenta.getNotaEvolucion()).trim() : "";
+        return fromCuenta.isBlank() ? asStr(p.getNotaEvolucion()).trim() : fromCuenta;
+    }
+
+    private List<NotaPdfItem> toPdfItemsFromCirugia(List<CirugiaNotaEntry> entries) {
+        List<NotaPdfItem> out = new ArrayList<>();
+        if (entries == null) return out;
+        for (CirugiaNotaEntry e : entries) {
+            if (e == null) continue;
+            out.add(new NotaPdfItem(
+                    nz2(e.getTitulo(), "Sin titulo"),
+                    nz2(e.getContenido(), ""),
+                    e.getCreatedAt() != null ? e.getCreatedAt() : e.getUpdatedAt()
+            ));
+        }
+        return out;
+    }
+
+    private List<NotaPdfItem> toPdfItemsFromCuenta(List<NotaOperatoriaCuentaEntry> entries) {
+        List<NotaPdfItem> out = new ArrayList<>();
+        if (entries == null) return out;
+        for (NotaOperatoriaCuentaEntry e : entries) {
+            if (e == null) continue;
+            out.add(new NotaPdfItem(
+                    nz2(e.getTitulo(), "Sin titulo"),
+                    nz2(e.getContenido(), ""),
+                    e.getCreatedAt() != null ? e.getCreatedAt() : e.getUpdatedAt()
+            ));
+        }
+        return out;
+    }
+
+    private String buildNotaOperatoriaFilename(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String paciente = normalizeFileToken(resolvePacienteNombre(p, cuenta), "Paciente");
+        String diagnosticoFuente = resolveDxPostOp(p, cuenta);
+        if (diagnosticoFuente.isBlank()) diagnosticoFuente = resolveDxPreOp(p, cuenta);
+        if (diagnosticoFuente.isBlank()) diagnosticoFuente = nz2(p.getTituloCirugiaSnapshot(), "Diagnostico");
+        String diagnostico = normalizeFileToken(diagnosticoFuente, "Diagnostico");
+        LocalDate fecha = p.getFechaHora() != null ? p.getFechaHora().toLocalDate() : LocalDate.now();
+        String fechaToken = fecha.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        return safeFilename("NotasOperatorias" + paciente + diagnostico + fechaToken + ".pdf");
+    }
+
+    private String normalizeFileToken(String value, String fallback) {
+        String in = value == null ? "" : value.trim();
+        if (in.isBlank()) return fallback;
+        String normalized = Normalizer.normalize(in, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replaceAll("[^A-Za-z0-9]+", "");
+        if (normalized.isBlank()) return fallback;
+        return normalized.length() > 40 ? normalized.substring(0, 40) : normalized;
+    }
+
+    private String safeText(String value) {
+        String t = value == null ? "" : value.trim();
+        return t.isBlank() ? "-" : t;
+    }
+
+    private byte[] readLogoPngBytes() throws IOException {
+        return new ClassPathResource("static/img/logo-multimedica-quiche.png").getInputStream().readAllBytes();
+    }
+
+    private record NotaPdfItem(String title, String content, LocalDateTime when) {}
 
     private String nz2(String s, String def) {
         if (s == null) return def;
@@ -715,7 +1001,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("Cirugía no encontrada"));
+                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
 
         archivoStorageService.guardarDocumentoCirugia(
                 p,
@@ -775,6 +1061,7 @@ public class CirugiasController {
         public Long id;
         public Long habitacionId;
         public String paciente;
+        public String pacienteEdad;
         public String tituloCirugia;
         public String quirofano;
         public String fechaStr;
@@ -821,7 +1108,8 @@ public class CirugiasController {
         if (p.getPacienteNombreSnapshot() != null && !p.getPacienteNombreSnapshot().isBlank()) {
             String nombre = p.getPacienteNombreSnapshot().trim();
             Integer edad = p.getPacienteEdadSnapshot();
-            r.paciente = (edad != null && edad > 0) ? (nombre + " · " + edad + "a") : nombre;
+            r.paciente = nombre;
+            r.pacienteEdad = (edad != null && edad > 0) ? ("Edad: " + edad + " años") : null;
         }
 
         try {
@@ -839,7 +1127,8 @@ public class CirugiasController {
                     else if (v != null) edad = Integer.parseInt(String.valueOf(v));
                 } catch (Exception ignored) {}
 
-                r.paciente = (edad != null && edad > 0) ? (nombre + " · " + edad + "a") : nombre;
+                r.paciente = nombre;
+                r.pacienteEdad = (edad != null && edad > 0) ? ("Edad: " + edad + " años") : null;
             }
         } catch (Exception ignored) {}
 
@@ -889,3 +1178,5 @@ public class CirugiasController {
         return name.replaceAll("[\\\\/:*?\"<>|]+", "_").trim();
     }
 }
+
+
