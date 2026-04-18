@@ -769,7 +769,7 @@
                 <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#farmacia-publico">Farmacia al Público</a>
                 <span class="gm-tab-sep" aria-hidden="true">|</span>
-                <a class="btn btn-secondary" href="#insumos">Hospitalización e insumos</a>
+                <a class="btn btn-secondary" href="#insumos">Hospitalización</a>
                 <span class="gm-tab-sep" aria-hidden="true">|</span>
                 <a class="btn btn-secondary" href="#laboratorios">Laboratorios</a>
                 <span class="gm-tab-sep" aria-hidden="true">|</span>
@@ -1820,6 +1820,32 @@
                 </div>
             </div>
 
+            <div class="gm-modal" id="gmModalIngresoRequerido">
+                <div class="gm-backdrop" data-close="gmModalIngresoRequerido"></div>
+                <div class="gm-dialog">
+                    <h3>Ingreso requerido</h3>
+                    <p>
+                        No puedes agregar items a la cuenta hasta registrar dia y hora de ingreso del paciente.
+                    </p>
+                    <div class="gm-dialog-actions">
+                        <button class="btn btn-primary" type="button" data-close="gmModalIngresoRequerido">Entendido</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="gm-modal" id="gmModalEgresoRequerido">
+                <div class="gm-backdrop" data-close="gmModalEgresoRequerido"></div>
+                <div class="gm-dialog">
+                    <h3>Egreso requerido</h3>
+                    <p>
+                        No puedes finalizar la cuenta hasta registrar dia y hora de egreso del paciente.
+                    </p>
+                    <div class="gm-dialog-actions">
+                        <button class="btn btn-primary" type="button" data-close="gmModalEgresoRequerido">Entendido</button>
+                    </div>
+                </div>
+            </div>
+
             <div class="gm-modal" id="gmModalPacienteInvalido">
                 <div class="gm-backdrop" data-close="gmModalPacienteInvalido"></div>
                 <div class="gm-dialog">
@@ -2397,12 +2423,45 @@
                 }
 
                 const modalFin = document.getElementById('gmModalFinalizar');
+                const modalEgresoRequerido = document.getElementById('gmModalEgresoRequerido');
                 const btnFin = document.getElementById('btnFinalizar');
                 const btnFinOk = document.getElementById('gmConfirmFinalizar');
                 const submitFin = document.getElementById('submitFinalizar');
+                const fechaEgreso = document.getElementById('gmFechaEgresoSolo');
+                const horaEgreso = document.getElementById('gmHoraEgresoSolo');
 
-                if (btnFin && modalFin) btnFin.addEventListener('click', () => openModal(modalFin));
-                if (btnFinOk && submitFin) btnFinOk.addEventListener('click', () => submitFin.click());
+                const hasEgresoCompleto = () => {
+                    const fecha = String(fechaEgreso?.value || '').trim();
+                    const hora = String(horaEgreso?.value || '').trim();
+                    return !!fecha && !!hora;
+                };
+
+                if (btnFin && modalFin) {
+                    btnFin.addEventListener('click', () => {
+                        if (!hasEgresoCompleto()) {
+                            openModal(modalEgresoRequerido);
+                            return;
+                        }
+                        openModal(modalFin);
+                    });
+                }
+                if (btnFinOk && submitFin) {
+                    btnFinOk.addEventListener('click', () => {
+                        if (!hasEgresoCompleto()) {
+                            openModal(modalEgresoRequerido);
+                            return;
+                        }
+                        submitFin.click();
+                    });
+                }
+                if (submitFin && submitFin.form) {
+                    submitFin.form.addEventListener('submit', (ev) => {
+                        if (hasEgresoCompleto()) return;
+                        ev.preventDefault();
+                        ev.stopImmediatePropagation();
+                        openModal(modalEgresoRequerido);
+                    }, true);
+                }
 
                 const modalEnc = document.getElementById('gmModalEncamamiento');
                 const btnEnc = document.getElementById('btnEncamamiento');
@@ -2489,6 +2548,7 @@
                         closeModal(modalDel);
                         closeModal(modalSoloAdmin);
                         closeModal(modalFin);
+                        closeModal(modalEgresoRequerido);
                         closeModal(modalCred);
                         closeModal(modalEnc);
                         closeModal(modalPago);
@@ -2760,9 +2820,17 @@
             function setupBloqueoCuentaSinPaciente() {
                 const pacienteForm = document.getElementById('gmPacienteForm');
                 const modal = document.getElementById('gmModalPacienteRequerido');
-                if (!pacienteForm || !modal) return;
+                const modalIngresoRequerido = document.getElementById('gmModalIngresoRequerido');
+                const fechaIngreso = document.getElementById('gmFechaIngresoSolo');
+                const horaIngreso = document.getElementById('gmHoraIngresoSolo');
+                if (!pacienteForm || !modal || !modalIngresoRequerido) return;
 
                 const hasPacienteAsignado = () => pacienteForm.dataset.hasPaciente === '1';
+                const hasIngresoCompleto = () => {
+                    const fecha = String(fechaIngreso?.value || '').trim();
+                    const hora = String(horaIngreso?.value || '').trim();
+                    return !!fecha && !!hora;
+                };
 
                 const formsToBlock = [
                     'gmFarmaciaForm',
@@ -2776,10 +2844,16 @@
                     const form = document.getElementById(id);
                     if (!form) return;
                     form.addEventListener('submit', (ev) => {
-                        if (hasPacienteAsignado()) return;
+                        if (!hasPacienteAsignado()) {
+                            ev.preventDefault();
+                            ev.stopImmediatePropagation();
+                            openModal(modal);
+                            return;
+                        }
+                        if (hasIngresoCompleto()) return;
                         ev.preventDefault();
                         ev.stopImmediatePropagation();
-                        openModal(modal);
+                        openModal(modalIngresoRequerido);
                     }, true);
                 });
             }
@@ -2893,16 +2967,8 @@
                     }
                 ];
 
-                function getTodayIso() {
-                    const now = new Date();
-                    const y = now.getFullYear();
-                    const m = String(now.getMonth() + 1).padStart(2, '0');
-                    const d = String(now.getDate()).padStart(2, '0');
-                    return `${y}-${m}-${d}`;
-                }
-
                 function formatDisplayDate(iso) {
-                    if (!iso) return 'Seleccionar fecha';
+                    if (!iso) return '-';
                     const [y, m, d] = iso.split('-');
                     if (!y || !m || !d) return iso;
                     return `${d}-${m}-${y}`;
@@ -2918,17 +2984,6 @@
                     label.textContent = formatDisplayDate(dateInput.value || '');
                 }
 
-                function ensureDefaultDate(pair) {
-                    const date = document.getElementById(pair.dateId);
-                    if (!date) return;
-
-                    if (!(date.value || '').trim()) {
-                        date.value = getTodayIso();
-                    }
-
-                    paintLabel(date);
-                }
-
                 function syncPair(pair) {
                     const hidden = document.getElementById(pair.hiddenId);
                     const date = document.getElementById(pair.dateId);
@@ -2939,12 +2994,13 @@
                     const d = (date.value || '').trim();
                     const t = (time.value || '').trim();
 
-                    if (!d) {
+                    if (!d || !t) {
                         hidden.value = '';
+                        paintLabel(date);
                         return;
                     }
 
-                    hidden.value = d + 'T' + (t || '00:00');
+                    hidden.value = d + 'T' + t;
                     paintLabel(date);
                 }
 
@@ -2954,8 +3010,6 @@
                     const time = document.getElementById(pair.timeId);
 
                     if (!hidden || !date || !time) return;
-
-                    ensureDefaultDate(pair);
 
                     date.addEventListener('change', () => syncPair(pair));
                     time.addEventListener('input', () => syncPair(pair));

@@ -12,6 +12,7 @@ import com.medident.medident.repositories.GmMovimientoCuentaRepository;
 import com.medident.medident.repositories.GmResumenHistoricoRepository;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
+import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.apache.poi.ss.usermodel.BorderStyle;
@@ -344,12 +345,14 @@ public class GastosMedicosHistorialController {
             PdfWriter.getInstance(document, out);
             document.open();
 
-            com.itextpdf.text.Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, BaseColor.BLACK);
-            com.itextpdf.text.Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 10, BaseColor.DARK_GRAY);
-            com.itextpdf.text.Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, BaseColor.WHITE);
-            com.itextpdf.text.Font labelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, BaseColor.BLACK);
-            com.itextpdf.text.Font valueFont = FontFactory.getFont(FontFactory.HELVETICA, 10, BaseColor.BLACK);
-            com.itextpdf.text.Font valueBoldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, BaseColor.BLACK);
+            PdfEstiloInstitucional.addLogoSiDisponible(document, 120f, 52f, Element.ALIGN_LEFT);
+
+            com.itextpdf.text.Font titleFont = PdfEstiloInstitucional.titulo(16);
+            com.itextpdf.text.Font subFont = PdfEstiloInstitucional.subtitulo(10);
+            com.itextpdf.text.Font sectionFont = PdfEstiloInstitucional.encabezadoTabla(12);
+            com.itextpdf.text.Font labelFont = PdfEstiloInstitucional.negrita(10);
+            com.itextpdf.text.Font valueFont = PdfEstiloInstitucional.normal(10);
+            com.itextpdf.text.Font valueBoldFont = PdfEstiloInstitucional.negrita(10);
 
             String tituloPdf = switch (moduloNorm) {
                 case "emergencia" -> "Historial de Emergencia - PDFs del período";
@@ -383,8 +386,8 @@ public class GastosMedicosHistorialController {
                     PdfPTable section = new PdfPTable(1);
                     section.setWidthPercentage(100f);
                     PdfPCell sectionCell = new PdfPCell(new Phrase(fallbackHabitacionNombre(fila.habitacionId, fila.habitacionNombre), sectionFont));
-                    sectionCell.setBackgroundColor(new BaseColor(15, 23, 42));
-                    sectionCell.setBorderColor(new BaseColor(226, 232, 240));
+                    sectionCell.setBackgroundColor(PdfEstiloInstitucional.COLOR_BANNER);
+                    sectionCell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
                     sectionCell.setPadding(8f);
                     section.addCell(sectionCell);
                     section.setSpacingBefore(8f);
@@ -426,15 +429,15 @@ public class GastosMedicosHistorialController {
                 PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL GENERAL DEL PER-ODO", valueBoldFont));
                 totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
                 totalLabel.setPadding(8f);
-                totalLabel.setBackgroundColor(new BaseColor(230, 244, 235));
-                totalLabel.setBorderColor(new BaseColor(180, 210, 188));
+                totalLabel.setBackgroundColor(PdfEstiloInstitucional.COLOR_CELDA_RESALTADA);
+                totalLabel.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
                 finalTotal.addCell(totalLabel);
 
                 PdfPCell totalValue = new PdfPCell(new Phrase(formatMoney(totalPeriodo), valueBoldFont));
                 totalValue.setHorizontalAlignment(Element.ALIGN_RIGHT);
                 totalValue.setPadding(8f);
-                totalValue.setBackgroundColor(new BaseColor(230, 244, 235));
-                totalValue.setBorderColor(new BaseColor(180, 210, 188));
+                totalValue.setBackgroundColor(PdfEstiloInstitucional.COLOR_CELDA_RESALTADA);
+                totalValue.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
                 finalTotal.addCell(totalValue);
 
                 document.add(finalTotal);
@@ -2608,31 +2611,31 @@ public class GastosMedicosHistorialController {
                              com.itextpdf.text.Font labelFont,
                              com.itextpdf.text.Font valueFont) {
         PdfPCell labelCell = new PdfPCell(new Phrase(label, labelFont));
-        labelCell.setPadding(7f);
-        labelCell.setBackgroundColor(new BaseColor(248, 250, 252));
-        labelCell.setBorderColor(new BaseColor(226, 232, 240));
+        labelCell.setPadding(6f);
+        labelCell.setBackgroundColor(PdfEstiloInstitucional.COLOR_LABEL_INFO);
+        labelCell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         table.addCell(labelCell);
 
         PdfPCell valueCell = new PdfPCell(new Phrase(value, valueFont));
-        valueCell.setPadding(7f);
-        valueCell.setBorderColor(new BaseColor(226, 232, 240));
+        valueCell.setPadding(6f);
+        valueCell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         table.addCell(valueCell);
     }
 
     private void addMoneyHeader(PdfPTable table, String label, com.itextpdf.text.Font font) {
         PdfPCell cell = new PdfPCell(new Phrase(label, font));
-        cell.setPadding(7f);
+        cell.setPadding(6f);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        cell.setBackgroundColor(new BaseColor(248, 250, 252));
-        cell.setBorderColor(new BaseColor(226, 232, 240));
+        cell.setBackgroundColor(PdfEstiloInstitucional.COLOR_LABEL_INFO);
+        cell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         table.addCell(cell);
     }
 
     private void addMoneyValue(PdfPTable table, BigDecimal amount, com.itextpdf.text.Font font) {
         PdfPCell cell = new PdfPCell(new Phrase(formatMoney(amount), font));
-        cell.setPadding(7f);
+        cell.setPadding(6f);
         cell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        cell.setBorderColor(new BaseColor(226, 232, 240));
+        cell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         table.addCell(cell);
     }
 

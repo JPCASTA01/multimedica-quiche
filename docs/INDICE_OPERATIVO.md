@@ -1,51 +1,31 @@
-# INDICE_OPERATIVO
+﻿# INDICE_OPERATIVO
 
-Objetivo: punto de entrada unico para reducir lecturas repetidas y ahorrar tokens en tareas diarias.
+Objetivo: punto de entrada unico para reducir lecturas repetidas y ahorrar tokens.
 
-## Uso rapido (orden obligatorio)
-1. Leer `docs/CONTEXTO_MEDIDENT.md`.
+## Orden obligatorio (strict)
+1. Leer `docs/INDICE_RUTA_RAPIDA.md`.
 2. Leer `docs/BITACORA_OPERATIVA.md`.
-3. Leer solo la fila del modulo objetivo en este indice.
-4. Abrir maximo 1-2 archivos nucleo del modulo.
-5. Si un archivo supera 500 lineas, abrir bloques dirigidos, no el archivo completo.
-6. Abrir `docs/BITACORA_ACTUAL.md` completo solo si hay impacto cruzado, regresion o duda historica.
+3. Tomar modulo objetivo desde este indice.
+4. Abrir maximo 2 archivos nucleo.
+5. Ejecutar 1 busqueda dirigida.
+6. Escalar solo si no alcanza para proponer cambio seguro.
+
+## Regla 2+1 (obligatoria)
+- Primera pasada: 2 archivos + 1 busqueda.
+- Prohibido abrir archivos >500 lineas completos en primera pasada.
+- Si se escala, abrir solo bloques puntuales.
 
 ## Mapa de modulos criticos
-| Modulo | Entradas (controller) | Servicios (1-2) | Template hot (1-2) | Riesgos frecuentes | Validacion minima |
+| Modulo | Entradas (controller) | Servicio principal | Template hot | Riesgo | Validacion minima |
 |---|---|---|---|---|---|
-| Seguridad y acceso | `AuthController`, `SecurityConfig` | `RegistroActividadService` | `templates/login.html`, `templates/general/actividad.html` | bloqueo de sesiones, permisos por ruta, mensajes de login | compile + prueba login/logout + acceso denegado |
-| Gastos Medicos | `GastosMedicosHabitacionesController` | `GmHabitacionService` | `templates/gastos-medicos/habitaciones/detalle.html` | cierres de cuenta, honorarios, integridad paciente | compile + flujo crear/editar/cerrar cuenta |
-| Emergencia | `EmergenciaHabitacionesController` | `EmergenciaHabitacionService` | `templates/emergencia/habitacion.html`, `templates/emergencia/lista.html` | cobros, creditos ocultos en UI, trazabilidad | compile + flujo cama/cobro/finalizar |
-| Farmacia Atencion | `FarmaciaAtencionController` | `AuditTrailService` (cuando aplica) | `templates/farmacia/atencion.html` | anulaciones, caja, auditoria funcional | compile + flujo cobro/anulacion |
-| Citas y Agenda | `CitaController` | `AgendaNotificacionService` | `templates/citas/calendario.html`, `templates/index.html` | asignacion de doctor, colores por tipo, notificaciones | compile + vista dia/semana/mes |
-| Contabilidad | `ContabilidadController` | `ContabilidadHonorariosService` | `templates/contabilidad/honorarios-medicos.html`, `templates/contabilidad/reporte-mensual.html` | filtros/exportaciones, consistencia de totales | compile + exportar Excel/PDF |
-| General / Auditoria | `AuditoriaController`, `RegistroActividadController` | `AuditTrailService`, `RegistroActividadService` | `templates/general/auditoria.html`, `templates/general/actividad.html` | volumen alto, filtros, enmascarado de datos | compile + filtros + modal detalle |
-| Layout global | `page.html`, `sidebar.html`, `topbar.html`, `ui.html` | `app.js` | `static/css/app.css`, `static/js/app.js` | romper estetica canonica o responsive | inspeccion visual + versionado estatico si hay cambios fuertes |
+| Seguridad y acceso | `AuthController`, `SecurityConfig` | `RegistroActividadService` | `templates/login.html` | alto | compile + login/logout + acceso denegado |
+| Gastos Medicos | `GastosMedicosHabitacionesController` | `GmHabitacionService` | `templates/gastos-medicos/habitaciones/detalle.html` | alto | compile + flujo crear/editar/cerrar |
+| Emergencia | `EmergenciaHabitacionesController` | `EmergenciaHabitacionService` | `templates/emergencia/habitacion.html` | alto | compile + flujo cama/cobro/finalizar |
+| Citas y Agenda | `CitaController` | `AgendaNotificacionService` | `templates/citas/calendario.html` | medio | compile + dia/semana/mes |
+| Reportes/Contabilidad | `ContabilidadController` | `ContabilidadHonorariosService` | `templates/contabilidad/reporte-mensual.html` | medio | compile + exportaciones |
+| Layout global | `page.html`, `sidebar.html`, `topbar.html` | `app.js` | `static/css/app.css` | medio | inspeccion visual + versionado estatico |
 
-## Regla de lectura: que abrir primero y que no abrir completo
-- Abrir primero: controller del modulo + servicio principal + template principal.
-- No abrir completo de inicio: `EmergenciaHabitacionesController`, `GastosMedicosHabitacionesController`, `templates/emergencia/habitacion.html`, `templates/gastos-medicos/habitaciones/detalle.html`.
-- Para archivos grandes, buscar por bloque funcional (metodo, endpoint, seccion UI) y leer solo contexto cercano.
-
-## Contrato estable del indice (para futura automatizacion)
-Campos fijos:
-- `modulo`
-- `paths_criticos`
-- `dependencias`
-- `riesgo`
-- `validacion`
-
-Ejemplo JSON minimo:
-```json
-{
-  "modulo": "Gastos Medicos",
-  "paths_criticos": [
-    "src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java",
-    "src/main/java/com/medident/medident/services/GmHabitacionService.java",
-    "src/main/resources/templates/gastos-medicos/habitaciones/detalle.html"
-  ],
-  "dependencias": ["Doctor", "Paciente", "CobroCuentaHospitalaria"],
-  "riesgo": "Alto: cierre de cuenta e integridad de paciente",
-  "validacion": "Compile + flujo funcional de cobro y cierre"
-}
-```
+## Indices complementarios
+- `docs/INDICE_RUTA_RAPIDA.md`: rutas de lectura por tipo de tarea.
+- `docs/INDICE_TECNICO_MODULOS.yaml`: version machine-friendly para agentes.
+- `docs/MATRIZ_ACTIVACION_SKILLS_PLUGINS.md`: politica minima de activacion.

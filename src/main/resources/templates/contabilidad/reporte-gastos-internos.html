@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page(
+        'Contabilidad - Reporte de Gastos Internos',
+        'Contabilidad',
+        'contabilidad',
+        ~{::section}
+      )}">
+<section>
+
+    <style>
+        .rgi-page{ max-width:1320px; margin:0 auto; }
+        .rgi-shell{ border-radius:22px; padding:24px; box-shadow:0 10px 28px rgba(15,23,42,.07); }
+        .rgi-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+        .rgi-head h1{ margin:0; font-size:2rem; font-weight:900; color:#111827; }
+        .rgi-sub{ margin-top:8px; color:#64748b; }
+        .rgi-alert{ margin:12px 0; padding:10px 12px; border-radius:12px; font-weight:700; }
+        .rgi-alert-ok{ background:#ecfdf3; color:#166534; border:1px solid #bbf7d0; }
+        .rgi-alert-err{ background:#fef2f2; color:#991b1b; border:1px solid #fecaca; }
+
+        .rgi-head-actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .rgi-btn-register{
+            background:#0B1F3A !important; color:#fff !important; border-color:#0B1F3A !important;
+            min-height:48px; min-width:170px; font-size:15px; font-weight:900; border-radius:14px;
+        }
+        .rgi-btn-danger{
+            background:#7f1d1d !important; color:#fff !important; border-color:#7f1d1d !important;
+            min-height:44px; min-width:160px; font-size:14px; font-weight:900; border-radius:12px;
+        }
+        .rgi-btn-excel{ background:#214535 !important; color:#fff !important; border-color:#214535 !important; min-height:50px; min-width:130px; font-size:16px; font-weight:900; border-radius:14px; }
+        .rgi-btn-pdf{ background:#7f1d1d !important; color:#fff !important; border-color:#7f1d1d !important; min-height:50px; min-width:130px; font-size:16px; font-weight:900; border-radius:14px; }
+        .rgi-head-actions-col{ display:flex; flex-direction:column; gap:6px; }
+        .rgi-btn-import{
+            min-height:34px; min-width:130px; font-size:12px; font-weight:900; border-radius:10px;
+            background:#f8fafc !important; color:#0f172a !important; border:1px solid #cbd5e1 !important;
+        }
+
+        .rgi-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px; }
+        .rgi-field label{ display:block; font-size:13px; font-weight:900; margin-bottom:6px; color:#0f172a; }
+        .input{ width:100%; border-radius:14px; padding:10px 12px; border:1px solid rgba(15,23,42,.14); background:#fff; min-height:44px; }
+        .input:focus{ outline:none; border-color:#0B1F3A; box-shadow:0 0 0 3px rgba(11,31,58,.18); }
+
+        .rgi-kpis{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:16px; }
+        .rgi-kpi{ border:1px solid #e2e8f0; border-radius:18px; padding:16px; background:#fff; box-shadow:0 8px 20px rgba(15,23,42,.04); }
+        .rgi-kpi-label{ color:#64748b; font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-weight:900; }
+        .rgi-kpi-value{ margin-top:8px; font-size:1.4rem; font-weight:900; color:#0f172a; }
+        .rgi-kpi-value.green{ color:#214535; }
+
+        .rgi-charts{ display:grid; grid-template-columns:1.4fr 1fr; gap:12px; margin-top:14px; align-items:stretch; }
+        .rgi-card{ border:1px solid #e2e8f0; border-radius:18px; padding:14px; background:#fff; box-shadow:0 8px 20px rgba(15,23,42,.04); display:flex; flex-direction:column; min-height:100%; }
+        .rgi-card h3{ margin:0 0 8px; font-size:14px; font-weight:900; color:#0f172a; text-transform:uppercase; letter-spacing:.04em; }
+
+        .rgi-bars-wrap{ overflow-x:auto; padding:18px 0 6px; }
+        .rgi-bars{ display:flex; align-items:flex-end; gap:7px; height:204px; min-width:760px; border-bottom:1px solid #cbd5e1; padding:10px 2px 8px; overflow:visible; }
+        .rgi-bar-col{ width:20px; position:relative; overflow:visible; }
+        .rgi-bar{ width:20px; border-radius:8px 8px 0 0; background:linear-gradient(180deg,#1d4ed8,#0b1f3a); position:relative; min-height:12px; z-index:1; }
+        .rgi-bar:hover{ z-index:12; }
+        .rgi-bar:hover::after{
+            content:attr(data-value); position:absolute; left:50%; bottom:100%; transform:translateX(-50%);
+            background:#0f172a; color:#fff; font-size:11px; font-weight:800; padding:4px 6px; border-radius:6px; margin-bottom:8px; white-space:nowrap;
+            z-index:13; box-shadow:0 10px 18px rgba(15,23,42,.25);
+        }
+        .rgi-bar-day{ margin-top:6px; font-size:10px; color:#64748b; text-align:center; }
+
+        .rgi-rubro-row{ display:grid; grid-template-columns:145px 1fr auto; gap:10px; align-items:center; margin-bottom:8px; }
+        .rgi-rubro-label{ font-size:11px; font-weight:800; color:#334155; }
+        .rgi-rubro-track{ background:#e2e8f0; border-radius:999px; height:10px; overflow:hidden; }
+        .rgi-rubro-fill{ background:linear-gradient(90deg,#2f5a43,#214535); height:100%; }
+        .rgi-rubro-val{ font-size:12px; font-weight:900; color:#0f172a; }
+
+        .rgi-vol{ margin-top:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+        .rgi-pill{ border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; padding:10px; text-align:center; }
+        .rgi-pill b{ font-size:18px; color:#0b1f3a; }
+        .rgi-pill span{ display:block; font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:.08em; font-weight:900; line-height:1.2; }
+
+        .rgi-table-title{ margin-top:16px; background:#0B1F3A; color:#fff; border-radius:14px; padding:12px 16px; font-size:1.05rem; font-weight:900; text-transform:uppercase; letter-spacing:.05em; }
+        .rgi-table-wrap{ overflow-x:auto; margin-top:10px; }
+        .rgi-table{ width:100%; min-width:1180px; border-collapse:collapse; }
+        .rgi-table th,.rgi-table td{ border-bottom:1px solid rgba(15,23,42,.08); padding:10px 16px 10px 8px; font-size:13px; position:relative; }
+        .rgi-table th{ text-transform:uppercase; letter-spacing:.06em; font-size:12px; color:#475569; }
+        .rgi-table th:not(:last-child)::after,.rgi-table td:not(:last-child)::after{ content:"|"; position:absolute; right:2px; top:50%; transform:translateY(-50%); color:#cbd5e1; font-weight:900; }
+        .rgi-filter-row th{ text-transform:none; letter-spacing:normal; font-size:12px; color:#64748b; padding-top:8px; padding-bottom:8px; }
+        .rgi-filter-input{ width:100%; min-height:32px; border-radius:9px; border:1px solid rgba(15,23,42,.15); padding:6px 8px; background:#fff; font-size:12px; }
+        .rgi-filter-input:focus{ outline:none; border-color:rgba(29,78,216,.55); box-shadow:0 0 0 2px rgba(29,78,216,.12); }
+        .rgi-right{ text-align:right; }
+        .rgi-actions{ display:flex; gap:8px; justify-content:flex-end; }
+        .rgi-btn-mini{
+            min-height:32px; border-radius:9px; font-size:12px; font-weight:900; padding:0 10px;
+            border:1px solid #d0d7e2; background:#fff; color:#0f172a;
+        }
+        .rgi-btn-mini.rgi-edit{ border-color:#214535; color:#214535; }
+        .rgi-btn-mini.rgi-delete{ border-color:#7f1d1d; color:#7f1d1d; }
+        .rgi-empty{ color:#64748b; font-weight:700; padding:14px 8px; }
+        .rgi-total{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; font-weight:900; font-size:20px; color:#0f172a; }
+        .rgi-total span{ color:#214535; }
+
+        .rgi-modal-backdrop{
+            position:fixed; inset:0; background:rgba(15,23,42,.50); backdrop-filter:blur(2px); display:none;
+            z-index:1200; align-items:center; justify-content:center; padding:16px;
+        }
+        .rgi-modal-backdrop.open{ display:flex; }
+        .rgi-modal{
+            width:min(740px, 100%); max-height:90vh; overflow:auto; background:#fff; border-radius:18px; border:1px solid #dbe2ea;
+            box-shadow:0 20px 40px rgba(15,23,42,.24); padding:16px;
+        }
+        .rgi-modal-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+        .rgi-modal-head h4{ margin:0; font-size:1.2rem; font-weight:900; color:#0f172a; }
+        .rgi-modal-close{
+            border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:10px; min-height:36px; min-width:36px; font-size:18px; font-weight:900;
+        }
+        .rgi-modal-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        .rgi-modal-grid .full{ grid-column:1 / -1; }
+        .rgi-modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:12px; }
+        .rgi-subpanel{ margin-top:12px; border:1px dashed #d1d5db; border-radius:14px; padding:12px; background:#f8fafc; }
+        .rgi-subpanel-title{ margin:0 0 8px; font-size:13px; font-weight:900; color:#0f172a; text-transform:uppercase; letter-spacing:.05em; }
+
+        @media (max-width:1200px){ .rgi-grid,.rgi-kpis,.rgi-charts{ grid-template-columns:1fr 1fr; } }
+        @media (max-width:850px){
+            .rgi-grid,.rgi-kpis,.rgi-charts,.rgi-vol,.rgi-modal-grid{ grid-template-columns:1fr; }
+            .rgi-head h1{ font-size:1.7rem; }
+            .rgi-head-actions{ width:100%; justify-content:flex-end; }
+        }
+    </style>
+
+    <div class="rgi-page">
+        <div class="card rgi-shell">
+            <div class="rgi-head">
+                <div>
+                    <h1>Reporte de Gastos Internos</h1>
+                    <div class="rgi-sub" th:text="${'Periodo: ' + dashboard.tituloPeriodo + ' | Del ' + desde + ' al ' + hasta}">Periodo</div>
+                </div>
+                <div class="rgi-head-actions">
+                    <button type="button" id="rgiOpenModal" class="btn rgi-btn-register">Registrar Item</button>
+                    <a id="rgiExportExcel" class="btn rgi-btn-excel" th:href="${excelUrl}">Excel</a>
+                    <div class="rgi-head-actions-col">
+                        <a id="rgiExportPdf" class="btn rgi-btn-pdf" th:href="${pdfUrl}" target="_blank" rel="noopener">PDF</a>
+                        <button type="button" id="rgiOpenImportModal" class="btn rgi-btn-import">Importar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${success}" class="rgi-alert rgi-alert-ok" th:text="${success}"></div>
+            <div th:if="${error}" class="rgi-alert rgi-alert-err" th:text="${error}"></div>
+
+            <form method="get" th:action="@{/contabilidad/reporte-gastos-internos}" id="rgiAutoForm">
+                <input type="hidden" name="size" th:value="${pageSize}">
+                <div class="rgi-grid">
+                    <div class="rgi-field">
+                        <label>Mes</label>
+                        <select class="input" name="mesNumero" id="rgiMesNumero">
+                            <option value="1" th:selected="${mesSeleccionado == 1}">Enero</option>
+                            <option value="2" th:selected="${mesSeleccionado == 2}">Febrero</option>
+                            <option value="3" th:selected="${mesSeleccionado == 3}">Marzo</option>
+                            <option value="4" th:selected="${mesSeleccionado == 4}">Abril</option>
+                            <option value="5" th:selected="${mesSeleccionado == 5}">Mayo</option>
+                            <option value="6" th:selected="${mesSeleccionado == 6}">Junio</option>
+                            <option value="7" th:selected="${mesSeleccionado == 7}">Julio</option>
+                            <option value="8" th:selected="${mesSeleccionado == 8}">Agosto</option>
+                            <option value="9" th:selected="${mesSeleccionado == 9}">Septiembre</option>
+                            <option value="10" th:selected="${mesSeleccionado == 10}">Octubre</option>
+                            <option value="11" th:selected="${mesSeleccionado == 11}">Noviembre</option>
+                            <option value="12" th:selected="${mesSeleccionado == 12}">Diciembre</option>
+                        </select>
+                    </div>
+
+                    <div class="rgi-field">
+                        <label>Año</label>
+                        <select class="input" name="anio" id="rgiAnio">
+                            <option th:each="y : ${aniosDisponibles}" th:value="${y}" th:text="${y}" th:selected="${anioSeleccionado == y}"></option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+
+            <div class="rgi-kpis">
+                <div class="rgi-kpi">
+                    <div class="rgi-kpi-label">Total Gastado</div>
+                    <div class="rgi-kpi-value green" th:text="${'Q. ' + #numbers.formatDecimal(dashboard.totalGasto,1,'COMMA',2,'POINT')}">Q. 0.00</div>
+                </div>
+                <div class="rgi-kpi">
+                    <div class="rgi-kpi-label">Proveedores Unicos</div>
+                    <div class="rgi-kpi-value" th:text="${dashboard.proveedoresUnicos}">0</div>
+                </div>
+                <div class="rgi-kpi">
+                    <div class="rgi-kpi-label">Registros</div>
+                    <div class="rgi-kpi-value" th:text="${dashboard.registros}">0</div>
+                </div>
+                <div class="rgi-kpi">
+                    <div class="rgi-kpi-label">Ticket Promedio</div>
+                    <div class="rgi-kpi-value" th:text="${'Q. ' + #numbers.formatDecimal(dashboard.ticketPromedio,1,'COMMA',2,'POINT')}">Q. 0.00</div>
+                </div>
+            </div>
+
+            <div class="rgi-charts">
+                <div class="rgi-card">
+                    <h3>Gastos Por Dia</h3>
+                    <div class="rgi-bars-wrap">
+                        <div class="rgi-bars">
+                            <div class="rgi-bar-col" th:each="d : ${dashboard.gastosPorDia}">
+                                <div class="rgi-bar"
+                                     th:style="${'height:' + d.porcentajeAltura + 'px;'}"
+                                     th:attr="data-value=${'Dia ' + d.dia + ': Q. ' + #numbers.formatDecimal(d.monto,1,'COMMA',2,'POINT')}"></div>
+                                <div class="rgi-bar-day" th:text="${d.dia}">1</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rgi-vol">
+                        <div class="rgi-pill"><b th:text="${dashboard.pagosEfectivo}">0</b><span>Efectivo</span></div>
+                        <div class="rgi-pill"><b th:text="${dashboard.pagosTarjeta}">0</b><span>Tarjeta</span></div>
+                        <div class="rgi-pill"><b th:text="${dashboard.pagosTransferencia}">0</b><span>Transferencia</span></div>
+                    </div>
+                </div>
+
+                <div class="rgi-card">
+                    <h3>Distribucion Por Categoria</h3>
+                    <div th:if="${dashboard.rubros == null or #lists.isEmpty(dashboard.rubros)}" class="rgi-empty">Aun no hay datos en el periodo.</div>
+                    <div th:each="r : ${dashboard.rubros}" class="rgi-rubro-row">
+                        <div class="rgi-rubro-label" th:text="${r.nombre}">Servicio</div>
+                        <div class="rgi-rubro-track"><div class="rgi-rubro-fill" th:style="${'width:' + r.porcentaje + '%;'}"></div></div>
+                        <div class="rgi-rubro-val" th:text="${'Q. ' + #numbers.formatDecimal(r.monto,1,'COMMA',2,'POINT')}">Q. 0.00</div>
+                    </div>
+                    <div class="rgi-vol">
+                        <div class="rgi-pill"><b th:text="${registrosFiltrados}">0</b><span>Filas Visibles</span></div>
+                        <div class="rgi-pill"><b th:text="${dashboard.registros}">0</b><span>Total Registros</span></div>
+                        <div class="rgi-pill"><b th:text="${dashboard.proveedoresUnicos}">0</b><span>Proveedores</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rgi-table-title">Listado de Gastos Internos</div>
+
+            <div class="rgi-table-wrap">
+                <table class="rgi-table">
+                    <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Proveedor</th>
+                        <th>Metodo</th>
+                        <th>F/R</th>
+                        <th>Categoria</th>
+                        <th>Descripcion</th>
+                        <th class="rgi-right">Monto</th>
+                        <th class="rgi-right">Acciones</th>
+                    </tr>
+                    <tr class="rgi-filter-row">
+                        <th><input class="rgi-filter-input" type="text" placeholder="Fecha" data-col-filter="0"></th>
+                        <th><input class="rgi-filter-input" type="text" placeholder="Proveedor" data-col-filter="1"></th>
+                        <th><input class="rgi-filter-input" type="text" placeholder="Metodo" data-col-filter="2"></th>
+                        <th><input class="rgi-filter-input" type="text" placeholder="F/R" data-col-filter="3"></th>
+                        <th><input class="rgi-filter-input" type="text" placeholder="Categoria" data-col-filter="4"></th>
+                        <th><input class="rgi-filter-input" type="text" placeholder="Descripcion" data-col-filter="5"></th>
+                        <th><input class="rgi-filter-input" type="text" placeholder="Monto" data-col-filter="6"></th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr id="rgiEmptyRow" th:if="${filas == null or #lists.isEmpty(filas)}">
+                        <td colspan="8" class="rgi-empty">No hay registros para los filtros del periodo seleccionado.</td>
+                    </tr>
+                    <tr th:each="f : ${filas}" class="rgi-data-row">
+                        <td th:text="${f.fechaRegistro != null ? #temporals.format(f.fechaRegistro, 'dd/MM/yyyy HH:mm') : ''}"></td>
+                        <td th:text="${f.proveedor}"></td>
+                        <td th:text="${f.metodo}"></td>
+                        <td th:text="${f.tipoComprobante}"></td>
+                        <td th:text="${f.categoria}"></td>
+                        <td th:text="${f.descripcion}"></td>
+                        <td class="rgi-right" th:text="${#numbers.formatDecimal(f.monto,1,'COMMA',2,'POINT')}"></td>
+                        <td class="rgi-right">
+                            <div class="rgi-actions">
+                                <button type="button"
+                                        class="rgi-btn-mini rgi-edit"
+                                        th:attr="data-item-id=${f.id},
+                                                 data-proveedor=${f.proveedor},
+                                                 data-metodo-key=${f.metodoKey},
+                                                 data-comprobante-key=${f.tipoComprobanteKey},
+                                                 data-categoria-id=${f.categoriaId},
+                                                 data-descripcion=${f.descripcion},
+                                                 data-monto=${f.monto}">
+                                    Editar
+                                </button>
+                                <button type="button"
+                                        class="rgi-btn-mini rgi-delete"
+                                        th:attr="data-item-id=${f.id},
+                                                 data-proveedor=${f.proveedor},
+                                                 data-monto=${#numbers.formatDecimal(f.monto,1,'COMMA',2,'POINT')}">
+                                    Eliminar
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/contabilidad/reporte-gastos-internos', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
+
+            <div class="rgi-total"><div>Total filtrado</div><span th:text="${'Q. ' + #numbers.formatDecimal(totalFiltrado,1,'COMMA',2,'POINT')}">Q. 0.00</span></div>
+        </div>
+    </div>
+
+    <div id="rgiModalBackdrop" class="rgi-modal-backdrop" aria-hidden="true">
+        <div class="rgi-modal" role="dialog" aria-modal="true" aria-labelledby="rgiModalTitle">
+            <div class="rgi-modal-head">
+                <h4 id="rgiModalTitle">Registrar Item</h4>
+                <button type="button" id="rgiCloseModal" class="rgi-modal-close" aria-label="Cerrar">x</button>
+            </div>
+
+            <form method="post" th:action="@{/contabilidad/reporte-gastos-internos/item}">
+                <input type="hidden" name="anio" th:value="${anioSeleccionado}">
+                <input type="hidden" name="mesNumero" th:value="${mesSeleccionado}">
+                <div class="rgi-modal-grid">
+                    <div>
+                        <label>Proveedor</label>
+                        <input class="input" type="text" name="proveedor" maxlength="180" required>
+                    </div>
+                    <div>
+                        <label>Metodo</label>
+                        <select class="input" name="metodo" required>
+                            <option value="">Selecciona...</option>
+                            <option th:each="m : ${metodosCatalogo}" th:value="${m.value}" th:text="${m.label}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>F/R</label>
+                        <select class="input" name="tipoComprobante" required>
+                            <option value="">Selecciona...</option>
+                            <option th:each="c : ${comprobantesCatalogo}" th:value="${c.value}" th:text="${c.label}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Categoria</label>
+                        <select class="input" name="categoriaId" id="rgiCategoriaId" required>
+                            <option value="">Selecciona...</option>
+                            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                            <option value="__NUEVA__">+ Agregar Nueva Categoria</option>
+                        </select>
+                    </div>
+                    <div class="full">
+                        <label>Descripcion</label>
+                        <input class="input" type="text" name="descripcion" maxlength="260" placeholder="Detalle breve del gasto">
+                    </div>
+                    <div>
+                        <label>Monto (Q)</label>
+                        <input class="input" type="number" min="0.01" step="0.01" name="monto" required>
+                    </div>
+                </div>
+                <div class="rgi-modal-actions">
+                    <button type="button" id="rgiCancelModal" class="btn">Cancelar</button>
+                    <button type="submit" class="btn rgi-btn-register">Registrar Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="rgiEditModalBackdrop" class="rgi-modal-backdrop" aria-hidden="true">
+        <div class="rgi-modal" role="dialog" aria-modal="true" aria-labelledby="rgiEditModalTitle">
+            <div class="rgi-modal-head">
+                <h4 id="rgiEditModalTitle">Editar Item</h4>
+                <button type="button" id="rgiEditCloseModal" class="rgi-modal-close" aria-label="Cerrar">x</button>
+            </div>
+
+            <form method="post" th:action="@{/contabilidad/reporte-gastos-internos/item/editar}">
+                <input type="hidden" name="itemId" id="rgiEditItemId">
+                <input type="hidden" name="anio" th:value="${anioSeleccionado}">
+                <input type="hidden" name="mesNumero" th:value="${mesSeleccionado}">
+                <div class="rgi-modal-grid">
+                    <div>
+                        <label>Proveedor</label>
+                        <input class="input" type="text" name="proveedor" id="rgiEditProveedor" maxlength="180" required>
+                    </div>
+                    <div>
+                        <label>Metodo</label>
+                        <select class="input" name="metodo" id="rgiEditMetodo" required>
+                            <option value="">Selecciona...</option>
+                            <option th:each="m : ${metodosCatalogo}" th:value="${m.value}" th:text="${m.label}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>F/R</label>
+                        <select class="input" name="tipoComprobante" id="rgiEditTipoComprobante" required>
+                            <option value="">Selecciona...</option>
+                            <option th:each="c : ${comprobantesCatalogo}" th:value="${c.value}" th:text="${c.label}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Categoria</label>
+                        <select class="input" name="categoriaId" id="rgiEditCategoriaId" required>
+                            <option value="">Selecciona...</option>
+                            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                        </select>
+                    </div>
+                    <div class="full">
+                        <label>Descripcion</label>
+                        <input class="input" type="text" name="descripcion" id="rgiEditDescripcion" maxlength="260">
+                    </div>
+                    <div>
+                        <label>Monto (Q)</label>
+                        <input class="input" type="number" min="0.01" step="0.01" name="monto" id="rgiEditMonto" required>
+                    </div>
+                </div>
+                <div class="rgi-modal-actions">
+                    <button type="button" id="rgiEditCancelModal" class="btn">Cancelar</button>
+                    <button type="submit" class="btn rgi-btn-register">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="rgiDeleteModalBackdrop" class="rgi-modal-backdrop" aria-hidden="true">
+        <div class="rgi-modal" role="dialog" aria-modal="true" aria-labelledby="rgiDeleteModalTitle">
+            <div class="rgi-modal-head">
+                <h4 id="rgiDeleteModalTitle">Confirmar Eliminacion</h4>
+                <button type="button" id="rgiDeleteCloseModal" class="rgi-modal-close" aria-label="Cerrar">x</button>
+            </div>
+            <p id="rgiDeleteText" style="margin:8px 0 16px; color:#334155; font-weight:700;">
+                Esta accion eliminara el item seleccionado.
+            </p>
+            <form method="post" th:action="@{/contabilidad/reporte-gastos-internos/item/eliminar}">
+                <input type="hidden" name="itemId" id="rgiDeleteItemId">
+                <input type="hidden" name="anio" th:value="${anioSeleccionado}">
+                <input type="hidden" name="mesNumero" th:value="${mesSeleccionado}">
+                <div class="rgi-modal-actions">
+                    <button type="button" id="rgiDeleteCancelModal" class="btn">Cancelar</button>
+                    <button type="submit" class="btn rgi-btn-danger">Si, Eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="rgiCategoriaModalBackdrop" class="rgi-modal-backdrop" aria-hidden="true">
+        <div class="rgi-modal" role="dialog" aria-modal="true" aria-labelledby="rgiCategoriaModalTitle">
+            <div class="rgi-modal-head">
+                <h4 id="rgiCategoriaModalTitle">Agregar Nueva Categoria</h4>
+                <button type="button" id="rgiCategoriaCloseModal" class="rgi-modal-close" aria-label="Cerrar">x</button>
+            </div>
+            <form method="post" th:action="@{/contabilidad/reporte-gastos-internos/categoria}" class="rgi-modal-grid">
+                <input type="hidden" name="anio" th:value="${anioSeleccionado}">
+                <input type="hidden" name="mesNumero" th:value="${mesSeleccionado}">
+                <div class="full">
+                    <label>Nombre de categoria</label>
+                    <input class="input" type="text" name="nombreCategoria" maxlength="80" placeholder="Ej. Mantenimiento" required>
+                </div>
+                <div class="rgi-modal-actions full">
+                    <button type="button" id="rgiCategoriaCancelModal" class="btn">Cancelar</button>
+                    <button type="submit" class="btn rgi-btn-register">Agregar Categoria</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="rgiImportModalBackdrop" class="rgi-modal-backdrop" aria-hidden="true">
+        <div class="rgi-modal" role="dialog" aria-modal="true" aria-labelledby="rgiImportModalTitle">
+            <div class="rgi-modal-head">
+                <h4 id="rgiImportModalTitle">Importar Gastos Internos</h4>
+                <button type="button" id="rgiImportCloseModal" class="rgi-modal-close" aria-label="Cerrar">x</button>
+            </div>
+
+            <div class="rgi-subpanel" style="margin-top:0;">
+                <p class="rgi-subpanel-title">1) Descargar plantilla</p>
+                <p style="margin:0 0 10px; color:#475569;">Descarga el Excel base con listas desplegables en Metodo, F/R y Categoria.</p>
+                <a class="btn rgi-btn-register" th:href="@{/contabilidad/reporte-gastos-internos/plantilla}">Descargar Plantilla</a>
+            </div>
+
+            <div class="rgi-subpanel">
+                <p class="rgi-subpanel-title">2) Importar plantilla</p>
+                <form method="post" th:action="@{/contabilidad/reporte-gastos-internos/importar}" enctype="multipart/form-data" class="rgi-modal-grid">
+                    <input type="hidden" name="anio" th:value="${anioSeleccionado}">
+                    <input type="hidden" name="mesNumero" th:value="${mesSeleccionado}">
+                    <div class="full">
+                        <label>Archivo Excel (.xlsx)</label>
+                        <input class="input" type="file" name="archivo" accept=".xlsx" required>
+                    </div>
+                    <div class="rgi-modal-actions full">
+                        <button type="button" id="rgiImportCancelModal" class="btn">Cancelar</button>
+                        <button type="submit" class="btn rgi-btn-register">Importar Plantilla</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const form = document.getElementById('rgiAutoForm');
+            const mes = document.getElementById('rgiMesNumero');
+            const anio = document.getElementById('rgiAnio');
+
+            const tableFilters = Array.from(document.querySelectorAll('[data-col-filter]'));
+            const dataRows = Array.from(document.querySelectorAll('.rgi-data-row'));
+            const emptyRow = document.getElementById('rgiEmptyRow');
+            const exportExcel = document.getElementById('rgiExportExcel');
+            const exportPdf = document.getElementById('rgiExportPdf');
+
+            const modalBackdrop = document.getElementById('rgiModalBackdrop');
+            const openModalBtn = document.getElementById('rgiOpenModal');
+            const closeModalBtn = document.getElementById('rgiCloseModal');
+            const cancelModalBtn = document.getElementById('rgiCancelModal');
+            const categoriaSelect = document.getElementById('rgiCategoriaId');
+            const editButtons = Array.from(document.querySelectorAll('.rgi-btn-mini.rgi-edit'));
+            const deleteButtons = Array.from(document.querySelectorAll('.rgi-btn-mini.rgi-delete'));
+
+            const editModalBackdrop = document.getElementById('rgiEditModalBackdrop');
+            const editCloseModalBtn = document.getElementById('rgiEditCloseModal');
+            const editCancelModalBtn = document.getElementById('rgiEditCancelModal');
+            const editItemId = document.getElementById('rgiEditItemId');
+            const editProveedor = document.getElementById('rgiEditProveedor');
+            const editMetodo = document.getElementById('rgiEditMetodo');
+            const editTipoComprobante = document.getElementById('rgiEditTipoComprobante');
+            const editCategoriaId = document.getElementById('rgiEditCategoriaId');
+            const editDescripcion = document.getElementById('rgiEditDescripcion');
+            const editMonto = document.getElementById('rgiEditMonto');
+
+            const deleteModalBackdrop = document.getElementById('rgiDeleteModalBackdrop');
+            const deleteCloseModalBtn = document.getElementById('rgiDeleteCloseModal');
+            const deleteCancelModalBtn = document.getElementById('rgiDeleteCancelModal');
+            const deleteItemId = document.getElementById('rgiDeleteItemId');
+            const deleteText = document.getElementById('rgiDeleteText');
+
+            const categoriaModalBackdrop = document.getElementById('rgiCategoriaModalBackdrop');
+            const categoriaCloseModalBtn = document.getElementById('rgiCategoriaCloseModal');
+            const categoriaCancelModalBtn = document.getElementById('rgiCategoriaCancelModal');
+
+            const importModalBackdrop = document.getElementById('rgiImportModalBackdrop');
+            const openImportModalBtn = document.getElementById('rgiOpenImportModal');
+            const importCloseModalBtn = document.getElementById('rgiImportCloseModal');
+            const importCancelModalBtn = document.getElementById('rgiImportCancelModal');
+
+            const FILTERS_STORAGE_KEY = 'contabilidad.reporteGastosInternos.tableFilters.v1';
+            const normalize = (v) => (v || '').trim().toUpperCase();
+
+            function submitAuto() {
+                if (!form) return;
+                form.submit();
+            }
+
+            function openModal() {
+                if (!modalBackdrop) return;
+                modalBackdrop.classList.add('open');
+                modalBackdrop.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeModal() {
+                if (!modalBackdrop) return;
+                modalBackdrop.classList.remove('open');
+                modalBackdrop.setAttribute('aria-hidden', 'true');
+            }
+
+            function openEditModal(payload) {
+                if (!editModalBackdrop) return;
+                if (editItemId) editItemId.value = payload.itemId || '';
+                if (editProveedor) editProveedor.value = payload.proveedor || '';
+                if (editMetodo) editMetodo.value = payload.metodoKey || '';
+                if (editTipoComprobante) editTipoComprobante.value = payload.comprobanteKey || '';
+                if (editCategoriaId) editCategoriaId.value = payload.categoriaId || '';
+                if (editDescripcion) editDescripcion.value = payload.descripcion || '';
+                if (editMonto) editMonto.value = payload.monto || '';
+                editModalBackdrop.classList.add('open');
+                editModalBackdrop.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeEditModal() {
+                if (!editModalBackdrop) return;
+                editModalBackdrop.classList.remove('open');
+                editModalBackdrop.setAttribute('aria-hidden', 'true');
+            }
+
+            function openDeleteModal(payload) {
+                if (!deleteModalBackdrop) return;
+                if (deleteItemId) deleteItemId.value = payload.itemId || '';
+                if (deleteText) {
+                    const proveedor = payload.proveedor || 'sin proveedor';
+                    const monto = payload.monto || '0.00';
+                    deleteText.textContent = `Vas a eliminar el item de ${proveedor} por Q. ${monto}. Esta accion no se puede deshacer.`;
+                }
+                deleteModalBackdrop.classList.add('open');
+                deleteModalBackdrop.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeDeleteModal() {
+                if (!deleteModalBackdrop) return;
+                deleteModalBackdrop.classList.remove('open');
+                deleteModalBackdrop.setAttribute('aria-hidden', 'true');
+            }
+
+            function openCategoriaModal() {
+                if (!categoriaModalBackdrop) return;
+                categoriaModalBackdrop.classList.add('open');
+                categoriaModalBackdrop.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeCategoriaModal() {
+                if (!categoriaModalBackdrop) return;
+                categoriaModalBackdrop.classList.remove('open');
+                categoriaModalBackdrop.setAttribute('aria-hidden', 'true');
+            }
+
+            function openImportModal() {
+                if (!importModalBackdrop) return;
+                importModalBackdrop.classList.add('open');
+                importModalBackdrop.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeImportModal() {
+                if (!importModalBackdrop) return;
+                importModalBackdrop.classList.remove('open');
+                importModalBackdrop.setAttribute('aria-hidden', 'true');
+            }
+
+            mes?.addEventListener('change', submitAuto);
+            anio?.addEventListener('change', submitAuto);
+            openModalBtn?.addEventListener('click', openModal);
+            closeModalBtn?.addEventListener('click', closeModal);
+            cancelModalBtn?.addEventListener('click', closeModal);
+            modalBackdrop?.addEventListener('click', (evt) => {
+                if (evt.target === modalBackdrop) closeModal();
+            });
+            editCloseModalBtn?.addEventListener('click', closeEditModal);
+            editCancelModalBtn?.addEventListener('click', closeEditModal);
+            editModalBackdrop?.addEventListener('click', (evt) => {
+                if (evt.target === editModalBackdrop) closeEditModal();
+            });
+            deleteCloseModalBtn?.addEventListener('click', closeDeleteModal);
+            deleteCancelModalBtn?.addEventListener('click', closeDeleteModal);
+            deleteModalBackdrop?.addEventListener('click', (evt) => {
+                if (evt.target === deleteModalBackdrop) closeDeleteModal();
+            });
+            categoriaCloseModalBtn?.addEventListener('click', closeCategoriaModal);
+            categoriaCancelModalBtn?.addEventListener('click', closeCategoriaModal);
+            categoriaModalBackdrop?.addEventListener('click', (evt) => {
+                if (evt.target === categoriaModalBackdrop) closeCategoriaModal();
+            });
+            openImportModalBtn?.addEventListener('click', openImportModal);
+            importCloseModalBtn?.addEventListener('click', closeImportModal);
+            importCancelModalBtn?.addEventListener('click', closeImportModal);
+            importModalBackdrop?.addEventListener('click', (evt) => {
+                if (evt.target === importModalBackdrop) closeImportModal();
+            });
+
+            categoriaSelect?.addEventListener('change', () => {
+                if ((categoriaSelect.value || '') === '__NUEVA__') {
+                    categoriaSelect.value = '';
+                    closeModal();
+                    openCategoriaModal();
+                }
+            });
+
+            editButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    openEditModal({
+                        itemId: btn.getAttribute('data-item-id'),
+                        proveedor: btn.getAttribute('data-proveedor'),
+                        metodoKey: btn.getAttribute('data-metodo-key'),
+                        comprobanteKey: btn.getAttribute('data-comprobante-key'),
+                        categoriaId: btn.getAttribute('data-categoria-id'),
+                        descripcion: btn.getAttribute('data-descripcion'),
+                        monto: btn.getAttribute('data-monto')
+                    });
+                });
+            });
+
+            deleteButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    openDeleteModal({
+                        itemId: btn.getAttribute('data-item-id'),
+                        proveedor: btn.getAttribute('data-proveedor'),
+                        monto: btn.getAttribute('data-monto')
+                    });
+                });
+            });
+
+            function applyTableFilters() {
+                if (!dataRows.length) return;
+                const filters = tableFilters.map((input) => normalize(input.value));
+                let visibles = 0;
+
+                dataRows.forEach((row) => {
+                    const cells = Array.from(row.cells);
+                    const show = filters.every((f, idx) => {
+                        if (!f) return true;
+                        const cellText = normalize(cells[idx] ? cells[idx].innerText : '');
+                        return cellText.includes(f);
+                    });
+                    row.style.display = show ? '' : 'none';
+                    if (show) visibles++;
+                });
+
+                if (emptyRow) {
+                    emptyRow.style.display = visibles === 0 ? '' : 'none';
+                }
+            }
+
+            function syncUrlFromTableFilters() {
+                const url = new URL(window.location.href);
+                tableFilters.forEach((input) => {
+                    const idx = input.getAttribute('data-col-filter');
+                    const key = `tf${idx}`;
+                    const value = (input.value || '').trim();
+                    if (value) url.searchParams.set(key, value);
+                    else url.searchParams.delete(key);
+                });
+                window.history.replaceState({}, '', url.toString());
+            }
+
+            function syncExportLinks() {
+                [exportExcel, exportPdf].forEach((link) => {
+                    if (!link || !link.href) return;
+                    const url = new URL(link.href, window.location.origin);
+                    tableFilters.forEach((input) => {
+                        const idx = input.getAttribute('data-col-filter');
+                        const key = `tf${idx}`;
+                        const value = (input.value || '').trim();
+                        if (value) url.searchParams.set(key, value);
+                        else url.searchParams.delete(key);
+                    });
+                    link.href = url.toString();
+                });
+            }
+
+            function saveTableFilters() {
+                const payload = {};
+                tableFilters.forEach((input) => {
+                    payload[input.getAttribute('data-col-filter')] = input.value || '';
+                });
+                try { localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+            }
+
+            function loadTableFilters() {
+                const url = new URL(window.location.href);
+                let hasUrlFilters = false;
+                tableFilters.forEach((input) => {
+                    const idx = input.getAttribute('data-col-filter');
+                    const key = `tf${idx}`;
+                    const value = url.searchParams.get(key);
+                    if (value !== null) {
+                        input.value = value;
+                        hasUrlFilters = true;
+                    }
+                });
+                if (hasUrlFilters) return;
+                try {
+                    const raw = localStorage.getItem(FILTERS_STORAGE_KEY);
+                    if (!raw) return;
+                    const payload = JSON.parse(raw);
+                    tableFilters.forEach((input) => {
+                        const idx = input.getAttribute('data-col-filter');
+                        if (typeof payload[idx] === 'string') input.value = payload[idx];
+                    });
+                } catch (e) {}
+            }
+
+            loadTableFilters();
+            applyTableFilters();
+            syncExportLinks();
+
+            tableFilters.forEach((input) => {
+                input.addEventListener('input', () => {
+                    applyTableFilters();
+                    syncUrlFromTableFilters();
+                    syncExportLinks();
+                    saveTableFilters();
+                });
+            });
+        })();
+    </script>
+
+</section>
+</html>

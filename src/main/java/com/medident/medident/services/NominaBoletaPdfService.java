@@ -12,11 +12,10 @@ import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.medident.medident.model.NominaPagoHistorial;
-import org.springframework.core.io.ClassPathResource;
+import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -31,19 +30,13 @@ public class NominaBoletaPdfService {
             PdfWriter.getInstance(document, out);
             document.open();
 
-            try {
-                Image logo = Image.getInstance(readLogoPngBytes());
-                logo.scaleToFit(130, 54);
-                logo.setAlignment(Element.ALIGN_LEFT);
-                document.add(logo);
-            } catch (Exception ignored) {
-            }
+            PdfEstiloInstitucional.addLogoSiDisponible(document, 130, 54, Element.ALIGN_LEFT);
 
-            var titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, BaseColor.BLACK);
-            var textFont = FontFactory.getFont(FontFactory.HELVETICA, 10, BaseColor.DARK_GRAY);
-            var headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, BaseColor.WHITE);
-            var cellFont = FontFactory.getFont(FontFactory.HELVETICA, 10, BaseColor.BLACK);
-            var totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, BaseColor.BLACK);
+            var titleFont = PdfEstiloInstitucional.titulo(16);
+            var textFont = PdfEstiloInstitucional.subtitulo(10);
+            var headerFont = PdfEstiloInstitucional.encabezadoTabla(10);
+            var cellFont = PdfEstiloInstitucional.normal(10);
+            var totalFont = PdfEstiloInstitucional.negrita(12);
 
             Paragraph title = new Paragraph("Boleta de Pago", titleFont);
             title.setAlignment(Element.ALIGN_CENTER);
@@ -124,37 +117,17 @@ public class NominaBoletaPdfService {
                 + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".pdf";
     }
 
-    private byte[] readLogoPngBytes() throws IOException {
-        ClassPathResource resource = new ClassPathResource("static/img/logo-multimedica-quiche.png");
-        try (var in = resource.getInputStream()) {
-            return in.readAllBytes();
-        }
-    }
-
     private void addPdfHeader(PdfPTable table, String text, com.itextpdf.text.Font font) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
-        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setBackgroundColor(new BaseColor(11, 31, 58));
-        cell.setPadding(6f);
-        table.addCell(cell);
+        table.addCell(PdfEstiloInstitucional.celdaHeader(text, font, Element.ALIGN_CENTER));
     }
 
     private void addPdfCell(PdfPTable table, String text, com.itextpdf.text.Font font, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
-        cell.setHorizontalAlignment(align);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setPadding(6f);
-        table.addCell(cell);
+        table.addCell(PdfEstiloInstitucional.celdaDato(text, font, align, null));
     }
 
     private void addInfoRow(PdfPTable table, String label, String value, com.itextpdf.text.Font font) {
-        PdfPCell c1 = new PdfPCell(new Phrase(label, font));
-        c1.setBackgroundColor(new BaseColor(243, 244, 246));
-        c1.setPadding(6f);
-
-        PdfPCell c2 = new PdfPCell(new Phrase(value, font));
-        c2.setPadding(6f);
+        PdfPCell c1 = PdfEstiloInstitucional.celdaInfoLabel(label, font);
+        PdfPCell c2 = PdfEstiloInstitucional.celdaDato(value, font, Element.ALIGN_LEFT, null);
 
         table.addCell(c1);
         table.addCell(c2);

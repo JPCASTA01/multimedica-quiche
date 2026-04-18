@@ -1,0 +1,38 @@
+﻿version: 1
+modo_default: strict
+regla_lectura_inicial: "2 archivos + 1 busqueda dirigida"
+modulos:
+  - modulo: seguridad_acceso
+    paths_criticos:
+      - src/main/java/com/medident/medident/config/SecurityConfig.java
+      - src/main/java/com/medident/medident/controllers/AuthController.java
+    riesgo: alto
+    validacion: "compile + login/logout + acceso denegado"
+
+  - modulo: gastos_medicos_habitaciones
+    paths_criticos:
+      - src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+      - src/main/resources/templates/gastos-medicos/habitaciones/detalle.html
+    riesgo: alto
+    validacion: "compile + flujo crear/editar/finalizar"
+
+  - modulo: emergencia
+    paths_criticos:
+      - src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+      - src/main/resources/templates/emergencia/habitacion.html
+    riesgo: alto
+    validacion: "compile + flujo cama/cobro/finalizar"
+
+  - modulo: reportes_contabilidad
+    paths_criticos:
+      - src/main/java/com/medident/medident/controllers/ContabilidadController.java
+      - docs/MODULO_REPORTES_PLAN.md
+    riesgo: medio
+    validacion: "compile + exportaciones excel/pdf"
+
+  - modulo: layout_global
+    paths_criticos:
+      - src/main/resources/templates/layout/page.html
+      - src/main/resources/static/css/app.css
+    riesgo: medio
+    validacion: "inspeccion visual + staticVersion si aplica"

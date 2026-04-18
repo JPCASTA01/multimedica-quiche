@@ -5,6 +5,7 @@ import com.itextpdf.text.pdf.*;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.*;
 import com.medident.medident.services.PacienteArchivoStorageService;
+import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -72,6 +73,7 @@ public class PacienteController {
     private final CitaRepository citaRepository;
     private final CalProcedimientoRepository calProcedimientoRepository;
     private final NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository;
+    private final DoctorRepository doctorRepository;
     private final RecetaRepository recetaRepository;
     private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
 
@@ -86,6 +88,7 @@ public class PacienteController {
                               CitaRepository citaRepository,
                               CalProcedimientoRepository calProcedimientoRepository,
                               NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository,
+                              DoctorRepository doctorRepository,
                               RecetaRepository recetaRepository,
                               CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository) {
         this.pacienteRepository = pacienteRepository;
@@ -97,6 +100,7 @@ public class PacienteController {
         this.citaRepository = citaRepository;
         this.calProcedimientoRepository = calProcedimientoRepository;
         this.notaOperatoriaCuentaRepository = notaOperatoriaCuentaRepository;
+        this.doctorRepository = doctorRepository;
         this.recetaRepository = recetaRepository;
         this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
     }
@@ -1176,22 +1180,37 @@ public class PacienteController {
         Usuario usuarioActual = getUsuarioActual();
         Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
 
-        List<ConsultaHistorialItem> consultas = new java.util.ArrayList<>();
+        List<AtencionMedicaHistorialItem> atencionesMedicas = new java.util.ArrayList<>();
+        List<ConsultaHistorialItem> consultasMedicas = new java.util.ArrayList<>();
         List<CirugiaHistorialItem> cirugias = new java.util.ArrayList<>();
         List<CuentaHospitalariaHistorialItem> cuentasHospitalarias = new java.util.ArrayList<>();
 
         if (clinicaId != null) {
-            consultas = historialMedicoRepository
+            atencionesMedicas = historialMedicoRepository
                     .findByPacienteId(id)
                     .stream()
                     .sorted(Comparator.comparing(HistorialMedico::getFechaCreacion,
                             Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                    .map(h -> new ConsultaHistorialItem(
+                    .map(h -> new AtencionMedicaHistorialItem(
                             h.getId(),
                             h.getFechaCreacion(),
                             extraerMotivoConsulta(h.getDescripcion(), h.getTitulo()),
-                            (h.getMedico() != null ? valueOrDash(h.getMedico().getNombreCompleto()) : "-"),
-                            "-"
+                            resolveDoctorAtencionEnHistorial(h)
+                    ))
+                    .collect(Collectors.toList());
+
+            consultasMedicas = citaRepository.findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, id)
+                    .stream()
+                    .map(cita -> new ConsultaHistorialItem(
+                            cita.getId(),
+                            cita.getFechaHora(),
+                            extraerMotivoConsultaDesdeCita(cita.getMotivo()),
+                            valueOrDash(firstNonBlank(
+                                    cita.getDoctorAsignado(),
+                                    cita.getDoctorAgenda() != null ? cita.getDoctorAgenda().getNombreConTitulo() : "",
+                                    cita.getDoctor() != null ? cita.getDoctor().getNombreCompleto() : ""
+                            )),
+                            valueOrDash(cita.getDoctorSuplente())
                     ))
                     .collect(Collectors.toList());
 
@@ -1209,8 +1228,9 @@ public class PacienteController {
                             c.getId(),
                             c.getFechaHora(),
                             valueOrDash(firstNonBlank(c.getTituloCirugiaSnapshot(), c.getDxPostOp(), c.getDxPreOp())),
-                            valueOrDash(c.getCirujano()),
-                            "/cirugias/" + c.getId()
+                            resolveCirugiaDoctorPrincipal(c),
+                            "/cirugias/" + c.getId() + "#notaProcedimiento",
+                            "/cirugias/" + c.getId() + "#notaEvolucion"
                     ))
                     .collect(Collectors.toCollection(java.util.ArrayList::new));
 
@@ -1289,7 +1309,8 @@ public class PacienteController {
                                 cobro.getDiagnostico()
                         )),
                         "Pendiente",
-                        "/gastos-medicos/habitaciones/notas-cuenta/" + notaCoincidente.getId()
+                        "/gastos-medicos/habitaciones/notas-cuenta/" + notaCoincidente.getId(),
+                        "/gastos-medicos/habitaciones/notas-evolucion-cuenta/" + notaCoincidente.getId()
                 ));
             }
 
@@ -1300,7 +1321,8 @@ public class PacienteController {
         }
 
         model.addAttribute("paciente", paciente);
-        model.addAttribute("consultas", consultas);
+        model.addAttribute("atencionesMedicas", atencionesMedicas);
+        model.addAttribute("consultasMedicas", consultasMedicas);
         model.addAttribute("cirugias", cirugias);
         model.addAttribute("cuentasHospitalarias", cuentasHospitalarias);
 
@@ -1399,6 +1421,7 @@ public class PacienteController {
 
         model.addAttribute("laboratorios", laboratorios);
         model.addAttribute("imagenesVarias", imagenesVarias);
+        model.addAttribute("doctoresAtencion", doctorRepository.findByActivoTrueOrderByNombreAsc());
 
         model.addAttribute("tab", normalizarTab(tab));
 
@@ -1504,6 +1527,7 @@ public class PacienteController {
                                            @RequestParam(required = false) String nit,
                                            @RequestParam(required = false) String telefono,
                                            @RequestParam(required = false) String email,
+                                           @RequestParam(required = false) Long doctorAtencionId,
                                            @RequestParam(required = false) String accion,
                                            @RequestParam(required = false) String tab) {
 
@@ -1532,7 +1556,7 @@ public class PacienteController {
         pacienteRepository.save(paciente);
 
         if ("finalizar".equalsIgnoreCase(accion)) {
-            finalizarAtencion(paciente);
+            finalizarAtencion(paciente, doctorAtencionId);
             return "redirect:/pacientes/" + id + "/post-guardar";
         }
 
@@ -1558,6 +1582,7 @@ public class PacienteController {
                                          @RequestParam(required = false) String examenSo2,
                                          @RequestParam(required = false) String examenFisicoDescripcion,
                                          @RequestParam(required = false) String impresionClinica,
+                                         @RequestParam(required = false) Long doctorAtencionId,
                                          @RequestParam(required = false) String accion,
                                          @RequestParam(required = false) String tab) {
 
@@ -1588,7 +1613,7 @@ public class PacienteController {
         historiaClinicaRepository.save(historia);
 
         if ("finalizar".equalsIgnoreCase(accion)) {
-            finalizarAtencion(paciente);
+            finalizarAtencion(paciente, doctorAtencionId);
             return "redirect:/pacientes/" + id + "/post-guardar";
         }
 
@@ -1600,6 +1625,7 @@ public class PacienteController {
     public String subirLaboratorio(@PathVariable Long id,
                                    @RequestParam(required = false) String titulo,
                                    @RequestParam("archivo") MultipartFile archivo,
+                                   @RequestParam(required = false) Long doctorAtencionId,
                                    @RequestParam(required = false) String accion,
                                    @RequestParam(required = false) String tab) throws IOException {
 
@@ -1616,7 +1642,7 @@ public class PacienteController {
         }
 
         if ("finalizar".equalsIgnoreCase(accion)) {
-            finalizarAtencion(paciente);
+            finalizarAtencion(paciente, doctorAtencionId);
             return "redirect:/pacientes/" + id + "/post-guardar";
         }
 
@@ -1629,6 +1655,7 @@ public class PacienteController {
                                    @RequestParam(required = false) String titulo,
                                    @RequestParam(name = "archivo", required = false) MultipartFile archivo,
                                    @RequestParam(required = false) String planAccion,
+                                   @RequestParam(required = false) Long doctorAtencionId,
                                    @RequestParam(required = false) String accion,
                                    @RequestParam(required = false) String tab) throws IOException {
 
@@ -1650,7 +1677,7 @@ public class PacienteController {
         }
 
         if ("finalizar".equalsIgnoreCase(accion)) {
-            finalizarAtencion(paciente);
+            finalizarAtencion(paciente, doctorAtencionId);
             return "redirect:/pacientes/" + id + "/post-guardar";
         }
 
@@ -1755,13 +1782,10 @@ public class PacienteController {
                 .findByIdAndPacienteId(consultaId, pacienteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Consulta no encontrada."));
 
-        String medicoNombre = "-";
-        if (consulta.getMedico() != null) {
-            medicoNombre = safe(consulta.getMedico().getNombreCompleto());
-            if (medicoNombre.isBlank()) {
-                medicoNombre = "-";
-            }
-        }
+        String medicoNombre = valueOrDash(firstNonBlank(
+                extraerDoctorAtencion(consulta.getDescripcion()),
+                consulta.getMedico() != null ? consulta.getMedico().getNombreCompleto() : ""
+        ));
 
         model.addAttribute("paciente", paciente);
         model.addAttribute("consulta", consulta);
@@ -1817,12 +1841,13 @@ public class PacienteController {
         writer.setPageEvent(new PageBorderEvent(4.25f));
 
         document.open();
+        PdfEstiloInstitucional.addLogoSiDisponible(document, 130f, 54f, Element.ALIGN_LEFT);
 
-        Font title = new Font(Font.FontFamily.HELVETICA, 16, Font.BOLD);
-        Font subtitle = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL);
-        Font section = new Font(Font.FontFamily.HELVETICA, 13, Font.BOLD);
-        Font normal = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL);
-        Font bold = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
+        Font title = PdfEstiloInstitucional.titulo(16);
+        Font subtitle = PdfEstiloInstitucional.subtitulo(11);
+        Font section = new Font(Font.FontFamily.HELVETICA, 12, Font.BOLD, PdfEstiloInstitucional.COLOR_BANNER);
+        Font normal = PdfEstiloInstitucional.normal(11);
+        Font bold = PdfEstiloInstitucional.negrita(11);
 
         String nombreCompleto = (nvl(paciente.getNombres()) + " " + nvl(paciente.getApellidos())).trim();
 
@@ -1840,8 +1865,12 @@ public class PacienteController {
         pSub.setAlignment(Element.ALIGN_CENTER);
         document.add(pSub);
 
-        if (nota.getMedico() != null && nota.getMedico().getNombreCompleto() != null && !nota.getMedico().getNombreCompleto().isBlank()) {
-            Paragraph pDoc = new Paragraph("Medico: " + nota.getMedico().getNombreCompleto(), subtitle);
+        String doctorPdf = firstNonBlank(
+                extraerDoctorAtencion(nota.getDescripcion()),
+                nota.getMedico() != null ? nota.getMedico().getNombreCompleto() : ""
+        );
+        if (!doctorPdf.isBlank()) {
+            Paragraph pDoc = new Paragraph("Medico: " + doctorPdf, subtitle);
             pDoc.setAlignment(Element.ALIGN_CENTER);
             document.add(pDoc);
         }
@@ -1980,9 +2009,10 @@ public class PacienteController {
     // =========================================================
     // =============== FINALIZAR ATENCION =======================
     // =========================================================
-    private void finalizarAtencion(Paciente paciente) {
+    private void finalizarAtencion(Paciente paciente, Long doctorAtencionId) {
         try {
-            Usuario medico = getUsuarioActual();
+            Usuario usuarioActual = getUsuarioActual();
+            String doctorAtencion = resolveDoctorAtencionNombre(doctorAtencionId, usuarioActual);
 
             LocalDateTime desde = getFechaInicioAtencionActual(paciente.getId());
             LocalDateTime ahora = LocalDateTime.now();
@@ -1996,11 +2026,11 @@ public class PacienteController {
             List<ImagenPaciente> variasActual = filtrarPorFecha(variasAll, desde);
 
             String titulo = "Atencion medica - " + ahora.toLocalDate();
-            String descripcion = construirResumenAtencion(paciente, historia, labsActual, variasActual);
+            String descripcion = construirResumenAtencion(paciente, historia, labsActual, variasActual, doctorAtencion);
 
             HistorialMedico nota = new HistorialMedico();
             nota.setPaciente(paciente);
-            nota.setMedico(medico);
+            nota.setMedico(usuarioActual);
             nota.setFechaCreacion(ahora);
             nota.setTitulo(titulo);
             nota.setDescripcion(descripcion);
@@ -2020,12 +2050,14 @@ public class PacienteController {
     private String construirResumenAtencion(Paciente p,
                                             HistoriaClinica h,
                                             List<ImagenPaciente> labs,
-                                            List<ImagenPaciente> varias) {
+                                            List<ImagenPaciente> varias,
+                                            String doctorAtencion) {
 
         StringBuilder sb = new StringBuilder();
 
         sb.append("PACIENTE: ").append(nvl(p.getNombres())).append(" ").append(nvl(p.getApellidos())).append("\n");
         sb.append("DPI: ").append(nvl(p.getDpi())).append(" | TELEFONO: ").append(nvl(p.getTelefono())).append("\n");
+        sb.append("DOCTOR_ATENCION: ").append(nvl(doctorAtencion)).append("\n");
         sb.append("DIRECCION: ").append(nvl(p.getDireccion())).append("\n\n");
 
         sb.append("=== HISTORIA CLINICA ===\n");
@@ -2172,22 +2204,16 @@ public class PacienteController {
 
     // ===== Helpers PDF =====
     private void addSectionTitle(Document document, String text, Font font) throws DocumentException {
-        Paragraph p = new Paragraph(text, font);
-        p.setSpacingAfter(6f);
-        document.add(p);
-
-        PdfPTable line = new PdfPTable(1);
-        line.setWidthPercentage(100);
-        PdfPCell cell = new PdfPCell(new Phrase(""));
-        cell.setFixedHeight(6f);
-        cell.setBorder(Rectangle.BOTTOM);
-        cell.setBorderWidthBottom(1f);
-        cell.setBorderColorBottom(BaseColor.BLACK);
-        cell.setPadding(0);
-        line.addCell(cell);
-        document.add(line);
-
-        document.add(new Paragraph(" "));
+        PdfPTable banner = new PdfPTable(1);
+        banner.setWidthPercentage(100f);
+        banner.setSpacingBefore(6f);
+        banner.setSpacingAfter(6f);
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        cell.setPadding(6f);
+        cell.setBorder(Rectangle.NO_BORDER);
+        cell.setBackgroundColor(PdfEstiloInstitucional.COLOR_BANNER);
+        banner.addCell(cell);
+        document.add(banner);
     }
 
     private PdfPTable keyValueTable() throws DocumentException {
@@ -2206,12 +2232,13 @@ public class PacienteController {
     private void addKV(PdfPTable t, String k, String v, Font bold, Font normal) {
         PdfPCell c1 = new PdfPCell(new Phrase(k, bold));
         c1.setBorder(Rectangle.BOX);
-        c1.setBorderColor(BaseColor.LIGHT_GRAY);
+        c1.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
+        c1.setBackgroundColor(PdfEstiloInstitucional.COLOR_LABEL_INFO);
         c1.setPadding(6f);
 
         PdfPCell c2 = new PdfPCell(new Phrase(nvl(v), normal));
         c2.setBorder(Rectangle.BOX);
-        c2.setBorderColor(BaseColor.LIGHT_GRAY);
+        c2.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         c2.setPadding(6f);
 
         t.addCell(c1);
@@ -2245,7 +2272,7 @@ public class PacienteController {
 
             cb.saveState();
             cb.setLineWidth(lineWidth);
-            cb.setColorStroke(BaseColor.BLACK);
+            cb.setColorStroke(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
             cb.rectangle(
                     page.getLeft(inset),
                     page.getBottom(inset),
@@ -2506,6 +2533,81 @@ public class PacienteController {
         return value;
     }
 
+    private String extraerDoctorAtencion(String descripcion) {
+        if (descripcion == null || descripcion.isBlank()) {
+            return "";
+        }
+        String[] lines = descripcion.split("\\R");
+        for (String raw : lines) {
+            if (raw == null) continue;
+            String line = raw.trim();
+            if (line.isBlank()) continue;
+            if (!line.toUpperCase(Locale.ROOT).startsWith("DOCTOR_ATENCION:")) continue;
+            int idx = line.indexOf(':');
+            if (idx < 0 || idx + 1 >= line.length()) return "";
+            String value = line.substring(idx + 1).trim();
+            return value.isBlank() ? "" : value;
+        }
+        return "";
+    }
+
+    private String resolveDoctorAtencionNombre(Long doctorAtencionId, Usuario usuarioActual) {
+        if (doctorAtencionId != null) {
+            Optional<Doctor> doctorOpt = doctorRepository.findById(doctorAtencionId);
+            if (doctorOpt.isPresent() && doctorOpt.get().isActivo()) {
+                String doctorNombre = safe(doctorOpt.get().getNombreConTitulo());
+                if (!doctorNombre.isBlank()) {
+                    return doctorNombre;
+                }
+            }
+        }
+        if (usuarioActual != null) {
+            String fallbackUsuario = safe(usuarioActual.getNombreCompleto());
+            if (!fallbackUsuario.isBlank()) {
+                return fallbackUsuario;
+            }
+        }
+        return "No consignado";
+    }
+
+    private String resolveDoctorAtencionEnHistorial(HistorialMedico historial) {
+        if (historial == null) {
+            return "-";
+        }
+        String doctorAtencion = extraerDoctorAtencion(historial.getDescripcion());
+        if (!doctorAtencion.isBlank()) {
+            return doctorAtencion;
+        }
+        if (historial.getMedico() != null) {
+            return valueOrDash(historial.getMedico().getNombreCompleto());
+        }
+        return "-";
+    }
+
+    private String resolveCirugiaDoctorPrincipal(CalProcedimiento cirugia) {
+        if (cirugia == null) {
+            return "-";
+        }
+        if (cirugia.getCirujanoDoctor() != null) {
+            String fromDoctor = safe(cirugia.getCirujanoDoctor().getNombreConTitulo());
+            if (!fromDoctor.isBlank()) {
+                return fromDoctor;
+            }
+        }
+        String cirujanoRaw = safe(cirugia.getCirujano());
+        if (cirujanoRaw.isBlank()) {
+            return "-";
+        }
+        String[] cuts = cirujanoRaw.split("\\s*(,|\\||/|;|\\n|\\r)\\s*");
+        if (cuts.length > 0) {
+            String principal = safe(cuts[0]);
+            if (!principal.isBlank()) {
+                return principal;
+            }
+        }
+        return cirujanoRaw;
+    }
+
     private String valueOrDash(String value) {
         String out = safe(value);
         return out.isBlank() ? "-" : out;
@@ -2673,6 +2775,39 @@ public class PacienteController {
         }
     }
 
+    public static class AtencionMedicaHistorialItem {
+        private final Long id;
+        private final LocalDateTime fecha;
+        private final String motivo;
+        private final String doctor;
+
+        public AtencionMedicaHistorialItem(Long id,
+                                           LocalDateTime fecha,
+                                           String motivo,
+                                           String doctor) {
+            this.id = id;
+            this.fecha = fecha;
+            this.motivo = motivo;
+            this.doctor = doctor;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public LocalDateTime getFecha() {
+            return fecha;
+        }
+
+        public String getMotivo() {
+            return motivo;
+        }
+
+        public String getDoctor() {
+            return doctor;
+        }
+    }
+
     public static class ConsultaHistorialItem {
         private final Long id;
         private final LocalDateTime fecha;
@@ -2718,18 +2853,21 @@ public class PacienteController {
         private final LocalDateTime fecha;
         private final String diagnostico;
         private final String doctor;
-        private final String url;
+        private final String operatoriaUrl;
+        private final String evolucionUrl;
 
         public CirugiaHistorialItem(Long id,
                                     LocalDateTime fecha,
                                     String diagnostico,
                                     String doctor,
-                                    String url) {
+                                    String operatoriaUrl,
+                                    String evolucionUrl) {
             this.id = id;
             this.fecha = fecha;
             this.diagnostico = diagnostico;
             this.doctor = doctor;
-            this.url = url;
+            this.operatoriaUrl = operatoriaUrl;
+            this.evolucionUrl = evolucionUrl;
         }
 
         public Long getId() {
@@ -2748,8 +2886,12 @@ public class PacienteController {
             return doctor;
         }
 
-        public String getUrl() {
-            return url;
+        public String getOperatoriaUrl() {
+            return operatoriaUrl;
+        }
+
+        public String getEvolucionUrl() {
+            return evolucionUrl;
         }
     }
 

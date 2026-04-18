@@ -734,7 +734,6 @@ public class GastosMedicosHabitacionesController {
                     ))
             );
 
-            ra.addFlashAttribute("success", "Insumos agregados.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -768,7 +767,6 @@ public class GastosMedicosHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Insumo eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -826,7 +824,6 @@ public class GastosMedicosHabitacionesController {
                     ))
             );
 
-            ra.addFlashAttribute("success", "Laboratorios agregados.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -860,7 +857,6 @@ public class GastosMedicosHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Laboratorio eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -912,7 +908,6 @@ public class GastosMedicosHabitacionesController {
                             "ADICION"
                     ))
             );
-            ra.addFlashAttribute("success", "Item agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -946,7 +941,6 @@ public class GastosMedicosHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Item eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1036,7 +1030,6 @@ public class GastosMedicosHabitacionesController {
                             "ADICION"
                     ))
             );
-            ra.addFlashAttribute("success", "Honorario agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1072,7 +1065,6 @@ public class GastosMedicosHabitacionesController {
                             "ACTUALIZACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Honorario actualizado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1105,7 +1097,6 @@ public class GastosMedicosHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Honorario eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1459,6 +1450,39 @@ public class GastosMedicosHabitacionesController {
                     )
             );
             ra.addFlashAttribute("success", "Habitación limpiada. La cuenta se descartó y el stock regresó al inventario.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/gastos-medicos/habitaciones";
+    }
+
+    @PostMapping("/{id}/eliminar-base")
+    public String eliminarHabitacionBase(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
+        if (!usuarioActualEsAdmin()) {
+            ra.addFlashAttribute("error", "No es posible realizar esta acciÃ³n sin Administrador.");
+            return "redirect:/gastos-medicos/habitaciones";
+        }
+
+        try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            if (trimOrNull(anterior.getCuentaActivaUuid()) != null) {
+                ra.addFlashAttribute("error", "No se puede eliminar la habitaciÃ³n porque tiene una cuenta activa.");
+                return "redirect:/gastos-medicos/habitaciones";
+            }
+
+            habitacionService.eliminar(id);
+            session.removeAttribute(resumenSessionKey(id));
+            auditTrailService.registrarEliminacion(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "ELIMINAR_HABITACION_BASE",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(anterior),
+                    "Se eliminÃ³ la habitaciÃ³n del catÃ¡logo base de Gastos MÃ©dicos.",
+                    List.of(auditTrailService.cambioSimple("nombre", "HabitaciÃ³n", anterior.getNombre(), null, "ELIMINACION"))
+            );
+            ra.addFlashAttribute("success", "HabitaciÃ³n eliminada de la lista.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }

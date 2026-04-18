@@ -186,9 +186,10 @@
                     Si estas viendo esto, es porque el controlador aun tiene <b>tab=datos</b> como default.
                 </div>
 
-                <form th:action="@{|/pacientes/${paciente.id}/datos-generales|}" method="post">
+                <form class="js-atencion-form" th:action="@{|/pacientes/${paciente.id}/datos-generales|}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <input type="hidden" name="tab" value="datos"/>
+                    <input type="hidden" name="doctorAtencionId" class="js-doctor-atencion-id" value=""/>
 
                     <div class="form-grid">
                         <div>
@@ -276,7 +277,7 @@
 
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Guardar</button>
-                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
                     </div>
                 </form>
             </section>
@@ -284,9 +285,10 @@
             <section th:if="${tab == 'historia'}" class="section-box">
                 <div class="section-title">Historia clinica</div>
 
-                <form th:action="@{|/pacientes/${paciente.id}/historia-clinica|}" method="post">
+                <form class="js-atencion-form" th:action="@{|/pacientes/${paciente.id}/historia-clinica|}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <input type="hidden" name="tab" value="historia"/>
+                    <input type="hidden" name="doctorAtencionId" class="js-doctor-atencion-id" value=""/>
 
                     <div class="form-grid">
                         <div class="span2">
@@ -376,7 +378,7 @@
 
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Guardar</button>
-                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
                     </div>
                 </form>
             </section>
@@ -384,9 +386,10 @@
             <section th:if="${tab == 'labs'}" class="section-box">
                 <div class="section-title">Laboratorios</div>
 
-                <form th:action="@{|/pacientes/${paciente.id}/laboratorios|}" method="post" enctype="multipart/form-data">
+                <form class="js-atencion-form" th:action="@{|/pacientes/${paciente.id}/laboratorios|}" method="post" enctype="multipart/form-data">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <input type="hidden" name="tab" value="labs"/>
+                    <input type="hidden" name="doctorAtencionId" class="js-doctor-atencion-id" value=""/>
 
                     <div class="form-grid">
                         <div class="span2">
@@ -402,7 +405,7 @@
 
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Subir</button>
-                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
                     </div>
                 </form>
 
@@ -444,9 +447,10 @@
             <section th:if="${tab == 'plan'}" class="section-box">
                 <div class="section-title">Imagenes / Plan de Tratamiento</div>
 
-                <form th:action="@{|/pacientes/${paciente.id}/imagenes-varias|}" method="post" enctype="multipart/form-data">
+                <form class="js-atencion-form" th:action="@{|/pacientes/${paciente.id}/imagenes-varias|}" method="post" enctype="multipart/form-data">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <input type="hidden" name="tab" value="plan"/>
+                    <input type="hidden" name="doctorAtencionId" class="js-doctor-atencion-id" value=""/>
 
                     <div class="form-grid">
                         <div class="span2">
@@ -467,7 +471,7 @@
 
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Guardar</button>
-                        <button class="btn btn-outline" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
                     </div>
                 </form>
 
@@ -505,6 +509,80 @@
                     </div>
                 </div>
             </section>
+
+            <dialog id="atencionFinalizarDialog" class="md-dialog" style="max-width:560px;">
+                <div class="md-dialog-title">Finalizar Atención</div>
+                <p class="md-dialog-text">Selecciona el doctor que está realizando esta atención antes de guardar.</p>
+
+                <div style="display:grid; gap:8px;">
+                    <label for="atencionDoctorSelect" style="font-weight:800; color:#0f172a;">Doctor</label>
+                    <select id="atencionDoctorSelect" class="input" style="min-height:44px;">
+                        <option value="0">Usar usuario actual</option>
+                        <option th:each="d : ${doctoresAtencion}"
+                                th:value="${d.id}"
+                                th:text="${d.nombreConTitulo}">Dr. Demo</option>
+                    </select>
+                </div>
+
+                <div class="md-dialog-actions">
+                    <button type="button" class="btn btn-secondary" id="atencionFinalizarCancel">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="atencionFinalizarOk">Guardar Atención</button>
+                </div>
+            </dialog>
+
+            <script th:inline="javascript">
+                (() => {
+                    const dialog = document.getElementById('atencionFinalizarDialog');
+                    const doctorSelect = document.getElementById('atencionDoctorSelect');
+                    const btnOk = document.getElementById('atencionFinalizarOk');
+                    const btnCancel = document.getElementById('atencionFinalizarCancel');
+                    const finalizeButtons = document.querySelectorAll('.js-finalizar-atencion');
+
+                    if (!dialog || !doctorSelect || !btnOk || !btnCancel || !finalizeButtons.length) return;
+
+                    let pendingForm = null;
+
+                    const closeDialog = () => {
+                        pendingForm = null;
+                        if (typeof dialog.close === 'function') dialog.close();
+                    };
+
+                    finalizeButtons.forEach((btn) => {
+                        btn.addEventListener('click', (ev) => {
+                            ev.preventDefault();
+                            pendingForm = btn.closest('form');
+                            if (!pendingForm) return;
+                            if (typeof dialog.showModal === 'function') {
+                                dialog.showModal();
+                                doctorSelect.focus();
+                            } else {
+                                const selected = window.prompt('Ingresa el ID del doctor de la atención:');
+                                if (selected == null || selected.trim() === '') return;
+                                pendingForm.querySelectorAll('.js-doctor-atencion-id').forEach((input) => {
+                                    input.value = selected.trim();
+                                });
+                                pendingForm.submit();
+                            }
+                        });
+                    });
+
+                    btnCancel.addEventListener('click', closeDialog);
+                    dialog.addEventListener('cancel', (ev) => {
+                        ev.preventDefault();
+                        closeDialog();
+                    });
+
+                    btnOk.addEventListener('click', () => {
+                        const selectedDoctorId = (doctorSelect.value || '').trim();
+                        if (!selectedDoctorId) doctorSelect.value = '0';
+                        if (!pendingForm) return;
+                        pendingForm.querySelectorAll('.js-doctor-atencion-id').forEach((input) => {
+                            input.value = doctorSelect.value;
+                        });
+                        pendingForm.submit();
+                    });
+                })();
+            </script>
 
         </div>
     </div>

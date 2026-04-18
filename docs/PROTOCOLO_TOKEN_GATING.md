@@ -1,37 +1,38 @@
-# PROTOCOLO_TOKEN_GATING
+﻿# PROTOCOLO_TOKEN_GATING
 
-Objetivo: reducir consumo de tokens sin perder seguridad tecnica en un sistema en produccion.
+Objetivo: reducir consumo de contexto/tokens sin bajar seguridad tecnica.
 
-## Flujo estandar por tarea
-1. Identificar dominio principal (seguridad, clinico, UI, reportes, exportaciones).
-2. Leer `docs/INDICE_OPERATIVO.md` y `docs/BITACORA_OPERATIVA.md`.
-3. Abrir maximo 1-2 archivos nucleo del modulo.
-4. Si falta contexto, abrir bloques dirigidos en archivos grandes (>500 lineas).
-5. Solo abrir `docs/BITACORA_ACTUAL.md` completo cuando exista:
-- impacto cruzado entre modulos,
-- investigacion de regresion,
-- duda historica de decisiones previas.
+## Politica base (strict)
+- Primera pasada: maximo 2 archivos + 1 busqueda dirigida.
+- Prohibido leer archivos >500 lineas completos en primera pasada.
+- Si falta contexto, abrir solo bloques puntuales.
 
-## Stop conditions (detener exploracion)
-Detener lectura adicional cuando ya se cumpla todo:
-- objetivo del cambio claro,
-- archivo exacto de modificacion identificado,
-- riesgo principal identificado,
-- validacion minima definida.
+## Politica de exploracion para agentes
+1. Buscar ubicaciones (`controller`, `service`, `template`) y no volcar bloques largos.
+2. Abrir solo rangos necesarios (metodo, endpoint, seccion).
+3. Evitar comandos que repitan el mismo bloque varias veces.
+4. Detener exploracion cuando ya exista:
+   - objetivo claro
+   - archivo objetivo identificado
+   - riesgo principal identificado
+   - validacion minima definida
 
-Si no se cumple alguno, abrir solo 1 archivo adicional relevante y re-evaluar.
+## Politica de plugins/skills
+- Minimo por tarea: un principal.
+- Secundarios solo por cruce real de dominio.
+- Referencia oficial: `docs/MATRIZ_ACTIVACION_SKILLS_PLUGINS.md`.
 
-## Politica de compilacion por hitos
-No compilar por microajustes. Compilar por hito funcional:
-- cambios sensibles en controller/service,
-- cambios de seguridad/login/sesiones,
-- cierre de tarea antes de entrega.
+## Politica de bitacora
+- `BITACORA_ACTUAL.md`: activa corta (10-14 dias, detalle breve).
+- `BITACORA_OPERATIVA.md`: una linea por cambio importante.
+- `docs/bitacora-archivo/`: historico mensual.
+- Abrir historico solo ante regresion o auditoria.
+
+## Validacion por hitos
+Compilar solo en hitos funcionales:
+- controller/service sensible
+- seguridad/login/sesiones
+- cierre de tarea
 
 Comando oficial:
 `./mvnw.cmd -q -DskipTests compile`
-
-## Checklist rapido pre-entrega
-- se mantuvo compatibilidad `com.medident...` y `medident.*`.
-- no se alteraron rutas de seguridad sin validacion explicita.
-- se reviso impacto UI contra estandar visual si aplica.
-- se definio validacion funcional minima por modulo.

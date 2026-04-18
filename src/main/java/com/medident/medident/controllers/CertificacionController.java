@@ -13,6 +13,7 @@ import com.itextpdf.text.pdf.PdfWriter;
 import com.medident.medident.model.ConsentimientoInformado;
 import com.medident.medident.repositories.ConsentimientoInformadoRepository;
 import com.medident.medident.services.ConsentimientoStorageService;
+import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -212,11 +213,13 @@ public class CertificacionController {
             PdfWriter.getInstance(document, baos);
             document.open();
 
-            Font fontTitulo = new Font(Font.FontFamily.HELVETICA, 15, Font.BOLD);
-            Font fontSubtitulo = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
-            Font fontTexto = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL);
-            Font fontTextoBold = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
-            Font fontSmall = new Font(Font.FontFamily.HELVETICA, 9, Font.NORMAL, BaseColor.DARK_GRAY);
+            PdfEstiloInstitucional.addLogoSiDisponible(document, 130f, 54f, Element.ALIGN_LEFT);
+
+            Font fontTitulo = PdfEstiloInstitucional.titulo(15);
+            Font fontSubtitulo = PdfEstiloInstitucional.negrita(11);
+            Font fontTexto = PdfEstiloInstitucional.normal(11);
+            Font fontTextoBold = PdfEstiloInstitucional.negrita(11);
+            Font fontSmall = PdfEstiloInstitucional.subtitulo(9);
 
             Paragraph titulo = new Paragraph("CERTIFICADO DE BUENA SALUD", fontTitulo);
             titulo.setAlignment(Element.ALIGN_CENTER);
@@ -239,7 +242,7 @@ public class CertificacionController {
                             + ", colegiado No. " + doctorColegiadoSafe
                             + ", egresado de " + doctorUniversidadSafe
                             + ", he evaluado al paciente " + pacienteNombreSafe
-                            + ", de " + pacienteEdadSafe + " años de edad, identificado con DPI "
+                            + ", de " + pacienteEdadSafe + " a\u00f1os de edad, identificado con DPI "
                             + pacienteDpiSafe + ".",
                     fontTexto
             );
@@ -249,9 +252,9 @@ public class CertificacionController {
             document.add(cuerpo);
 
             Paragraph conclusion = new Paragraph(
-                    "Luego de realizar la evaluación clínica correspondiente y revisar sus signos vitales, "
+                    "Luego de realizar la evaluaci\u00f3n cl\u00ednica correspondiente y revisar sus signos vitales, "
                             + "se concluye que al momento del examen se encuentra en buen estado general de salud, "
-                            + "sin evidencia clínica aparente que contraindique sus actividades habituales.",
+                            + "sin evidencia cl\u00ednica aparente que contraindique sus actividades habituales.",
                     fontTexto
             );
             conclusion.setAlignment(Element.ALIGN_JUSTIFIED);
@@ -272,7 +275,7 @@ public class CertificacionController {
             agregarCeldaHeader(tabla, "F.C.", fontTextoBold);
             agregarCeldaHeader(tabla, "F.R.", fontTextoBold);
             agregarCeldaHeader(tabla, "SO2", fontTextoBold);
-            agregarCeldaHeader(tabla, "T°", fontTextoBold);
+            agregarCeldaHeader(tabla, "T\u00b0", fontTextoBold);
 
             agregarCeldaValor(tabla, paSafe, fontTexto);
             agregarCeldaValor(tabla, fcSafe, fontTexto);
@@ -294,7 +297,7 @@ public class CertificacionController {
 
             agregarFirmaDoctor(document, doctorNombreSafe, doctorColegiadoSafe, doctorUniversidadSafe, fontTexto, fontTextoBold);
 
-            Paragraph pie = new Paragraph("Documento generado desde MEDIDENT - Multimédica Quiché", fontSmall);
+            Paragraph pie = new Paragraph("Documento generado desde MEDIDENT - Multim\u00e9dica Quich\u00e9", fontSmall);
             pie.setAlignment(Element.ALIGN_CENTER);
             document.add(pie);
 
@@ -339,11 +342,13 @@ public class CertificacionController {
             PdfWriter.getInstance(document, baos);
             document.open();
 
-            Font fontTitulo = new Font(Font.FontFamily.HELVETICA, 15, Font.BOLD);
-            Font fontSubtitulo = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
-            Font fontTexto = new Font(Font.FontFamily.HELVETICA, 11, Font.NORMAL);
-            Font fontTextoBold = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
-            Font fontSmall = new Font(Font.FontFamily.HELVETICA, 9, Font.NORMAL, BaseColor.DARK_GRAY);
+            PdfEstiloInstitucional.addLogoSiDisponible(document, 130f, 54f, Element.ALIGN_LEFT);
+
+            Font fontTitulo = PdfEstiloInstitucional.titulo(15);
+            Font fontSubtitulo = PdfEstiloInstitucional.negrita(11);
+            Font fontTexto = PdfEstiloInstitucional.normal(11);
+            Font fontTextoBold = PdfEstiloInstitucional.negrita(11);
+            Font fontSmall = PdfEstiloInstitucional.subtitulo(9);
 
             Paragraph titulo = new Paragraph("CONSTANCIA DE VISITA MEDICA", fontTitulo);
             titulo.setAlignment(Element.ALIGN_CENTER);
@@ -365,9 +370,9 @@ public class CertificacionController {
                     "Por este medio hago constar que yo, " + doctorNombreSafe
                             + ", colegiado No. " + doctorColegiadoSafe
                             + ", egresado de " + doctorUniversidadSafe
-                            + ", atendí al paciente " + pacienteNombreSafe
-                            + ", de " + pacienteEdadSafe + " años de edad, identificado con DPI "
-                            + pacienteDpiSafe + ", quien acudió a evaluación médica en esta fecha.",
+                            + ", atendi\u00f3 al paciente " + pacienteNombreSafe
+                            + ", de " + pacienteEdadSafe + " a\u00f1os de edad, identificado con DPI "
+                            + pacienteDpiSafe + ", quien acudi\u00f3 a evaluaci\u00f3n m\u00e9dica en esta fecha.",
                     fontTexto
             );
             cuerpo.setAlignment(Element.ALIGN_JUSTIFIED);
@@ -388,7 +393,8 @@ public class CertificacionController {
             motivoCell.setPaddingBottom(12f);
             motivoCell.setPaddingLeft(12f);
             motivoCell.setPaddingRight(12f);
-            motivoCell.setBorderColor(new BaseColor(180, 190, 205));
+            motivoCell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
+            motivoCell.setBackgroundColor(PdfEstiloInstitucional.COLOR_CELDA_RESALTADA);
             motivoCell.setLeading(0f, 1.35f);
             motivoCell.setHorizontalAlignment(Element.ALIGN_JUSTIFIED);
             tablaMotivo.addCell(motivoCell);
@@ -397,7 +403,7 @@ public class CertificacionController {
 
             Paragraph conclusion = new Paragraph(
                     "Y para los usos legales y administrativos que al interesado convengan, "
-                            + "se extiende la presente constancia de visita médica.",
+                            + "se extiende la presente constancia de visita m\u00e9dica.",
                     fontTexto
             );
             conclusion.setAlignment(Element.ALIGN_JUSTIFIED);
@@ -407,7 +413,7 @@ public class CertificacionController {
 
             agregarFirmaDoctor(document, doctorNombreSafe, doctorColegiadoSafe, doctorUniversidadSafe, fontTexto, fontTextoBold);
 
-            Paragraph pie = new Paragraph("Documento generado desde MEDIDENT - Multimédica Quiché", fontSmall);
+            Paragraph pie = new Paragraph("Documento generado desde MEDIDENT - Multim\u00e9dica Quich\u00e9", fontSmall);
             pie.setAlignment(Element.ALIGN_CENTER);
             document.add(pie);
 
@@ -441,7 +447,7 @@ public class CertificacionController {
         document.add(firmaDoctor);
 
         Paragraph firmaDetalle = new Paragraph(
-                "Médico y Cirujano\nColegiado No. " + doctorColegiado + "\n" + doctorUniversidad,
+                "M\u00e9dico y Cirujano\nColegiado No. " + doctorColegiado + "\n" + doctorUniversidad,
                 fontTexto
         );
         firmaDetalle.setAlignment(Element.ALIGN_CENTER);
@@ -451,23 +457,13 @@ public class CertificacionController {
     }
 
     private void agregarCeldaHeader(PdfPTable tabla, String texto, Font font) {
-        PdfPCell celda = new PdfPCell(new Phrase(texto, font));
-        celda.setHorizontalAlignment(Element.ALIGN_CENTER);
-        celda.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        celda.setBackgroundColor(new BaseColor(230, 238, 248));
-        celda.setBorderColor(new BaseColor(180, 190, 205));
-        celda.setPaddingTop(8f);
-        celda.setPaddingBottom(8f);
-        tabla.addCell(celda);
+        tabla.addCell(PdfEstiloInstitucional.celdaHeader(texto, font, Element.ALIGN_CENTER));
     }
 
     private void agregarCeldaValor(PdfPTable tabla, String texto, Font font) {
-        PdfPCell celda = new PdfPCell(new Phrase(safe(texto), font));
-        celda.setHorizontalAlignment(Element.ALIGN_CENTER);
-        celda.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        celda.setBorderColor(new BaseColor(180, 190, 205));
-        celda.setPaddingTop(10f);
-        celda.setPaddingBottom(10f);
+        PdfPCell celda = PdfEstiloInstitucional.celdaDato(safe(texto), font, Element.ALIGN_CENTER, null);
+        celda.setPaddingTop(8f);
+        celda.setPaddingBottom(8f);
         tabla.addCell(celda);
     }
 
@@ -496,3 +492,5 @@ public class CertificacionController {
         return valor == null ? "" : valor.trim();
     }
 }
+
+

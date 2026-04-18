@@ -14,6 +14,7 @@ import com.itextpdf.text.pdf.PdfWriter;
 import com.medident.medident.dto.AuditoriaEventoRow;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.AuditTrailService;
+import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.FillPatternType;
@@ -21,7 +22,6 @@ import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +37,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -265,18 +266,12 @@ public class AuditoriaController {
             PdfWriter.getInstance(document, out);
             document.open();
 
-            try {
-                Image logo = Image.getInstance(readLogoPngBytes());
-                logo.scaleToFit(120, 54);
-                logo.setAlignment(Element.ALIGN_LEFT);
-                document.add(logo);
-            } catch (Exception ignored) {
-            }
+            PdfEstiloInstitucional.addLogoSiDisponible(document, 120, 54, Element.ALIGN_LEFT);
 
-            var titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, new BaseColor(33, 69, 53));
-            var subtitleFont = FontFactory.getFont(FontFactory.HELVETICA, 9, new BaseColor(127, 29, 29));
-            var headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, BaseColor.WHITE);
-            var cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, BaseColor.BLACK);
+            var titleFont = PdfEstiloInstitucional.titulo(14);
+            var subtitleFont = PdfEstiloInstitucional.subtitulo(9);
+            var headerFont = PdfEstiloInstitucional.encabezadoTabla(8);
+            var cellFont = PdfEstiloInstitucional.normal(8);
 
             Paragraph title = new Paragraph("Multimedica Quiche - Auditoria operativa", titleFont);
             title.setAlignment(Element.ALIGN_CENTER);
@@ -369,32 +364,22 @@ public class AuditoriaController {
         return fechaHora.format(DATE_TIME_EXPORT_FORMAT).toUpperCase(Locale.ROOT);
     }
 
-    private byte[] readLogoPngBytes() throws IOException {
-        return new ClassPathResource("static/img/logo-multimedica-quiche.png").getInputStream().readAllBytes();
-    }
-
     private void createCell(org.apache.poi.ss.usermodel.Row row, int index, String value, CellStyle style) {
         var cell = row.createCell(index);
         cell.setCellValue(value);
         cell.setCellStyle(style);
     }
 
+    private byte[] readLogoPngBytes() throws IOException {
+        return PdfEstiloInstitucional.readLogoPngBytes();
+    }
+
     private void addPdfHeader(PdfPTable table, String text, com.itextpdf.text.Font font) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
-        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setBackgroundColor(new BaseColor(33, 69, 53));
-        cell.setPadding(6f);
-        table.addCell(cell);
+        table.addCell(PdfEstiloInstitucional.celdaHeader(text, font, Element.ALIGN_CENTER));
     }
 
     private void addPdfCell(PdfPTable table, String text, com.itextpdf.text.Font font, int alignment) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
-        cell.setHorizontalAlignment(alignment);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setPadding(5f);
-        cell.setBorderColor(new BaseColor(221, 226, 235));
-        table.addCell(cell);
+        table.addCell(PdfEstiloInstitucional.celdaDato(text, font, alignment, null));
     }
 
     private String safeText(String value) {

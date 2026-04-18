@@ -23,6 +23,7 @@ import com.medident.medident.repositories.DoctorRepository;
 import com.medident.medident.repositories.PacienteRepository;
 import com.medident.medident.repositories.RecetaRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -217,11 +218,11 @@ public class RecetaController {
         agregarLogo(document);
         document.add(Chunk.NEWLINE);
 
-        Font tituloFont = new Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, new BaseColor(11, 31, 58));
-        Font textoFont = new Font(Font.FontFamily.HELVETICA, 11f, Font.NORMAL);
-        Font textoBold = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD);
-        Font seccionFont = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, new BaseColor(33, 69, 53));
-        Font footerFont = new Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, BaseColor.DARK_GRAY);
+        Font tituloFont = new Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, PdfEstiloInstitucional.COLOR_BANNER);
+        Font textoFont = PdfEstiloInstitucional.normal(11);
+        Font textoBold = PdfEstiloInstitucional.negrita(11);
+        Font seccionFont = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, PdfEstiloInstitucional.COLOR_HEADER_TABLA);
+        Font footerFont = PdfEstiloInstitucional.subtitulo(9);
 
         Paragraph titulo = new Paragraph("RECETA MEDICA", tituloFont);
         titulo.setAlignment(Element.ALIGN_CENTER);
@@ -273,7 +274,7 @@ public class RecetaController {
         cell.setPaddingBottom(8f);
         cell.setPaddingLeft(10f);
         cell.setPaddingRight(10f);
-        cell.setBorderColor(new BaseColor(210, 218, 229));
+        cell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
 
         Paragraph pLabel = new Paragraph(label, labelFont);
         pLabel.setSpacingAfter(3f);
@@ -289,8 +290,8 @@ public class RecetaController {
 
         PdfPCell tituloCell = new PdfPCell(new Phrase(titulo, tituloFont));
         tituloCell.setPadding(8f);
-        tituloCell.setBorderColor(new BaseColor(180, 190, 205));
-        tituloCell.setBackgroundColor(new BaseColor(236, 243, 251));
+        tituloCell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
+        tituloCell.setBackgroundColor(PdfEstiloInstitucional.COLOR_LABEL_INFO);
         table.addCell(tituloCell);
 
         PdfPCell contenidoCell = new PdfPCell(new Phrase(contenido, contenidoFont));
@@ -298,7 +299,7 @@ public class RecetaController {
         contenidoCell.setPaddingBottom(9f);
         contenidoCell.setPaddingLeft(10f);
         contenidoCell.setPaddingRight(10f);
-        contenidoCell.setBorderColor(new BaseColor(180, 190, 205));
+        contenidoCell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         contenidoCell.setLeading(0f, 1.35f);
         table.addCell(contenidoCell);
 
@@ -311,7 +312,7 @@ public class RecetaController {
         table.setSpacingBefore(4f);
         table.setSpacingAfter(12f);
 
-        Font tituloFirmaFont = new Font(Font.FontFamily.HELVETICA, 10.5f, Font.BOLD, new BaseColor(33, 69, 53));
+        Font tituloFirmaFont = new Font(Font.FontFamily.HELVETICA, 10.5f, Font.BOLD, PdfEstiloInstitucional.COLOR_HEADER_TABLA);
 
         PdfPCell tituloCell = new PdfPCell(new Phrase("Firma y sello del medico", tituloFirmaFont));
         tituloCell.setBorder(Rectangle.NO_BORDER);
@@ -364,7 +365,7 @@ public class RecetaController {
     private void dibujarMarco(PdfWriter writer, Document document) {
         PdfContentByte canvas = writer.getDirectContent();
         canvas.saveState();
-        canvas.setColorStroke(new BaseColor(40, 40, 40));
+        canvas.setColorStroke(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         canvas.setLineWidth(0.25f * MM_TO_POINTS);
 
         float padding = 14f;

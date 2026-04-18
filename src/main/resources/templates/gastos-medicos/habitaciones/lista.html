@@ -486,7 +486,7 @@
                 </a>
                 <form th:if="${h.mostrarBotonEliminarEnLista and esAdmin}"
                       th:id="${'gmDelRoomForm-' + h.id}"
-                      th:action="@{|/gastos-medicos/habitaciones/${h.id}/eliminar|}"
+                      th:action="@{|/gastos-medicos/habitaciones/${h.id}/eliminar-base|}"
                       method="post"
                       style="margin:0;">
                   <button type="button"

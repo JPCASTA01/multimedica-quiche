@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page('Historial clinico - Multimedica Quiche', 'Pacientes', 'pacientes', ~{::content})}">
 <body>
@@ -37,12 +37,62 @@
 
             <div class="historial-stack">
 
-                <!-- CONSULTAS -->
+                <section class="history-section-card">
+                    <div class="history-section-head history-section-head--emerald">
+                        <div>
+                            <div class="history-section-badge">Atenciones Médicas</div>
+                            <div class="history-section-title">Listado de atenciones finalizadas</div>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="table history-table">
+                            <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Motivo de la consulta</th>
+                                <th>Dr.</th>
+                                <th class="th-actions">Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${atencionesMedicas == null || #lists.isEmpty(atencionesMedicas)}">
+                                <td colspan="4" class="empty-row">No hay atenciones médicas finalizadas para este paciente.</td>
+                            </tr>
+
+                            <tr th:each="a : ${atencionesMedicas}">
+                                <td th:text="${a.fecha != null ? #temporals.format(a.fecha, 'dd/MM/yyyy HH:mm') : '--'}">--</td>
+                                <td th:text="${a.motivo}">Motivo</td>
+                                <td th:text="${a.doctor}">Doctor</td>
+                                <td class="td-actions">
+                                    <div class="row-actions">
+                                        <a class="btn btn-pdf-dark"
+                                           th:href="@{|/pacientes/${paciente.id}/historial/${a.id}/pdf|}"
+                                           target="_blank"
+                                           rel="noopener">
+                                            PDF
+                                        </a>
+
+                                        <form th:action="@{|/pacientes/${paciente.id}/historial/${a.id}/eliminar|}"
+                                              method="post"
+                                              onsubmit="return openConfirm(this, 'Vas a eliminar esta atención médica. Esta acción no se puede deshacer.');"
+                                              style="display:inline;">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <button type="submit" class="btn-icon-x" aria-label="Eliminar atención">×</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <section class="history-section-card">
                     <div class="history-section-head history-section-head--navy">
                         <div>
-                            <div class="history-section-badge">Consultas</div>
-                            <div class="history-section-title">Atenciones médicas finalizadas</div>
+                            <div class="history-section-badge">Consultas Médicas</div>
+                            <div class="history-section-title">Listado proveniente del módulo de Consultas</div>
                         </div>
                     </div>
 
@@ -54,34 +104,24 @@
                                 <th>Motivo de la consulta</th>
                                 <th>Dr. Asignado</th>
                                 <th>Dr. Suplente</th>
-                                <th class="th-actions">Acciones</th>
                             </tr>
                             </thead>
                             <tbody>
-                            <tr th:if="${consultas == null || #lists.isEmpty(consultas)}">
-                                <td colspan="5" class="empty-row">No hay consultas finalizadas para este paciente.</td>
+                            <tr th:if="${consultasMedicas == null || #lists.isEmpty(consultasMedicas)}">
+                                <td colspan="4" class="empty-row">No hay consultas médicas registradas para este paciente.</td>
                             </tr>
 
-                            <tr th:each="c : ${consultas}">
+                            <tr th:each="c : ${consultasMedicas}">
                                 <td th:text="${c.fecha != null ? #temporals.format(c.fecha, 'dd/MM/yyyy HH:mm') : '--'}">--</td>
                                 <td th:text="${c.motivo}">Motivo</td>
                                 <td th:text="${c.doctorAsignado}">Dr. Asignado</td>
                                 <td th:text="${c.doctorSuplente}">Dr. Suplente</td>
-                                <td class="td-actions">
-                                    <div class="row-actions">
-                                        <a class="btn btn-outline"
-                                           th:href="@{|/pacientes/${paciente.id}/consultas/${c.id}|}">
-                                            Ver
-                                        </a>
-                                    </div>
-                                </td>
                             </tr>
                             </tbody>
                         </table>
                     </div>
                 </section>
 
-                <!-- CIRUGIAS -->
                 <section class="history-section-card">
                     <div class="history-section-head history-section-head--green">
                         <div>
@@ -96,7 +136,7 @@
                             <tr>
                                 <th>Fecha</th>
                                 <th>Diagnóstico</th>
-                                <th>Dr.</th>
+                                <th>Dr. principal</th>
                                 <th class="th-actions">Acciones</th>
                             </tr>
                             </thead>
@@ -111,9 +151,15 @@
                                 <td th:text="${c.doctor}">Doctor</td>
                                 <td class="td-actions">
                                     <div class="row-actions">
-                                        <a class="btn btn-note-op"
-                                           th:href="@{${c.url}}">
-                                            Ver
+                                        <a class="btn btn-green"
+                                           th:if="${c.operatoriaUrl != null and !#strings.isEmpty(c.operatoriaUrl)}"
+                                           th:href="@{${c.operatoriaUrl}}">
+                                            Operatoria
+                                        </a>
+                                        <a class="btn btn-purple"
+                                           th:if="${c.evolucionUrl != null and !#strings.isEmpty(c.evolucionUrl)}"
+                                           th:href="@{${c.evolucionUrl}}">
+                                            Evolución
                                         </a>
                                     </div>
                                 </td>
@@ -123,7 +169,6 @@
                     </div>
                 </section>
 
-                <!-- HABITACIONES / EMERGENCIA -->
                 <section class="history-section-card">
                     <div class="history-section-head history-section-head--dark">
                         <div>
@@ -204,17 +249,10 @@
             color:#fff;
         }
 
-        .history-section-head--navy{
-            background:#0f172a;
-        }
-
-        .history-section-head--green{
-            background:#0b3b2e;
-        }
-
-        .history-section-head--dark{
-            background:#1f2937;
-        }
+        .history-section-head--emerald{ background:#0b3b2e; }
+        .history-section-head--navy{ background:#0f172a; }
+        .history-section-head--green{ background:#14532d; }
+        .history-section-head--dark{ background:#1f2937; }
 
         .history-section-badge{
             font-size:12px;
@@ -270,16 +308,8 @@
             text-align:center;
         }
 
-        .cell-main{
-            font-weight:800;
-            color:#0f172a;
-        }
-
-        .cell-sub{
-            color:#64748b;
-            font-size:12px;
-            font-weight:700;
-        }
+        .cell-main{ font-weight:800; color:#0f172a; }
+        .cell-sub{ color:#64748b; font-size:12px; font-weight:700; }
 
         .empty-row{
             text-align:center;
@@ -288,19 +318,49 @@
             font-weight:700;
         }
 
-        .btn-note-op{
-            background:#a16207;
-            border-color:#a16207;
+        .btn-pdf-dark{
+            background:#0b3b2e;
+            border-color:#0b3b2e;
             color:#fff;
             font-weight:800;
         }
-
-        .btn-note-op:hover,
-        .btn-note-op:focus-visible{
-            background:#854d0e;
-            border-color:#854d0e;
+        .btn-pdf-dark:hover,
+        .btn-pdf-dark:focus-visible{
+            background:#072b21;
+            border-color:#072b21;
             color:#fff;
         }
+
+        .btn-icon-x{
+            width:34px;
+            height:34px;
+            border-radius:50%;
+            border:1px solid #b91c1c;
+            background:#fff;
+            color:#b91c1c;
+            font-size:20px;
+            font-weight:900;
+            line-height:1;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            padding:0;
+        }
+        .btn-icon-x:hover,
+        .btn-icon-x:focus-visible{
+            background:#b91c1c;
+            color:#fff;
+            border-color:#b91c1c;
+        }
+
+        .btn.btn-green{ background:#16a34a; border:1px solid #0f7a36; color:#fff; font-weight:700; }
+        .btn.btn-green:hover,
+        .btn.btn-green:focus-visible{ background:#15803d; border-color:#166534; color:#fff; }
+
+        .btn.btn-purple{ background:#7e22ce; border:1px solid #6b21a8; color:#fff; font-weight:700; }
+        .btn.btn-purple:hover,
+        .btn.btn-purple:focus-visible{ background:#6b21a8; border-color:#581c87; color:#fff; }
     </style>
 </div>
 

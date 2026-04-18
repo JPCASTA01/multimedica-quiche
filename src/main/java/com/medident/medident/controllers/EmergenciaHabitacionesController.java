@@ -875,7 +875,6 @@ public class EmergenciaHabitacionesController {
                             "ADICION"
                     ))
             );
-            ra.addFlashAttribute("success", "Item agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -909,7 +908,6 @@ public class EmergenciaHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Item eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -999,7 +997,6 @@ public class EmergenciaHabitacionesController {
                             "ADICION"
                     ))
             );
-            ra.addFlashAttribute("success", "Honorario agregado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1035,7 +1032,6 @@ public class EmergenciaHabitacionesController {
                             "ACTUALIZACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Honorario actualizado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1068,7 +1064,6 @@ public class EmergenciaHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Honorario eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1125,7 +1120,6 @@ public class EmergenciaHabitacionesController {
                     ))
             );
 
-            ra.addFlashAttribute("success", "Insumos agregados.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1159,7 +1153,6 @@ public class EmergenciaHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Insumo eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1216,7 +1209,6 @@ public class EmergenciaHabitacionesController {
                     ))
             );
 
-            ra.addFlashAttribute("success", "Laboratorios agregados.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1250,7 +1242,6 @@ public class EmergenciaHabitacionesController {
                             "ELIMINACION"
                     ))
             );
-            ra.addFlashAttribute("success", "Laboratorio eliminado.");
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
