@@ -3058,6 +3058,7 @@
                 const apiDoctores = '/gastos-medicos/habitaciones/api/doctores';
                 const apiCoincidenciaHonorario = '/gastos-medicos/habitaciones/api/honorarios/coincidencia-doctor';
                 let pendingHonorarioMatch = null;
+                let allowHonorarioSubmit = false;
 
                 const closeDoctorPanel = () => {
                     if (!panelDoctorSug) return;
@@ -3224,6 +3225,16 @@
                     form.requestSubmit();
                 }
 
+                function submitHonorarioForm() {
+                    allowHonorarioSubmit = true;
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                        return;
+                    }
+                    allowHonorarioSubmit = false;
+                    form.submit();
+                }
+
                 function openHonorarioMatchModal(match, manualName) {
                     if (!modalMatch || !modalMatchPrimary || !modalMatchSecondary) return false;
 
@@ -3342,6 +3353,11 @@
                 });
 
                 form.addEventListener('submit', async (ev) => {
+                    if (allowHonorarioSubmit) {
+                        allowHonorarioSubmit = false;
+                        return;
+                    }
+
                     if (getMode() === 'BD') {
                         const doctorId = String(hiddenDoctorId.value || '').trim();
                         if (doctorId) return;
@@ -3368,18 +3384,10 @@
                         if (openHonorarioMatchModal(match, nombreManual)) {
                             return;
                         }
-                        if (typeof form.requestSubmit === 'function') {
-                            form.requestSubmit();
-                        } else {
-                            form.submit();
-                        }
+                        submitHonorarioForm();
                     } catch (e) {
                         console.error('No se pudo validar coincidencia de honorario (GM).', e);
-                        if (typeof form.requestSubmit === 'function') {
-                            form.requestSubmit();
-                        } else {
-                            form.submit();
-                        }
+                        submitHonorarioForm();
                     }
                 });
 

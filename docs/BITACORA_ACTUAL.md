@@ -216,3 +216,9 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: src/main/java/com/medident/medident/controllers/CirugiasController.java.
 - Decisiones: se normalizaron literales criticos con escapes Unicode Java (\u00ed, \u00f3, \u00f1, \u2022) y se guardo el archivo en UTF-8 sin BOM para evitar regresiones por codificacion.
 - Pendientes: validacion visual final con casos reales en ambos botones de exportacion (completo y solo evolucion).
+
+### 2026-04-20 - GM/Emergencia: honorario externo deja de quedar bloqueado al agregar
+- Objetivo: corregir el flujo donde "Agregar honorario" no avanzaba en modo manual/externo.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se evita recursividad de submit al validar coincidencia de doctor (JSON) agregando compuerta `allowHonorarioSubmit` y helper `submitHonorarioForm()` para reenviar solo una vez sin ciclo infinito.
+- Pendientes: validacion manual en navegador de 3 casos por modulo (externo sin coincidencia, externo con coincidencia UNIQUE, externo con coincidencia MULTIPLE).

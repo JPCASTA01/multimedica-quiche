@@ -5,6 +5,7 @@ Objetivo: lectura diaria de bajo costo de tokens.
 - 2026-04-20: En perfil `dev` se aplica script local idempotente para quitar `NOT NULL` en `cal_procedimiento.habitacion_id` y evitar 500 al crear cirugia sin habitacion.
 - 2026-04-20: Notas Operatorias restaura confirmacion al exportar PDF con adjuntos y ahora `includeImages` incluye imagenes OPERATORIA + listado de documentos no imagen.
 - 2026-04-20: GM/Emergencia refuerzan bloqueo UI por ingreso/egreso con campos canónicos y honorarios deja de saltar validaciones; `page.html` sube a `medident-static-v13`.
+- 2026-04-20: GM/Emergencia corrigen submit recursivo en honorario externo (validacion JSON coincidencia doctor) que hacia que el boton Agregar honorario no avanzara.
 - 2026-04-20: GM/Emergencia agregan guard-rail server para bloquear agregar/finalizar sin ingreso/egreso y abrir modal centrado por flash al recargar.
 - 2026-04-20: Modales de ingreso/egreso requerido también abren por render server-side (`th:classappend is-open`) para no depender de JS cliente.
 - 2026-04-20: GM corrige cierre HTML faltante que anidaba `gmModalIngresoRequerido` dentro de `gmModalPacienteRequerido` e impedía su visualización.
