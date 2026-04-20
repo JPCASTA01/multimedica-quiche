@@ -2348,10 +2348,13 @@
                 const btnFin = document.getElementById('btnFinalizar');
                 const btnFinOk = document.getElementById('gmConfirmFinalizar');
                 const submitFin = document.getElementById('submitFinalizar');
+                const egresoCanonico = document.getElementById('gmFechaHoraEgreso');
                 const fechaEgreso = document.getElementById('gmFechaEgresoSolo');
                 const horaEgreso = document.getElementById('gmHoraEgresoSolo');
 
                 const hasEgresoCompleto = () => {
+                    const canonico = String(egresoCanonico?.value || '').trim();
+                    if (canonico) return true;
                     const fecha = String(fechaEgreso?.value || '').trim();
                     const hora = String(horaEgreso?.value || '').trim();
                     return !!fecha && !!hora;
@@ -2472,6 +2475,7 @@
                 const pacienteForm = document.getElementById('gmPacienteForm');
                 const modal = document.getElementById('gmModalPacienteRequerido');
                 const modalIngresoRequerido = document.getElementById('gmModalIngresoRequerido');
+                const ingresoCanonico = document.getElementById('gmFechaHoraIngreso');
                 const fechaIngreso = document.getElementById('gmFechaIngresoSolo');
                 const horaIngreso = document.getElementById('gmHoraIngresoSolo');
                 if (!pacienteForm || !modal || !modalIngresoRequerido) return;
@@ -2482,6 +2486,8 @@
                     return byDataset || byLock;
                 };
                 const hasIngresoCompleto = () => {
+                    const canonico = String(ingresoCanonico?.value || '').trim();
+                    if (canonico) return true;
                     const fecha = String(fechaIngreso?.value || '').trim();
                     const hora = String(horaIngreso?.value || '').trim();
                     return !!fecha && !!hora;
@@ -3268,10 +3274,18 @@
                         if (openHonorarioMatchModal(match, nombreManual)) {
                             return;
                         }
-                        form.submit();
+                        if (typeof form.requestSubmit === 'function') {
+                            form.requestSubmit();
+                        } else {
+                            form.submit();
+                        }
                     } catch (e) {
                         console.error('No se pudo validar coincidencia de honorario (GM).', e);
-                        form.submit();
+                        if (typeof form.requestSubmit === 'function') {
+                            form.requestSubmit();
+                        } else {
+                            form.submit();
+                        }
                     }
                 });
 

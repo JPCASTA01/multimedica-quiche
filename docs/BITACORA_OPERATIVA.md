@@ -2,6 +2,9 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-04-20: En perfil `dev` se aplica script local idempotente para quitar `NOT NULL` en `cal_procedimiento.habitacion_id` y evitar 500 al crear cirugia sin habitacion.
+- 2026-04-20: Notas Operatorias restaura confirmacion al exportar PDF con adjuntos y ahora `includeImages` incluye imagenes OPERATORIA + listado de documentos no imagen.
+- 2026-04-20: GM/Emergencia refuerzan bloqueo UI por ingreso/egreso con campos canónicos y honorarios deja de saltar validaciones; `page.html` sube a `medident-static-v13`.
 - 2026-04-19: Se implementa modulo operativo `ops/backup` con backup diario cifrado a OneDrive (PostgreSQL + Supabase Storage), restore verificable y script de tarea programada.
 - 2026-04-19: Backup agrega modo cloud 24/7 por internet a OneDrive via `rclone` para no depender de PC encendida.
 - 2026-04-19: Backup queda operativo en modo `storage-only` (Supabase Storage -> OneDrive cifrado), con prueba real OK, restore seguro de archivos OK y tarea diaria `MultimedicaQuiche-Backup-Diario`.

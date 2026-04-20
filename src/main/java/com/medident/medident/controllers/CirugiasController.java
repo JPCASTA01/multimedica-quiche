@@ -600,7 +600,7 @@ public class CirugiasController {
             com = toPdfItemsFromCirugia(notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.COMPLICACIONES));
         }
 
-        byte[] pdf = buildPdf(p, cuenta, usuario, evo, hal, cie, pro, com, false, false, List.of());
+        byte[] pdf = buildPdf(p, cuenta, usuario, evo, hal, cie, pro, com, false, false, List.of(), List.of());
         String filename = buildNotaOperatoriaFilename(p, cuenta);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -645,7 +645,30 @@ public class CirugiasController {
                     );
         }
 
-        byte[] pdf = buildPdf(procedimiento, cuenta, usuario, evo, hal, cie, pro, com, soloEvolucion, includeImages, imagenesEvolucion);
+        List<NotaOperatoriaCuentaDocumento> adjuntosOperatoria = List.of();
+        if (!soloEvolucion && includeImages) {
+            adjuntosOperatoria = notaOperatoriaCuentaDocumentoRepository
+                    .findByCuenta_IdAndCuenta_Clinica_IdAndSeccionOrderByUploadedAtDesc(
+                            cuentaId,
+                            clinicaId,
+                            NotaOperatoriaCuentaDocumento.Seccion.OPERATORIA
+                    );
+        }
+
+        byte[] pdf = buildPdf(
+                procedimiento,
+                cuenta,
+                usuario,
+                evo,
+                hal,
+                cie,
+                pro,
+                com,
+                soloEvolucion,
+                includeImages,
+                imagenesEvolucion,
+                adjuntosOperatoria
+        );
         String filename = buildNotaOperatoriaFilename(procedimiento, cuenta);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -663,7 +686,8 @@ public class CirugiasController {
                             List<NotaPdfItem> com,
                             boolean soloEvolucion,
                             boolean includeImages,
-                            List<NotaOperatoriaCuentaDocumento> imagenesEvolucion) {
+                            List<NotaOperatoriaCuentaDocumento> imagenesEvolucion,
+                            List<NotaOperatoriaCuentaDocumento> adjuntosOperatoria) {
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document doc = new Document(PageSize.LETTER, 32, 32, 30, 30);
@@ -744,7 +768,7 @@ public class CirugiasController {
                 addEntriesSection(doc, "Complicaciones", com, sectionFont, tableHeaderFont, tableValueFont);
                 addEntriesSection(doc, "Evoluci\u00f3n", evo, sectionFont, tableHeaderFont, tableValueFont);
                 if (includeImages) {
-                    addEvolucionImagesSection(doc, imagenesEvolucion, sectionFont, valueFont);
+                    addOperatoriaAdjuntosSection(doc, adjuntosOperatoria, sectionFont, valueFont);
                 }
             }
 
@@ -881,6 +905,73 @@ public class CirugiasController {
                 titulo = asStr(d.getNombreOriginal()).trim();
             }
             Paragraph p = new Paragraph("\u2022 " + safeText(titulo), valueFont);
+            p.setSpacingBefore(4f);
+            p.setSpacingAfter(4f);
+            doc.add(p);
+
+            try {
+                byte[] bytes = archivoStorageService.descargarDocumentoNotaOperatoriaCuenta(d);
+                Image img = Image.getInstance(bytes);
+                img.scaleToFit(500f, 360f);
+                img.setAlignment(Element.ALIGN_LEFT);
+                doc.add(img);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void addOperatoriaAdjuntosSection(Document doc,
+                                              List<NotaOperatoriaCuentaDocumento> docs,
+                                              Font sectionFont,
+                                              Font valueFont) throws DocumentException {
+        if (docs == null || docs.isEmpty()) {
+            return;
+        }
+
+        List<NotaOperatoriaCuentaDocumento> validDocs = docs.stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        if (validDocs.isEmpty()) {
+            return;
+        }
+
+        addSectionBanner(doc, "Adjuntos de notas operatorias", sectionFont);
+
+        List<NotaOperatoriaCuentaDocumento> nonImageDocs = validDocs.stream()
+                .filter(d -> {
+                    String mime = asStr(d.getMimeType()).toLowerCase(Locale.ROOT);
+                    return !mime.startsWith("image/");
+                })
+                .collect(Collectors.toList());
+
+        for (NotaOperatoriaCuentaDocumento d : nonImageDocs) {
+            String titulo = asStr(d.getTitulo()).trim();
+            if (titulo.isBlank()) {
+                titulo = asStr(d.getNombreOriginal()).trim();
+            }
+            String tipo = asStr(d.getTipo()).trim();
+            String texto = tipo.isBlank()
+                    ? "[Documento] " + safeText(titulo)
+                    : "[Documento] " + safeText(titulo) + " (" + safeText(tipo) + ")";
+            Paragraph p = new Paragraph("\u2022 " + texto, valueFont);
+            p.setSpacingBefore(3f);
+            p.setSpacingAfter(3f);
+            doc.add(p);
+        }
+
+        List<NotaOperatoriaCuentaDocumento> imageDocs = validDocs.stream()
+                .filter(d -> {
+                    String mime = asStr(d.getMimeType()).toLowerCase(Locale.ROOT);
+                    return mime.startsWith("image/");
+                })
+                .collect(Collectors.toList());
+
+        for (NotaOperatoriaCuentaDocumento d : imageDocs) {
+            String titulo = asStr(d.getTitulo()).trim();
+            if (titulo.isBlank()) {
+                titulo = asStr(d.getNombreOriginal()).trim();
+            }
+            Paragraph p = new Paragraph("\u2022 [Imagen] " + safeText(titulo), valueFont);
             p.setSpacingBefore(4f);
             p.setSpacingAfter(4f);
             doc.add(p);

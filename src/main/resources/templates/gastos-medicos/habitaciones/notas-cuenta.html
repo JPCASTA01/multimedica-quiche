@@ -20,10 +20,10 @@
 
         <div th:fragment="actions">
             <div class="module-actions" style="display:flex; gap:10px; align-items:center;">
-                <a class="btn"
+                <a id="btnExportPdf" class="btn"
                    style="background:#7f1d1d; color:#fff; border-color:#7f1d1d;"
-                   th:href="@{|/gastos-medicos/habitaciones/notas-cuenta/${cuenta.id}/pdf|}"
-                   target="_blank"
+                   href="#"
+                   th:attr="data-pdf-base=@{|/gastos-medicos/habitaciones/notas-cuenta/${cuenta.id}/pdf|}"
                    rel="noopener">
                     Exportar Notas a PDF
                 </a>
@@ -267,6 +267,17 @@
                 </form>
             </dialog>
 
+            <dialog id="dlgPdfImages" class="md-dialog">
+                <form method="dialog" class="md-dialog-card">
+                    <h3 class="md-dialog-title">Exportar PDF</h3>
+                    <p class="md-dialog-text">Hay adjuntos cargados en Notas Operatorias. ¿Deseas incluir imágenes y documentos (listado) en el PDF?</p>
+                    <div class="md-dialog-actions">
+                        <button class="btn btn-ghost" id="dlgPdfWithoutImages" value="without">Sin adjuntos</button>
+                        <button class="btn btn-primary" id="dlgPdfWithImages" value="with">Incluir adjuntos</button>
+                    </div>
+                </form>
+            </dialog>
+
             <style>
                 .btn.btn-green{background:#16a34a;border:1px solid #0f7a36;color:#fff;font-weight:600;}
                 .btn.btn-green:hover{filter:brightness(0.98);box-shadow:0 0 0 4px rgba(22,163,74,.15);}
@@ -302,6 +313,12 @@
                     const csrfToken = document.getElementById("csrfToken")?.value || "";
                     const evolucionList = document.getElementById("evolucionDiasList");
                     const tplEvoDay = document.getElementById("tplEvoDay");
+                    const btnExportPdf = document.getElementById("btnExportPdf");
+                    const hasAttachedDocs = document.querySelectorAll(".doc-card").length > 0;
+                    const dlgPdfImages = document.getElementById("dlgPdfImages");
+                    const dlgPdfWithImages = document.getElementById("dlgPdfWithImages");
+                    const dlgPdfWithoutImages = document.getElementById("dlgPdfWithoutImages");
+                    let pendingPdfBase = "";
                     let autosaveTimer = null;
                     let lastPayload = null;
                     let pendingEntryDelete = null;
@@ -326,6 +343,13 @@
                         const headers = {};
                         if (csrfToken) headers[csrfHeader] = csrfToken;
                         return headers;
+                    }
+
+                    function openPdf(base, includeImages){
+                        if (!base) return;
+                        const sep = base.includes("?") ? "&" : "?";
+                        const url = base + sep + "includeImages=" + (includeImages ? "true" : "false");
+                        window.open(url, "_blank", "noopener");
                     }
 
                     async function fetchJSON(url, opts){
@@ -658,6 +682,36 @@
                         setStatus("Editando...", null);
                         queueAutosave();
                     }));
+
+                    btnExportPdf?.addEventListener("click", function(ev){
+                        ev.preventDefault();
+                        const base = btnExportPdf.getAttribute("data-pdf-base") || "";
+                        if (!base) return;
+                        if (!hasAttachedDocs) {
+                            openPdf(base, false);
+                            return;
+                        }
+                        pendingPdfBase = base;
+                        dlgPdfImages?.showModal();
+                    });
+
+                    dlgPdfWithoutImages?.addEventListener("click", function(ev){
+                        ev.preventDefault();
+                        dlgPdfImages?.close();
+                        openPdf(pendingPdfBase, false);
+                        pendingPdfBase = "";
+                    });
+
+                    dlgPdfWithImages?.addEventListener("click", function(ev){
+                        ev.preventDefault();
+                        dlgPdfImages?.close();
+                        openPdf(pendingPdfBase, true);
+                        pendingPdfBase = "";
+                    });
+
+                    dlgPdfImages?.addEventListener("close", function(){
+                        pendingPdfBase = "";
+                    });
 
                     document.addEventListener("input", (ev) => {
                         if (!ev.target.classList?.contains("team-member-input")) return;
