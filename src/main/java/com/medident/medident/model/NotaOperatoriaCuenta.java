@@ -43,6 +43,21 @@ public class NotaOperatoriaCuenta {
     private String incisionCirugia;
 
     @Column(columnDefinition = "TEXT")
+    private String equipoCirujano;
+
+    @Column(columnDefinition = "TEXT")
+    private String equipoAyudante;
+
+    @Column(columnDefinition = "TEXT")
+    private String equipoAnestesiologo;
+
+    @Column(columnDefinition = "TEXT")
+    private String equipoInstrumentista;
+
+    @Column(columnDefinition = "TEXT")
+    private String equipoCirculante;
+
+    @Column(columnDefinition = "TEXT")
     private String notaEvolucion;
 
     @Column(columnDefinition = "TEXT")
@@ -95,6 +110,21 @@ public class NotaOperatoriaCuenta {
 
     public String getIncisionCirugia() { return incisionCirugia; }
     public void setIncisionCirugia(String incisionCirugia) { this.incisionCirugia = incisionCirugia; }
+
+    public String getEquipoCirujano() { return equipoCirujano; }
+    public void setEquipoCirujano(String equipoCirujano) { this.equipoCirujano = equipoCirujano; }
+
+    public String getEquipoAyudante() { return equipoAyudante; }
+    public void setEquipoAyudante(String equipoAyudante) { this.equipoAyudante = equipoAyudante; }
+
+    public String getEquipoAnestesiologo() { return equipoAnestesiologo; }
+    public void setEquipoAnestesiologo(String equipoAnestesiologo) { this.equipoAnestesiologo = equipoAnestesiologo; }
+
+    public String getEquipoInstrumentista() { return equipoInstrumentista; }
+    public void setEquipoInstrumentista(String equipoInstrumentista) { this.equipoInstrumentista = equipoInstrumentista; }
+
+    public String getEquipoCirculante() { return equipoCirculante; }
+    public void setEquipoCirculante(String equipoCirculante) { this.equipoCirculante = equipoCirculante; }
 
     public String getNotaEvolucion() { return notaEvolucion; }
     public void setNotaEvolucion(String notaEvolucion) { this.notaEvolucion = notaEvolucion; }

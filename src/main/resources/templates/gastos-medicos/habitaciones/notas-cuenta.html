@@ -20,11 +20,12 @@
 
         <div th:fragment="actions">
             <div class="module-actions" style="display:flex; gap:10px; align-items:center;">
-                <a class="btn btn-green"
+                <a class="btn"
+                   style="background:#7f1d1d; color:#fff; border-color:#7f1d1d;"
                    th:href="@{|/gastos-medicos/habitaciones/notas-cuenta/${cuenta.id}/pdf|}"
                    target="_blank"
                    rel="noopener">
-                    PDF
+                    Exportar Notas a PDF
                 </a>
                 <span id="saveStatus" style="font-weight:800; color:#0f172a;"></span>
             </div>
@@ -34,6 +35,11 @@
             <input type="hidden" id="csrfHeader" th:if="${_csrf != null}" th:value="${_csrf.headerName}">
             <input type="hidden" id="csrfToken"  th:if="${_csrf != null}" th:value="${_csrf.token}">
             <input type="hidden" id="notaEvolucionSnapshot" th:value="${cuenta.notaEvolucion} ?: ''">
+            <input type="hidden" id="equipoCirujanoData" th:value="${equipoCirujano} ?: ''">
+            <input type="hidden" id="equipoAyudanteData" th:value="${equipoAyudante} ?: ''">
+            <input type="hidden" id="equipoAnestesiologoData" th:value="${equipoAnestesiologo} ?: ''">
+            <input type="hidden" id="equipoInstrumentistaData" th:value="${equipoInstrumentista} ?: ''">
+            <input type="hidden" id="equipoCirculanteData" th:value="${equipoCirculante} ?: ''">
 
             <div class="card" style="padding:16px; margin: 14px 0;">
                 <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
@@ -151,6 +157,33 @@
                             <input type="hidden" id="entryComId" value="">
                         </div>
                         <textarea class="input nota" id="notaComplicaciones" rows="6" th:text="${cuenta.notaComplicaciones}"></textarea>
+
+                        <div style="margin-top:12px; border:1px solid #e2e8f0; border-radius:12px; padding:12px;">
+                            <div style="font-weight:900; margin-bottom:8px;">Equipo quirúrgico</div>
+
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                                <div>
+                                    <label style="display:block; font-weight:800; margin-bottom:6px;">Cirujano</label>
+                                    <div id="teamCirujanoList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:800; margin-bottom:6px;">Ayudante</label>
+                                    <div id="teamAyudanteList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:800; margin-bottom:6px;">Anestesiólogo</label>
+                                    <div id="teamAnestesiologoList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:800; margin-bottom:6px;">Instrumentista</label>
+                                    <div id="teamInstrumentistaList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:800; margin-bottom:6px;">Circulante</label>
+                                    <div id="teamCirculanteList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div style="border:1px dashed rgba(126,34,206,.45); border-radius:14px; padding:12px;">
@@ -274,7 +307,7 @@
                     let pendingEntryDelete = null;
                     let currentDocFormId = null;
 
-                    const fields = document.querySelectorAll(".nota, #dxPreOp, #dxPostOp, #posicionPaciente, #incisionCirugia");
+                    const fields = document.querySelectorAll(".nota, #dxPreOp, #dxPostOp, #posicionPaciente, #incisionCirugia, .team-member-input");
 
                     function setStatus(text, ok){
                         if (!status) return;
@@ -302,6 +335,106 @@
                     }
 
                     function getEvoCards(){ return Array.from(evolucionList?.querySelectorAll(".evo-day-card") || []); }
+                    function splitTeamMembers(raw){
+                        return String(raw || "")
+                            .split(/\r?\n/)
+                            .map(v => v.trim())
+                            .filter(Boolean);
+                    }
+                    function serializeTeamMembers(listId){
+                        const list = document.getElementById(listId);
+                        if (!list) return "";
+                        return Array.from(list.querySelectorAll(".team-member-input"))
+                            .map(input => (input.value || "").trim())
+                            .filter(Boolean)
+                            .join("\n");
+                    }
+                    function addTeamMemberRow(listEl, value, afterRow){
+                        if (!listEl) return;
+                        const row = document.createElement("div");
+                        row.style.display = "flex";
+                        row.style.gap = "6px";
+                        row.style.alignItems = "stretch";
+
+                        const input = document.createElement("input");
+                        input.type = "text";
+                        input.className = "input team-member-input";
+                        input.style.width = "100%";
+                        input.value = value || "";
+
+                        const btnStack = document.createElement("div");
+                        btnStack.style.display = "flex";
+                        btnStack.style.flexDirection = "column";
+                        btnStack.style.gap = "3px";
+                        btnStack.style.justifyContent = "center";
+
+                        const addBtn = document.createElement("button");
+                        addBtn.type = "button";
+                        addBtn.textContent = "+";
+                        addBtn.style.width = "22px";
+                        addBtn.style.height = "20px";
+                        addBtn.style.padding = "0";
+                        addBtn.style.borderRadius = "6px";
+                        addBtn.style.border = "1px solid #14532d";
+                        addBtn.style.background = "#166534";
+                        addBtn.style.color = "#ffffff";
+                        addBtn.style.fontWeight = "800";
+                        addBtn.style.fontSize = "12px";
+                        addBtn.style.lineHeight = "1";
+
+                        const removeBtn = document.createElement("button");
+                        removeBtn.type = "button";
+                        removeBtn.textContent = "x";
+                        removeBtn.style.width = "22px";
+                        removeBtn.style.height = "20px";
+                        removeBtn.style.padding = "0";
+                        removeBtn.style.borderRadius = "6px";
+                        removeBtn.style.border = "1px solid #991b1b";
+                        removeBtn.style.background = "#b91c1c";
+                        removeBtn.style.color = "#ffffff";
+                        removeBtn.style.fontWeight = "800";
+                        removeBtn.style.fontSize = "12px";
+                        removeBtn.style.lineHeight = "1";
+
+                        addBtn.addEventListener("click", () => {
+                            const newInput = addTeamMemberRow(listEl, "", row);
+                            newInput?.focus();
+                            setStatus("Editando...", null);
+                            queueAutosave();
+                        });
+
+                        removeBtn.addEventListener("click", () => {
+                            row.remove();
+                            if (!listEl.querySelector(".team-member-input")) {
+                                addTeamMemberRow(listEl, "");
+                            }
+                            setStatus("Editando...", null);
+                            queueAutosave();
+                        });
+
+                        btnStack.appendChild(addBtn);
+                        btnStack.appendChild(removeBtn);
+                        row.appendChild(input);
+                        row.appendChild(btnStack);
+                        if (afterRow && afterRow.parentNode === listEl) {
+                            listEl.insertBefore(row, afterRow.nextSibling);
+                        } else {
+                            listEl.appendChild(row);
+                        }
+                        return input;
+                    }
+                    function bindTeamField(listId, hiddenId){
+                        const list = document.getElementById(listId);
+                        const hidden = document.getElementById(hiddenId);
+                        if (!list) return;
+
+                        const initial = splitTeamMembers(hidden?.value || "");
+                        if (initial.length === 0) {
+                            addTeamMemberRow(list, "");
+                        } else {
+                            initial.forEach(v => addTeamMemberRow(list, v));
+                        }
+                    }
                     function buildEvolucionResumen(){
                         return getEvoCards().map((card, index) => {
                             const t = card.querySelector(".evo-day-title")?.value?.trim() || ("Día " + (index + 1));
@@ -322,6 +455,11 @@
                             notaCierre: document.getElementById("notaCierre")?.value || "",
                             notaComplicaciones: document.getElementById("notaComplicaciones")?.value || "",
                             notaEvolucion: (document.getElementById("notaEvolucionSnapshot")?.value || ""),
+                            equipoCirujano: serializeTeamMembers("teamCirujanoList"),
+                            equipoAyudante: serializeTeamMembers("teamAyudanteList"),
+                            equipoAnestesiologo: serializeTeamMembers("teamAnestesiologoList"),
+                            equipoInstrumentista: serializeTeamMembers("teamInstrumentistaList"),
+                            equipoCirculante: serializeTeamMembers("teamCirculanteList"),
                             entryProId: document.getElementById("entryProId")?.value || null,
                             entryHalId: document.getElementById("entryHalId")?.value || null,
                             entryCieId: document.getElementById("entryCieId")?.value || null,
@@ -510,11 +648,22 @@
                     setupEntry("HALLAZGOS", "selHal", "ttlHal", "btnSaveHal", "btnDelHal", "entryHalId", "notaHallazgos");
                     setupEntry("CIERRE", "selCie", "ttlCie", "btnSaveCie", "btnDelCie", "entryCieId", "notaCierre");
                     setupEntry("COMPLICACIONES", "selCom", "ttlCom", "btnSaveCom", "btnDelCom", "entryComId", "notaComplicaciones");
+                    bindTeamField("teamCirujanoList", "equipoCirujanoData");
+                    bindTeamField("teamAyudanteList", "equipoAyudanteData");
+                    bindTeamField("teamAnestesiologoList", "equipoAnestesiologoData");
+                    bindTeamField("teamInstrumentistaList", "equipoInstrumentistaData");
+                    bindTeamField("teamCirculanteList", "equipoCirculanteData");
 
                     fields.forEach(f => f.addEventListener("input", () => {
                         setStatus("Editando...", null);
                         queueAutosave();
                     }));
+
+                    document.addEventListener("input", (ev) => {
+                        if (!ev.target.classList?.contains("team-member-input")) return;
+                        setStatus("Editando...", null);
+                        queueAutosave();
+                    });
 
                     document.getElementById("btnAgregarDiaEvolucion")?.addEventListener("click", addEvoDay);
 

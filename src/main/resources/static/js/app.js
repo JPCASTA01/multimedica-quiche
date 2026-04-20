@@ -629,8 +629,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const closeBtn = picker.querySelector('[data-md-date-close]');
             const submitCode = picker.getAttribute('data-submit');
             const submitFormMode = picker.getAttribute('data-submit-form');
+            const baseLabelText = (label ? (label.textContent || '').trim() : '');
+            const placeholderText = (picker.getAttribute('data-placeholder') || baseLabelText || 'Seleccionar fecha').trim();
 
             if (!hiddenInput || !trigger || !label || !popover || !title || !grid) return;
+
+            const updateLabel = () => {
+                const formatted = formatDisplayDate((hiddenInput.value || '').trim());
+                label.textContent = formatted || placeholderText;
+                label.classList.toggle('is-placeholder', !formatted);
+                trigger.classList.toggle('is-empty', !formatted);
+            };
 
             let overlayBtn = picker.querySelector('[data-md-date-close-overlay]');
             if (!overlayBtn) {
@@ -693,7 +702,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         );
 
                         hiddenInput.value = formatIsoDate(selectedDate);
-                        label.textContent = formatDisplayDate(hiddenInput.value);
+                        updateLabel();
                         render();
                         close();
 
@@ -789,7 +798,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
                     hiddenInput.value = formatIsoDate(selectedDate);
-                    label.textContent = formatDisplayDate(hiddenInput.value);
+                    updateLabel();
                     render();
                     close();
 
@@ -823,7 +832,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
 
-            label.textContent = formatDisplayDate(hiddenInput.value);
+            updateLabel();
             render();
             close();
         });

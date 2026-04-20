@@ -2,6 +2,14 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-04-19: Se implementa modulo operativo `ops/backup` con backup diario cifrado a OneDrive (PostgreSQL + Supabase Storage), restore verificable y script de tarea programada.
+- 2026-04-19: Backup agrega modo cloud 24/7 por internet a OneDrive via `rclone` para no depender de PC encendida.
+- 2026-04-19: Backup queda operativo en modo `storage-only` (Supabase Storage -> OneDrive cifrado), con prueba real OK, restore seguro de archivos OK y tarea diaria `MultimedicaQuiche-Backup-Diario`.
+- 2026-04-19: Notas Operatorias ajusta equipo quirúrgico dinámico con `+`/`x` apilados (verde/rojo), corrige textos con acentos (incluye `años`) y oculta en PDF las secciones de entradas guardadas sin datos.
+- 2026-04-19: Date picker global restaura previsualización por defecto, alinea trigger con inputs pares y corrige visibilidad persistente del botón `Cerrar`.
+- 2026-04-19: Notas de Evolución cambia botón a “Exportar Notas a PDF”, exporta solo entradas guardadas de evolución y agrega modal centrado con blur para incluir imágenes (si existen) con su título.
+- 2026-04-19: Ajuste final PDF notas: se quita `Evolución (Nota actual)` del exporte general y en Notas de Evolución quedan dos botones (todo y solo evolución morado) con confirmación de imágenes opcional.
+- 2026-04-19: PDF de notas corrige mojibake de acentos/símbolos en exportación (tildes, ñ y viñetas).
 - 2026-04-18: Pacientes ahora exige seleccion de Dr. al finalizar atencion y reordena Historial Clinico en 4 bloques operativos.
 - 2026-04-18: Buscador en vivo restaurado en listado de pacientes, manteniendo busqueda indexada server-side.
 - 2026-04-18: GM y Emergencia bloquean agregar items sin ingreso y finalizar sin egreso con modal centrado y blur.
@@ -33,3 +41,4 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 3. Abrir `docs/bitacora-archivo/*.md` solo para auditoria o regresion historica.
 
 
+- 2026-04-19: Ajuste final de codificacion en PDF/Excel de notas (tildes, ñ, viñeta y textos clinicos) usando literales Unicode seguros en CirugiasController.

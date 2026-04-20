@@ -114,6 +114,11 @@ public class HabitacionNotasOperatoriasController {
         model.addAttribute("dxPostOp", asStr(cuenta.getDxPostOp()));
         model.addAttribute("posicionPaciente", asStr(cuenta.getPosicionPaciente()));
         model.addAttribute("incisionCirugia", asStr(cuenta.getIncisionCirugia()));
+        model.addAttribute("equipoCirujano", asStr(cuenta.getEquipoCirujano()));
+        model.addAttribute("equipoAyudante", asStr(cuenta.getEquipoAyudante()));
+        model.addAttribute("equipoAnestesiologo", asStr(cuenta.getEquipoAnestesiologo()));
+        model.addAttribute("equipoInstrumentista", asStr(cuenta.getEquipoInstrumentista()));
+        model.addAttribute("equipoCirculante", asStr(cuenta.getEquipoCirculante()));
         GmHabitacion habitacion = null;
         if (cuenta.getHabitacionId() != null) {
             try {
@@ -254,7 +259,12 @@ public class HabitacionNotasOperatoriasController {
                 asStr(payload.get("notaHallazgos")),
                 asStr(payload.get("notaCierre")),
                 asStr(payload.get("notaComplicaciones")),
-                asStr(payload.get("notaEvolucion"))
+                asStr(payload.get("notaEvolucion")),
+                asStr(payload.get("equipoCirujano")),
+                asStr(payload.get("equipoAyudante")),
+                asStr(payload.get("equipoAnestesiologo")),
+                asStr(payload.get("equipoInstrumentista")),
+                asStr(payload.get("equipoCirculante"))
         );
 
         return Map.of("ok", true, "savedAt", LocalDateTime.now().toString());
@@ -454,13 +464,23 @@ public class HabitacionNotasOperatoriasController {
     }
 
     @GetMapping("/notas-cuenta/{cuentaId}/pdf")
-    public String pdf(@PathVariable Long cuentaId, Principal principal) {
+    public String pdf(@PathVariable Long cuentaId,
+                      @RequestParam(defaultValue = "false") boolean soloEvolucion,
+                      @RequestParam(defaultValue = "false") boolean includeImages,
+                      Principal principal) {
         Usuario usuario = usuarioActual(principal);
         Long clinicaId = usuario.getClinica().getId();
 
         NotaOperatoriaCuenta cuenta = cuentaRepository.findByIdAndClinica_Id(cuentaId, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Cuenta no encontrada"));
 
+        if (soloEvolucion) {
+            return "redirect:/cirugias/notas-cuenta/" + cuentaId
+                    + "/pdf?soloEvolucion=true&includeImages=" + includeImages;
+        }
+        if (includeImages) {
+            return "redirect:/cirugias/notas-cuenta/" + cuentaId + "/pdf?includeImages=true";
+        }
         if (cuenta.getCirugiaPrincipalId() != null) {
             return "redirect:/cirugias/" + cuenta.getCirugiaPrincipalId() + "/pdf";
         }

@@ -1312,9 +1312,13 @@ body.md-date-open{
     min-width:0;
 }
 
+label + .md-date-picker{
+    margin-top:6px;
+}
+
 .md-date-trigger{
     width:100%;
-    min-height:46px;
+    min-height:48px;
     border:1px solid rgba(15,23,42,.12);
     border-radius:14px;
     background:#fff;
@@ -1324,6 +1328,9 @@ body.md-date-open{
     justify-content:space-between;
     gap:10px;
     padding:10px 14px;
+    font:inherit;
+    font-size:1rem;
+    line-height:1.2;
     cursor:pointer;
     box-shadow:0 1px 4px rgba(15,23,42,.05);
     transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease;
@@ -1357,9 +1364,19 @@ body.md-date-open{
 .md-date-trigger-text{
     flex:1 1 auto;
     min-width:0;
+    display:block;
     text-align:left;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
     font-weight:700;
     letter-spacing:.01em;
+}
+
+.md-date-trigger.is-empty .md-date-trigger-text,
+.md-date-trigger-text.is-placeholder{
+    color:#6b7280;
+    font-weight:500;
 }
 
 .md-date-trigger-caret{
@@ -1528,6 +1545,28 @@ body.md-date-open{
 .md-date-actions .btn{
     min-width:96px;
     border-radius:12px;
+}
+
+.md-date-actions .btn.btn-secondary{
+    background:#fff;
+    color:#374151;
+    border:1px solid rgba(15,23,42,.16);
+}
+
+.md-date-actions .btn.btn-secondary:hover{
+    background:#f8fafc;
+    border-color:rgba(15,23,42,.28);
+}
+
+.md-date-actions .btn.btn-primary{
+    background:linear-gradient(135deg, #2f4f99 0%, #3f67bf 100%);
+    color:#fff !important;
+    border:1px solid #2f4f99;
+}
+
+.md-date-actions .btn.btn-primary:hover{
+    background:linear-gradient(135deg, #274587 0%, #3558a6 100%);
+    border-color:#274587;
 }
 
 @media (max-width: 700px){

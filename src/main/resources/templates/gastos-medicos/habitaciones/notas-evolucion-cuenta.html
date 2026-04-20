@@ -20,11 +20,19 @@
 
         <div th:fragment="actions">
             <div class="module-actions" style="display:flex; gap:10px; align-items:center;">
-                <a class="btn btn-green"
-                   th:href="@{|/gastos-medicos/habitaciones/notas-cuenta/${cuenta.id}/pdf|}"
-                   target="_blank"
+                <a id="btnExportPdf" class="btn"
+                   style="background:#7f1d1d; color:#fff; border-color:#7f1d1d;"
+                   href="#"
+                   th:attr="data-pdf-base=@{|/gastos-medicos/habitaciones/notas-cuenta/${cuenta.id}/pdf|}"
                    rel="noopener">
-                    PDF
+                    Exportar Notas a PDF
+                </a>
+                <a id="btnExportEvoPdf" class="btn"
+                   style="background:#4c1d95; color:#fff; border-color:#4c1d95;"
+                   href="#"
+                   th:attr="data-pdf-base=@{|/gastos-medicos/habitaciones/notas-cuenta/${cuenta.id}/pdf?soloEvolucion=true|}"
+                   rel="noopener">
+                    Exportar Notas de Evolución
                 </a>
                 <span id="saveStatus" style="font-weight:800; color:#0f172a;"></span>
             </div>
@@ -166,6 +174,17 @@
                 </form>
             </dialog>
 
+            <dialog id="dlgPdfImages" class="md-dialog">
+                <form method="dialog" class="md-dialog-card">
+                    <h3 class="md-dialog-title">Exportar PDF</h3>
+                    <p class="md-dialog-text">Hay imágenes cargadas en Notas de Evolución. ¿Deseas incluirlas en el PDF con su título?</p>
+                    <div class="md-dialog-actions">
+                        <button class="btn btn-ghost" id="dlgPdfWithoutImages" value="without">Sin imágenes</button>
+                        <button class="btn btn-primary" id="dlgPdfWithImages" value="with">Incluir imágenes</button>
+                    </div>
+                </form>
+            </dialog>
+
             <style>
                 .btn.btn-green{background:#16a34a;border:1px solid #0f7a36;color:#fff;font-weight:600;}
                 .btn.btn-green:hover{filter:brightness(0.98);box-shadow:0 0 0 4px rgba(22,163,74,.15);}
@@ -201,6 +220,13 @@
                     const csrfToken = document.getElementById("csrfToken")?.value || "";
                     const evolucionList = document.getElementById("evolucionDiasList");
                     const tplEvoDay = document.getElementById("tplEvoDay");
+                    const btnExportPdf = document.getElementById("btnExportPdf");
+                    const btnExportEvoPdf = document.getElementById("btnExportEvoPdf");
+                    const hasImageDocs = document.querySelectorAll(".doc-preview img").length > 0;
+                    const dlgPdfImages = document.getElementById("dlgPdfImages");
+                    const dlgPdfWithImages = document.getElementById("dlgPdfWithImages");
+                    const dlgPdfWithoutImages = document.getElementById("dlgPdfWithoutImages");
+                    let pendingPdfBase = "";
                     let autosaveTimer = null;
                     let lastPayload = null;
                     let pendingEntryDelete = null;
@@ -225,6 +251,13 @@
                         const headers = {};
                         if (csrfToken) headers[csrfHeader] = csrfToken;
                         return headers;
+                    }
+
+                    function openPdf(base, includeImages){
+                        if (!base) return;
+                        const sep = base.includes("?") ? "&" : "?";
+                        const url = base + sep + "includeImages=" + (includeImages ? "true" : "false");
+                        window.open(url, "_blank", "noopener");
                     }
 
                     async function fetchJSON(url, opts){
@@ -426,6 +459,39 @@
                         setStatus("Editando...", null);
                         queueAutosave();
                     }));
+
+                    function onExportClick(ev, button){
+                        ev.preventDefault();
+                        const base = button?.getAttribute("data-pdf-base") || "";
+                        if (!base) return;
+                        if (!hasImageDocs) {
+                            openPdf(base, false);
+                            return;
+                        }
+                        pendingPdfBase = base;
+                        dlgPdfImages?.showModal();
+                    }
+
+                    btnExportPdf?.addEventListener("click", function(ev){ onExportClick(ev, btnExportPdf); });
+                    btnExportEvoPdf?.addEventListener("click", function(ev){ onExportClick(ev, btnExportEvoPdf); });
+
+                    dlgPdfWithoutImages?.addEventListener("click", function(ev){
+                        ev.preventDefault();
+                        dlgPdfImages?.close();
+                        openPdf(pendingPdfBase, false);
+                        pendingPdfBase = "";
+                    });
+
+                    dlgPdfWithImages?.addEventListener("click", function(ev){
+                        ev.preventDefault();
+                        dlgPdfImages?.close();
+                        openPdf(pendingPdfBase, true);
+                        pendingPdfBase = "";
+                    });
+
+                    dlgPdfImages?.addEventListener("close", function(){
+                        pendingPdfBase = "";
+                    });
 
                     document.getElementById("btnAgregarDiaEvolucion")?.addEventListener("click", addEvoDay);
 

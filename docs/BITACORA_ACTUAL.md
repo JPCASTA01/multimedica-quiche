@@ -12,6 +12,48 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ---
 
+### 2026-04-19 - Backup diario integral a OneDrive (DB + Supabase Storage) con restauracion
+- Objetivo: implementar respaldo operativo completo y verificable para reducir dependencia directa de Supabase/Render ante contingencias.
+- Archivos tocados: `ops/backup/backup.ps1`, `ops/backup/restore.ps1`, `ops/backup/install-scheduled-task.ps1`, `ops/backup/backup.config.json`, `ops/backup/README.md`.
+- Decisiones: estrategia hibrida 3-2-1 con staging local y copia en OneDrive; dump PostgreSQL con `pg_dump` (formato custom), export diario de buckets Supabase (`pacientes-archivos`, `cirugias-documentos`, `farmacia-documentos`, `sistema-interno`), empaquetado cifrado AES-256 con 7-Zip, checksum SHA-256, manifiesto por ejecucion y retencion automatica diaria/semanal/mensual; restauracion soporta DB y archivos, con opcion de re-subida de archivos a Supabase.
+- Pendientes: rotar de inmediato `DB_PASSWORD` y `SUPABASE_SERVICE_ROLE_KEY` por exposicion previa, instalar prerequisitos en host (`pg_dump/pg_restore`, `7z`), registrar tarea programada diaria y ejecutar simulacro de restore en entorno de ensayo.
+
+### 2026-04-19 - Backup cloud 24/7: publicacion internet directa a OneDrive con rclone
+- Objetivo: habilitar respaldo sin dependencia de PC encendida usando subida directa por API de OneDrive desde host always-on.
+- Archivos tocados: `ops/backup/backup.ps1`, `ops/backup/backup.config.json`, `ops/backup/setup-rclone-onedrive.ps1`, `ops/backup/README.md`.
+- Decisiones: se agrega bloque `cloudCopy` en configuracion y publicacion opcional por `rclone` (`copyto`) de artefactos cifrados (`.7z`, `.sha256`, `manifest`, `log`) al remote OneDrive; setup guiado para OAuth interactivo y validacion de remote.
+- Pendientes: ejecutar una sola vez `rclone config` en el servidor (autorizacion de cuenta OneDrive), activar `cloudCopy.enabled=true` y validar primer backup end-to-end en ventana nocturna.
+
+### 2026-04-19 - Backup operativo en modo storage-only (Supabase Storage -> OneDrive)
+- Objetivo: evitar bloqueos de `pg_dump` via pooler y asegurar respaldo diario util de archivos clinicos/documentales.
+- Archivos tocados: `ops/backup/backup.ps1`, `ops/backup/restore.ps1`, `ops/backup/backup.config.json`, `ops/backup/README.md`, `ops/backup/run-backup.cmd`.
+- Decisiones: se habilita `storageOnly=true` para omitir dump PostgreSQL en backup diario y respaldar buckets de Supabase (`pacientes-archivos`, `cirugias-documentos`, `farmacia-documentos`, `sistema-interno`) con cifrado + checksum + manifiesto + subida a OneDrive por `rclone`; se corrige retencion cuando existe un solo archivo y se agrega launcher `.cmd` para tarea programada.
+- Pendientes: definir ventana mensual de prueba de restauracion completa de DB desde estrategia oficial de Supabase (PITR/Backups) y verificar politicas de retencion de OneDrive.
+
+### 2026-04-19 - Date picker global: preview restaurado, alineacion uniforme y boton Cerrar visible
+- Objetivo: corregir regresion visual transversal en date pickers (texto de previsualizacion vacio, desalineacion con inputs pares y boton `Cerrar` sin contraste).
+- Archivos tocados: `templates/layout/page.html`, `static/js/app.js`, `static/css/app.css`.
+- Decisiones: el label del trigger ahora conserva placeholder por defecto (`Seleccionar fecha`) cuando el input oculto no tiene valor; se agregan clases de estado (`is-empty` / `is-placeholder`) para estilo consistente; el trigger se alinea con inputs canonicos (`label + .md-date-picker` con separacion equivalente y altura tipografica uniforme); en acciones del calendario se fija estilo explicito de `btn-primary`/`btn-secondary` para que `Cerrar` siempre sea visible; se incrementa `staticVersion` a `medident-static-v11` por cambios en CSS/JS global.
+- Pendientes: validacion visual rapida en flujos con personalizacion local de date picker (`index`, `agenda-hospital`, `citas`) para confirmar que no hay overrides de color fuera del estandar.
+
+### 2026-04-19 - Notas operatorias: equipo quirurgico dinamico y PDF alineado por encabezado
+- Objetivo: ampliar captura operativa de equipo quirurgico y corregir consistencia de impresion PDF por seccion.
+- Archivos tocados: `CirugiasController`, `HabitacionNotasOperatoriasController`, `NotaOperatoriaCuentaService`, entidades `CalProcedimiento` y `NotaOperatoriaCuenta`, templates `cirugias/ver.html` y `gastos-medicos/habitaciones/notas-cuenta.html`, migracion `NotaOperatoriaEquipoQuirurgicoMigration`.
+- Decisiones: se agregan campos dinamicos para Cirujano/Ayudante/Anestesiólogo/Instrumentista/Circulante con controles `+`/`x` pequenos apilados a la derecha (verde oscuro y rojo); se persisten como texto multilinea en `equipo_*`; PDF incorpora bloque de equipo, corrige etiquetas con acentos (`años`, `Evolución`, `Quirúrgico`, `Título`) y omite secciones de entradas guardadas sin datos.
+- Pendientes: validacion funcional en UI para multiples filas por rol y revision visual de PDF con casos reales de hospitalizacion y cirugia directa.
+
+### 2026-04-19 - Notas de evolución: exportación PDF solo con entradas guardadas y opción de imágenes
+- Objetivo: al exportar desde Notas de Evolución, imprimir solo entradas guardadas de evolución y permitir incluir imágenes adjuntas solo cuando existan.
+- Archivos tocados: `CirugiasController`, `HabitacionNotasOperatoriasController`, `templates/gastos-medicos/habitaciones/notas-evolucion-cuenta.html`.
+- Decisiones: en PDF general de notas operatorias se elimina la sección duplicada `Evolución (Nota actual)` y queda solo `Evolución (Entradas guardadas)`; en Notas de Evolución se agregan dos botones: `Exportar Notas a PDF` (todo) y `Exportar Notas de Evolución` (solo evolución, morado), ambos con modal centrado+blur para incluir imágenes únicamente cuando existen.
+- Pendientes: validar en QA PDF de evolución con 0/1/N imágenes y confirmar paginación visual cuando hay muchas imágenes.
+
+### 2026-04-19 - PDF notas: normalización de tildes y símbolos
+- Objetivo: eliminar mojibake en textos exportados a PDF (acentos, ñ y viñetas).
+- Archivos tocados: `CirugiasController`.
+- Decisiones: se normalizan literales del generador PDF usando escapes Unicode (`\u00..`) para evitar dependencia de codificación del archivo fuente.
+- Pendientes: validación visual con muestra real de PDF descargado en navegador.
+
 ### 2026-04-18 - Contabilidad: nuevo submodulo Reporte de Gastos Internos
 - Objetivo: incorporar tracker mensual de gastos internos del hospital, con registro de items y exportaciones institucionales.
 - Archivos tocados: `ContabilidadController`, `ContabilidadGastosInternosService`, entidades/repositorios `ContabilidadGastoInterno*`, `templates/contabilidad/reporte-gastos-internos.html`, `templates/contabilidad/index.html`.
@@ -96,3 +138,9 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Decisiones: filtro instantaneo en frontend sobre filas de la pagina actual (input), manteniendo Buscar/Enter para consulta backend indexada; se agrega fila de estado para "sin coincidencias" en vivo.
 - Pendientes: validar UX en listados de varias paginas para definir si se requiere live-search global con roundtrip al servidor.
 
+
+### 2026-04-19 - Notas Operatorias/Evolucion: correccion de mojibake en exportes PDF
+- Objetivo: corregir definitivamente acentos, tildes, ñ y simbolos corruptos que estaban saliendo peor en PDF/Excel de notas.
+- Archivos tocados: src/main/java/com/medident/medident/controllers/CirugiasController.java.
+- Decisiones: se normalizaron literales criticos con escapes Unicode Java (\u00ed, \u00f3, \u00f1, \u2022) y se guardo el archivo en UTF-8 sin BOM para evitar regresiones por codificacion.
+- Pendientes: validacion visual final con casos reales en ambos botones de exportacion (completo y solo evolucion).

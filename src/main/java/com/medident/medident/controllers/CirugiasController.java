@@ -59,6 +59,7 @@ public class CirugiasController {
 
     private final CalProcedimientoRepository procedimientoRepository;
     private final CirugiaDocumentoRepository documentoRepository;
+    private final NotaOperatoriaCuentaDocumentoRepository notaOperatoriaCuentaDocumentoRepository;
     private final CirugiaNotaEntryRepository notaEntryRepository;
     private final NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository;
     private final NotaOperatoriaCuentaEntryRepository notaOperatoriaCuentaEntryRepository;
@@ -69,6 +70,7 @@ public class CirugiasController {
     public CirugiasController(
             CalProcedimientoRepository procedimientoRepository,
             CirugiaDocumentoRepository documentoRepository,
+            NotaOperatoriaCuentaDocumentoRepository notaOperatoriaCuentaDocumentoRepository,
             CirugiaNotaEntryRepository notaEntryRepository,
             NotaOperatoriaCuentaRepository notaOperatoriaCuentaRepository,
             NotaOperatoriaCuentaEntryRepository notaOperatoriaCuentaEntryRepository,
@@ -78,6 +80,7 @@ public class CirugiasController {
     ) {
         this.procedimientoRepository = procedimientoRepository;
         this.documentoRepository = documentoRepository;
+        this.notaOperatoriaCuentaDocumentoRepository = notaOperatoriaCuentaDocumentoRepository;
         this.notaEntryRepository = notaEntryRepository;
         this.notaOperatoriaCuentaRepository = notaOperatoriaCuentaRepository;
         this.notaOperatoriaCuentaEntryRepository = notaOperatoriaCuentaEntryRepository;
@@ -209,9 +212,9 @@ public class CirugiasController {
     private byte[] buildExcel(List<CirugiaRow> rows, Usuario usuario) {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-            Sheet sheet = wb.createSheet("CirugÃƒÂ­as");
+            Sheet sheet = wb.createSheet("Cirug\u00edas");
 
-            // Ã¢Å“â€¦ POI Font (para no chocar con iText Font)
+            // POI Font (para no chocar con iText Font)
             org.apache.poi.ss.usermodel.Font titleFont = wb.createFont();
             titleFont.setBold(true);
             titleFont.setFontHeightInPoints((short) 16);
@@ -256,14 +259,14 @@ public class CirugiasController {
             org.apache.poi.ss.usermodel.Row poiR0 = sheet.createRow(rowIdx++);
             poiR0.setHeightInPoints(26);
             Cell c0 = poiR0.createCell(0);
-            c0.setCellValue("MEDIDENT Ã‚Â· Historial de CirugÃƒÂ­as");
+            c0.setCellValue("MEDIDENT \u00b7 Historial de Cirug\u00edas");
             c0.setCellStyle(titleStyle);
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 10));
 
             org.apache.poi.ss.usermodel.Row poiR1 = sheet.createRow(rowIdx++);
             Cell c1 = poiR1.createCell(0);
-            String clinica = (usuario.getClinica() != null) ? String.valueOf(usuario.getClinica().getNombre()) : "ClÃƒÂ­nica";
-            c1.setCellValue("ClÃƒÂ­nica: " + clinica + " Ã‚Â· Exportado: " +
+            String clinica = (usuario.getClinica() != null) ? String.valueOf(usuario.getClinica().getNombre()) : "Cl\u00ednica";
+            c1.setCellValue("Cl\u00ednica: " + clinica + " \u00b7 Exportado: " +
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             c1.setCellStyle(subStyle);
             sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 10));
@@ -271,8 +274,8 @@ public class CirugiasController {
             rowIdx++;
 
             String[] headers = new String[]{
-                    "Fecha", "Hora", "Paciente", "DiagnÃƒÂ³stico / Procedimiento", "QuirÃƒÂ³fano",
-                    "Cirujano", "1er Ayudante", "2do Ayudante", "AnestesiÃƒÂ³logo", "EnfermerÃƒÂ­a", "ID"
+                    "Fecha", "Hora", "Paciente", "Diagn\u00f3stico / Procedimiento", "Quir\u00f3fano",
+                    "Cirujano", "1er Ayudante", "2do Ayudante", "Anestesi\u00f3logo", "Enfermer\u00eda", "ID"
             };
 
             org.apache.poi.ss.usermodel.Row h = sheet.createRow(rowIdx++);
@@ -322,7 +325,7 @@ public class CirugiasController {
     }
 
     // ==========================
-    // VER CIRUGÃƒÂA
+    // VER CIRUGIA
     // ==========================
     @GetMapping("/cirugias/{id}/notas")
     public String resolverNotas(@PathVariable Long id, Principal principal) {
@@ -330,7 +333,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Cirug\u00eda no encontrada"));
 
         if (p.getNotaOperatoriaCuentaId() != null) {
             Optional<NotaOperatoriaCuenta> cuentaOpt = notaOperatoriaCuentaRepository.findByIdAndClinica_Id(p.getNotaOperatoriaCuentaId(), clinicaId);
@@ -348,7 +351,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Cirug\u00eda no encontrada"));
 
         List<CirugiaDocumento> docs = documentoRepository
                 .findByProcedimiento_IdAndProcedimiento_Clinica_IdOrderByUploadedAtDesc(id, clinicaId);
@@ -371,14 +374,19 @@ public class CirugiasController {
         model.addAttribute("posicionPaciente", asStr(p.getPosicionPaciente()));
         model.addAttribute("incisionCirugia", asStr(p.getIncisionCirugia()));
 
-        // Ã¢Å“â€¦ IMPORTANTE: al abrir "Ver", las notas actuales deben iniciar con lo persistido
+        // IMPORTANTE: al abrir "Ver", las notas actuales deben iniciar con lo persistido
         model.addAttribute("notaProcedimiento", asStr(p.getNotaProcedimiento()));
         model.addAttribute("notaHallazgos", asStr(p.getNotaHallazgos()));
         model.addAttribute("notaCierre", asStr(p.getNotaCierre()));
         model.addAttribute("notaComplicaciones", asStr(p.getNotaComplicaciones()));
         model.addAttribute("notaEvolucion", asStr(p.getNotaEvolucion()));
+        model.addAttribute("equipoCirujano", normalizeTeamField(asStr(p.getEquipoCirujano()), asStr(p.getCirujano())));
+        model.addAttribute("equipoAyudante", normalizeTeamField(asStr(p.getEquipoAyudante()), joinNonBlankLines(p.getPrimerAyudante(), p.getSegundoAyudante())));
+        model.addAttribute("equipoAnestesiologo", normalizeTeamField(asStr(p.getEquipoAnestesiologo()), asStr(p.getAnestesiologo())));
+        model.addAttribute("equipoInstrumentista", normalizeTeamField(asStr(p.getEquipoInstrumentista()), asStr(p.getEnfermeria())));
+        model.addAttribute("equipoCirculante", normalizeTeamField(asStr(p.getEquipoCirculante()), ""));
 
-        // Ã¢Å“â€¦ TambiÃƒÂ©n arrancamos Ã¢â‚¬Å“sin selecciÃƒÂ³nÃ¢â‚¬Â explÃƒÂ­cita
+        // Tambien arrancamos "sin seleccion" explicita
         model.addAttribute("selectedProId", null);
         model.addAttribute("selectedHalId", null);
         model.addAttribute("selectedCieId", null);
@@ -424,13 +432,13 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Cirug\u00eda no encontrada"));
 
         CirugiaNotaEntry.Campo campo = CirugiaNotaEntry.Campo.from(payload.get("campo"));
-        if (campo == null) throw new RuntimeException("Campo invÃƒÂ¡lido");
+        if (campo == null) throw new RuntimeException("Campo inv\u00e1lido");
 
         String titulo = (payload.getOrDefault("titulo", "")).trim();
-        if (titulo.isBlank()) titulo = "Sin tÃƒÂ­tulo";
+        if (titulo.isBlank()) titulo = "Sin t\u00edtulo";
 
         String contenido = payload.getOrDefault("contenido", "");
 
@@ -482,7 +490,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Cirug\u00eda no encontrada"));
 
         String dxPreOp = asStr(payload.get("dxPreOp")).trim();
         String dxPostOp = asStr(payload.get("dxPostOp")).trim();
@@ -494,6 +502,11 @@ public class CirugiasController {
         String cie = asStr(payload.get("notaCierre"));
         String com = asStr(payload.get("notaComplicaciones"));
         String evo = asStr(payload.get("notaEvolucion"));
+        String equipoCirujano = normalizeTeamField(asStr(payload.get("equipoCirujano")), asStr(p.getCirujano()));
+        String equipoAyudante = normalizeTeamField(asStr(payload.get("equipoAyudante")), joinNonBlankLines(p.getPrimerAyudante(), p.getSegundoAyudante()));
+        String equipoAnestesiologo = normalizeTeamField(asStr(payload.get("equipoAnestesiologo")), asStr(p.getAnestesiologo()));
+        String equipoInstrumentista = normalizeTeamField(asStr(payload.get("equipoInstrumentista")), asStr(p.getEnfermeria()));
+        String equipoCirculante = normalizeTeamField(asStr(payload.get("equipoCirculante")), "");
 
         p.setDxPreOp(dxPreOp);
         p.setDxPostOp(dxPostOp);
@@ -505,6 +518,16 @@ public class CirugiasController {
         p.setNotaCierre(cie);
         p.setNotaComplicaciones(com);
         p.setNotaEvolucion(evo);
+        p.setEquipoCirujano(equipoCirujano);
+        p.setEquipoAyudante(equipoAyudante);
+        p.setEquipoAnestesiologo(equipoAnestesiologo);
+        p.setEquipoInstrumentista(equipoInstrumentista);
+        p.setEquipoCirculante(equipoCirculante);
+        p.setCirujano(firstTeamMember(equipoCirujano));
+        p.setPrimerAyudante(firstTeamMember(equipoAyudante));
+        p.setSegundoAyudante(secondTeamMember(equipoAyudante));
+        p.setAnestesiologo(firstTeamMember(equipoAnestesiologo));
+        p.setEnfermeria(firstTeamMember(equipoInstrumentista));
 
         procedimientoRepository.save(p);
 
@@ -541,7 +564,7 @@ public class CirugiasController {
     }
 
     // ==========================
-    // PDF: CIRUGÃƒÂA ACTUAL
+    // PDF: CIRUGIA ACTUAL
     // ==========================
     @GetMapping("/cirugias/{id}/pdf")
     public ResponseEntity<byte[]> pdfCirugia(@PathVariable Long id, Principal principal) {
@@ -577,7 +600,7 @@ public class CirugiasController {
             com = toPdfItemsFromCirugia(notaEntryRepository.findByProcedimiento_IdAndCampoOrderByUpdatedAtDesc(id, CirugiaNotaEntry.Campo.COMPLICACIONES));
         }
 
-        byte[] pdf = buildPdf(p, cuenta, usuario, evo, hal, cie, pro, com);
+        byte[] pdf = buildPdf(p, cuenta, usuario, evo, hal, cie, pro, com, false, false, List.of());
         String filename = buildNotaOperatoriaFilename(p, cuenta);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -586,7 +609,10 @@ public class CirugiasController {
     }
 
     @GetMapping("/cirugias/notas-cuenta/{cuentaId}/pdf")
-    public ResponseEntity<byte[]> pdfNotasCuenta(@PathVariable Long cuentaId, Principal principal) {
+    public ResponseEntity<byte[]> pdfNotasCuenta(@PathVariable Long cuentaId,
+                                                 @RequestParam(defaultValue = "false") boolean soloEvolucion,
+                                                 @RequestParam(defaultValue = "false") boolean includeImages,
+                                                 Principal principal) {
         Usuario usuario = usuarioActual(principal);
         Long clinicaId = usuario.getClinica().getId();
 
@@ -609,7 +635,17 @@ public class CirugiasController {
         List<NotaPdfItem> pro = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.PROCEDIMIENTO));
         List<NotaPdfItem> com = toPdfItemsFromCuenta(notaOperatoriaCuentaEntryRepository.findByCuenta_IdAndCampoOrderByUpdatedAtDesc(cuentaId, NotaOperatoriaCuentaEntry.Campo.COMPLICACIONES));
 
-        byte[] pdf = buildPdf(procedimiento, cuenta, usuario, evo, hal, cie, pro, com);
+        List<NotaOperatoriaCuentaDocumento> imagenesEvolucion = List.of();
+        if (soloEvolucion && includeImages) {
+            imagenesEvolucion = notaOperatoriaCuentaDocumentoRepository
+                    .findByCuenta_IdAndCuenta_Clinica_IdAndSeccionOrderByUploadedAtDesc(
+                            cuentaId,
+                            clinicaId,
+                            NotaOperatoriaCuentaDocumento.Seccion.EVOLUCION
+                    );
+        }
+
+        byte[] pdf = buildPdf(procedimiento, cuenta, usuario, evo, hal, cie, pro, com, soloEvolucion, includeImages, imagenesEvolucion);
         String filename = buildNotaOperatoriaFilename(procedimiento, cuenta);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -624,7 +660,10 @@ public class CirugiasController {
                             List<NotaPdfItem> hal,
                             List<NotaPdfItem> cie,
                             List<NotaPdfItem> pro,
-                            List<NotaPdfItem> com) {
+                            List<NotaPdfItem> com,
+                            boolean soloEvolucion,
+                            boolean includeImages,
+                            List<NotaOperatoriaCuentaDocumento> imagenesEvolucion) {
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document doc = new Document(PageSize.LETTER, 32, 32, 30, 30);
@@ -641,7 +680,7 @@ public class CirugiasController {
 
             String clinica = (usuario.getClinica() != null && usuario.getClinica().getNombre() != null)
                     ? usuario.getClinica().getNombre()
-                    : "Clinica";
+                    : "Cl\u00ednica";
 
             try {
                 Image logo = Image.getInstance(readLogoPngBytes());
@@ -660,7 +699,7 @@ public class CirugiasController {
                     ? p.getFechaHora().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                     : "-";
             Paragraph subtitle = new Paragraph(
-                    "Clinica: " + clinica + " | Fecha de emision: " + fecha,
+                    "Cl\u00ednica: " + clinica + " | Fecha de emisi\u00f3n: " + fecha,
                     subtitleFont
             );
             subtitle.setAlignment(Element.ALIGN_CENTER);
@@ -671,28 +710,43 @@ public class CirugiasController {
             meta.setWidthPercentage(100f);
             meta.setSpacingAfter(10f);
             addMetaPair(meta, "Paciente", resolvePacienteNombre(p, cuenta), "Edad", resolvePacienteEdad(p), labelFont, valueFont);
-            addMetaPair(meta, "Procedimiento", nz2(p.getTituloCirugiaSnapshot(), "Procedimiento"), "Quirofano", nz2(p.getQuirofano(), "-"), labelFont, valueFont);
+            addMetaPair(meta, "Procedimiento", nz2(p.getTituloCirugiaSnapshot(), "Procedimiento"), "Quir\u00f3fano", nz2(p.getQuirofano(), "-"), labelFont, valueFont);
             addMetaPair(meta, "Dx Pre-Op", resolveDxPreOp(p, cuenta), "Dx Post-Op", resolveDxPostOp(p, cuenta), labelFont, valueFont);
-            addMetaPair(meta, "Posicion", resolvePosicionPaciente(p, cuenta), "Incision", resolveIncisionCirugia(p, cuenta), labelFont, valueFont);
+            addMetaPair(meta, "Posici\u00f3n", resolvePosicionPaciente(p, cuenta), "Incisi\u00f3n", resolveIncisionCirugia(p, cuenta), labelFont, valueFont);
             doc.add(meta);
 
-            addDraftTable(
-                    doc,
-                    resolveDraftProcedimiento(p, cuenta),
-                    resolveDraftHallazgos(p, cuenta),
-                    resolveDraftCierre(p, cuenta),
-                    resolveDraftComplicaciones(p, cuenta),
-                    resolveDraftEvolucion(p, cuenta),
-                    sectionFont,
-                    tableHeaderFont,
-                    tableValueFont
-            );
+            if (soloEvolucion) {
+                addEntriesSection(doc, "Evoluci\u00f3n", evo, sectionFont, tableHeaderFont, tableValueFont);
+                if (includeImages) {
+                    addEvolucionImagesSection(doc, imagenesEvolucion, sectionFont, valueFont);
+                }
+            } else {
+                addTeamSection(
+                        doc,
+                        resolveEquipoCirujano(p, cuenta),
+                        resolveEquipoAyudante(p, cuenta),
+                        resolveEquipoAnestesiologo(p, cuenta),
+                        resolveEquipoInstrumentista(p, cuenta),
+                        resolveEquipoCirculante(p, cuenta),
+                        sectionFont,
+                        tableHeaderFont,
+                        tableValueFont
+                );
 
-            addEntriesSection(doc, "Procedimiento Realizado", pro, sectionFont, tableHeaderFont, tableValueFont);
-            addEntriesSection(doc, "Hallazgos", hal, sectionFont, tableHeaderFont, tableValueFont);
-            addEntriesSection(doc, "Cierre", cie, sectionFont, tableHeaderFont, tableValueFont);
-            addEntriesSection(doc, "Complicaciones", com, sectionFont, tableHeaderFont, tableValueFont);
-            addEntriesSection(doc, "Evolucion", evo, sectionFont, tableHeaderFont, tableValueFont);
+                addDraftSection(doc, "Procedimiento Realizado", resolveDraftProcedimiento(p, cuenta), sectionFont, tableHeaderFont, tableValueFont);
+                addDraftSection(doc, "Hallazgos", resolveDraftHallazgos(p, cuenta), sectionFont, tableHeaderFont, tableValueFont);
+                addDraftSection(doc, "Cierre", resolveDraftCierre(p, cuenta), sectionFont, tableHeaderFont, tableValueFont);
+                addDraftSection(doc, "Complicaciones", resolveDraftComplicaciones(p, cuenta), sectionFont, tableHeaderFont, tableValueFont);
+
+                addEntriesSection(doc, "Procedimiento Realizado", pro, sectionFont, tableHeaderFont, tableValueFont);
+                addEntriesSection(doc, "Hallazgos", hal, sectionFont, tableHeaderFont, tableValueFont);
+                addEntriesSection(doc, "Cierre", cie, sectionFont, tableHeaderFont, tableValueFont);
+                addEntriesSection(doc, "Complicaciones", com, sectionFont, tableHeaderFont, tableValueFont);
+                addEntriesSection(doc, "Evoluci\u00f3n", evo, sectionFont, tableHeaderFont, tableValueFont);
+                if (includeImages) {
+                    addEvolucionImagesSection(doc, imagenesEvolucion, sectionFont, valueFont);
+                }
+            }
 
             doc.close();
             return out.toByteArray();
@@ -714,31 +768,46 @@ public class CirugiasController {
         table.addCell(metaCell(safeText(rightValue), valueFont, false));
     }
 
-    private void addDraftTable(Document doc,
-                               String procedimiento,
-                               String hallazgos,
-                               String cierre,
-                               String complicaciones,
-                               String evolucion,
-                               Font sectionFont,
-                               Font headerFont,
-                               Font valueFont) throws DocumentException {
-        addSectionBanner(doc, "Borrador Actual", sectionFont);
+    private void addTeamSection(Document doc,
+                                String cirujano,
+                                String ayudante,
+                                String anestesiologo,
+                                String instrumentista,
+                                String circulante,
+                                Font sectionFont,
+                                Font headerFont,
+                                Font valueFont) throws DocumentException {
+        addSectionBanner(doc, "Equipo Quir\u00fargico", sectionFont);
         PdfPTable table = new PdfPTable(new float[]{1.2f, 3.8f});
         table.setWidthPercentage(100f);
         table.setSpacingAfter(8f);
-        addTableHeader(table, "Campo", headerFont, Element.ALIGN_CENTER);
-        addTableHeader(table, "Contenido", headerFont, Element.ALIGN_CENTER);
-        addTableValue(table, "Procedimiento realizado", valueFont, Element.ALIGN_LEFT, true);
-        addTableValue(table, safeText(procedimiento), valueFont, Element.ALIGN_LEFT, false);
-        addTableValue(table, "Hallazgos", valueFont, Element.ALIGN_LEFT, true);
-        addTableValue(table, safeText(hallazgos), valueFont, Element.ALIGN_LEFT, false);
-        addTableValue(table, "Cierre", valueFont, Element.ALIGN_LEFT, true);
-        addTableValue(table, safeText(cierre), valueFont, Element.ALIGN_LEFT, false);
-        addTableValue(table, "Complicaciones", valueFont, Element.ALIGN_LEFT, true);
-        addTableValue(table, safeText(complicaciones), valueFont, Element.ALIGN_LEFT, false);
-        addTableValue(table, "Evolucion", valueFont, Element.ALIGN_LEFT, true);
-        addTableValue(table, safeText(evolucion), valueFont, Element.ALIGN_LEFT, false);
+        addTableHeader(table, "Rol", headerFont, Element.ALIGN_CENTER);
+        addTableHeader(table, "Nombres", headerFont, Element.ALIGN_CENTER);
+        addTableValue(table, "Cirujano", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(cirujano), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Ayudante", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(ayudante), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Anestesi\u00f3logo", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(anestesiologo), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Instrumentista", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(instrumentista), valueFont, Element.ALIGN_LEFT, false);
+        addTableValue(table, "Circulante", valueFont, Element.ALIGN_LEFT, true);
+        addTableValue(table, safeText(circulante), valueFont, Element.ALIGN_LEFT, false);
+        doc.add(table);
+    }
+
+    private void addDraftSection(Document doc,
+                                 String title,
+                                 String content,
+                                 Font sectionFont,
+                                 Font headerFont,
+                                 Font valueFont) throws DocumentException {
+        addSectionBanner(doc, title + " (Nota actual)", sectionFont);
+        PdfPTable table = new PdfPTable(new float[]{1f});
+        table.setWidthPercentage(100f);
+        table.setSpacingAfter(8f);
+        addTableHeader(table, "Contenido", headerFont, Element.ALIGN_LEFT);
+        addTableValue(table, safeText(content), valueFont, Element.ALIGN_LEFT, false);
         doc.add(table);
     }
 
@@ -748,32 +817,83 @@ public class CirugiasController {
                                    Font sectionFont,
                                    Font headerFont,
                                    Font valueFont) throws DocumentException {
-        addSectionBanner(doc, title + " (Entradas)", sectionFont);
+        if (entries == null || entries.isEmpty()) {
+            return;
+        }
+
+        List<NotaPdfItem> ordered = new ArrayList<>();
+        for (NotaPdfItem item : entries) {
+            if (item == null) continue;
+            String t = asStr(item.title()).trim();
+            String c = asStr(item.content()).trim();
+            if (t.isBlank() && c.isBlank()) continue;
+            ordered.add(item);
+        }
+        if (ordered.isEmpty()) {
+            return;
+        }
+        ordered.sort(Comparator.comparing(NotaPdfItem::when, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        addSectionBanner(doc, title + " (Entradas guardadas)", sectionFont);
 
         PdfPTable table = new PdfPTable(new float[]{1.4f, 3.6f, 1.2f});
         table.setWidthPercentage(100f);
         table.setSpacingAfter(8f);
-        addTableHeader(table, "Titulo", headerFont, Element.ALIGN_CENTER);
+        addTableHeader(table, "T\u00edtulo", headerFont, Element.ALIGN_CENTER);
         addTableHeader(table, "Contenido", headerFont, Element.ALIGN_CENTER);
         addTableHeader(table, "Fecha", headerFont, Element.ALIGN_CENTER);
 
-        if (entries == null || entries.isEmpty()) {
-            addTableValue(table, "Sin entradas", valueFont, Element.ALIGN_LEFT, false, 3);
-            doc.add(table);
-            return;
-        }
-
-        List<NotaPdfItem> ordered = new ArrayList<>(entries);
-        ordered.sort(Comparator.comparing(NotaPdfItem::when, Comparator.nullsLast(Comparator.naturalOrder())));
-
         DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
         for (NotaPdfItem item : ordered) {
-            addTableValue(table, nz2(item.title(), "Sin titulo"), valueFont, Element.ALIGN_LEFT, true);
+            addTableValue(table, nz2(item.title(), "Sin t\u00edtulo"), valueFont, Element.ALIGN_LEFT, true);
             addTableValue(table, safeText(item.content()), valueFont, Element.ALIGN_LEFT, false);
             String when = item.when() != null ? item.when().format(f) : "-";
             addTableValue(table, when, valueFont, Element.ALIGN_CENTER, false);
         }
         doc.add(table);
+    }
+
+    private void addEvolucionImagesSection(Document doc,
+                                           List<NotaOperatoriaCuentaDocumento> docs,
+                                           Font sectionFont,
+                                           Font valueFont) throws DocumentException {
+        if (docs == null || docs.isEmpty()) {
+            return;
+        }
+
+        List<NotaOperatoriaCuentaDocumento> imageDocs = docs.stream()
+                .filter(Objects::nonNull)
+                .filter(d -> {
+                    String mime = asStr(d.getMimeType()).toLowerCase(Locale.ROOT);
+                    return mime.startsWith("image/");
+                })
+                .collect(Collectors.toList());
+
+        if (imageDocs.isEmpty()) {
+            return;
+        }
+
+        addSectionBanner(doc, "Im\u00e1genes adjuntas de evoluci\u00f3n", sectionFont);
+
+        for (NotaOperatoriaCuentaDocumento d : imageDocs) {
+            String titulo = asStr(d.getTitulo()).trim();
+            if (titulo.isBlank()) {
+                titulo = asStr(d.getNombreOriginal()).trim();
+            }
+            Paragraph p = new Paragraph("\u2022 " + safeText(titulo), valueFont);
+            p.setSpacingBefore(4f);
+            p.setSpacingAfter(4f);
+            doc.add(p);
+
+            try {
+                byte[] bytes = archivoStorageService.descargarDocumentoNotaOperatoriaCuenta(d);
+                Image img = Image.getInstance(bytes);
+                img.scaleToFit(500f, 360f);
+                img.setAlignment(Element.ALIGN_LEFT);
+                doc.add(img);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void addSectionBanner(Document doc, String title, Font font) throws DocumentException {
@@ -837,6 +957,15 @@ public class CirugiasController {
         p.setNotaCierre(cuenta.getNotaCierre());
         p.setNotaComplicaciones(cuenta.getNotaComplicaciones());
         p.setNotaEvolucion(cuenta.getNotaEvolucion());
+        p.setEquipoCirujano(cuenta.getEquipoCirujano());
+        p.setEquipoAyudante(cuenta.getEquipoAyudante());
+        p.setEquipoAnestesiologo(cuenta.getEquipoAnestesiologo());
+        p.setEquipoInstrumentista(cuenta.getEquipoInstrumentista());
+        p.setEquipoCirculante(cuenta.getEquipoCirculante());
+        p.setCirujano(firstTeamMember(cuenta.getEquipoCirujano()));
+        p.setPrimerAyudante(firstTeamMember(cuenta.getEquipoAyudante()));
+        p.setAnestesiologo(firstTeamMember(cuenta.getEquipoAnestesiologo()));
+        p.setEnfermeria(firstTeamMember(cuenta.getEquipoInstrumentista()));
         p.setTituloCirugiaSnapshot("Procedimiento");
 
         if (cuenta.getHabitacionId() != null) {
@@ -872,7 +1001,7 @@ public class CirugiasController {
     }
 
     private String resolvePacienteEdad(CalProcedimiento p) {
-        return p.getPacienteEdadSnapshot() == null ? "-" : p.getPacienteEdadSnapshot() + " anos";
+        return p.getPacienteEdadSnapshot() == null ? "-" : p.getPacienteEdadSnapshot() + " a\u00f1os";
     }
 
     private String resolveDxPreOp(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
@@ -920,13 +1049,48 @@ public class CirugiasController {
         return fromCuenta.isBlank() ? asStr(p.getNotaEvolucion()).trim() : fromCuenta;
     }
 
+    private String resolveEquipoCirujano(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? normalizeTeamField(cuenta.getEquipoCirujano(), "") : "";
+        return fromCuenta.isBlank()
+                ? normalizeTeamField(p.getEquipoCirujano(), p.getCirujano())
+                : fromCuenta;
+    }
+
+    private String resolveEquipoAyudante(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? normalizeTeamField(cuenta.getEquipoAyudante(), "") : "";
+        return fromCuenta.isBlank()
+                ? normalizeTeamField(p.getEquipoAyudante(), joinNonBlankLines(p.getPrimerAyudante(), p.getSegundoAyudante()))
+                : fromCuenta;
+    }
+
+    private String resolveEquipoAnestesiologo(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? normalizeTeamField(cuenta.getEquipoAnestesiologo(), "") : "";
+        return fromCuenta.isBlank()
+                ? normalizeTeamField(p.getEquipoAnestesiologo(), p.getAnestesiologo())
+                : fromCuenta;
+    }
+
+    private String resolveEquipoInstrumentista(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? normalizeTeamField(cuenta.getEquipoInstrumentista(), "") : "";
+        return fromCuenta.isBlank()
+                ? normalizeTeamField(p.getEquipoInstrumentista(), p.getEnfermeria())
+                : fromCuenta;
+    }
+
+    private String resolveEquipoCirculante(CalProcedimiento p, NotaOperatoriaCuenta cuenta) {
+        String fromCuenta = cuenta != null ? normalizeTeamField(cuenta.getEquipoCirculante(), "") : "";
+        return fromCuenta.isBlank()
+                ? normalizeTeamField(p.getEquipoCirculante(), "")
+                : fromCuenta;
+    }
+
     private List<NotaPdfItem> toPdfItemsFromCirugia(List<CirugiaNotaEntry> entries) {
         List<NotaPdfItem> out = new ArrayList<>();
         if (entries == null) return out;
         for (CirugiaNotaEntry e : entries) {
             if (e == null) continue;
             out.add(new NotaPdfItem(
-                    nz2(e.getTitulo(), "Sin titulo"),
+                    nz2(e.getTitulo(), "Sin t\u00edtulo"),
                     nz2(e.getContenido(), ""),
                     e.getCreatedAt() != null ? e.getCreatedAt() : e.getUpdatedAt()
             ));
@@ -940,7 +1104,7 @@ public class CirugiasController {
         for (NotaOperatoriaCuentaEntry e : entries) {
             if (e == null) continue;
             out.add(new NotaPdfItem(
-                    nz2(e.getTitulo(), "Sin titulo"),
+                    nz2(e.getTitulo(), "Sin t\u00edtulo"),
                     nz2(e.getContenido(), ""),
                     e.getCreatedAt() != null ? e.getCreatedAt() : e.getUpdatedAt()
             ));
@@ -952,8 +1116,8 @@ public class CirugiasController {
         String paciente = normalizeFileToken(resolvePacienteNombre(p, cuenta), "Paciente");
         String diagnosticoFuente = resolveDxPostOp(p, cuenta);
         if (diagnosticoFuente.isBlank()) diagnosticoFuente = resolveDxPreOp(p, cuenta);
-        if (diagnosticoFuente.isBlank()) diagnosticoFuente = nz2(p.getTituloCirugiaSnapshot(), "Diagnostico");
-        String diagnostico = normalizeFileToken(diagnosticoFuente, "Diagnostico");
+        if (diagnosticoFuente.isBlank()) diagnosticoFuente = nz2(p.getTituloCirugiaSnapshot(), "Diagn\u00f3stico");
+        String diagnostico = normalizeFileToken(diagnosticoFuente, "Diagn\u00f3stico");
         LocalDate fecha = p.getFechaHora() != null ? p.getFechaHora().toLocalDate() : LocalDate.now();
         String fechaToken = fecha.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         return safeFilename("NotasOperatorias" + paciente + diagnostico + fechaToken + ".pdf");
@@ -972,6 +1136,47 @@ public class CirugiasController {
     private String safeText(String value) {
         String t = value == null ? "" : value.trim();
         return t.isBlank() ? "-" : t;
+    }
+
+    private String normalizeTeamField(String raw, String fallback) {
+        String candidate = asStr(raw).replace("\r", "\n");
+        if (candidate.isBlank()) {
+            candidate = asStr(fallback).replace("\r", "\n");
+        }
+        return Arrays.stream(candidate.split("\\n"))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .distinct()
+                .collect(Collectors.joining("\n"));
+    }
+
+    private String joinNonBlankLines(String... values) {
+        if (values == null || values.length == 0) {
+            return "";
+        }
+        return Arrays.stream(values)
+                .map(v -> v == null ? "" : v)
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .collect(Collectors.joining("\n"));
+    }
+
+    private String firstTeamMember(String raw) {
+        String normalized = normalizeTeamField(raw, "");
+        if (normalized.isBlank()) {
+            return null;
+        }
+        int line = normalized.indexOf('\n');
+        return line < 0 ? normalized : normalized.substring(0, line).trim();
+    }
+
+    private String secondTeamMember(String raw) {
+        String normalized = normalizeTeamField(raw, "");
+        if (normalized.isBlank()) {
+            return null;
+        }
+        String[] lines = normalized.split("\\n");
+        return lines.length > 1 ? lines[1].trim() : null;
     }
 
     private byte[] readLogoPngBytes() throws IOException {
@@ -1001,7 +1206,7 @@ public class CirugiasController {
         Long clinicaId = usuario.getClinica().getId();
 
         CalProcedimiento p = procedimientoRepository.findByIdAndClinica_Id(id, clinicaId)
-                .orElseThrow(() -> new RuntimeException("CirugÃƒÂ­a no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Cirug\u00eda no encontrada"));
 
         archivoStorageService.guardarDocumentoCirugia(
                 p,
@@ -1109,7 +1314,7 @@ public class CirugiasController {
             String nombre = p.getPacienteNombreSnapshot().trim();
             Integer edad = p.getPacienteEdadSnapshot();
             r.paciente = nombre;
-            r.pacienteEdad = (edad != null && edad > 0) ? ("Edad: " + edad + " años") : null;
+            r.pacienteEdad = (edad != null && edad > 0) ? ("Edad: " + edad + " a\u00f1os") : null;
         }
 
         try {
@@ -1128,7 +1333,7 @@ public class CirugiasController {
                 } catch (Exception ignored) {}
 
                 r.paciente = nombre;
-                r.pacienteEdad = (edad != null && edad > 0) ? ("Edad: " + edad + " años") : null;
+                r.pacienteEdad = (edad != null && edad > 0) ? ("Edad: " + edad + " a\u00f1os") : null;
             }
         } catch (Exception ignored) {}
 

@@ -129,6 +129,15 @@ public class NotaOperatoriaCuentaService {
                     p.setNotaCierre(cuenta.getNotaCierre());
                     p.setNotaComplicaciones(cuenta.getNotaComplicaciones());
                     p.setNotaEvolucion(cuenta.getNotaEvolucion());
+                    p.setEquipoCirujano(cuenta.getEquipoCirujano());
+                    p.setEquipoAyudante(cuenta.getEquipoAyudante());
+                    p.setEquipoAnestesiologo(cuenta.getEquipoAnestesiologo());
+                    p.setEquipoInstrumentista(cuenta.getEquipoInstrumentista());
+                    p.setEquipoCirculante(cuenta.getEquipoCirculante());
+                    p.setCirujano(firstTeamMember(cuenta.getEquipoCirujano()));
+                    p.setPrimerAyudante(firstTeamMember(cuenta.getEquipoAyudante()));
+                    p.setAnestesiologo(firstTeamMember(cuenta.getEquipoAnestesiologo()));
+                    p.setEnfermeria(firstTeamMember(cuenta.getEquipoInstrumentista()));
                     p.setNotaOperatoriaCuentaId(cuenta.getId());
                     procedimientoRepository.save(p);
                 });
@@ -144,7 +153,12 @@ public class NotaOperatoriaCuentaService {
             String notaHallazgos,
             String notaCierre,
             String notaComplicaciones,
-            String notaEvolucion
+            String notaEvolucion,
+            String equipoCirujano,
+            String equipoAyudante,
+            String equipoAnestesiologo,
+            String equipoInstrumentista,
+            String equipoCirculante
     ) {
         if (cuenta == null) return;
         cuenta.setDxPreOp(dxPreOp);
@@ -156,8 +170,22 @@ public class NotaOperatoriaCuentaService {
         cuenta.setNotaCierre(notaCierre);
         cuenta.setNotaComplicaciones(notaComplicaciones);
         cuenta.setNotaEvolucion(notaEvolucion);
+        cuenta.setEquipoCirujano(equipoCirujano);
+        cuenta.setEquipoAyudante(equipoAyudante);
+        cuenta.setEquipoAnestesiologo(equipoAnestesiologo);
+        cuenta.setEquipoInstrumentista(equipoInstrumentista);
+        cuenta.setEquipoCirculante(equipoCirculante);
         cuenta.setUpdatedAt(LocalDateTime.now());
         cuentaRepository.save(cuenta);
+    }
+
+    private String firstTeamMember(String raw) {
+        String clean = clean(raw);
+        if (clean == null) {
+            return null;
+        }
+        int line = clean.indexOf('\n');
+        return line < 0 ? clean : clean.substring(0, line).trim();
     }
 
     public void eliminarCascade(Long cuentaId) {

@@ -1,0 +1,24 @@
+{
+  "backupRootLocal": "C:\\Users\\JoseC\\AppData\\Local\\MultimedicaQuiche\\backups",
+  "backupRootOneDrive": "C:\\Users\\JoseC\\OneDrive\\Backups\\Multimedica Quiche",
+  "cloudCopy": {
+    "enabled": true,
+    "provider": "onedrive-rclone",
+    "rcloneRemote": "onedrive-multimedicaquiche:Multimedica Quiche/backups"
+  },
+  "timezone": "America/Guatemala",
+  "scheduleTime": "01:00",
+  "postgresDumpFormat": "custom",
+  "storageOnly": true,
+  "supabaseBuckets": [
+    "pacientes-archivos",
+    "cirugias-documentos",
+    "farmacia-documentos",
+    "sistema-interno"
+  ],
+  "retention": {
+    "daily": 30,
+    "weekly": 8,
+    "monthly": 12
+  }
+}
