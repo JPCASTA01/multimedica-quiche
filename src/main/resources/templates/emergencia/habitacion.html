@@ -791,6 +791,8 @@
 
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <input type="hidden" id="gmAccionPaciente" name="accionPaciente" value="">
+                    <input type="hidden" id="gmShowIngresoRequeridoModal" th:value="${showIngresoRequeridoModal} ? '1' : '0'">
+                    <input type="hidden" id="gmShowEgresoRequeridoModal" th:value="${showEgresoRequeridoModal} ? '1' : '0'">
 
                     <div class="gm-paciente-head">
                         <div>
@@ -1820,7 +1822,7 @@
                 </div>
             </div>
 
-            <div class="gm-modal" id="gmModalIngresoRequerido">
+            <div class="gm-modal" id="gmModalIngresoRequerido" th:classappend="${showIngresoRequeridoModal} ? ' is-open' : ''">
                 <div class="gm-backdrop" data-close="gmModalIngresoRequerido"></div>
                 <div class="gm-dialog">
                     <h3>Ingreso requerido</h3>
@@ -1833,7 +1835,7 @@
                 </div>
             </div>
 
-            <div class="gm-modal" id="gmModalEgresoRequerido">
+            <div class="gm-modal" id="gmModalEgresoRequerido" th:classappend="${showEgresoRequeridoModal} ? ' is-open' : ''">
                 <div class="gm-backdrop" data-close="gmModalEgresoRequerido"></div>
                 <div class="gm-dialog">
                     <h3>Egreso requerido</h3>
@@ -2964,20 +2966,37 @@
                     {
                         hiddenId: 'gmFechaHoraIngreso',
                         dateId: 'gmFechaIngresoSolo',
-                        timeId: 'gmHoraIngresoSolo'
+                        timeId: 'gmHoraIngresoSolo',
+                        paramName: 'fechaHoraIngreso'
                     },
                     {
                         hiddenId: 'gmFechaHoraEgreso',
                         dateId: 'gmFechaEgresoSolo',
-                        timeId: 'gmHoraEgresoSolo'
+                        timeId: 'gmHoraEgresoSolo',
+                        paramName: 'fechaHoraEgreso'
                     }
                 ];
+                const form = document.getElementById('gmPacienteForm');
+                const status = document.getElementById('gmAutoSaveStatus');
+                const action = form ? (form.getAttribute('action') || '') : '';
+                const autoUrl = action ? action.replace(/\/paciente$/, '/paciente/autoguardar') : '';
+                const csrfInput = form ? form.querySelector('input[name="_csrf"]') : null;
+                const csrfToken = csrfInput ? csrfInput.value : '';
+                const timers = {};
+                const saving = {};
+                const lastSaved = {};
 
                 function formatDisplayDate(iso) {
                     if (!iso) return '-';
                     const [y, m, d] = iso.split('-');
                     if (!y || !m || !d) return iso;
                     return `${d}-${m}-${y}`;
+                }
+
+                function setStatus(text, color) {
+                    if (!status) return;
+                    status.textContent = text || '';
+                    status.style.color = color || '#64748b';
                 }
 
                 function paintLabel(dateInput) {
@@ -3010,6 +3029,63 @@
                     paintLabel(date);
                 }
 
+                async function persistPair(pair) {
+                    if (!autoUrl) return;
+                    const hidden = document.getElementById(pair.hiddenId);
+                    if (!hidden) return;
+
+                    const value = String(hidden.value || '').trim();
+                    if (!value || value === lastSaved[pair.paramName] || saving[pair.paramName]) return;
+
+                    saving[pair.paramName] = true;
+                    setStatus('Guardando fecha/hora...', '#1d4ed8');
+
+                    try {
+                        const payload = new URLSearchParams();
+                        payload.set(pair.paramName, value);
+
+                        const headers = {
+                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        };
+                        if (csrfToken) {
+                            headers['X-CSRF-TOKEN'] = csrfToken;
+                        }
+
+                        const resp = await fetch(autoUrl, {
+                            method: 'POST',
+                            headers,
+                            body: payload.toString()
+                        });
+
+                        if (!resp.ok) {
+                            throw new Error('HTTP ' + resp.status);
+                        }
+
+                        const data = await resp.json();
+                        if (data && data.ok) {
+                            lastSaved[pair.paramName] = value;
+                            setStatus('Cambios guardados.', '#065f46');
+                        } else {
+                            setStatus((data && data.message) ? data.message : 'No se pudo guardar fecha/hora.', '#b91c1c');
+                        }
+                    } catch (e) {
+                        console.error('Autoguardado fecha/hora Emergencia error:', e);
+                        setStatus('Error al guardar fecha/hora.', '#b91c1c');
+                    } finally {
+                        saving[pair.paramName] = false;
+                    }
+                }
+
+                function queuePersist(pair) {
+                    syncPair(pair);
+                    if (!autoUrl) return;
+                    if (timers[pair.paramName]) clearTimeout(timers[pair.paramName]);
+                    timers[pair.paramName] = setTimeout(() => {
+                        persistPair(pair);
+                    }, 250);
+                }
+
                 pairs.forEach((pair) => {
                     const hidden = document.getElementById(pair.hiddenId);
                     const date = document.getElementById(pair.dateId);
@@ -3017,14 +3093,14 @@
 
                     if (!hidden || !date || !time) return;
 
-                    date.addEventListener('change', () => syncPair(pair));
-                    time.addEventListener('input', () => syncPair(pair));
-                    time.addEventListener('change', () => syncPair(pair));
+                    date.addEventListener('change', () => queuePersist(pair));
+                    time.addEventListener('input', () => queuePersist(pair));
+                    time.addEventListener('change', () => queuePersist(pair));
 
                     syncPair(pair);
+                    lastSaved[pair.paramName] = String(hidden.value || '').trim();
                 });
 
-                const form = document.getElementById('gmPacienteForm');
                 if (form) {
                     form.addEventListener('submit', () => {
                         pairs.forEach((pair) => syncPair(pair));
@@ -3415,7 +3491,7 @@
             }, 60);
             }
 
-                function setupPacienteDuplicadoModalEmergencia() {
+            function setupPacienteDuplicadoModalEmergencia() {
                 const state = document.getElementById('gmPacienteDuplicadoState');
                 const modal = document.getElementById('gmModalPacienteDuplicado');
                 const text = document.getElementById('gmPacienteDuplicadoTexto');
@@ -3458,6 +3534,17 @@
             });
             }
 
+            function openRequiredModalsFromServer() {
+                const showIngreso = document.getElementById('gmShowIngresoRequeridoModal')?.value === '1';
+                const showEgreso = document.getElementById('gmShowEgresoRequeridoModal')?.value === '1';
+                if (showIngreso) {
+                    openModal(document.getElementById('gmModalIngresoRequerido'));
+                }
+                if (showEgreso) {
+                    openModal(document.getElementById('gmModalEgresoRequerido'));
+                }
+            }
+
             window.addEventListener('DOMContentLoaded', () => {
                 restoreHash();
                 setActiveTab();
@@ -3467,6 +3554,7 @@
                 setupHonorarioDualMode();
                 setupFarmaciaSearch();
                 setupModals();
+                openRequiredModalsFromServer();
                 setupBloqueoCuentaSinPaciente();
                 setupPacienteNuevoRegistrado();
                 setupPreventDoubleSubmitPaciente();

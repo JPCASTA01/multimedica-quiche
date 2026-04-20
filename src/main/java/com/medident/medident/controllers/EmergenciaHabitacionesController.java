@@ -795,7 +795,9 @@ public class EmergenciaHabitacionesController {
             @PathVariable Long id,
             @RequestParam(required = false) String diagnostico,
             @RequestParam(required = false) String tituloProcedimiento,
-            @RequestParam(required = false) String planTratamiento
+            @RequestParam(required = false) String planTratamiento,
+            @RequestParam(required = false) String fechaHoraIngreso,
+            @RequestParam(required = false) String fechaHoraEgreso
     ) {
         Map<String, Object> out = new LinkedHashMap<>();
 
@@ -803,7 +805,11 @@ public class EmergenciaHabitacionesController {
             EmHabitacion actual = habitacionService.getOrThrow(id);
 
             String diag = firstNonBlank(diagnostico, tituloProcedimiento);
+            if (diag == null) diag = trimOrNull(actual.getDiagnostico());
             String plan = trimOrNull(planTratamiento);
+            if (plan == null) plan = trimOrNull(actual.getPlanTratamiento());
+            LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
+            LocalDateTime egreso = parseDateTimeOrNull(fechaHoraEgreso);
 
             habitacionService.guardarPaciente(
                     id,
@@ -816,8 +822,8 @@ public class EmergenciaHabitacionesController {
                     actual.getPacienteCorreo(),
                     trimOrNull(diag),
                     plan,
-                    actual.getFechaHoraIngreso(),
-                    actual.getFechaHoraEgreso()
+                    ingreso != null ? ingreso : actual.getFechaHoraIngreso(),
+                    egreso != null ? egreso : actual.getFechaHoraEgreso()
             );
 
             out.put("ok", true);
@@ -846,6 +852,10 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false) Integer qty,
             RedirectAttributes ra
     ) {
+        if (!ensureIngresoCompleto(id, ra)) {
+            return redirectDetalle(id, "farmacia");
+        }
+
         Long medId = firstNonNull(medicamentoId, itemId, medicamento, medicamento_id);
         Integer cant = firstNonNullInt(cantidad, qty);
         int realQty = (cant == null || cant <= 0) ? 1 : cant;
@@ -928,6 +938,10 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false) BigDecimal monto,
             RedirectAttributes ra
     ) {
+        if (!ensureIngresoCompleto(id, ra)) {
+            return redirectDetalle(id, "honorarios");
+        }
+
         try {
             String modo = trimOrNull(modoHonorario);
             boolean modoBd = "BD".equalsIgnoreCase(modo) || (doctorId != null && !"MANUAL".equalsIgnoreCase(modo));
@@ -1079,6 +1093,10 @@ public class EmergenciaHabitacionesController {
             @RequestParam(value = "insumoIds", required = false) List<Long> insumoIds,
             RedirectAttributes ra
     ) {
+        if (!ensureIngresoCompleto(id, ra)) {
+            return redirectDetalle(id, "insumos");
+        }
+
         try {
             if (insumoIds == null || insumoIds.isEmpty()) {
                 ra.addFlashAttribute("error", "Selecciona uno o más insumos antes de agregar.");
@@ -1168,6 +1186,10 @@ public class EmergenciaHabitacionesController {
             @RequestParam(value = "laboratorioIds", required = false) List<Long> laboratorioIds,
             RedirectAttributes ra
     ) {
+        if (!ensureIngresoCompleto(id, ra)) {
+            return redirectDetalle(id, "laboratorios");
+        }
+
         try {
             if (laboratorioIds == null || laboratorioIds.isEmpty()) {
                 ra.addFlashAttribute("error", "Selecciona uno o más laboratorios antes de agregar.");
@@ -1340,6 +1362,10 @@ public class EmergenciaHabitacionesController {
     // =========================
     @PostMapping("/{id}/finalizar")
     public String finalizar(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        if (!ensureEgresoCompleto(id, ra)) {
+            return redirectDetalle(id, "finalizar");
+        }
+
         try {
             EmHabitacion h = habitacionService.getOrThrow(id);
 
@@ -2248,6 +2274,24 @@ public class EmergenciaHabitacionesController {
 
     private static String redirectDetalle(Long id, String anchor) {
         return "redirect:/emergencia/" + id + (anchor == null ? "" : ("#" + anchor));
+    }
+
+    private boolean ensureIngresoCompleto(Long id, RedirectAttributes ra) {
+        EmHabitacion habitacion = habitacionService.getOrThrow(id);
+        if (habitacion != null && habitacion.getFechaHoraIngreso() != null) {
+            return true;
+        }
+        ra.addFlashAttribute("showIngresoRequeridoModal", true);
+        return false;
+    }
+
+    private boolean ensureEgresoCompleto(Long id, RedirectAttributes ra) {
+        EmHabitacion habitacion = habitacionService.getOrThrow(id);
+        if (habitacion != null && habitacion.getFechaHoraEgreso() != null) {
+            return true;
+        }
+        ra.addFlashAttribute("showEgresoRequeridoModal", true);
+        return false;
     }
 
     private static String resumenSessionKey(Long id) {

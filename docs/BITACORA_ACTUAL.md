@@ -12,6 +12,60 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ---
 
+### 2026-04-20 - Cache busting global: `staticVersion` a `medident-static-v15`
+- Objetivo: forzar recarga de estáticos (`app.js`/`app.css`) tras ajustes de comportamiento en vistas de GM/Emergencia.
+- Archivos tocados: `src/main/resources/templates/layout/page.html`.
+- Decisiones: se incrementa `staticVersion` de `medident-static-v14` a `medident-static-v15`.
+- Pendientes: validación rápida en navegador con hard refresh para confirmar entrega de assets versionados.
+
+### 2026-04-20 - GM/Emergencia: autoguardado inmediato de fecha/hora ingreso-egreso
+- Objetivo: persistir en servidor `fechaHoraIngreso` y `fechaHoraEgreso` en el momento de seleccionar fecha/hora, sin esperar submit manual.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`.
+- Decisiones: se amplía `POST /{id}/paciente/autoguardar` para aceptar `fechaHoraIngreso` y `fechaHoraEgreso`; `setupCanonicoFechaHora()` ahora sincroniza hidden + dispara autoguardado con debounce corto (250ms) al cambiar fecha/hora, enviando CSRF y mostrando estado en `gmAutoSaveStatus`.
+- Pendientes: validación manual en ambas vistas confirmando persistencia inmediata al recargar y que no se rompa el autoguardado existente de diagnóstico/plan.
+
+### 2026-04-20 - GM detalle: script fuera de fragmento por cierre `</div>` extra
+- Objetivo: restaurar la ejecución completa de JS en `gastos-medicos/habitaciones/detalle` para reactivar botones, modales y cargas de farmacia/insumos/laboratorios.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
+- Decisiones: se elimina un `</div>` sobrante inmediatamente antes del bloque `<script>`; ese cierre adelantaba el fin de `th:fragment="content"` y dejaba el script fuera del DOM renderizado, causando `window.__gmTotalInterv = undefined`, ausencia de `fetch` a `/api/...` y botones sin respuesta.
+- Pendientes: validación manual en navegador de GM detalle (hard refresh) confirmando que `window.__gmTotalInterv` ya tenga valor numérico y que los listados salgan de “Cargando...”.
+
+### 2026-04-20 - GM farmacia: carga robusta para evitar bloqueo en "Cargando items..."
+- Objetivo: evitar que los listados de farmacia queden pegados cuando falla alguna inicializacion JS o cuando un endpoint demora/falla.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
+- Decisiones: se encapsula la inicializacion de secciones en `safeInit` para que un error no detenga el resto; farmacia se inicializa primero; la busqueda de items ahora usa `try/catch` con timeout (10s) y fallback visual (`No se pudieron cargar los items.`).
+- Pendientes: validacion manual en navegador con inventario origen `ENFERMERIA` y farmacia al publico para confirmar carga normal y fallback controlado.
+
+### 2026-04-20 - GM modales requeridos: cierre de respaldo + init tolerante a fallos
+- Objetivo: evitar bloqueo del modal (sin cerrar al clicar fuera/Entendido) y asegurar que carguen listados aunque falle alguna inicializacion.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
+- Decisiones: se agrega cierre directo por `onclick` en backdrop/botones de `gmModalIngresoRequerido` y `gmModalEgresoRequerido` como respaldo; se reemplaza arranque por `initGmPage()` con guard y `safeInit` para todos los bloques, inicializando modales primero y ejecutando fallback de carga inicial de insumos/laboratorios/farmacia.
+- Pendientes: validar en UI que al abrir modal requerido cierre con `Entendido` y clic fuera, y que los bloques de farmacia/insumos ya no queden pegados en `Cargando...`.
+
+### 2026-04-20 - Date picker: placeholder neutro con guion
+- Objetivo: reemplazar el texto por defecto "Seleccionar fecha" por `-` en date pickers.
+- Archivos tocados: `src/main/resources/static/js/app.js`, `src/main/resources/templates/layout/page.html`.
+- Decisiones: se normaliza placeholder base en JS (`/^seleccionar fecha/i -> '-'`) y se incrementa `staticVersion` a `medident-static-v14`.
+- Pendientes: validación visual rápida en formularios con date picker para confirmar consistencia del placeholder.
+
+### 2026-04-20 - GM modal de ingreso: correccion de anidado HTML
+- Objetivo: restaurar visibilidad del modal centrado+blur de ingreso requerido en Gastos Médicos.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
+- Decisiones: se corrige cierre faltante de `</div>` en `gmModalPacienteRequerido` para evitar que `gmModalIngresoRequerido` quedara anidado dentro de un modal oculto.
+- Pendientes: validación visual en GM repitiendo intento de agregar ítem sin ingreso.
+
+### 2026-04-20 - Modal requerido: apertura server-side sin depender de JS
+- Objetivo: garantizar visualización del modal centrado+blur de ingreso/egreso requerido aunque el script del navegador falle.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: `gmModalIngresoRequerido` y `gmModalEgresoRequerido` ahora agregan `is-open` desde Thymeleaf con `th:classappend` cuando vienen flashes `showIngresoRequeridoModal`/`showEgresoRequeridoModal`.
+- Pendientes: validar flujo final en navegador en ambos módulos con cuenta sin ingreso y sin egreso.
+
+### 2026-04-20 - GM/Emergencia: guard-rail server para ingreso/egreso con apertura modal por flash
+- Objetivo: asegurar que el mensaje centrado+blur aparezca aunque falle cualquier validación JS en cliente.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: los endpoints de agregar ítems/honorarios y finalizar ahora validan en backend `fechaHoraIngreso`/`fechaHoraEgreso`; cuando falta dato se redirige con flash (`showIngresoRequeridoModal` / `showEgresoRequeridoModal`) y la vista abre automáticamente el modal requerido al cargar.
+- Pendientes: validar en QA ambos escenarios (agregar sin ingreso / finalizar sin egreso) en GM y Emergencia, incluyendo intento desde honorarios manuales.
+
 ### 2026-04-20 - GM/Emergencia: bloqueo por ingreso/egreso reforzado y cache busting global
 - Objetivo: restaurar aviso de bloqueo al agregar ítems sin ingreso y al finalizar cuenta sin egreso en paciente ya asignado/registrado.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/layout/page.html`.

@@ -630,7 +630,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const submitCode = picker.getAttribute('data-submit');
             const submitFormMode = picker.getAttribute('data-submit-form');
             const baseLabelText = (label ? (label.textContent || '').trim() : '');
-            const placeholderText = (picker.getAttribute('data-placeholder') || baseLabelText || 'Seleccionar fecha').trim();
+            const normalizedBaseLabel = /^seleccionar fecha/i.test(baseLabelText) ? '-' : baseLabelText;
+            const placeholderText = (picker.getAttribute('data-placeholder') || normalizedBaseLabel || '-').trim();
 
             if (!hiddenInput || !trigger || !label || !popover || !title || !grid) return;
 

@@ -5,6 +5,15 @@ Objetivo: lectura diaria de bajo costo de tokens.
 - 2026-04-20: En perfil `dev` se aplica script local idempotente para quitar `NOT NULL` en `cal_procedimiento.habitacion_id` y evitar 500 al crear cirugia sin habitacion.
 - 2026-04-20: Notas Operatorias restaura confirmacion al exportar PDF con adjuntos y ahora `includeImages` incluye imagenes OPERATORIA + listado de documentos no imagen.
 - 2026-04-20: GM/Emergencia refuerzan bloqueo UI por ingreso/egreso con campos canónicos y honorarios deja de saltar validaciones; `page.html` sube a `medident-static-v13`.
+- 2026-04-20: GM/Emergencia agregan guard-rail server para bloquear agregar/finalizar sin ingreso/egreso y abrir modal centrado por flash al recargar.
+- 2026-04-20: Modales de ingreso/egreso requerido también abren por render server-side (`th:classappend is-open`) para no depender de JS cliente.
+- 2026-04-20: GM corrige cierre HTML faltante que anidaba `gmModalIngresoRequerido` dentro de `gmModalPacienteRequerido` e impedía su visualización.
+- 2026-04-20: Date picker global cambia placeholder por defecto de "Seleccionar fecha" a `-` y sube estáticos a `medident-static-v14`.
+- 2026-04-20: GM farmacia robustece inicialización JS y búsqueda con timeout/fallback para evitar que los listados queden pegados en "Cargando items...".
+- 2026-04-20: GM detalle corrige `</div>` extra antes del `<script>` que sacaba el JS del fragmento y dejaba sin funcionar botones ni cargas de farmacia/hospitalización.
+- 2026-04-20: GM y Emergencia guardan ingreso/egreso en tiempo real al seleccionar fecha/hora usando `paciente/autoguardar` con parámetros canónicos.
+- 2026-04-20: Layout global sube `staticVersion` a `medident-static-v15` para forzar cache busting de estáticos.
+- 2026-04-20: GM agrega cierre de respaldo en modales de ingreso/egreso y arranque tolerante a fallos para no bloquear carga de items por errores de inicialización.
 - 2026-04-19: Se implementa modulo operativo `ops/backup` con backup diario cifrado a OneDrive (PostgreSQL + Supabase Storage), restore verificable y script de tarea programada.
 - 2026-04-19: Backup agrega modo cloud 24/7 por internet a OneDrive via `rclone` para no depender de PC encendida.
 - 2026-04-19: Backup queda operativo en modo `storage-only` (Supabase Storage -> OneDrive cifrado), con prueba real OK, restore seguro de archivos OK y tarea diaria `MultimedicaQuiche-Backup-Diario`.
