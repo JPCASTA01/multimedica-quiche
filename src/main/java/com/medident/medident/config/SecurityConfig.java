@@ -352,8 +352,7 @@ public class SecurityConfig {
                                 "/img/**",
                                 "/images/**",
                                 "/webjars/**",
-                                "/favicon.ico",
-                                "/uploads/**"
+                                "/favicon.ico"
                         ).permitAll()
 
                         .requestMatchers("/login", "/error", "/acceso-denegado").permitAll()

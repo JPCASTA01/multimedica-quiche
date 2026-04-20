@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.util.Optional;
 
@@ -49,6 +50,8 @@ public class DataLoader implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        validarSeedSeguro();
+
         Clinica clinicaBase = seedEnabled
                 ? getOrCreateClinicaBase()
                 : clinicaRepository.findAll().stream().findFirst().orElse(null);
@@ -120,6 +123,18 @@ public class DataLoader implements CommandLineRunner {
 
         if (changed) {
             usuarioRepository.save(admin);
+        }
+    }
+
+    private void validarSeedSeguro() {
+        if (!seedEnabled) {
+            return;
+        }
+
+        if (!StringUtils.hasText(adminDefaultPassword)) {
+            throw new IllegalStateException(
+                    "app.seed.enabled=true requiere app.seed.admin.password via entorno (APP_SEED_ADMIN_PASSWORD)."
+            );
         }
     }
 
