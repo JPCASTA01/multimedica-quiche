@@ -28,9 +28,8 @@
                 <input type="hidden" name="size" th:value="${pageSize}">
 
                 <div class="search-actions">
-                    <button class="btn btn-primary" type="submit">Buscar</button>
                     <a class="btn btn-outline" th:href="@{/pacientes}">Limpiar</a>
-                    <a class="btn btn-navy"
+                    <a class="btn" style="background:#1f6b3a; border-color:#1f6b3a; color:#ffffff;"
                        th:href="@{/pacientes/excel(buscar=${buscar})}">
                         Exportar Excel
                     </a>
@@ -123,11 +122,6 @@
                     <tr th:if="${#lists.isEmpty(pacientes)}">
                         <td colspan="13" style="text-align:center; color:#64748b; padding:22px;">
                             No hay pacientes registrados.
-                        </td>
-                    </tr>
-                    <tr id="liveNoMatchesRow" style="display:none;">
-                        <td colspan="13" style="text-align:center; color:#64748b; padding:22px;">
-                            No hay pacientes que coincidan con la búsqueda en esta página.
                         </td>
                     </tr>
                     </tbody>
@@ -298,41 +292,24 @@
         });
 
         (function(){
+            const form = document.getElementById('pacientesSearchForm');
             const input = document.getElementById('liveSearch');
-            const table = document.getElementById('patientsTable');
-            if(!input || !table) return;
+            if(!form || !input) return;
 
-            const noMatchesRow = document.getElementById('liveNoMatchesRow');
-            const rows = Array.from(table.querySelectorAll('tbody tr[data-search]'));
+            let debounceTimer = null;
+            let ultimaBusquedaEnviada = (input.value || '').trim();
 
-            const normalize = (value) => {
-                if(!value) return '';
-                return value
-                    .toString()
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .toLowerCase()
-                    .trim();
+            const enviarBusqueda = () => {
+                const actual = (input.value || '').trim();
+                if(actual === ultimaBusquedaEnviada) return;
+                ultimaBusquedaEnviada = actual;
+                form.requestSubmit();
             };
 
-            const applyFilter = () => {
-                const q = normalize(input.value);
-                let visible = 0;
-
-                rows.forEach((row) => {
-                    const hay = normalize(row.getAttribute('data-search'));
-                    const match = !q || hay.includes(q);
-                    row.style.display = match ? '' : 'none';
-                    if(match) visible++;
-                });
-
-                if(noMatchesRow){
-                    noMatchesRow.style.display = (rows.length > 0 && visible === 0) ? '' : 'none';
-                }
-            };
-
-            input.addEventListener('input', applyFilter);
-            applyFilter();
+            input.addEventListener('input', () => {
+                window.clearTimeout(debounceTimer);
+                debounceTimer = window.setTimeout(enviarBusqueda, 320);
+            });
         })();
 
     </script>

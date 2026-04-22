@@ -12,6 +12,30 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ---
 
+### 2026-04-21 - Guia de migracion para nueva empresa (clon por empresa)
+- Objetivo: documentar una ruta unica, ejecutable y reversible para adaptar el sistema a una nueva empresa y habilitar pruebas locales + preparacion de produccion.
+- Archivos tocados: `docs/GUIA_MIGRACION_NUEVA_EMPRESA.md`.
+- Decisiones: se define guia en 9 bloques (alcance, datos obligatorios, adaptacion tecnica minima, pruebas locales, produccion Render+Supabase, riesgos, checklist Go/No-Go, bitacora y comandos de referencia); se mantiene compatibilidad interna `com.medident...` y `medident.*` sin enfoque multitenant.
+- Pendientes: completar datos reales de la nueva empresa (branding, dominio, correo, buckets y secretos) y ejecutar smoke test en entorno clonado.
+
+### 2026-04-21 - GM/Emergencia: encabezado vuelve a flujo normal (sin sticky) y tarjeta centrada en contenedor propio
+- Objetivo: retirar el comportamiento sticky del encabezado para evitar traslapes y dejar la tarjeta de encabezado centrada con separación uniforme dentro de su propio contenedor.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se agrega `gm-head-container` (centrado con padding simétrico de 4 lados), se mantiene la tarjeta de encabezado como bloque normal de la página, `setupStickyHeadBehavior()` pasa a modo no-op (solo limpia clases/placeholders), y la navegación activa por scroll se recalibra usando offset del `topbar` sin lógica `fixed`.
+- Pendientes: validación visual en ambas vistas (desktop + sidebar abierta) confirmando centrado del encabezado y que los hipervínculos sigan cambiando de estado al bajar por secciones.
+
+### 2026-04-21 - GM/Emergencia: encabezado sin tarjeta visual y altura compacta
+- Objetivo: quitar el aspecto de tarjeta del encabezado superior y compactar su altura para aprovechar más espacio vertical.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: el bloque superior deja de renderizarse como `card`; se conserva el contenedor dedicado (`gm-head-container`) y se imprimen título/acciones/tabs directamente en él con estilos planos (`background/border/shadow: none`) y paddings/márgenes reducidos en desktop y móvil.
+- Pendientes: validación visual rápida con sidebar abierta/cerrada para confirmar alineación y densidad vertical esperada.
+
+### 2026-04-21 - Pacientes: busqueda en vivo server-side global y simplificacion de acciones
+- Objetivo: hacer que la busqueda en vivo consulte toda la base de pacientes (no solo filas visibles en pagina) y simplificar acciones de filtro.
+- Archivos tocados: `src/main/resources/templates/pacientes/lista.html`.
+- Decisiones: se elimina el boton `Buscar`; `liveSearch` ahora dispara envio del formulario con debounce (320ms) para reutilizar el filtro server-side existente (`/pacientes?buscar=...`), se retira la fila auxiliar de "coincidencias en esta pagina", y `Exportar Excel` cambia a fondo verde oscuro.
+- Pendientes: validacion manual en navegador confirmando que al escribir se refresca listado desde servidor y que `Limpiar`/`Exportar Excel` mantienen el flujo esperado.
+
 ### 2026-04-20 - Cache busting global: `staticVersion` a `medident-static-v15`
 - Objetivo: forzar recarga de estáticos (`app.js`/`app.css`) tras ajustes de comportamiento en vistas de GM/Emergencia.
 - Archivos tocados: `src/main/resources/templates/layout/page.html`.
@@ -222,3 +246,45 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
 - Decisiones: se evita recursividad de submit al validar coincidencia de doctor (JSON) agregando compuerta `allowHonorarioSubmit` y helper `submitHonorarioForm()` para reenviar solo una vez sin ciclo infinito.
 - Pendientes: validacion manual en navegador de 3 casos por modulo (externo sin coincidencia, externo con coincidencia UNIQUE, externo con coincidencia MULTIPLE).
+
+### 2026-04-21 - Layout global: favicon institucional en pestana del navegador
+- Objetivo: mostrar el icono institucional en la pestana del navegador para todas las vistas que usan el layout global.
+- Archivos tocados: `src/main/resources/templates/layout/page.html`.
+- Decisiones: se agrega `<link rel="icon" type="image/webp">` en el `<head>` apuntando a `/img/Logo-Icono.webp` con parametro `v=${staticVersion}` para cache busting coherente con el resto de estaticos.
+- Pendientes: validacion visual en navegador (hard refresh) para confirmar refresco de favicon en pestanas ya abiertas.
+
+### 2026-04-21 - Login: favicon institucional en vista de autenticacion
+- Objetivo: corregir inconsistencia del icono de pestana que no se aplicaba en la pantalla de Login.
+- Archivos tocados: `src/main/resources/templates/login.html`.
+- Decisiones: `login.html` ahora define `staticVersion='medident-static-v15'` en `<head>` y agrega `<link rel="icon" type="image/webp">` hacia `/img/Logo-Icono.webp(v=${staticVersion})`.
+- Pendientes: validar en navegador que la pestana de `/login` refleje el icono tras recarga forzada.
+
+### 2026-04-21 - Auditoria (General): ajuste de columnas y legibilidad en tabla
+- Objetivo: optimizar lectura operativa en la grilla de auditoria priorizando espacio para Resumen y alineacion visual consistente.
+- Archivos tocados: `src/main/resources/templates/general/auditoria.html`.
+- Decisiones: en "Registro afectado" se normaliza etiqueta para mostrar solo nombre de habitacion (removiendo duplicado "Habitación Habitación" y sufijo de id `(#...)`); se recentran encabezados/datos de "Fecha y hora" y "Detalle"; boton "Ver detalle" queda centrado; se redistribuyen anchos de columnas para hacer mas estrechas Fecha/Estado y ampliar Resumen.
+- Pendientes: validacion visual en navegador con distintos largos de texto para confirmar que no haya truncamientos no deseados.
+
+### 2026-04-21 - GM/Emergencia: navegación lateral por secciones y ampliación de listados a 15
+- Objetivo: reducir scroll manual en cuentas largas con acceso rápido por secciones y mejorar visibilidad/selección de items frecuentes en farmacia e insumos.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se agrega sidebar derecho fijo con botones por sección (estado activo dinámico por scroll + click), se mantiene compatibilidad con tabs superiores existentes, se amplía a 15 el despliegue inicial en Farmacia Global/Farmacia al Público/Hospitalización e insumos, y se agrega contenedor con scroll vertical visible para la tabla de items agregados en Farmacia Global.
+- Pendientes: validación visual en navegador desktop/móvil para confirmar superposición nula del sidebar y fluidez del resaltado activo en scroll prolongado.
+
+### 2026-04-21 - GM/Emergencia: criterio server-side deterministico por frecuencia real para top de farmacia/insumos
+- Objetivo: mover al backend el criterio de priorizacion para que los listados iniciales de Farmacia Global/Farmacia al Público/Hospitalización e insumos sean estables y basados en uso real.
+- Archivos tocados: `src/main/java/com/medident/medident/repositories/MedicamentoRepository.java`, `src/main/java/com/medident/medident/services/GmFarmaciaInternaService.java`, `src/main/java/com/medident/medident/controllers/GmFarmaciaInternaApiController.java`, `src/main/java/com/medident/medident/controllers/EmFarmaciaExternaApiController.java`, `src/main/java/com/medident/medident/repositories/InsumoRepository.java`, `src/main/java/com/medident/medident/services/InsumoService.java`, `src/main/java/com/medident/medident/controllers/InsumoApiController.java`.
+- Decisiones: farmacia interna/publica ahora se ordena por suma historica de cantidad consumida/vendida (subquery sobre `VentaFarmaciaDetalle`) con desempate por nombre; insumos se ordenan por frecuencia acumulada de historico GM (`insumosDetalleJson`) + cuentas activas GM/EM (`cargosExtras` tipo `INSUMO`) y desempate deterministico por titulo/id; los endpoints API de insumos y farmacia elevan limite a 15.
+- Pendientes: validacion funcional en navegador con datos reales para confirmar que el top refleja patron operativo esperado por clinica y ajustar ventana temporal si se requiere (actual 18 meses en insumos).
+
+### 2026-04-21 - GM/Emergencia: navegación superior sticky (sin sidebar) y botón limpiar con icono
+- Objetivo: recuperar espacio horizontal eliminando sidebar, mantener navegación rápida desde hipervínculos superiores y mejorar acción de limpieza con iconografía compacta.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se retira sidebar lateral; la barra de hipervínculos superior pasa a contenedor `sticky` con estilo activo/inactivo institucional (activo verde oscuro con texto blanco, inactivo blanco con contorno verde grueso), animación hover y estado activo sincronizado por scroll + click con offset por altura sticky para evitar secciones tapadas; botón superior `Limpiar habitación` cambia a versión circular rojo oscuro con icono de escoba y `aria-label`/`title` de accesibilidad.
+- Pendientes: validación visual final en navegador con distintas resoluciones para calibrar con precisión la distancia `top` del sticky respecto al header global.
+
+### 2026-04-21 - GM/Emergencia: encabezado sticky completo y corrección de hipervínculos por scroll/click
+- Objetivo: fijar el bloque superior completo (título + acciones + navegación), recuperar navegación funcional por anclas y depurar espacio en Emergencia.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se convierte en sticky el encabezado completo solicitado; los hipervínculos superiores vuelven a navegación nativa por ancla (sin bloqueo de click) y el estado activo se sincroniza con `scroll/hash`; se agrega `scroll-margin-top` en secciones para compensar el sticky; en Emergencia se elimina el hipervínculo `Encamamiento` de la barra superior.
+- Pendientes: validación visual en navegador con scroll largo para confirmar offsets exactos del sticky según resolución.

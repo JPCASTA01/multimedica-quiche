@@ -27,10 +27,10 @@ public class EmFarmaciaExternaApiController {
     ) {
         String query = (q == null) ? "" : q.trim();
 
-        return medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.PUBLICO, query)
+        return medicamentoRepository.buscarEnInventarioPorUso(null, TipoFarmacia.PUBLICO, query)
                 .stream()
                 .filter(m -> m != null && m.getId() != null)
-                .limit(10)
+                .limit(15)
                 .map(FarmaciaExternaDto::from)
                 .toList();
     }

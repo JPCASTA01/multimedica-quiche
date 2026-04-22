@@ -25,7 +25,7 @@ public class GmFarmaciaInternaService {
     public List<Medicamento> buscar(Long clinicaId, String q, int limit) {
         String query = (q == null) ? "" : q.trim();
 
-        List<Medicamento> list = medicamentoRepository.buscarEnInventario(
+        List<Medicamento> list = medicamentoRepository.buscarEnInventarioPorUso(
                 clinicaId,
                 TipoFarmacia.INTERNA,
                 query

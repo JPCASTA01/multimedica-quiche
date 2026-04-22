@@ -7,6 +7,13 @@ Objetivo: reducir consumo de contexto/tokens sin bajar seguridad tecnica.
 - Prohibido leer archivos >500 lineas completos en primera pasada.
 - Si falta contexto, abrir solo bloques puntuales.
 
+## Politica anti-bloqueos (obligatoria)
+- Preferir ruta fija por modulo antes de busquedas globales (controller + template/servicio principal).
+- Si una busqueda/comando de exploracion falla una vez (permisos/sandbox), no insistir con variantes costosas.
+- Aplicar fallback inmediato a lectura directa de archivos objetivo.
+- Evitar recorridos recursivos amplios salvo ambiguedad real o auditoria.
+- Ejecutar solo comandos indispensables para implementar, validar y cerrar la tarea.
+
 ## Politica de exploracion para agentes
 1. Buscar ubicaciones (`controller`, `service`, `template`) y no volcar bloques largos.
 2. Abrir solo rangos necesarios (metodo, endpoint, seccion).

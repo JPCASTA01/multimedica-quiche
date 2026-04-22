@@ -33,7 +33,7 @@ public class InsumoApiController {
         Long clinicaId = clinicaId(usuario);
 
         String query = q == null ? "" : q.trim();
-        int limite = query.isEmpty() ? 5 : 10;
+        int limite = 15;
 
         return insumoService.buscar(clinicaId, query, limite)
                 .stream()

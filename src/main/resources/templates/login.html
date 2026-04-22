@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
+<head th:with="staticVersion='medident-static-v15'">
     <meta charset="UTF-8">
     <title>Iniciar sesión - Multimedica Quiche</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/webp" th:href="@{/img/Logo-Icono.webp(v=${staticVersion})}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
 
     <style>

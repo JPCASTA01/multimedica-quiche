@@ -2,6 +2,13 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-04-21: Se crea `docs/GUIA_MIGRACION_NUEVA_EMPRESA.md` con playbook de clon por empresa para adaptacion, pruebas locales y salida a produccion en Render + Supabase.
+- 2026-04-21: Layout global configura favicon institucional (`/img/Logo-Icono.webp`) en `page.html` con versionado de estaticos para reflejar icono en pestana.
+- 2026-04-21: Login agrega favicon institucional en `login.html` para unificar icono de pestana en la pantalla de autenticacion.
+- 2026-04-21: Auditoria (General) ajusta tabla: Registro afectado muestra nombre de habitacion, se recentran Fecha/Detalle y se redistribuyen anchos para ampliar Resumen.
+- 2026-04-21: Pacientes cambia a busqueda en vivo contra servidor (toda la BD), elimina boton Buscar y deja Exportar Excel en verde oscuro.
+- 2026-04-21: GM/Emergencia desactivan sticky del encabezado y centran su tarjeta en contenedor propio, manteniendo navegación de tabs por scroll/ancla sin traslapes.
+- 2026-04-21: GM/Emergencia quitan apariencia de tarjeta en encabezado superior y compactan altura (menos padding/margen) dejando contenido directo en el contenedor creado.
 - 2026-04-20: En perfil `dev` se aplica script local idempotente para quitar `NOT NULL` en `cal_procedimiento.habitacion_id` y evitar 500 al crear cirugia sin habitacion.
 - 2026-04-20: Notas Operatorias restaura confirmacion al exportar PDF con adjuntos y ahora `includeImages` incluye imagenes OPERATORIA + listado de documentos no imagen.
 - 2026-04-20: GM/Emergencia refuerzan bloqueo UI por ingreso/egreso con campos canónicos y honorarios deja de saltar validaciones; `page.html` sube a `medident-static-v13`.
@@ -55,3 +62,10 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 
 
 - 2026-04-19: Ajuste final de codificacion en PDF/Excel de notas (tildes, ñ, viñeta y textos clinicos) usando literales Unicode seguros en CirugiasController.
+- 2026-04-21: GM/Emergencia agregan sidebar derecho con navegación activa por scroll/click, elevan a 15 los listados iniciales de farmacia/insumos y añaden scroll visible en tabla de Farmacia Global.
+- 2026-04-21: Top inicial de Farmacia Global/Público e Insumos pasa a criterio server-side por frecuencia real (determinístico) y endpoints suben límite a 15.
+- 2026-04-21: GM/Emergencia retiran sidebar, migran navegación a tabs superiores sticky con activo por scroll/click y convierten botón superior de limpiar a icono circular de escoba rojo oscuro.
+- 2026-04-21: GM/Emergencia fijan encabezado completo (título/acciones/tabs), reparan hipervínculos por ancla con activo por scroll/hash y Emergencia elimina link superior de Encamamiento.
+- 2026-04-21: Encabezado sticky de GM/Emergencia pasa a tarjeta propia; mini meta reduce tipografía e incorpora Paciente + Edad junto a Estado.
+- 2026-04-21: Ajuste fino sticky GM/Emergencia: encabezado se pega al borde superior del contenedor (margen compensado), calcula offset dinámico según altura real de topbar y recalibra scroll-margin/activo por sección.
+- 2026-04-21: Sticky de encabezado GM/Emergencia corrige anclaje: inicia al borde superior del container (sin margen negativo) y usa offset por 	opbar.bottom para evitar quedar oculto.

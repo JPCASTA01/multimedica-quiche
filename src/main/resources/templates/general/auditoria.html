@@ -51,20 +51,20 @@
                 .auditoria-table tbody tr + tr td{ border-top:1px solid #e5e7eb; }
                 .col-sep{ width:18px; min-width:18px; max-width:18px; text-align:center; color:#cbd5e1; font-weight:900; font-size:15px; padding-left:0 !important; padding-right:0 !important; }
                 .td-center{ text-align:center; }
-                .td-fecha{ width:14%; }
-                .td-usuario{ width:16%; }
-                .td-accion{ width:11%; }
-                .td-registro{ width:17%; }
-                .td-resumen{ width:28%; }
-                .td-estado{ width:7%; }
-                .td-detalle{ width:7%; }
+                .td-fecha{ width:11%; text-align:center; }
+                .td-usuario{ width:15%; }
+                .td-accion{ width:10%; }
+                .td-registro{ width:14%; }
+                .td-resumen{ width:35%; }
+                .td-estado{ width:6%; }
+                .td-detalle{ width:9%; text-align:center; }
                 .fecha-main{ font-weight:900; color:#1f2937; line-height:1.1; }
                 .fecha-sub{ margin-top:4px; font-size:.8rem; font-weight:700; color:#64748b; line-height:1.1; }
                 .badge{ display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:6px 12px; border-radius:999px; font-size:.78rem; font-weight:900; letter-spacing:.02em; border:1px solid transparent; white-space:nowrap; }
                 .badge-ok{ background:rgba(33,69,53,.12); color:#214535; border-color:rgba(33,69,53,.18); }
                 .badge-error{ background:rgba(127,29,29,.10); color:#7f1d1d; border-color:rgba(127,29,29,.16); }
                 .audit-summary{ line-height:1.45; color:#334155; }
-                .audit-detail-btn{ min-height:34px; padding:6px 12px; font-size:.78rem; font-weight:800; background:#0b1f3a; border-color:#0b1f3a; color:#fff; }
+                .audit-detail-btn{ min-height:34px; padding:6px 12px; font-size:.78rem; font-weight:800; background:#0b1f3a; border-color:#0b1f3a; color:#fff; display:inline-flex; align-items:center; justify-content:center; margin:0 auto; }
                 .audit-detail-btn:hover{ background:#09172d; border-color:#09172d; color:#fff; }
                 .audit-modal-backdrop{ position:fixed; inset:0; background:rgba(11,31,58,.40); backdrop-filter:blur(6px); z-index:1200; display:none; align-items:center; justify-content:center; padding:24px; }
                 .audit-modal{ width:min(980px, 100%); max-height:min(85vh, 100%); overflow:auto; background:#fff; border-radius:26px; border:1px solid #dbe3ef; box-shadow:0 24px 70px rgba(15,23,42,.20); padding:22px; }
@@ -172,7 +172,7 @@
                     <table class="table auditoria-table">
                         <thead>
                         <tr>
-                            <th>Fecha y hora</th>
+                            <th class="td-center">Fecha y hora</th>
                             <th class="col-sep">|</th>
                             <th>Usuario</th>
                             <th class="col-sep">|</th>
@@ -182,9 +182,9 @@
                             <th class="col-sep">|</th>
                             <th>Resumen</th>
                             <th class="col-sep">|</th>
-                            <th>Estado</th>
+                            <th class="td-center">Estado</th>
                             <th class="col-sep">|</th>
-                            <th>Detalle</th>
+                            <th class="td-center">Detalle</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -206,7 +206,14 @@
                             <td class="col-sep">|</td>
                             <td class="td-center td-accion" th:text="${r.accion}">ACCION</td>
                             <td class="col-sep">|</td>
-                            <td class="td-center td-registro" th:text="${r.entidadEtiqueta}">Registro</td>
+                            <td class="td-center td-registro"
+                                th:text="${r.entidadEtiqueta != null
+                                    ? #strings.replace(
+                                        #strings.substringBefore(r.entidadEtiqueta, ' (#'),
+                                        'Habitación Habitación',
+                                        'Habitación'
+                                      )
+                                    : '-'}">Registro</td>
                             <td class="col-sep">|</td>
                             <td class="audit-summary td-resumen" th:text="${r.resumen}">Resumen</td>
                             <td class="col-sep">|</td>

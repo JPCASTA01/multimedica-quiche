@@ -62,3 +62,11 @@ Regla de escalamiento:
 - Trabajo paso a paso.
 - Priorizar coherencia del sistema sobre velocidad.
 - Si una tarea toca varios modulos, revisar 1-2 archivos por iteracion.
+
+## Anti-bloqueos y ahorro de tokens/contexto
+- Preferir ruta fija por modulo antes de buscar globalmente (controller + template/servicio principal del flujo).
+- Si una busqueda/comando de exploracion falla 1 vez (permisos/sandbox), no reintentar variantes costosas; cambiar de inmediato a lectura directa de archivos objetivo.
+- Mantener politica de exploracion minima: 2 documentos obligatorios + 1-2 archivos nucleo + 1 busqueda dirigida maxima.
+- Evitar recorridos recursivos amplios salvo ambiguedad real o auditoria.
+- No abrir archivos grandes completos en primera pasada; leer bloques puntuales por metodo/endpoint/seccion.
+- En cada tarea, ejecutar solo los comandos indispensables para implementar, validar y cerrar (sin pasos redundantes).

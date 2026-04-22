@@ -25,7 +25,7 @@ public class GmFarmaciaInternaApiController {
         String query = (q == null) ? "" : q.trim();
 
         // Si está vacío, igual devolvemos 10 (para poblar la lista con scroll)
-        return farmaciaInternaService.buscar(clinicaId, query, 10)
+        return farmaciaInternaService.buscar(clinicaId, query, 15)
                 .stream()
                 .map(SuggestDto::from)
                 .toList();

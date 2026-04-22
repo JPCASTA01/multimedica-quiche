@@ -33,6 +33,28 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
 
     @Query("""
             select m from Medicamento m
+            where (:clinicaId is null or m.clinica.id = :clinicaId)
+              and m.tipoFarmacia = :tipoFarmacia
+              and (
+                    lower(m.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            order by
+              (
+                select coalesce(sum(d.cantidad), 0)
+                from VentaFarmaciaDetalle d
+                join d.venta v
+                where d.medicamento.id = m.id
+                  and (:clinicaId is null or v.clinica.id = :clinicaId)
+              ) desc,
+              m.nombre asc
+            """)
+    List<Medicamento> buscarEnInventarioPorUso(@Param("clinicaId") Long clinicaId,
+                                               @Param("tipoFarmacia") TipoFarmacia tipoFarmacia,
+                                               @Param("q") String q);
+
+    @Query("""
+            select m from Medicamento m
             where m.clinica.id = :clinicaId
               and m.tipoFarmacia = :tipoFarmacia
               and lower(m.nombre) = lower(:nombre)
