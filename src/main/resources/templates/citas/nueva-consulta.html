@@ -101,9 +101,13 @@
       box-shadow:0 10px 30px rgba(0,0,0,.10);
       padding:6px;
       max-height:260px;
-      overflow:auto;
+      overflow-x:hidden;
+      overflow-y:auto;
+      -ms-overflow-style:none;
+      scrollbar-width:none;
       display:none;
     }
+    .ac-list::-webkit-scrollbar{ width:0; height:0; }
 
     .ac-item{
       border-radius:10px;

@@ -71,3 +71,5 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-04-21: Sticky de encabezado GM/Emergencia corrige anclaje: inicia al borde superior del container (sin margen negativo) y usa offset por 	opbar.bottom para evitar quedar oculto.
 - 2026-04-23: GM/Emergencia limpian prefijo duplicado en título de habitación, laboratorios pasan a top 10 por uso en API/UI y Pacientes deja búsqueda en vivo para operar solo con Enter.
 - 2026-04-23: Perfil `dev` fuerza Supabase Storage desactivado en `SupabaseConfig` para no depender de variables globales `SUPABASE_*` y evitar fallas de arranque local.
+- 2026-04-24: GM/Emergencia/Nueva Consulta/Nuevo Procedimiento habilitan scroll invisible en sugerencias de Paciente registrado para permitir navegar coincidencias largas sin mostrar barra.
+- 2026-04-24: Consultas cambia acción por fila de "Paciente" a "Atencion" con botón azul marino y texto blanco, manteniendo el resto de acciones.

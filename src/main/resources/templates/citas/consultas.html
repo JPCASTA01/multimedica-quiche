@@ -233,10 +233,10 @@
                             <td class="td-center td-acciones">
                                 <div class="row-actions">
 
-                                    <a class="action-link action-link-green"
+                                    <a class="action-link action-link-atencion"
                                        th:if="${r.pacienteId != null}"
                                        th:href="@{/pacientes/{id}/atencion(id=${r.pacienteId})}">
-                                        Paciente
+                                        Atencion
                                     </a>
 
                                     <span class="action-sep"
@@ -577,6 +577,17 @@
                 .action-link-green:hover{
                     background:#14532d;
                     border-color:#14532d;
+                }
+
+                .action-link-atencion{
+                    background:#0b1f3f;
+                    border-color:#0b1f3f;
+                    color:#fff;
+                }
+
+                .action-link-atencion:hover{
+                    background:#0a1830;
+                    border-color:#0a1830;
                 }
 
                 .action-sep{

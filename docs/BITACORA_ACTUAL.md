@@ -300,3 +300,15 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: `src/main/java/com/medident/medident/config/SupabaseConfig.java`.
 - Decisiones: en `supabaseRestClient(...)` se fuerza `supabase.storage.enabled=false` cuando el perfil activo es `dev`; además, el `RestClient` en modo storage desactivado se construye sin headers de Supabase y con base URL segura por defecto (`http://localhost`) para evitar NPE por `supabase.url` ausente.
 - Pendientes: validar en IntelliJ (perfil `dev`) que el arranque ya no falle por `supabase.storage.bucket.*` aunque haya variables `SUPABASE_*` en el entorno de usuario.
+
+### 2026-04-24 - Paciente registrado: scroll invisible en listas de coincidencias (GM, Emergencia, Nueva Consulta, Nuevo Procedimiento)
+- Objetivo: habilitar desplazamiento cuando hay muchas coincidencias al buscar paciente registrado, manteniendo la barra de scroll oculta para preservar el diseño.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/citas/nueva-consulta.html`, `src/main/resources/templates/citas/nuevo-procedimiento.html`.
+- Decisiones: en los paneles de sugerencias de paciente (`.gm-ac-panel`, `.ac-list`, `.suggest-list`) se reemplaza `overflow` bloqueante por `overflow-y:auto` + `overflow-x:hidden` y se aplica ocultamiento cross-browser de barra (`scrollbar-width:none`, `-ms-overflow-style:none`, `::-webkit-scrollbar{width:0;height:0}`) para mantener scroll funcional sin barra visible.
+- Pendientes: validación manual en UI con búsquedas de 6+ coincidencias (ej. "Sebastian") en los cuatro flujos para confirmar comportamiento consistente con mouse wheel/touchpad/táctil.
+
+### 2026-04-24 - Consultas: acción "Paciente" renombrada a "Atencion" con estilo azul marino
+- Objetivo: ajustar la acción por fila en el módulo de Consultas para que el acceso al expediente/atención del paciente use la etiqueta "Atencion" con identidad visual solicitada (azul marino + texto blanco).
+- Archivos tocados: `src/main/resources/templates/citas/consultas.html`.
+- Decisiones: se renombra el texto del enlace de acción de `Paciente` a `Atencion`; se agrega clase dedicada `.action-link-atencion` con fondo/borde `#0b1f3f`, texto blanco y hover `#0a1830`, manteniendo `Editar` y eliminar sin cambios.
+- Pendientes: validación visual en lista de consultas para confirmar contraste/legibilidad en escritorio y móvil.
