@@ -291,27 +291,6 @@
             }
         });
 
-        (function(){
-            const form = document.getElementById('pacientesSearchForm');
-            const input = document.getElementById('liveSearch');
-            if(!form || !input) return;
-
-            let debounceTimer = null;
-            let ultimaBusquedaEnviada = (input.value || '').trim();
-
-            const enviarBusqueda = () => {
-                const actual = (input.value || '').trim();
-                if(actual === ultimaBusquedaEnviada) return;
-                ultimaBusquedaEnviada = actual;
-                form.requestSubmit();
-            };
-
-            input.addEventListener('input', () => {
-                window.clearTimeout(debounceTimer);
-                debounceTimer = window.setTimeout(enviarBusqueda, 320);
-            });
-        })();
-
     </script>
 
 </div>

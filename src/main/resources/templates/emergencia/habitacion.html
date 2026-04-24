@@ -875,7 +875,8 @@
                 <!-- HEADER -->
                 <div class="gm-page-head">
                     <div>
-                        <h1 class="gm-title" th:text="'Habitacion: ' + ${habitacion.nombre}">Habitacion</h1>
+                        <h1 class="gm-title"
+                            th:text="${habitacion.nombre != null ? habitacion.nombre.replaceFirst('(?i)^habitaci[oó]n\\s*', '') : ''}">Habitacion</h1>
                         <div class="gm-head-meta">
                             <span>Estado: <b th:text="${habitacion.estado}">OCUPADA</b></span>
                             <span th:if="${habitacion.pacienteNombre != null and !#strings.isEmpty(habitacion.pacienteNombre)}">
@@ -2244,7 +2245,7 @@
             }));
             }
 
-            async function preloadTop(fetcher, normalizer, limit = 5) {
+            async function preloadTop(fetcher, normalizer, limit = 10) {
                 try {
                     const raw = await fetcher('');
                     return normalizer(raw).slice(0, limit);
@@ -2317,12 +2318,12 @@
                 let items;
 
                 if (!q || !q.trim()) {
-                items = await preloadTop(fetchLaboratoriosRaw, normalizeLaboratorios, 5);
+                items = await preloadTop(fetchLaboratoriosRaw, normalizeLaboratorios, 10);
             } else {
                 items = normalizeLaboratorios(await fetchLaboratoriosRaw(q));
             }
 
-                renderSelectableList(labScroll, items, 'laboratorioIds', 'No se encontraron laboratorios.', 5);
+                renderSelectableList(labScroll, items, 'laboratorioIds', 'No se encontraron laboratorios.', 10);
             } catch (e) {
                 labScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">Error consultando laboratorios.</div>';
             }

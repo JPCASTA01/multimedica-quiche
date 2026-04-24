@@ -4,6 +4,7 @@ import com.medident.medident.model.Laboratorio;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.LaboratorioRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.LaboratorioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,11 +21,14 @@ public class LaboratorioApiController {
 
     private final LaboratorioRepository laboratorioRepository;
     private final UsuarioRepository usuarioRepository;
+    private final LaboratorioService laboratorioService;
 
     public LaboratorioApiController(LaboratorioRepository laboratorioRepository,
-                                    UsuarioRepository usuarioRepository) {
+                                    UsuarioRepository usuarioRepository,
+                                    LaboratorioService laboratorioService) {
         this.laboratorioRepository = laboratorioRepository;
         this.usuarioRepository = usuarioRepository;
+        this.laboratorioService = laboratorioService;
     }
 
     @GetMapping
@@ -34,13 +38,7 @@ public class LaboratorioApiController {
         Long clinicaId = clinicaId(u);
         String query = q == null ? "" : q.trim();
 
-        List<Laboratorio> items;
-
-        if (!query.isEmpty()) {
-            items = laboratorioRepository.buscarEnLaboratorios(clinicaId, query);
-        } else {
-            items = laboratorioRepository.findTop5ByClinica_IdAndActivoTrueOrderByNombreAsc(clinicaId);
-        }
+        List<Laboratorio> items = laboratorioService.buscar(clinicaId, query, 10);
 
         return items.stream()
                 .map(LaboratorioDto::from)

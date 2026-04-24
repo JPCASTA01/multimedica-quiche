@@ -288,3 +288,15 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
 - Decisiones: se convierte en sticky el encabezado completo solicitado; los hipervínculos superiores vuelven a navegación nativa por ancla (sin bloqueo de click) y el estado activo se sincroniza con `scroll/hash`; se agrega `scroll-margin-top` en secciones para compensar el sticky; en Emergencia se elimina el hipervínculo `Encamamiento` de la barra superior.
 - Pendientes: validación visual en navegador con scroll largo para confirmar offsets exactos del sticky según resolución.
+
+### 2026-04-23 - GM/Emergencia/Laboratorios/Pacientes: ajuste de encabezado, top de laboratorios y búsqueda por Enter
+- Objetivo: eliminar duplicación de texto en encabezado de habitación, actualizar laboratorios a top 10 por uso y quitar la búsqueda en vivo del listado de pacientes para evitar recargas por cada tecla.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/pacientes/lista.html`, `src/main/java/com/medident/medident/controllers/LaboratorioApiController.java`, `src/main/java/com/medident/medident/services/LaboratorioService.java`.
+- Decisiones: el título ahora muestra solo el nombre limpio de habitación (sin prefijo duplicado `Habitacion`); en GM/Emergencia se sube de 5 a 10 el despliegue inicial/render de laboratorios; se implementa `LaboratorioService` con orden determinístico por uso real (histórico + cuentas activas GM/EM) y límite 10 en API; en Pacientes se elimina el debounce/input listener para mantener búsqueda solo con Enter (submit del formulario).
+- Pendientes: validación manual en UI de GM/Emergencia para confirmar que el top inicial de laboratorios refleja prioridades operativas esperadas por clínica.
+
+### 2026-04-23 - Dev local: Supabase queda desactivado por perfil aunque existan variables globales
+- Objetivo: evitar caída de arranque en entorno `dev` por variables `SUPABASE_*` globales del sistema, manteniendo Supabase exclusivo de producción.
+- Archivos tocados: `src/main/java/com/medident/medident/config/SupabaseConfig.java`.
+- Decisiones: en `supabaseRestClient(...)` se fuerza `supabase.storage.enabled=false` cuando el perfil activo es `dev`; además, el `RestClient` en modo storage desactivado se construye sin headers de Supabase y con base URL segura por defecto (`http://localhost`) para evitar NPE por `supabase.url` ausente.
+- Pendientes: validar en IntelliJ (perfil `dev`) que el arranque ya no falle por `supabase.storage.bucket.*` aunque haya variables `SUPABASE_*` en el entorno de usuario.

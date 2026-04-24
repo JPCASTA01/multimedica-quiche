@@ -69,3 +69,5 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-04-21: Encabezado sticky de GM/Emergencia pasa a tarjeta propia; mini meta reduce tipografía e incorpora Paciente + Edad junto a Estado.
 - 2026-04-21: Ajuste fino sticky GM/Emergencia: encabezado se pega al borde superior del contenedor (margen compensado), calcula offset dinámico según altura real de topbar y recalibra scroll-margin/activo por sección.
 - 2026-04-21: Sticky de encabezado GM/Emergencia corrige anclaje: inicia al borde superior del container (sin margen negativo) y usa offset por 	opbar.bottom para evitar quedar oculto.
+- 2026-04-23: GM/Emergencia limpian prefijo duplicado en título de habitación, laboratorios pasan a top 10 por uso en API/UI y Pacientes deja búsqueda en vivo para operar solo con Enter.
+- 2026-04-23: Perfil `dev` fuerza Supabase Storage desactivado en `SupabaseConfig` para no depender de variables globales `SUPABASE_*` y evitar fallas de arranque local.

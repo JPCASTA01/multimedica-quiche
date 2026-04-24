@@ -2,6 +2,8 @@ package com.medident.medident.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
@@ -9,14 +11,22 @@ import org.springframework.web.client.RestClient;
 public class SupabaseConfig {
 
     @Bean
-    public RestClient supabaseRestClient(SupabaseProperties properties) {
+    public RestClient supabaseRestClient(SupabaseProperties properties, Environment environment) {
+        if (environment.acceptsProfiles(Profiles.of("dev"))) {
+            properties.getStorage().setEnabled(false);
+        }
+
         validarConfiguracion(properties);
 
-        return RestClient.builder()
-                .baseUrl(normalizarBaseUrl(properties.getUrl()))
-                .defaultHeader("apikey", properties.getServiceRoleKey())
-                .defaultHeader("Authorization", "Bearer " + properties.getServiceRoleKey())
-                .build();
+        String baseUrl = normalizarBaseUrl(properties.getUrl());
+        RestClient.Builder builder = RestClient.builder().baseUrl(baseUrl);
+
+        if (properties.getStorage().isEnabled()) {
+            builder.defaultHeader("apikey", properties.getServiceRoleKey());
+            builder.defaultHeader("Authorization", "Bearer " + properties.getServiceRoleKey());
+        }
+
+        return builder.build();
     }
 
     private void validarConfiguracion(SupabaseProperties properties) {
@@ -58,7 +68,7 @@ public class SupabaseConfig {
     }
 
     private String normalizarBaseUrl(String url) {
-        String limpia = url.trim();
+        String limpia = StringUtils.hasText(url) ? url.trim() : "http://localhost";
         if (limpia.endsWith("/")) {
             limpia = limpia.substring(0, limpia.length() - 1);
         }
