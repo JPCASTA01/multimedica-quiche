@@ -73,3 +73,4 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-04-23: Perfil `dev` fuerza Supabase Storage desactivado en `SupabaseConfig` para no depender de variables globales `SUPABASE_*` y evitar fallas de arranque local.
 - 2026-04-24: GM/Emergencia/Nueva Consulta/Nuevo Procedimiento habilitan scroll invisible en sugerencias de Paciente registrado para permitir navegar coincidencias largas sin mostrar barra.
 - 2026-04-24: Consultas cambia acción por fila de "Paciente" a "Atencion" con botón azul marino y texto blanco, manteniendo el resto de acciones.
+- 2026-04-27: GM/Emergencia separan nombres/apellidos al actualizar paciente y reemplazan Meses por selector de unidad de edad (`Años`, `Meses`, `Días`).

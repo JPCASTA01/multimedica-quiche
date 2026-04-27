@@ -12,6 +12,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ---
 
+### 2026-04-27 - GM/Emergencia: paciente conserva nombres/apellidos y edad por unidad
+- Objetivo: evitar que al actualizar datos del paciente se unan nombres y apellidos en el campo de nombres, y reemplazar el campo de meses por selector de unidad.
+- Archivos tocados: `src/main/java/com/medident/medident/model/GmHabitacion.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/test/java/com/medident/medident/model/GmHabitacionPacienteCamposTest.java`.
+- Decisiones: GM agrega snapshot separado `pacienteNombres`/`pacienteApellidos` compatible con `pacienteNombre`; el autoguardado de GM conserva ambos campos; en GM y Emergencia la UI muestra `Edad` como numero positivo y `Unidad` como selector (`Años`, `Meses`, `Días`) mapeando meses al campo existente.
+- Pendientes: validacion manual en navegador de ambas vistas confirmando actualizar paciente existente y guardar paciente nuevo con unidad `Años`/`Meses`.
+
 ### 2026-04-21 - Guia de migracion para nueva empresa (clon por empresa)
 - Objetivo: documentar una ruta unica, ejecutable y reversible para adaptar el sistema a una nueva empresa y habilitar pruebas locales + preparacion de produccion.
 - Archivos tocados: `docs/GUIA_MIGRACION_NUEVA_EMPRESA.md`.

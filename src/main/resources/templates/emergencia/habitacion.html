@@ -1125,15 +1125,19 @@
                         </div>
 
                         <div class="gm-field">
-                            <label>Edad (años)</label>
+                            <label>Edad</label>
                             <input class="input" type="number" id="gmPacienteEdad" name="pacienteEdad"
                                    min="0" step="1"
-                                   th:value="${habitacion.pacienteEdad}" />
+                                   th:value="${habitacion.pacienteEdad != null ? habitacion.pacienteEdad : habitacion.pacienteEdadMeses}" />
                         </div>
                         <div class="gm-field">
-                            <label>Meses</label>
-                            <input class="input" type="number" id="gmPacienteEdadMeses" name="pacienteEdadMeses"
-                                   min="0" step="1"
+                            <label>&nbsp;</label>
+                            <select class="input" id="gmPacienteEdadUnidad" name="pacienteEdadUnidad">
+                                <option value="ANIOS" th:selected="${!(habitacion.pacienteEdad == null and habitacion.pacienteEdadMeses != null)}">Años</option>
+                                <option value="MESES" th:selected="${habitacion.pacienteEdad == null and habitacion.pacienteEdadMeses != null}">Meses</option>
+                                <option value="DIAS">Días</option>
+                            </select>
+                            <input type="hidden" id="gmPacienteEdadMeses" name="pacienteEdadMeses"
                                    th:value="${habitacion.pacienteEdadMeses}" />
                         </div>
                     </div>
@@ -2800,6 +2804,7 @@
                 const inNombres = document.getElementById('gmPacienteNombre');
                 const inApellidos = document.getElementById('gmPacienteApellidos');
                 const inEdad = document.getElementById('gmPacienteEdad');
+                const inEdadUnidad = document.getElementById('gmPacienteEdadUnidad');
                 const inEdadMeses = document.getElementById('gmPacienteEdadMeses');
                 const inTel = document.getElementById('gmPacienteTelefono');
                 const inDpi = document.getElementById('gmPacienteDpi');
@@ -2818,11 +2823,15 @@
                     return checked ? String(checked.value || '').toUpperCase() : 'NUEVO';
                 };
 
-                const camposPersonales = [inNombres, inApellidos, inEdad, inEdadMeses, inTel, inDpi, inCorreo];
+                const camposPersonales = [inNombres, inApellidos, inEdad, inEdadUnidad, inTel, inDpi, inCorreo];
                 function setPersonalReadonly(locked) {
                     camposPersonales.forEach((el) => {
                         if (!el) return;
-                        el.readOnly = !!locked;
+                        if (el.tagName === 'SELECT') {
+                            el.disabled = !!locked;
+                        } else {
+                            el.readOnly = !!locked;
+                        }
                     });
                 }
 
@@ -2842,7 +2851,15 @@
                     inputEl.addEventListener('change', fix);
                 };
                 enforceNonNegativeInteger(inEdad);
-                enforceNonNegativeInteger(inEdadMeses);
+
+                const syncEdadUnidad = () => {
+                    if (!inEdadMeses) return;
+                    const unidad = String(inEdadUnidad?.value || 'ANIOS').toUpperCase();
+                    inEdadMeses.value = unidad === 'MESES' ? String(inEdad?.value || '').trim() : '';
+                };
+                if (inEdad) inEdad.addEventListener('input', syncEdadUnidad);
+                if (inEdadUnidad) inEdadUnidad.addEventListener('change', syncEdadUnidad);
+                syncEdadUnidad();
 
                 function syncBtnState() {
                     const modo = getMode();
@@ -2961,7 +2978,8 @@
                             if (inNombres) inNombres.value = btn.getAttribute('data-nombres') || '';
                             if (inApellidos) inApellidos.value = btn.getAttribute('data-apellidos') || '';
                             if (inEdad) inEdad.value = btn.getAttribute('data-edad') || '';
-                            if (inEdadMeses) inEdadMeses.value = '';
+                            if (inEdadUnidad) inEdadUnidad.value = 'ANIOS';
+                            syncEdadUnidad();
                             if (inTel) inTel.value = btn.getAttribute('data-telefono') || '';
                             if (inDpi) inDpi.value = btn.getAttribute('data-dpi') || '';
                             if (inCorreo) inCorreo.value = btn.getAttribute('data-email') || '';
@@ -3035,10 +3053,10 @@
                     }
 
                     const hasEdad = String(inEdad?.value || '').trim();
-                    const hasEdadMeses = String(inEdadMeses?.value || '').trim();
-                    if (!hasPaciente && modo === 'NUEVO' && !hasEdad && !hasEdadMeses) {
+                    syncEdadUnidad();
+                    if (!hasPaciente && modo === 'NUEVO' && !hasEdad) {
                         ev.preventDefault();
-                        openPacienteInvalido('Debes ingresar edad en años o meses para el paciente.', inEdad);
+                        openPacienteInvalido('Debes ingresar la edad del paciente.', inEdad);
                         return;
                     }
 

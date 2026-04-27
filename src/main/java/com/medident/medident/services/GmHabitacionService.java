@@ -446,12 +446,44 @@ public class GmHabitacionService {
             java.time.LocalDateTime fechaHoraIngreso,
             java.time.LocalDateTime fechaHoraEgreso
     ) {
+        NameParts nombres = splitNombreCompleto(pacienteNombre);
+        guardarPaciente(
+                habitacionId,
+                nombres.nombres,
+                nombres.apellidos,
+                pacienteEdad,
+                pacienteEdadMeses,
+                pacienteDpi,
+                pacienteTelefono,
+                pacienteCorreo,
+                tituloProcedimiento,
+                planTratamiento,
+                fechaHoraIngreso,
+                fechaHoraEgreso
+        );
+    }
+
+    public void guardarPaciente(
+            Long habitacionId,
+            String pacienteNombres,
+            String pacienteApellidos,
+            Integer pacienteEdad,
+            Integer pacienteEdadMeses,
+            String pacienteDpi,
+            String pacienteTelefono,
+            String pacienteCorreo,
+            String tituloProcedimiento,
+            String planTratamiento,
+            java.time.LocalDateTime fechaHoraIngreso,
+            java.time.LocalDateTime fechaHoraEgreso
+    ) {
         GmHabitacion h = getOrThrow(habitacionId);
 
         ensureCollections(h);
         ensureNumericDefaults(h);
 
-        h.setPacienteNombre(trimOrNull(pacienteNombre));
+        h.setPacienteNombres(trimOrNull(pacienteNombres));
+        h.setPacienteApellidos(trimOrNull(pacienteApellidos));
         h.setPacienteDpi(trimOrNull(pacienteDpi));
         h.setPacienteTelefono(trimOrNull(pacienteTelefono));
         h.setPacienteCorreo(trimOrNull(pacienteCorreo));
@@ -1027,9 +1059,36 @@ public class GmHabitacionService {
         return value == null ? BigDecimal.ZERO : value;
     }
 
+    private static NameParts splitNombreCompleto(String nombreCompleto) {
+        String t = trimOrNull(nombreCompleto);
+        if (t == null) return new NameParts(null, null);
+
+        String[] parts = t.split("\\s+");
+        if (parts.length <= 1) return new NameParts(t, null);
+
+        String apellido = parts[parts.length - 1];
+        StringBuilder nombres = new StringBuilder();
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (i > 0) nombres.append(" ");
+            nombres.append(parts[i]);
+        }
+
+        return new NameParts(trimOrNull(nombres.toString()), trimOrNull(apellido));
+    }
+
+    private static class NameParts {
+        final String nombres;
+        final String apellidos;
+
+        NameParts(String nombres, String apellidos) {
+            this.nombres = nombres;
+            this.apellidos = apellidos;
+        }
+    }
+
     private static String trimOrNull(String v) {
         if (v == null) return null;
-        String t = v.trim();
+        String t = v.trim().replaceAll("\\s+", " ");
         return t.isEmpty() ? null : t;
     }
 }

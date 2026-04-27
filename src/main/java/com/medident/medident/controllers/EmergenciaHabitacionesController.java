@@ -535,6 +535,7 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteEdadUnidad,
             @RequestParam(required = false) String pacienteEdadMeses,
             @RequestParam(required = false) String pacienteDpi,
             @RequestParam(required = false) String pacienteCorreo,
@@ -552,6 +553,14 @@ public class EmergenciaHabitacionesController {
 
         Integer edadParsed = parseIntegerOrNull(pacienteEdad);
         Integer edadMesesParsed = parseIntegerOrNull(pacienteEdadMeses);
+        String edadUnidad = trimOrNull(pacienteEdadUnidad);
+        if (edadUnidad != null) edadUnidad = edadUnidad.toUpperCase(Locale.ROOT);
+        if ("MESES".equals(edadUnidad)) {
+            edadMesesParsed = edadParsed;
+            edadParsed = null;
+        } else if (!"DIAS".equals(edadUnidad)) {
+            edadMesesParsed = null;
+        }
         LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
         LocalDateTime egreso = parseDateTimeOrNull(fechaHoraEgreso);
 

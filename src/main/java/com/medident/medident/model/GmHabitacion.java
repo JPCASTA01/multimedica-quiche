@@ -90,6 +90,8 @@ public class GmHabitacion {
     // PACIENTE
     // =========================
     private String pacienteNombre;
+    private String pacienteNombres;
+    private String pacienteApellidos;
     private Integer pacienteEdad;
     private Integer pacienteEdadMeses;
     private String pacienteDpi;
@@ -284,7 +286,30 @@ public class GmHabitacion {
     public void setEstado(Estado estado) { this.estado = estado; }
 
     public String getPacienteNombre() { return pacienteNombre; }
-    public void setPacienteNombre(String pacienteNombre) { this.pacienteNombre = pacienteNombre; }
+    public void setPacienteNombre(String pacienteNombre) {
+        this.pacienteNombre = clean(pacienteNombre);
+        syncPartsFromFullNameIfEmpty();
+    }
+
+    public String getPacienteNombres() {
+        if (clean(this.pacienteNombres) == null) syncPartsFromFullNameIfEmpty();
+        return pacienteNombres;
+    }
+
+    public void setPacienteNombres(String pacienteNombres) {
+        this.pacienteNombres = clean(pacienteNombres);
+        syncFullNameFromParts();
+    }
+
+    public String getPacienteApellidos() {
+        if (clean(this.pacienteApellidos) == null) syncPartsFromFullNameIfEmpty();
+        return pacienteApellidos;
+    }
+
+    public void setPacienteApellidos(String pacienteApellidos) {
+        this.pacienteApellidos = clean(pacienteApellidos);
+        syncFullNameFromParts();
+    }
 
     public Integer getPacienteEdad() { return pacienteEdad; }
     public void setPacienteEdad(Integer pacienteEdad) { this.pacienteEdad = pacienteEdad; }
@@ -390,6 +415,8 @@ public class GmHabitacion {
 
     public void limpiarParaNuevoPaciente() {
         this.pacienteNombre = null;
+        this.pacienteNombres = null;
+        this.pacienteApellidos = null;
         this.pacienteEdad = null;
         this.pacienteEdadMeses = null;
         this.pacienteDpi = null;
@@ -446,6 +473,54 @@ public class GmHabitacion {
 
     private static int safeCantidad(Integer value) {
         return (value == null || value < 0) ? 0 : value;
+    }
+
+    private static NameParts splitNombreApellido(String full) {
+        String t = clean(full);
+        if (t == null) return new NameParts(null, null);
+
+        String[] parts = t.split(" ");
+        if (parts.length <= 1) return new NameParts(t, null);
+
+        String apellido = parts[parts.length - 1];
+        StringBuilder nombres = new StringBuilder();
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (i > 0) nombres.append(" ");
+            nombres.append(parts[i]);
+        }
+
+        return new NameParts(clean(nombres.toString()), clean(apellido));
+    }
+
+    private static String joinNombre(String nombres, String apellidos) {
+        String n = clean(nombres);
+        String a = clean(apellidos);
+        if (n == null && a == null) return null;
+        if (n == null) return a;
+        if (a == null) return n;
+        return (n + " " + a).trim();
+    }
+
+    private static class NameParts {
+        final String nombres;
+        final String apellidos;
+
+        NameParts(String nombres, String apellidos) {
+            this.nombres = nombres;
+            this.apellidos = apellidos;
+        }
+    }
+
+    private void syncFullNameFromParts() {
+        this.pacienteNombre = joinNombre(this.pacienteNombres, this.pacienteApellidos);
+    }
+
+    private void syncPartsFromFullNameIfEmpty() {
+        if (clean(this.pacienteNombres) != null || clean(this.pacienteApellidos) != null) return;
+
+        NameParts p = splitNombreApellido(this.pacienteNombre);
+        this.pacienteNombres = p.nombres;
+        this.pacienteApellidos = p.apellidos;
     }
 
     private static String clean(String value) {

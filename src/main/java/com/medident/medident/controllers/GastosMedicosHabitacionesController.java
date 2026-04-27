@@ -300,6 +300,7 @@ public class GastosMedicosHabitacionesController {
             @RequestParam(required = false) String pacienteApellidos,
             @RequestParam(required = false) String pacienteNombre,
             @RequestParam(required = false) String pacienteEdad,
+            @RequestParam(required = false) String pacienteEdadUnidad,
             @RequestParam(required = false) String pacienteEdadMeses,
             @RequestParam(required = false) String pacienteDpi,
             @RequestParam(required = false) String pacienteCorreo,
@@ -312,6 +313,14 @@ public class GastosMedicosHabitacionesController {
     ) {
         Integer edadParsed = parseIntegerOrNull(pacienteEdad);
         Integer edadMesesParsed = parseIntegerOrNull(pacienteEdadMeses);
+        String edadUnidad = trimOrNull(pacienteEdadUnidad);
+        if (edadUnidad != null) edadUnidad = edadUnidad.toUpperCase(Locale.ROOT);
+        if ("MESES".equals(edadUnidad)) {
+            edadMesesParsed = edadParsed;
+            edadParsed = null;
+        } else if (!"DIAS".equals(edadUnidad)) {
+            edadMesesParsed = null;
+        }
         LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
         LocalDateTime egreso = parseDateTimeOrNull(fechaHoraEgreso);
 
@@ -421,7 +430,8 @@ public class GastosMedicosHabitacionesController {
 
                 habitacionService.guardarPaciente(
                         id,
-                        nombreFinal != null ? nombreFinal : actual.getPacienteNombre(),
+                        nombresFinal != null ? nombresFinal : actual.getPacienteNombres(),
+                        apellidosFinal != null ? apellidosFinal : actual.getPacienteApellidos(),
                         edadFinal,
                         edadMesesFinal,
                         dpiFinal != null ? dpiFinal : actual.getPacienteDpi(),
@@ -484,7 +494,8 @@ public class GastosMedicosHabitacionesController {
 
             habitacionService.guardarPaciente(
                     id,
-                    nombreFinal,
+                    nombresFinal,
+                    apellidosFinal,
                     edadFinal,
                     edadMesesFinal,
                     dpiFinal,
@@ -561,7 +572,8 @@ public class GastosMedicosHabitacionesController {
 
             habitacionService.guardarPaciente(
                     id,
-                    actual.getPacienteNombre(),
+                    actual.getPacienteNombres(),
+                    actual.getPacienteApellidos(),
                     actual.getPacienteEdad(),
                     actual.getPacienteEdadMeses(),
                     actual.getPacienteDpi(),
