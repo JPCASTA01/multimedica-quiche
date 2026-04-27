@@ -457,6 +457,7 @@ public class GmHabitacionService {
                 pacienteTelefono,
                 pacienteCorreo,
                 tituloProcedimiento,
+                null,
                 planTratamiento,
                 fechaHoraIngreso,
                 fechaHoraEgreso
@@ -473,6 +474,7 @@ public class GmHabitacionService {
             String pacienteTelefono,
             String pacienteCorreo,
             String tituloProcedimiento,
+            String doctorAsignado,
             String planTratamiento,
             java.time.LocalDateTime fechaHoraIngreso,
             java.time.LocalDateTime fechaHoraEgreso
@@ -488,6 +490,7 @@ public class GmHabitacionService {
         h.setPacienteTelefono(trimOrNull(pacienteTelefono));
         h.setPacienteCorreo(trimOrNull(pacienteCorreo));
         h.setTituloProcedimiento(trimOrNull(tituloProcedimiento));
+        h.setDoctorAsignado(trimOrNull(doctorAsignado));
         h.setPlanTratamiento(trimOrNull(planTratamiento));
         h.setFechaHoraIngreso(fechaHoraIngreso);
         h.setFechaHoraEgreso(fechaHoraEgreso);
@@ -531,6 +534,37 @@ public class GmHabitacionService {
 
         safeRecalcular(h, "guardarPaciente");
         persist(h);
+    }
+
+    public void guardarPaciente(
+            Long habitacionId,
+            String pacienteNombres,
+            String pacienteApellidos,
+            Integer pacienteEdad,
+            Integer pacienteEdadMeses,
+            String pacienteDpi,
+            String pacienteTelefono,
+            String pacienteCorreo,
+            String tituloProcedimiento,
+            String planTratamiento,
+            java.time.LocalDateTime fechaHoraIngreso,
+            java.time.LocalDateTime fechaHoraEgreso
+    ) {
+        guardarPaciente(
+                habitacionId,
+                pacienteNombres,
+                pacienteApellidos,
+                pacienteEdad,
+                pacienteEdadMeses,
+                pacienteDpi,
+                pacienteTelefono,
+                pacienteCorreo,
+                tituloProcedimiento,
+                null,
+                planTratamiento,
+                fechaHoraIngreso,
+                fechaHoraEgreso
+        );
     }
 
     public GmHabitacion asegurarCuentaActivaUuid(Long habitacionId) {

@@ -101,6 +101,7 @@ public class EmHabitacion {
     private String pacienteCorreo;
 
     private String diagnostico;
+    private String doctorAsignado;
     private String planTratamiento;
 
     private LocalDateTime fechaHoraIngreso;
@@ -224,6 +225,7 @@ public class EmHabitacion {
         this.pacienteCorreo = null;
 
         this.diagnostico = null;
+        this.doctorAsignado = null;
         this.planTratamiento = null;
 
         this.fechaHoraIngreso = null;
@@ -366,6 +368,9 @@ public class EmHabitacion {
 
     public String getDiagnostico() { return diagnostico; }
     public void setDiagnostico(String diagnostico) { this.diagnostico = trimOrNull(diagnostico); }
+
+    public String getDoctorAsignado() { return doctorAsignado; }
+    public void setDoctorAsignado(String doctorAsignado) { this.doctorAsignado = trimOrNull(doctorAsignado); }
 
     public String getPlanTratamiento() { return planTratamiento; }
     public void setPlanTratamiento(String planTratamiento) { this.planTratamiento = trimOrNull(planTratamiento); }

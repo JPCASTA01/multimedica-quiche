@@ -16,9 +16,9 @@ public final class PdfEstiloInstitucional {
 
     public static final BaseColor COLOR_TITULO = BaseColor.BLACK;
     public static final BaseColor COLOR_SUBTITULO = BaseColor.DARK_GRAY;
-    public static final BaseColor COLOR_BANNER = new BaseColor(11, 31, 58);
-    public static final BaseColor COLOR_HEADER_TABLA = new BaseColor(33, 69, 53);
-    public static final BaseColor COLOR_HEADER_TABLA_BORDE = new BaseColor(18, 42, 31);
+    public static final BaseColor COLOR_BANNER = new BaseColor(48, 78, 108);
+    public static final BaseColor COLOR_HEADER_TABLA = new BaseColor(82, 116, 98);
+    public static final BaseColor COLOR_HEADER_TABLA_BORDE = new BaseColor(63, 94, 77);
     public static final BaseColor COLOR_BORDE_TABLA = new BaseColor(220, 226, 233);
     public static final BaseColor COLOR_LABEL_INFO = new BaseColor(245, 247, 250);
     public static final BaseColor COLOR_CELDA_RESALTADA = new BaseColor(248, 250, 252);

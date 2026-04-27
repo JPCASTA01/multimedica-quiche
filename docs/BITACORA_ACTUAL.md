@@ -12,6 +12,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ---
 
+### 2026-04-27 - GM/Emergencia: bloque Paciente recupera matriz de 4 filas bajo tipo de paciente
+- Objetivo: corregir la regresión de layout que dejó campos arrancando a la derecha de `Tipo de paciente` y mezcló `Diagnóstico`/`Médico Tratante` con `Teléfono`/`DPI`/`Correo`.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se toma como base el bloque previo sano; se elimina el contenedor extra que envolvía `Tipo de paciente` y `Buscar paciente`; se reconstruye la matriz con 4 filas fijas: `Nombres | Apellidos | Edad | Selección`, `Teléfono | DPI | Correo Electrónico`, `Diagnóstico | Médico Tratante`, `Plan de Tratamiento | botones`.
+- Pendientes: validación visual manual en navegador local tras reiniciar el servidor para confirmar que ambos templates rendericen la matriz correcta.
+
 ### 2026-04-27 - GM/Emergencia: paciente conserva nombres/apellidos y edad por unidad
 - Objetivo: evitar que al actualizar datos del paciente se unan nombres y apellidos en el campo de nombres, y reemplazar el campo de meses por selector de unidad.
 - Archivos tocados: `src/main/java/com/medident/medident/model/GmHabitacion.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/test/java/com/medident/medident/model/GmHabitacionPacienteCamposTest.java`.
@@ -318,3 +324,14 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: `src/main/resources/templates/citas/consultas.html`.
 - Decisiones: se renombra el texto del enlace de acción de `Paciente` a `Atencion`; se agrega clase dedicada `.action-link-atencion` con fondo/borde `#0b1f3f`, texto blanco y hover `#0a1830`, manteniendo `Editar` y eliminar sin cambios.
 - Pendientes: validación visual en lista de consultas para confirmar contraste/legibilidad en escritorio y móvil.
+
+### 2026-04-27 - GM/Emergencia: campo manual de Dr. asignado y ajuste compacto en tarjetas
+- Objetivo: agregar `Dr. asignado` en el bloque de paciente de Gastos Médicos y Emergencia, hacerlo visible en tarjetas de habitaciones y subir un poco la altura de `Plan de Tratamiento`.
+- Archivos tocados: `src/main/java/com/medident/medident/model/GmHabitacion.java`, `src/main/java/com/medident/medident/model/EmHabitacion.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/gastos-medicos/habitaciones/lista.html`, `src/main/resources/templates/emergencia/lista.html`.
+- Decisiones: `doctorAsignado` se persiste como texto manual en ambas entidades, viaja por submit normal y autoguardado junto con diagnóstico/plan; en detalle se ubica debajo de Diagnóstico y `Plan de Tratamiento` sube a `rows=3` con altura mínima; en las tarjetas se compacta la primera fila para mostrar `Estado | Dr.` sin aumentar tamaño del card, usando truncado para nombres largos.
+- Pendientes: validación visual/manual en navegador de ambos módulos para confirmar que la fila `Estado | Dr.` mantiene orden y no desborda con nombres extensos.
+### 2026-04-27 - PDF institucional: verde y azul más pálidos para impresión
+- Objetivo: suavizar los tonos principales de exportación PDF para mejorar legibilidad y resultado en impresora sin romper la identidad institucional.
+- Archivos tocados: `src/main/java/com/medident/medident/services/pdf/PdfEstiloInstitucional.java`, `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/main/java/com/medident/medident/controllers/CirugiasController.java`.
+- Decisiones: se aclaran los colores base `COLOR_BANNER` y `COLOR_HEADER_TABLA` junto con su borde institucional; además, Contabilidad y Cirugías dejan de usar valores RGB duros para reutilizar la paleta centralizada y mantener consistencia entre exportables.
+- Pendientes: validación visual con 1-2 PDFs reales impresos o en vista previa para confirmar que el contraste siga siendo cómodo con texto blanco.

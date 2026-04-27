@@ -306,6 +306,7 @@ public class GastosMedicosHabitacionesController {
             @RequestParam(required = false) String pacienteCorreo,
             @RequestParam(required = false) String pacienteTelefono,
             @RequestParam(required = false) String tituloProcedimiento,
+            @RequestParam(required = false) String doctorAsignado,
             @RequestParam(required = false) String planTratamiento,
             @RequestParam(required = false) String fechaHoraIngreso,
             @RequestParam(required = false) String fechaHoraEgreso,
@@ -438,6 +439,7 @@ public class GastosMedicosHabitacionesController {
                         telefonoFinal != null ? telefonoFinal : actual.getPacienteTelefono(),
                         correoFinal != null ? correoFinal : actual.getPacienteCorreo(),
                         trimOrNull(tituloProcedimiento),
+                        trimOrNull(doctorAsignado),
                         trimOrNull(planTratamiento),
                         ingreso,
                         egreso
@@ -502,6 +504,7 @@ public class GastosMedicosHabitacionesController {
                     telefonoFinal,
                     correoFinal,
                     trimOrNull(tituloProcedimiento),
+                    trimOrNull(doctorAsignado),
                     trimOrNull(planTratamiento),
                     ingreso,
                     egreso
@@ -553,6 +556,7 @@ public class GastosMedicosHabitacionesController {
             @PathVariable Long id,
             @RequestParam(required = false) String tituloProcedimiento,
             @RequestParam(required = false) String diagnostico,
+            @RequestParam(required = false) String doctorAsignado,
             @RequestParam(required = false) String planTratamiento,
             @RequestParam(required = false) String fechaHoraIngreso,
             @RequestParam(required = false) String fechaHoraEgreso
@@ -565,6 +569,8 @@ public class GastosMedicosHabitacionesController {
             String diag = trimOrNull(tituloProcedimiento);
             if (diag == null) diag = trimOrNull(diagnostico);
             if (diag == null) diag = trimOrNull(actual.getTituloProcedimiento());
+            String doctor = trimOrNull(doctorAsignado);
+            if (doctor == null) doctor = trimOrNull(actual.getDoctorAsignado());
             String plan = trimOrNull(planTratamiento);
             if (plan == null) plan = trimOrNull(actual.getPlanTratamiento());
             LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
@@ -580,6 +586,7 @@ public class GastosMedicosHabitacionesController {
                     actual.getPacienteTelefono(),
                     actual.getPacienteCorreo(),
                     diag,
+                    doctor,
                     plan,
                     ingreso != null ? ingreso : actual.getFechaHoraIngreso(),
                     egreso != null ? egreso : actual.getFechaHoraEgreso()

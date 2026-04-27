@@ -542,6 +542,7 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false) String pacienteTelefono,
             @RequestParam(required = false) String tituloProcedimiento,
             @RequestParam(required = false) String diagnostico,
+            @RequestParam(required = false) String doctorAsignado,
             @RequestParam(required = false) String planTratamiento,
             @RequestParam(required = false) String fechaHoraIngreso,
             @RequestParam(required = false) String fechaHoraEgreso,
@@ -624,6 +625,7 @@ public class EmergenciaHabitacionesController {
                         trimOrNull(pacienteTelefono) != null ? trimOrNull(pacienteTelefono) : actual.getPacienteTelefono(),
                         trimOrNull(pacienteCorreo) != null ? trimOrNull(pacienteCorreo) : actual.getPacienteCorreo(),
                         trimOrNull(diag),
+                        trimOrNull(doctorAsignado),
                         plan,
                         ingreso,
                         egreso
@@ -686,6 +688,7 @@ public class EmergenciaHabitacionesController {
                         trimOrNull(p.getTelefono()),
                         trimOrNull(p.getEmail()),
                         trimOrNull(diag),
+                        trimOrNull(doctorAsignado),
                         plan,
                         ingreso,
                         egreso
@@ -759,6 +762,7 @@ public class EmergenciaHabitacionesController {
                     trimOrNull(pacienteTelefono),
                     trimOrNull(pacienteCorreo),
                     trimOrNull(diag),
+                    trimOrNull(doctorAsignado),
                     plan,
                     ingreso,
                     egreso
@@ -804,6 +808,7 @@ public class EmergenciaHabitacionesController {
             @PathVariable Long id,
             @RequestParam(required = false) String diagnostico,
             @RequestParam(required = false) String tituloProcedimiento,
+            @RequestParam(required = false) String doctorAsignado,
             @RequestParam(required = false) String planTratamiento,
             @RequestParam(required = false) String fechaHoraIngreso,
             @RequestParam(required = false) String fechaHoraEgreso
@@ -815,6 +820,8 @@ public class EmergenciaHabitacionesController {
 
             String diag = firstNonBlank(diagnostico, tituloProcedimiento);
             if (diag == null) diag = trimOrNull(actual.getDiagnostico());
+            String doctor = trimOrNull(doctorAsignado);
+            if (doctor == null) doctor = trimOrNull(actual.getDoctorAsignado());
             String plan = trimOrNull(planTratamiento);
             if (plan == null) plan = trimOrNull(actual.getPlanTratamiento());
             LocalDateTime ingreso = parseDateTimeOrNull(fechaHoraIngreso);
@@ -830,6 +837,7 @@ public class EmergenciaHabitacionesController {
                     actual.getPacienteTelefono(),
                     actual.getPacienteCorreo(),
                     trimOrNull(diag),
+                    doctor,
                     plan,
                     ingreso != null ? ingreso : actual.getFechaHoraIngreso(),
                     egreso != null ? egreso : actual.getFechaHoraEgreso()

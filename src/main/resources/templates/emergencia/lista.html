@@ -100,6 +100,27 @@
             gap: 8px;
         }
 
+        .gm-meta-top{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            min-width:0;
+            white-space:nowrap;
+            overflow:hidden;
+        }
+
+        .gm-meta-separator{
+            color:#94a3b8;
+            font-weight:700;
+            flex:0 0 auto;
+        }
+
+        .gm-doctor-ellipsis{
+            min-width:0;
+            max-width:150px;
+            flex:1 1 auto;
+        }
+
         .gm-badge {
             font-size: 12px;
             font-weight: 800;
@@ -526,11 +547,16 @@
                             </div>
 
                             <div class="gm-room-meta">
-                                <div>
-                                    Estado:
+                                <div class="gm-meta-top">
+                                    <span>Estado:</span>
                                     <span class="gm-badge"
                                           th:classappend="${h.estado != null and h.estado.name() == 'OCUPADA' ? ' ocupada' : ' disponible'}"
                                           th:text="${h.estado != null ? h.estado.name() : 'DISPONIBLE'}">DISPONIBLE</span>
+                                    <th:block th:if="${h.doctorAsignado != null and !#strings.isEmpty(h.doctorAsignado)}">
+                                        <span class="gm-meta-separator" aria-hidden="true">|</span>
+                                        <span>Dr.:</span>
+                                        <b class="gm-ellipsis gm-doctor-ellipsis" th:text="${h.doctorAsignado}">Doctor asignado</b>
+                                    </th:block>
                                 </div>
 
                                 <div th:if="${h.pacienteNombre != null and !#strings.isEmpty(h.pacienteNombre)}">

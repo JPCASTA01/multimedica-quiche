@@ -18,6 +18,7 @@ Objetivo: lectura diaria de bajo costo de tokens.
 - 2026-04-20: GM corrige cierre HTML faltante que anidaba `gmModalIngresoRequerido` dentro de `gmModalPacienteRequerido` e impedía su visualización.
 - 2026-04-20: Date picker global cambia placeholder por defecto de "Seleccionar fecha" a `-` y sube estáticos a `medident-static-v14`.
 - 2026-04-20: GM farmacia robustece inicialización JS y búsqueda con timeout/fallback para evitar que los listados queden pegados en "Cargando items...".
+- 2026-04-27: GM/Emergencia reconstruyen el bloque Paciente para que la matriz vuelva a iniciar debajo de `Tipo de paciente` y se separen otra vez las filas de contacto, diagnóstico y plan.
 - 2026-04-20: GM detalle corrige `</div>` extra antes del `<script>` que sacaba el JS del fragmento y dejaba sin funcionar botones ni cargas de farmacia/hospitalización.
 - 2026-04-20: GM y Emergencia guardan ingreso/egreso en tiempo real al seleccionar fecha/hora usando `paciente/autoguardar` con parámetros canónicos.
 - 2026-04-20: Layout global sube `staticVersion` a `medident-static-v15` para forzar cache busting de estáticos.
@@ -74,3 +75,5 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-04-24: GM/Emergencia/Nueva Consulta/Nuevo Procedimiento habilitan scroll invisible en sugerencias de Paciente registrado para permitir navegar coincidencias largas sin mostrar barra.
 - 2026-04-24: Consultas cambia acción por fila de "Paciente" a "Atencion" con botón azul marino y texto blanco, manteniendo el resto de acciones.
 - 2026-04-27: GM/Emergencia separan nombres/apellidos al actualizar paciente y reemplazan Meses por selector de unidad de edad (`Años`, `Meses`, `Días`).
+- 2026-04-27: GM/Emergencia agregan campo manual `Dr. asignado`, elevan la altura de `Plan de Tratamiento` y muestran `Estado | Dr.` en tarjetas de habitaciones sin agrandarlas.
+- 2026-04-27: PDF institucional aclara verde/azul base y centraliza esos tonos en Contabilidad/Cirugías para mejorar impresión.

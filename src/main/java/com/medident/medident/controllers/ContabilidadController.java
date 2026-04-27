@@ -1476,7 +1476,7 @@ public class ContabilidadController {
                 if (grupo.especialidad() != null && !grupo.especialidad().isBlank()) {
                     groupLabel.append(" | Especialidad: ").append(grupo.especialidad());
                 }
-                addPdfSpanCell(table, groupLabel.toString(), groupFont, Element.ALIGN_LEFT, 7, new BaseColor(11, 31, 58));
+                addPdfSpanCell(table, groupLabel.toString(), groupFont, Element.ALIGN_LEFT, 7, PdfEstiloInstitucional.COLOR_BANNER);
 
                 for (ContabilidadHonorariosService.HonorarioFila fila : grupo.filas()) {
                     addPdfCell(table, formatDateTime(fila.fecha()), cellFont, Element.ALIGN_LEFT);

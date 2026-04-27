@@ -18,6 +18,7 @@ import com.medident.medident.model.*;
 import com.medident.medident.repositories.*;
 import com.medident.medident.services.ArchivoStorageService;
 import com.medident.medident.services.GmHabitacionService;
+import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -997,7 +998,7 @@ public class CirugiasController {
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
         cell.setPadding(6f);
         cell.setBorder(Rectangle.NO_BORDER);
-        cell.setBackgroundColor(new BaseColor(11, 31, 58));
+        cell.setBackgroundColor(PdfEstiloInstitucional.COLOR_BANNER);
         banner.addCell(cell);
         doc.add(banner);
     }
@@ -1006,8 +1007,8 @@ public class CirugiasController {
         PdfPCell c = new PdfPCell(new Phrase(text, font));
         c.setPadding(5f);
         c.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        c.setBorderColor(new BaseColor(220, 226, 233));
-        if (label) c.setBackgroundColor(new BaseColor(245, 247, 250));
+        c.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
+        if (label) c.setBackgroundColor(PdfEstiloInstitucional.COLOR_LABEL_INFO);
         return c;
     }
 
@@ -1016,8 +1017,8 @@ public class CirugiasController {
         cell.setHorizontalAlignment(alignment);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
         cell.setPadding(6f);
-        cell.setBackgroundColor(new BaseColor(33, 69, 53));
-        cell.setBorderColor(new BaseColor(18, 42, 31));
+        cell.setBackgroundColor(PdfEstiloInstitucional.COLOR_HEADER_TABLA);
+        cell.setBorderColor(PdfEstiloInstitucional.COLOR_HEADER_TABLA_BORDE);
         table.addCell(cell);
     }
 
@@ -1030,9 +1031,9 @@ public class CirugiasController {
         cell.setHorizontalAlignment(alignment);
         cell.setVerticalAlignment(Element.ALIGN_TOP);
         cell.setPadding(5f);
-        cell.setBorderColor(new BaseColor(220, 226, 233));
+        cell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         cell.setColspan(Math.max(1, colspan));
-        if (emphasize) cell.setBackgroundColor(new BaseColor(248, 250, 252));
+        if (emphasize) cell.setBackgroundColor(PdfEstiloInstitucional.COLOR_CELDA_RESALTADA);
         table.addCell(cell);
     }
 

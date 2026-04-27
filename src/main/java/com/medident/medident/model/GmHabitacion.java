@@ -101,6 +101,8 @@ public class GmHabitacion {
     // Diagnóstico (en UI)
     private String tituloProcedimiento;
 
+    private String doctorAsignado;
+
     // ✅ Plan de Tratamiento
     private String planTratamiento;
 
@@ -329,6 +331,9 @@ public class GmHabitacion {
     public String getTituloProcedimiento() { return tituloProcedimiento; }
     public void setTituloProcedimiento(String tituloProcedimiento) { this.tituloProcedimiento = tituloProcedimiento; }
 
+    public String getDoctorAsignado() { return doctorAsignado; }
+    public void setDoctorAsignado(String doctorAsignado) { this.doctorAsignado = doctorAsignado; }
+
     public String getPlanTratamiento() { return planTratamiento; }
     public void setPlanTratamiento(String planTratamiento) { this.planTratamiento = planTratamiento; }
 
@@ -423,6 +428,7 @@ public class GmHabitacion {
         this.pacienteTelefono = null;
         this.pacienteCorreo = null;
         this.tituloProcedimiento = null;
+        this.doctorAsignado = null;
         this.planTratamiento = null;
         this.fechaHoraProcedimiento = null;
 

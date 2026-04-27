@@ -1080,17 +1080,17 @@
                                 <label class="gm-mode-option">
                                     <input class="gm-mode-input" type="radio" name="tipoPaciente" value="NUEVO" checked>
                                     <span class="gm-mode-btn">
-                    <span class="gm-mode-dot"></span>
-                    Paciente nuevo
-                </span>
+                                        <span class="gm-mode-dot"></span>
+                                        Paciente nuevo
+                                    </span>
                                 </label>
 
                                 <label class="gm-mode-option">
                                     <input class="gm-mode-input" type="radio" name="tipoPaciente" value="REGISTRADO">
                                     <span class="gm-mode-btn">
-                    <span class="gm-mode-dot"></span>
-                    Paciente registrado
-                </span>
+                                        <span class="gm-mode-dot"></span>
+                                        Paciente registrado
+                                    </span>
                                 </label>
                             </div>
                         </div>
@@ -1131,7 +1131,7 @@
                                    th:value="${habitacion.pacienteEdad != null ? habitacion.pacienteEdad : habitacion.pacienteEdadMeses}" />
                         </div>
                         <div class="gm-field">
-                            <label>&nbsp;</label>
+                            <label>Selección</label>
                             <select class="input" id="gmPacienteEdadUnidad" name="pacienteEdadUnidad">
                                 <option value="ANIOS" th:selected="${!(habitacion.pacienteEdad == null and habitacion.pacienteEdadMeses != null)}">Años</option>
                                 <option value="MESES" th:selected="${habitacion.pacienteEdad == null and habitacion.pacienteEdadMeses != null}">Meses</option>
@@ -1156,7 +1156,7 @@
                         </div>
 
                         <div class="gm-field">
-                            <label>Correo</label>
+                            <label>Correo Electrónico</label>
                             <input class="input" type="email" id="gmPacienteCorreo" name="pacienteCorreo"
                                    th:value="${habitacion.pacienteCorreo}" />
                         </div>
@@ -1169,10 +1169,9 @@
                                    th:value="${habitacion.diagnostico}" />
                         </div>
                         <div class="gm-field">
-                            <label>Plan de Tratamiento</label>
-                            <textarea class="input" id="gmPlanTratamiento" name="planTratamiento" rows="2"
-                                      style="resize:vertical;"
-                                      th:text="${habitacion.planTratamiento}"></textarea>
+                            <label>Médico Tratante</label>
+                            <input class="input" type="text" id="gmDoctorAsignado" name="doctorAsignado"
+                                   th:value="${habitacion.doctorAsignado}" />
                         </div>
                     </div>
 
@@ -1181,16 +1180,25 @@
                          style="margin-top:10px; font-size:12px; font-weight:900;">
                     </div>
 
-                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
-                        <a class="btn btn-secondary"
-                           th:href="@{|/emergencia/${habitacion.id}/agendar-procedimiento|}"
-                           style="min-width:220px;">
-                            Agendar procedimiento
-                        </a>
+                    <div class="gm-grid-2" style="margin-top:16px; align-items:end;">
+                        <div class="gm-field">
+                            <label>Plan de Tratamiento</label>
+                            <textarea class="input" id="gmPlanTratamiento" name="planTratamiento" rows="3"
+                                      style="resize:vertical; min-height:112px;"
+                                      th:text="${habitacion.planTratamiento}"></textarea>
+                        </div>
+                        <div style="display:flex; flex-direction:column; justify-content:flex-end; gap:10px;">
+                            <a class="btn"
+                               th:href="@{|/emergencia/${habitacion.id}/agendar-procedimiento|}"
+                               style="min-width:220px; background:#0b1f3f; border:1px solid rgba(11,31,63,.12); color:#fff; text-align:center;">
+                                Agendar procedimiento
+                            </a>
 
-                        <button id="gmBtnGuardarPaciente" type="submit" class="btn btn-success" style="min-width:220px;">
-                            Guardar paciente
-                        </button>
+                            <button id="gmBtnGuardarPaciente" type="submit" class="btn"
+                                    style="min-width:220px; background:#214535; border:1px solid rgba(33,69,53,.12); color:#fff;">
+                                Actualizar datos del paciente
+                            </button>
+                        </div>
                     </div>
                 </form>
             </section>
@@ -3122,11 +3130,12 @@
 
             function setupAutoSaveDiagnosticoPlanEmergencia() {
                 const diag = document.getElementById('gmDiagnostico');
+                const doctor = document.getElementById('gmDoctorAsignado');
                 const plan = document.getElementById('gmPlanTratamiento');
                 const status = document.getElementById('gmAutoSaveStatus');
                 const form = document.getElementById('gmPacienteForm');
 
-                if (!diag || !plan || !form) return;
+                if (!diag || !doctor || !plan || !form) return;
 
                 const action = form.getAttribute('action') || '';
                 const autoUrl = action.replace(/\/paciente$/, '/paciente/autoguardar');
@@ -3147,6 +3156,7 @@
                 async function send() {
                     const payload = new URLSearchParams();
                     payload.set('diagnostico', diag.value || '');
+                    payload.set('doctorAsignado', doctor.value || '');
                     payload.set('planTratamiento', plan.value || '');
 
                     const payloadStr = payload.toString();
@@ -3198,6 +3208,7 @@
                 }
 
                 diag.addEventListener('input', queueSave);
+                doctor.addEventListener('input', queueSave);
                 plan.addEventListener('input', queueSave);
                 diag.addEventListener('blur', send);
                 plan.addEventListener('blur', send);

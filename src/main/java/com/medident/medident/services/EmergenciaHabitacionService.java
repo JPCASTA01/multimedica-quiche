@@ -458,6 +458,7 @@ public class EmergenciaHabitacionService {
                 pacienteTelefono,
                 pacienteCorreo,
                 diagnostico,
+                null,
                 planTratamiento,
                 null,
                 null
@@ -487,6 +488,7 @@ public class EmergenciaHabitacionService {
                 pacienteTelefono,
                 pacienteCorreo,
                 diagnostico,
+                null,
                 planTratamiento,
                 fechaHoraIngreso,
                 fechaHoraEgreso
@@ -503,6 +505,7 @@ public class EmergenciaHabitacionService {
             String pacienteTelefono,
             String pacienteCorreo,
             String diagnostico,
+            String doctorAsignado,
             String planTratamiento,
             java.time.LocalDateTime fechaHoraIngreso,
             java.time.LocalDateTime fechaHoraEgreso
@@ -525,6 +528,7 @@ public class EmergenciaHabitacionService {
         h.setPacienteTelefono(trimOrNull(pacienteTelefono));
         h.setPacienteCorreo(trimOrNull(pacienteCorreo));
         h.setDiagnostico(trimOrNull(diagnostico));
+        h.setDoctorAsignado(trimOrNull(doctorAsignado));
         h.setPlanTratamiento(trimOrNull(planTratamiento));
         h.setFechaHoraIngreso(fechaHoraIngreso);
         h.setFechaHoraEgreso(fechaHoraEgreso);
@@ -535,6 +539,37 @@ public class EmergenciaHabitacionService {
 
         safeRecalcular(h, "guardarPaciente");
         persist(h);
+    }
+
+    public void guardarPaciente(
+            Long id,
+            String pacienteNombres,
+            String pacienteApellidos,
+            Integer pacienteEdad,
+            Integer pacienteEdadMeses,
+            String pacienteDpi,
+            String pacienteTelefono,
+            String pacienteCorreo,
+            String diagnostico,
+            String planTratamiento,
+            java.time.LocalDateTime fechaHoraIngreso,
+            java.time.LocalDateTime fechaHoraEgreso
+    ) {
+        guardarPaciente(
+                id,
+                pacienteNombres,
+                pacienteApellidos,
+                pacienteEdad,
+                pacienteEdadMeses,
+                pacienteDpi,
+                pacienteTelefono,
+                pacienteCorreo,
+                diagnostico,
+                null,
+                planTratamiento,
+                fechaHoraIngreso,
+                fechaHoraEgreso
+        );
     }
 
     // =========================
