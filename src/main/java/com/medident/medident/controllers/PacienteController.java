@@ -62,7 +62,7 @@ import java.util.stream.Collectors;
 
 @Controller
 public class PacienteController {
-    private static final int DEFAULT_PAGE_SIZE = 25;
+    private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
@@ -108,8 +108,9 @@ public class PacienteController {
     // ========= LISTA DE PACIENTES (CON BUSCADOR) =========
     @GetMapping("/pacientes")
     public String listarPacientes(@RequestParam(required = false) String buscar,
+                                  @RequestParam(required = false) Long selectedId,
                                   @RequestParam(defaultValue = "1") int page,
-                                  @RequestParam(defaultValue = "25") int size,
+                                  @RequestParam(defaultValue = "20") int size,
                                   Model model) {
         int currentPage = Math.max(1, page);
         int pageSize = (size == DEFAULT_PAGE_SIZE) ? DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
@@ -125,6 +126,8 @@ public class PacienteController {
         model.addAttribute("totalItems", pacientesPage.getTotalElements());
         model.addAttribute("pageQuerySuffix", buildPacientesQuerySuffix(buscar));
         model.addAttribute("esAdmin", getUsuarioActual().esAdmin());
+        Long selectedPatientId = resolveSelectedPatientId(selectedId, pacientesPage.getContent());
+        model.addAttribute("selectedPatientId", selectedPatientId);
         return "pacientes/lista";
     }
 
@@ -518,6 +521,120 @@ public class PacienteController {
         );
     }
 
+    @GetMapping("/pacientes/{id}/dashboard-resumen")
+    @ResponseBody
+    public DashboardResumen dashboardResumen(@PathVariable Long id) {
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+        HistoriaClinica historia = historiaClinicaRepository.findByPacienteId(id).orElse(null);
+
+        String alergias = historia != null ? safe(historia.getAntecedentesAlergicos()) : "";
+        String diagnostico = historia != null ? safe(historia.getImpresionClinica()) : "";
+        String cronicos = historia != null ? safe(historia.getAntecedentesMedicos()) : "";
+        String motivo = historia != null ? safe(historia.getMotivoConsulta()) : "";
+
+        HistorialMedico ultimaAtencion = getUltimaAtencion(id);
+        LocalDateTime ultimaAtencionFecha = ultimaAtencion != null ? ultimaAtencion.getFechaCreacion() : null;
+        String ultimaAtencionMotivo = extraerMotivoAtencion(ultimaAtencion);
+
+        List<Cita> citas = getCitasPacientePorClinica(id);
+        long citasPendientes = citas.stream()
+                .filter(c -> c.getEstado() == EstadoCita.PENDIENTE)
+                .count();
+        LocalDateTime proximaCita = citas.stream()
+                .map(Cita::getFechaHora)
+                .filter(Objects::nonNull)
+                .filter(f -> !f.isBefore(LocalDateTime.now()))
+                .min(LocalDateTime::compareTo)
+                .orElse(null);
+
+        int totalAtenciones = historialMedicoRepository.findByPacienteId(id).size();
+        int totalRecetas = recetaRepository.findByPacienteId(id).size();
+
+        List<String> alertas = new ArrayList<>();
+        if (!alergias.isBlank()) alertas.add("Alergias registradas");
+        if (!cronicos.isBlank()) alertas.add("Antecedentes medicos registrados");
+        if (proximaCita == null && totalAtenciones > 0) alertas.add("Sin proxima cita programada");
+
+        String riesgo;
+        if (!alergias.isBlank() && !cronicos.isBlank()) {
+            riesgo = "ALTO";
+        } else if (!alergias.isBlank() || !cronicos.isBlank()) {
+            riesgo = "MEDIO";
+        } else {
+            riesgo = "BAJO";
+        }
+
+        return new DashboardResumen(
+                paciente.getId(),
+                buildPacienteNombre(paciente),
+                valueOrDash(safe(paciente.getDpi())),
+                valueOrDash(safe(paciente.getTelefono())),
+                valueOrDash(safe(paciente.getEmail())),
+                calcularEdadPaciente(paciente),
+                valueOrDash(alergias),
+                valueOrDash(diagnostico),
+                valueOrDash(motivo),
+                valueOrDash(ultimaAtencionMotivo),
+                ultimaAtencionFecha,
+                proximaCita,
+                totalAtenciones,
+                totalRecetas,
+                (int) citasPendientes,
+                riesgo,
+                alertas
+        );
+    }
+
+    @GetMapping("/pacientes/{id}/dashboard-timeline")
+    @ResponseBody
+    public List<DashboardTimelineItem> dashboardTimeline(@PathVariable Long id,
+                                                         @RequestParam(defaultValue = "20") int limit) {
+        Paciente paciente = getPacienteDeClinicaOrThrow(id);
+        int maxItems = Math.max(5, Math.min(limit, 60));
+        Long pacienteId = paciente.getId();
+
+        List<DashboardTimelineItem> events = new ArrayList<>();
+
+        for (HistorialMedico atencion : historialMedicoRepository.findByPacienteId(pacienteId)) {
+            if (atencion.getFechaCreacion() == null) continue;
+            events.add(new DashboardTimelineItem(
+                    "ATENCION",
+                    valueOrDash(extraerMotivoAtencion(atencion)),
+                    valueOrDash(extraerDoctorAtencion(atencion.getDescripcion())),
+                    atencion.getFechaCreacion(),
+                    "/pacientes/" + pacienteId + "/consultas/" + atencion.getId()
+            ));
+        }
+
+        for (Cita cita : getCitasPacientePorClinica(pacienteId)) {
+            if (cita.getFechaHora() == null) continue;
+            events.add(new DashboardTimelineItem(
+                    "CITA",
+                    valueOrDash(cita.getMotivo()),
+                    valueOrDash(cita.getEstado() != null ? cita.getEstado().name() : ""),
+                    cita.getFechaHora(),
+                    "/citas/calendario?view=dia&fecha=" + cita.getFechaHora().toLocalDate()
+            ));
+        }
+
+        for (Receta receta : recetaRepository.findByPacienteId(pacienteId)) {
+            if (receta.getFechaCreacion() == null) continue;
+            events.add(new DashboardTimelineItem(
+                    "RECETA",
+                    "Receta medica emitida",
+                    valueOrDash(receta.getDoctor() != null ? receta.getDoctor().getNombreCompleto() : ""),
+                    receta.getFechaCreacion().atStartOfDay(),
+                    "/recetas/" + receta.getId() + "/pdf"
+            ));
+        }
+
+        events.sort(Comparator.comparing(DashboardTimelineItem::fechaHora).reversed());
+        if (events.size() > maxItems) {
+            return events.subList(0, maxItems);
+        }
+        return events;
+    }
+
     public record PosibleDuplicadoPaciente(
             Long id,
             String nombreCompleto,
@@ -663,6 +780,32 @@ public class PacienteController {
     public record SugPaciente(Long id, String label, String telefono, String dpi) {}
     public record PacienteJson(Long id, String nombres, String apellidos, Integer edad,
                                String telefono, String dpi, String nit, String email, String direccion) {}
+    public record DashboardResumen(
+            Long pacienteId,
+            String nombreCompleto,
+            String dpi,
+            String telefono,
+            String email,
+            Integer edad,
+            String alergias,
+            String impresionClinica,
+            String motivoConsulta,
+            String ultimaAtencionMotivo,
+            LocalDateTime ultimaAtencionFecha,
+            LocalDateTime proximaCitaFecha,
+            Integer totalAtenciones,
+            Integer totalRecetas,
+            Integer citasPendientes,
+            String riesgo,
+            List<String> alertas
+    ) {}
+    public record DashboardTimelineItem(
+            String tipo,
+            String titulo,
+            String detalle,
+            LocalDateTime fechaHora,
+            String url
+    ) {}
 
     // ========= NUEVO PACIENTE =========
     @GetMapping("/pacientes/nuevo")
@@ -2606,6 +2749,41 @@ public class PacienteController {
             }
         }
         return cirujanoRaw;
+    }
+
+    private Long resolveSelectedPatientId(Long selectedId, List<Paciente> pacientes) {
+        if (selectedId != null) {
+            try {
+                getPacienteDeClinicaOrThrow(selectedId);
+                return selectedId;
+            } catch (RuntimeException ignored) {
+                // Si no es de la clinica actual, dejamos el dashboard en modo vista general.
+            }
+        }
+        return null;
+    }
+
+    private String buildPacienteNombre(Paciente paciente) {
+        if (paciente == null) return "-";
+        String nombre = (safe(paciente.getNombres()) + " " + safe(paciente.getApellidos())).trim();
+        return nombre.isBlank() ? "-" : nombre;
+    }
+
+    private List<Cita> getCitasPacientePorClinica(Long pacienteId) {
+        Usuario usuarioActual = getUsuarioActual();
+        Long clinicaId = usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null;
+        if (clinicaId == null) {
+            return List.of();
+        }
+        return citaRepository.findByClinica_IdAndPaciente_IdOrderByFechaHoraDesc(clinicaId, pacienteId);
+    }
+
+    private String extraerMotivoAtencion(HistorialMedico nota) {
+        if (nota == null) return "";
+        ResumenAtencion resumen = parseResumenAtencion(nota.getDescripcion());
+        String motivo = safe(resumen.getHistoria().get("Motivo de consulta"));
+        if (!motivo.isBlank()) return motivo;
+        return safe(nota.getTitulo());
     }
 
     private String valueOrDash(String value) {

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es"
       xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page('Paciente - Multimedica Quiche', 'Pacientes', 'pacientes', ~{::content})}">
@@ -115,21 +115,22 @@
                                 <div class="atencion-paciente-meta">
                                     <div class="atencion-chip">
                                         <span>DPI:</span>
-                                        <span th:text="${#strings.isEmpty(paciente.dpi) ? '—' : paciente.dpi}">—</span>
+                                        <span th:text="${#strings.isEmpty(paciente.dpi) ? 'â€”' : paciente.dpi}">â€”</span>
                                     </div>
                                     <div class="atencion-chip">
                                         <span>Edad:</span>
-                                        <span th:text="${paciente.edadCalculada != null ? paciente.edadCalculada : (paciente.edad != null ? paciente.edad : '—')}">—</span>
+                                        <span th:text="${paciente.edadCalculada != null ? paciente.edadCalculada : (paciente.edad != null ? paciente.edad : 'â€”')}">â€”</span>
                                     </div>
                                     <div class="atencion-chip">
                                         <span>Telefono:</span>
-                                        <span th:text="${#strings.isEmpty(paciente.telefono) ? '—' : paciente.telefono}">—</span>
+                                        <span th:text="${#strings.isEmpty(paciente.telefono) ? 'â€”' : paciente.telefono}">â€”</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="module-actions">
+                            <div id="autosaveStatusBadge" style="font-size:.82rem; font-weight:800; color:#64748b; align-self:center;">Autoguardado: listo</div>
                             <a class="btn btn-back" th:href="@{/pacientes}">Volver</a>
                             <a class="btn btn-edit" th:href="@{|/pacientes/${paciente.id}/info|}">Informacion</a>
                         </div>
@@ -178,6 +179,9 @@
                     Imagenes / Plan de Tratamiento
                 </a>
             </nav>
+            <div th:if="${tab == 'plan'}" style="display:flex; justify-content:flex-end; margin:10px 0 2px;">
+                <a class="btn btn-edit" th:href="@{|/pacientes/${paciente.id}/recetas/nueva|}">Crear Receta</a>
+            </div>
 
             <section th:if="${tab == 'datos'}" class="section-box">
                 <div class="section-title">Datos generales</div>
@@ -186,7 +190,7 @@
                     Si estas viendo esto, es porque el controlador aun tiene <b>tab=datos</b> como default.
                 </div>
 
-                <form class="js-atencion-form" th:action="@{|/pacientes/${paciente.id}/datos-generales|}" method="post">
+                <form class="js-atencion-form js-autosave-form" th:action="@{|/pacientes/${paciente.id}/datos-generales|}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <input type="hidden" name="tab" value="datos"/>
                     <input type="hidden" name="doctorAtencionId" class="js-doctor-atencion-id" value=""/>
@@ -276,8 +280,7 @@
                     </div>
 
                     <div class="actions">
-                        <button class="btn btn-primary" type="submit">Guardar</button>
-                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-finalizar js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar Atencion</button>
                     </div>
                 </form>
             </section>
@@ -285,7 +288,7 @@
             <section th:if="${tab == 'historia'}" class="section-box">
                 <div class="section-title">Historia clinica</div>
 
-                <form class="js-atencion-form" th:action="@{|/pacientes/${paciente.id}/historia-clinica|}" method="post">
+                <form class="js-atencion-form js-autosave-form" th:action="@{|/pacientes/${paciente.id}/historia-clinica|}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <input type="hidden" name="tab" value="historia"/>
                     <input type="hidden" name="doctorAtencionId" class="js-doctor-atencion-id" value=""/>
@@ -377,8 +380,7 @@
                     </div>
 
                     <div class="actions">
-                        <button class="btn btn-primary" type="submit">Guardar</button>
-                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-finalizar js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar Atencion</button>
                     </div>
                 </form>
             </section>
@@ -405,7 +407,7 @@
 
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Subir</button>
-                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-finalizar js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar Atencion</button>
                     </div>
                 </form>
 
@@ -447,7 +449,7 @@
             <section th:if="${tab == 'plan'}" class="section-box">
                 <div class="section-title">Imagenes / Plan de Tratamiento</div>
 
-                <form class="js-atencion-form" th:action="@{|/pacientes/${paciente.id}/imagenes-varias|}" method="post" enctype="multipart/form-data">
+                <form class="js-atencion-form js-autosave-form" th:action="@{|/pacientes/${paciente.id}/imagenes-varias|}" method="post" enctype="multipart/form-data">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <input type="hidden" name="tab" value="plan"/>
                     <input type="hidden" name="doctorAtencionId" class="js-doctor-atencion-id" value=""/>
@@ -470,8 +472,7 @@
                     </div>
 
                     <div class="actions">
-                        <button class="btn btn-primary" type="submit">Guardar</button>
-                        <button class="btn btn-outline js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar</button>
+                        <button class="btn btn-finalizar js-finalizar-atencion" type="submit" name="accion" value="finalizar">Finalizar Atencion</button>
                     </div>
                 </form>
 
@@ -510,9 +511,10 @@
                 </div>
             </section>
 
-            <dialog id="atencionFinalizarDialog" class="md-dialog" style="max-width:560px;">
-                <div class="md-dialog-title">Finalizar Atención</div>
-                <p class="md-dialog-text">Selecciona el doctor que está realizando esta atención antes de guardar.</p>
+                        <dialog id="atencionFinalizarDialog" class="md-dialog" style="max-width:560px;">
+                <div class="md-dialog-title">Finalizar Atencion</div>
+                <p class="md-dialog-text">Al finalizar, Atencion, Laboratorio e Imagenes se guardan en el Historial Clinico.</p>
+                <p class="md-dialog-text">Selecciona el doctor que esta realizando esta atencion.</p>
 
                 <div style="display:grid; gap:8px;">
                     <label for="atencionDoctorSelect" style="font-weight:800; color:#0f172a;">Doctor</label>
@@ -526,9 +528,27 @@
 
                 <div class="md-dialog-actions">
                     <button type="button" class="btn btn-secondary" id="atencionFinalizarCancel">Cancelar</button>
-                    <button type="button" class="btn btn-primary" id="atencionFinalizarOk">Guardar Atención</button>
+                    <button type="button" class="btn btn-primary" id="atencionFinalizarOk">Finalizar Atencion</button>
                 </div>
             </dialog>
+            <style>
+                .btn-finalizar{
+                    background:#1f6b3a;
+                    border:1px solid #1f6b3a;
+                    color:#ffffff;
+                }
+                .btn-finalizar:hover{ filter:brightness(.95); }
+                #atencionFinalizarDialog{
+                    border:1px solid #e2e8f0;
+                    border-radius:16px;
+                    padding:18px;
+                    box-shadow:0 24px 64px rgba(2,6,23,.28);
+                }
+                #atencionFinalizarDialog::backdrop{
+                    background:rgba(15,23,42,.4);
+                    backdrop-filter:blur(6px);
+                }
+            </style>
 
             <script th:inline="javascript">
                 (() => {
@@ -537,6 +557,7 @@
                     const btnOk = document.getElementById('atencionFinalizarOk');
                     const btnCancel = document.getElementById('atencionFinalizarCancel');
                     const finalizeButtons = document.querySelectorAll('.js-finalizar-atencion');
+                    const autosaveBadge = document.getElementById('autosaveStatusBadge');
 
                     if (!dialog || !doctorSelect || !btnOk || !btnCancel || !finalizeButtons.length) return;
 
@@ -556,7 +577,7 @@
                                 dialog.showModal();
                                 doctorSelect.focus();
                             } else {
-                                const selected = window.prompt('Ingresa el ID del doctor de la atención:');
+                                const selected = window.prompt('Ingresa el ID del doctor de la atenciÃ³n:');
                                 if (selected == null || selected.trim() === '') return;
                                 pendingForm.querySelectorAll('.js-doctor-atencion-id').forEach((input) => {
                                     input.value = selected.trim();
@@ -581,6 +602,54 @@
                         });
                         pendingForm.submit();
                     });
+
+                    const autosaveForms = document.querySelectorAll('.js-autosave-form');
+                    const debounces = new WeakMap();
+                    autosaveForms.forEach((form) => {
+                        const csrfInput = form.querySelector('input[name="_csrf"]');
+                        const fields = form.querySelectorAll('input:not([type="file"]):not([type="hidden"]), textarea, select');
+                        const queueSave = () => {
+                            if (debounces.has(form)) clearTimeout(debounces.get(form));
+                            debounces.set(form, setTimeout(async () => {
+                                const fd = new FormData(form);
+                                const body = new URLSearchParams();
+                                fd.forEach((value, key) => {
+                                    if (key === 'accion') return;
+                                    if (value instanceof File) return;
+                                    body.append(key, value == null ? '' : String(value));
+                                });
+                                try {
+                                    if (autosaveBadge){
+                                        autosaveBadge.textContent = 'Autoguardado: guardando...';
+                                        autosaveBadge.style.color = '#a16207';
+                                    }
+                                    await fetch(form.action, {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                                            ...(csrfInput ? { 'X-CSRF-TOKEN': csrfInput.value } : {})
+                                        },
+                                        body: body.toString(),
+                                        credentials: 'same-origin'
+                                    });
+                                    if (autosaveBadge){
+                                        autosaveBadge.textContent = 'Autoguardado: guardado';
+                                        autosaveBadge.style.color = '#166534';
+                                    }
+                                } catch (err) {
+                                    if (autosaveBadge){
+                                        autosaveBadge.textContent = 'Autoguardado: error';
+                                        autosaveBadge.style.color = '#b91c1c';
+                                    }
+                                    console.warn('Autosave fallo', err);
+                                }
+                            }, 700));
+                        };
+                        fields.forEach((field) => {
+                            field.addEventListener('input', queueSave);
+                            field.addEventListener('change', queueSave);
+                        });
+                    });
                 })();
             </script>
 
@@ -590,3 +659,4 @@
 
 </body>
 </html>
+

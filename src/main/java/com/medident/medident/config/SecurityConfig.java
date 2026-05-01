@@ -57,13 +57,14 @@ import java.util.Set;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String LOGIN_ERROR_MSG = "Usuario o contraseña incorrectos.";
+    private static final String LOGIN_ERROR_MSG = "Usuario o contraseÃ±a incorrectos.";
     private static final String LOGIN_ACCESS_DENIED_MSG = "Acceso no permitido. Contacta a tu administrador.";
     private static final String LOGIN_USER_INACTIVE_MSG = "Acceso denegado: usuario inactivo. Contacta al administrador.";
+    private static final String LOGIN_NO_ACTIVE_SHIFT_MSG = "Acceso denegado: no tiene turno activo.";
     private static final String LOGIN_OUT_OF_HOURS_MSG = "Acceso denegado: fuera del horario permitido.";
-    private static final String LOGIN_DAY_NOT_ALLOWED_MSG = "Acceso denegado: día no permitido.";
+    private static final String LOGIN_DAY_NOT_ALLOWED_MSG = "Acceso denegado: dÃ­a no permitido.";
     private static final String LOGIN_TEMPORARY_LOCK_MSG = "Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.";
-    private static final String LOGIN_CSRF_MSG = "La página venció o cambió la sesión. Vuelve a intentarlo.";
+    private static final String LOGIN_CSRF_MSG = "La pÃ¡gina venciÃ³ o cambiÃ³ la sesiÃ³n. Vuelve a intentarlo.";
 
     private static final int MAX_SESIONES_ADMIN = 5;
     private static final int MAX_SESIONES_USUARIO = 3;
@@ -198,22 +199,7 @@ public class SecurityConfig {
 
             Usuario usuario = opt.get();
 
-            if (excedeLimiteSesiones(authentication, usuario)) {
-                invalidarSesionActual(request, response);
-
-                String mensajeLimiteSesiones = usuario.esAdmin()
-                        ? "Limite de sesiones alcanzado. Cierra una de tus 5 sesiones activas antes de volver a ingresar."
-                        : "Limite de sesiones alcanzado. Cierra una de tus 3 sesiones activas antes de volver a ingresar.";
-
-                registroActividadService.registrarLoginFallido(
-                        username,
-                        "Límite de sesiones excedido.",
-                        ip
-                );
-
-                redirigirLoginConMensaje(request, response, mensajeLimiteSesiones);
-                return;
-            }
+            expirarSesionMasAntiguaSiExcedeLimite(authentication, usuario, obtenerSesionActualId(request));
 
             loginRateLimitService.registrarLoginExitoso(username, ip);
 
@@ -544,12 +530,42 @@ public class SecurityConfig {
                 .count();
     }
 
+    boolean expirarSesionMasAntiguaSiExcedeLimite(Authentication authentication,
+                                                  Usuario usuario,
+                                                  String currentSessionId) {
+        if (!excedeLimiteSesiones(authentication, usuario)) {
+            return false;
+        }
+
+        List<SessionInformation> sesionesActivas = sessionRegistry
+                .getAllSessions(authentication.getPrincipal(), false)
+                .stream()
+                .filter(sessionInfo -> sessionInfo != null && !sessionInfo.isExpired())
+                .sorted((a, b) -> a.getLastRequest().compareTo(b.getLastRequest()))
+                .toList();
+
+        for (SessionInformation sessionInfo : sesionesActivas) {
+            if (currentSessionId != null && currentSessionId.equals(sessionInfo.getSessionId())) {
+                continue;
+            }
+            sessionInfo.expireNow();
+            return true;
+        }
+
+        return false;
+    }
+
     private void invalidarSesionActual(HttpServletRequest request, HttpServletResponse response) {
         HttpSession session = request.getSession(false);
         if (session != null) {
             session.invalidate();
         }
         limpiarCookiesSesion(request, response);
+    }
+
+    private String obtenerSesionActualId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session != null ? session.getId() : null;
     }
 
     private boolean puedeEntrarAlModuloInicial(Usuario usuario, ModuloSistema moduloInicial) {
@@ -743,7 +759,7 @@ public class SecurityConfig {
 
     private String resolverMotivoRealDeFallo(AuthenticationException exception) {
         if (exception == null) {
-            return "Fallo de autenticación sin detalle.";
+            return "Fallo de autenticaciÃ³n sin detalle.";
         }
 
         if (exception instanceof DisabledException) {
@@ -762,7 +778,7 @@ public class SecurityConfig {
 
         String msg = exception.getMessage();
         if (msg == null || msg.isBlank()) {
-            return LOGIN_ERROR_MSG;
+            return "Usuario o contrase\u00f1a incorrectos.";
         }
 
         return msg;
@@ -770,37 +786,43 @@ public class SecurityConfig {
 
     private String resolverMensajeVisibleDeFallo(AuthenticationException exception) {
         if (exception == null) {
-            return LOGIN_ERROR_MSG;
+            return "Usuario o contrase\u00f1a incorrectos.";
         }
 
         if (exception instanceof LockedException) {
-            return LOGIN_TEMPORARY_LOCK_MSG;
+            return "Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.";
         }
 
         if (exception instanceof DisabledException) {
             String msg = normalizarTexto(exception.getMessage());
 
+            if (msg.contains("turno activo")
+                    || msg.contains("sin turno")
+                    || msg.contains("solo turnos")) {
+                return LOGIN_NO_ACTIVE_SHIFT_MSG;
+            }
+
             if (msg.contains("horario")) {
-                return LOGIN_OUT_OF_HOURS_MSG;
+                return "Acceso denegado: fuera del horario permitido.";
             }
 
             if (msg.contains("dia no permitido")
-                    || msg.contains("día no permitido")
+                    || msg.contains("dÃ­a no permitido")
                     || msg.contains("dias no permitidos")
-                    || msg.contains("días no permitidos")) {
-                return LOGIN_DAY_NOT_ALLOWED_MSG;
+                    || msg.contains("dÃ­as no permitidos")) {
+                return "Acceso denegado: d\u00eda no permitido.";
             }
 
             if (msg.contains("inactivo")
                     || msg.contains("desactivado")
                     || msg.contains("deshabilitado")) {
-                return LOGIN_USER_INACTIVE_MSG;
+                return "Acceso denegado: usuario inactivo. Contacta al administrador.";
             }
 
-            return LOGIN_ACCESS_DENIED_MSG;
+            return "Acceso no permitido. Contacta a tu administrador.";
         }
 
-        return LOGIN_ERROR_MSG;
+        return "Usuario o contrase\u00f1a incorrectos.";
     }
 
     private String normalizarTexto(String texto) {

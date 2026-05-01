@@ -2,11 +2,9 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page('Pacientes - Multimedica Quiche', 'Pacientes', 'pacientes', ~{::content})}">
 <body>
-
 <div th:fragment="content">
     <div class="page-container">
         <div class="card card-xl">
-
             <div class="card-header">
                 <div class="header-left">
                     <div>
@@ -14,19 +12,16 @@
                         <p class="page-subtitle">Gestiona expedientes clinicos, historial y atencion medica.</p>
                     </div>
                 </div>
-
                 <div class="module-actions">
-                    <a th:if="${esAdmin}" class="btn btn-navy" th:href="@{/pacientes/duplicados}">Revisar duplicados</a>
+                    <a th:if="${esAdmin}" class="btn btn-dup" th:href="@{/pacientes/duplicados}">Revisar duplicados</a>
                     <a class="btn btn-primary" th:href="@{/pacientes/nuevo}">Nuevo</a>
                 </div>
             </div>
 
             <form class="search-row" id="pacientesSearchForm" th:action="@{/pacientes}" method="get" autocomplete="off">
                 <input class="search-input" id="liveSearch" type="text" name="buscar"
-                       th:value="${buscar}"
-                       placeholder="Buscar por ID, nombre o DPI">
+                       th:value="${buscar}" placeholder="Buscar por ID, nombre o DPI">
                 <input type="hidden" name="size" th:value="${pageSize}">
-
                 <div class="search-actions">
                     <a class="btn btn-outline" th:href="@{/pacientes}">Limpiar</a>
                     <a class="btn" style="background:#1f6b3a; border-color:#1f6b3a; color:#ffffff;"
@@ -37,39 +32,30 @@
             </form>
 
             <div style="overflow:auto;">
-                <table class="table table-pacientes" id="patientsTable">
+                <table class="table table-pacientes">
                     <thead>
                     <tr>
                         <th style="width:70px; text-align:center;">ID</th>
                         <th class="col-sep">|</th>
-
                         <th style="width:220px; text-align:center;">Nombre</th>
                         <th class="col-sep">|</th>
-
                         <th style="width:70px; text-align:center;">Edad</th>
                         <th class="col-sep">|</th>
-
                         <th style="width:180px; text-align:center;">DPI</th>
                         <th class="col-sep">|</th>
-
                         <th style="width:140px; text-align:center;">Telefono</th>
                         <th class="col-sep">|</th>
-
                         <th style="width:220px; text-align:center;">Email</th>
                         <th class="col-sep">|</th>
-
-                        <th class="th-actions" style="width:260px; text-align:center;">Acciones</th>
+                        <th class="th-actions" style="width:340px; text-align:center;">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="p : ${pacientes}"
-                        th:attr="data-search=${(p.id != null ? p.id : '') + ' ' + (p.nombres != null ? p.nombres : '') + ' ' + (p.apellidos != null ? p.apellidos : '') + ' ' + (p.dpi != null ? p.dpi : '') + ' ' + (p.telefono != null ? p.telefono : '') + ' ' + (p.email != null ? p.email : '')}">
+                    <tr th:each="p : ${pacientes}">
                         <td class="td-center" th:text="${p.id}">0</td>
                         <td class="col-sep">|</td>
-
                         <td class="td-center" th:text="${p.nombres + ' ' + p.apellidos}">Paciente</td>
                         <td class="col-sep">|</td>
-
                         <td class="td-center" th:text="${
                             p.edad != null ? p.edad :
                             (p.fechaNacimiento != null ?
@@ -77,44 +63,31 @@
                                 : '-')
                         }">-</td>
                         <td class="col-sep">|</td>
-
                         <td class="td-center" th:text="${p.dpi != null ? p.dpi : '-'}">-</td>
                         <td class="col-sep">|</td>
-
                         <td class="td-center" th:text="${p.telefono != null ? p.telefono : '-'}">-</td>
                         <td class="col-sep">|</td>
-
                         <td class="td-center" th:text="${p.email != null ? p.email : '-'}">-</td>
                         <td class="col-sep">|</td>
-
                         <td class="td-actions" style="text-align:center;">
-                            <div style="
-                                display:flex;
-                                flex-wrap:nowrap;
-                                justify-content:center;
-                                align-items:center;
-                                gap:10px;
-                                white-space:nowrap;
-                            ">
-                                <a class="btn btn-primary" th:href="@{|/pacientes/${p.id}/atencion|}">Atencion</a>
-
-                                <a class="btn btn-navy" th:href="@{|/pacientes/${p.id}/historial|}">
-                                    Ver Historial
-                                </a>
+                            <div class="row-actions">
+                                <button type="button"
+                                        class="btn btn-preview js-preview"
+                                        th:attr="data-id=${p.id},data-name=${p.nombres + ' ' + p.apellidos}">
+                                    Vista
+                                </button>
+                                <a class="btn btn-attention" th:href="@{|/pacientes/${p.id}/atencion|}">Atencion</a>
+                                <a class="btn btn-history" th:href="@{|/pacientes/${p.id}/historial|}">Historial</a>
 
                                 <form th:if="${esAdmin}"
                                       th:action="@{|/pacientes/${p.id}/eliminar|}"
                                       method="post"
                                       onsubmit="return openConfirm(this, 'Vas a eliminar este paciente y todo su historial. Esta accion no se puede deshacer.');"
-                                      style="margin:0; display:inline-flex;">
+                                      style="margin:0;">
                                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                                    <button type="submit" class="btn-icon-x" aria-label="Eliminar paciente">&times;</button>
                                 </form>
-                                <button th:if="${!esAdmin}"
-                                        type="button"
-                                        class="btn btn-danger js-admin-only-delete">
-                                    Eliminar
-                                </button>
+                                <button th:if="${!esAdmin}" type="button" class="btn-icon-x js-admin-only-delete" aria-label="Eliminar paciente">&times;</button>
                             </div>
                         </td>
                     </tr>
@@ -129,7 +102,39 @@
             </div>
 
             <div th:if="${totalPages > 1}" th:replace="~{layout/ui :: miniPager('/pacientes', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
+        </div>
+    </div>
 
+    <div id="md-preview" class="md-modal" aria-hidden="true">
+        <div class="md-backdrop" data-close-preview="1"></div>
+        <div class="md-dialog md-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="md-preview-title">
+            <div class="md-head">
+                <div class="md-title" id="md-preview-title">Vista previa</div>
+                <button type="button" class="md-x" onclick="closePreview()" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="md-body">
+                <div class="kpi-grid">
+                    <article class="kpi-card"><div class="kpi-label">Ultima atencion</div><div class="kpi-value" id="pvUltimaAtencion">-</div></article>
+                    <article class="kpi-card"><div class="kpi-label">Proxima cita</div><div class="kpi-value" id="pvProximaCita">-</div></article>
+                    <article class="kpi-card"><div class="kpi-label">Atenciones</div><div class="kpi-value" id="pvAtenciones">0</div></article>
+                    <article class="kpi-card"><div class="kpi-label">Recetas</div><div class="kpi-value" id="pvRecetas">0</div></article>
+                </div>
+                <div class="summary-grid">
+                    <article class="summary-card"><h3>Alergias</h3><p id="pvAlergias">-</p></article>
+                    <article class="summary-card"><h3>Diagnostico activo</h3><p id="pvDiagnostico">-</p></article>
+                    <article class="summary-card"><h3>Motivo de consulta</h3><p id="pvMotivo">-</p></article>
+                    <article class="summary-card">
+                        <h3>Ficha rapida</h3>
+                        <div id="pvFicha" class="ficha-inline">-</div>
+                    </article>
+                </div>
+            </div>
+            <div class="md-actions">
+                <a id="pvBtnInfo" class="btn btn-action-red" href="#">Informacion</a>
+                <a id="pvBtnAtencion" class="btn btn-action-green" href="#">Atencion</a>
+                <a id="pvBtnHistorial" class="btn btn-action-navy" href="#">Historial</a>
+                <a id="pvBtnReceta" class="btn btn-action-brown" href="#">Crear Receta</a>
+            </div>
         </div>
     </div>
 
@@ -138,11 +143,9 @@
         <div class="md-dialog" role="dialog" aria-modal="true" aria-labelledby="md-title">
             <div class="md-head">
                 <div class="md-title" id="md-title">Confirmar eliminacion</div>
-                <button type="button" class="md-x" onclick="closeConfirm()" aria-label="Cerrar">×</button>
+                <button type="button" class="md-x" onclick="closeConfirm()" aria-label="Cerrar">&times;</button>
             </div>
-            <div class="md-body" id="md-message">
-                Seguro que deseas eliminar este registro?
-            </div>
+            <div class="md-body" id="md-message">Seguro que deseas eliminar este registro?</div>
             <div class="md-actions">
                 <button type="button" class="btn btn-outline" onclick="closeConfirm()">Cancelar</button>
                 <button type="button" class="btn btn-danger" onclick="confirmSubmit()">Eliminar</button>
@@ -155,11 +158,9 @@
         <div class="md-dialog" role="dialog" aria-modal="true" aria-labelledby="md-admin-title">
             <div class="md-head">
                 <div class="md-title" id="md-admin-title">Accion restringida</div>
-                <button type="button" class="md-x" onclick="closeAdminOnly()" aria-label="Cerrar">X</button>
+                <button type="button" class="md-x" onclick="closeAdminOnly()" aria-label="Cerrar">&times;</button>
             </div>
-            <div class="md-body">
-                No es posible esta accion sin Administrador.
-            </div>
+            <div class="md-body">No es posible esta accion sin Administrador.</div>
             <div class="md-actions">
                 <button type="button" class="btn btn-primary" onclick="closeAdminOnly()">Entendido</button>
             </div>
@@ -167,77 +168,156 @@
     </div>
 
     <style>
-        .btn.btn-danger{
-            background:#dc2626;
-            border:1px solid #dc2626;
+        .btn-preview{
+            background:#4a1d96;
+            border:1px solid #4a1d96;
             color:#fff;
         }
-        .btn.btn-danger:hover{ filter:brightness(.95); }
-
-        .btn.btn-navy{
-            background:#0b1f3a;
-            border:1px solid #0b1f3a;
+        .btn-preview:hover{ filter:brightness(.93); }
+        .btn-dup{
+            background:#7f1d1d;
+            border-color:#7f1d1d;
             color:#fff;
         }
-        .btn.btn-navy:hover{ filter:brightness(.95); }
-
-        .table-pacientes th,
-        .table-pacientes td{
-            vertical-align:middle;
+        .btn-dup:hover{ filter:brightness(.94); color:#fff; }
+        .btn-history{
+            background:#0f2a5f;
+            border:1px solid #0f2a5f;
+            color:#fff;
         }
+        .btn-history:hover{ filter:brightness(.94); color:#fff; }
+        .btn-attention{
+            background:#0a3b2a;
+            border:1px solid #0a3b2a;
+            color:#fff;
+        }
+        .btn-attention:hover{ filter:brightness(.92); color:#fff; }
 
-        .table-pacientes thead th{
-            text-align:center !important;
+        .btn-icon-x{
+            width:40px; height:40px;
+            border-radius:999px;
+            border:1px solid #f2c1bd;
+            background:#f9e3e1;
+            color:#b42318;
+            font-size:30px;
+            line-height:34px;
+            font-weight:800;
+            cursor:pointer;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+        }
+        .btn-icon-x:hover{ filter:brightness(.96); }
+
+        .table-pacientes th,.table-pacientes td{ vertical-align:middle; }
+        .table-pacientes thead th{ text-align:center !important; }
+        .table-pacientes tbody td{ text-align:center; }
+        .table-pacientes .td-actions .row-actions{
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            gap:8px;
         }
 
         .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
         .md-modal.show{ display:block; }
         .md-backdrop{
             position:absolute; inset:0;
-            background:rgba(15,23,42,.35);
-            backdrop-filter: blur(6px);
+            background:rgba(15,23,42,.5);
+            backdrop-filter: blur(8px);
         }
         .md-dialog{
             position:relative;
             width:min(520px, calc(100% - 32px));
             margin: 12vh auto 0;
-            background:#fff;
-            border-radius:14px;
-            box-shadow:0 20px 60px rgba(2,6,23,.25);
-            border:1px solid #e5e7eb;
+            background:#ffffff;
+            border-radius:16px;
+            box-shadow:0 20px 64px rgba(15,23,42,.22);
+            border:1px solid #e2e8f0;
             overflow:hidden;
         }
+        .md-dialog-wide{ width:min(1000px, calc(100% - 32px)); }
         .md-head{
             display:flex; align-items:center; justify-content:space-between;
-            padding:14px 16px;
-            border-bottom:1px solid #eef2f7;
+            padding:16px 18px;
+            border-bottom:1px solid #e5e7eb;
         }
-        .md-title{ font-weight:800; color:#0f172a; }
+        .md-title{ font-weight:800; color:#0f172a; letter-spacing:.2px; }
         .md-x{
             width:34px; height:34px;
             border-radius:10px;
-            border:1px solid #e5e7eb;
-            background:#fff;
+            border:1px solid #cbd5e1;
+            background:#ffffff;
             cursor:pointer;
             font-size:20px;
             line-height:28px;
             color:#334155;
         }
-        .md-body{
-            padding:14px 16px;
-            color:#334155;
-        }
+        .md-body{ padding:16px 18px; color:#334155; }
         .md-actions{
-            padding:14px 16px;
+            padding:16px 18px;
             display:flex;
             justify-content:flex-end;
             gap:10px;
-            border-top:1px solid #eef2f7;
+            border-top:1px solid #e5e7eb;
+            flex-wrap:wrap;
+        }
+        .btn-action-red{
+            background:#7f1d1d;
+            border:1px solid #7f1d1d;
+            color:#fff;
+        }
+        .btn-action-green{
+            background:#1f6b3a;
+            border:1px solid #1f6b3a;
+            color:#fff;
+        }
+        .btn-action-navy{
+            background:#0f2a5f;
+            border:1px solid #0f2a5f;
+            color:#fff;
+        }
+        .btn-action-brown{
+            background:#5b3a29;
+            border:1px solid #5b3a29;
+            color:#fff;
+        }
+        .btn-action-red:hover,
+        .btn-action-green:hover,
+        .btn-action-navy:hover,
+        .btn-action-brown:hover{ filter:brightness(.94); color:#fff; }
+
+        .kpi-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+        .kpi-card{ background:#ffffff; border:1px solid #dbe3f0; border-radius:12px; padding:11px; box-shadow:0 8px 22px rgba(15,23,42,.06); }
+        .kpi-label{ font-size:12px; color:#64748b; text-transform:uppercase; letter-spacing:.3px; }
+        .kpi-value{ margin-top:6px; font-size:18px; font-weight:800; color:#0f172a; }
+        .summary-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+        .summary-card{ border:1px solid #dbe3f0; border-radius:12px; padding:12px; background:#ffffff; box-shadow:0 8px 22px rgba(15,23,42,.05); }
+        .summary-card h3{ margin:0 0 8px; font-size:12px; color:#475569; text-transform:uppercase; letter-spacing:.4px; }
+        .summary-card p{ margin:0; color:#0f172a; white-space:pre-wrap; }
+        .ficha-inline{
+            display:flex;
+            align-items:center;
+            justify-content:flex-start;
+            flex-wrap:wrap;
+            gap:8px;
+            color:#0f172a;
+            font-weight:700;
+        }
+        .ficha-inline .sep{
+            color:#94a3b8;
+            font-weight:600;
+        }
+
+        @media (max-width: 900px){
+            .kpi-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .summary-grid{ grid-template-columns:1fr; }
         }
     </style>
 
     <script>
         let _pendingForm = null;
+        let _previewOpen = false;
 
         function openConfirm(form, message){
             _pendingForm = form;
@@ -246,54 +326,97 @@
             document.getElementById('md-confirm').setAttribute('aria-hidden', 'false');
             return false;
         }
-
         function closeConfirm(){
             _pendingForm = null;
             document.getElementById('md-confirm').classList.remove('show');
             document.getElementById('md-confirm').setAttribute('aria-hidden', 'true');
         }
-
-        function confirmSubmit(){
-            if(_pendingForm) _pendingForm.submit();
-        }
-
-        function openAdminOnly(){
-            const modal = document.getElementById('md-admin-only');
-            modal.classList.add('show');
-            modal.setAttribute('aria-hidden', 'false');
-        }
-
+        function confirmSubmit(){ if(_pendingForm) _pendingForm.submit(); }
         function closeAdminOnly(){
-            const modal = document.getElementById('md-admin-only');
-            modal.classList.remove('show');
-            modal.setAttribute('aria-hidden', 'true');
+            document.getElementById('md-admin-only').classList.remove('show');
+            document.getElementById('md-admin-only').setAttribute('aria-hidden', 'true');
+        }
+        function closePreview(){
+            _previewOpen = false;
+            const m = document.getElementById('md-preview');
+            m.classList.remove('show');
+            m.setAttribute('aria-hidden', 'true');
+        }
+        function fmtDateTime(value){
+            if(!value) return '-';
+            const d = new Date(value);
+            if(Number.isNaN(d.getTime())) return '-';
+            return d.toLocaleString('es-GT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+        }
+        async function openPreview(id, fallbackName){
+            try {
+                const res = await fetch(`/pacientes/${id}/dashboard-resumen`, { headers: { 'Accept': 'application/json' }});
+                if(!res.ok) throw new Error('No se pudo cargar resumen');
+                const data = await res.json();
+
+                document.getElementById('md-preview-title').textContent = data.nombreCompleto || fallbackName || 'Vista previa';
+                document.getElementById('pvUltimaAtencion').textContent = fmtDateTime(data.ultimaAtencionFecha);
+                document.getElementById('pvProximaCita').textContent = fmtDateTime(data.proximaCitaFecha);
+                document.getElementById('pvAtenciones').textContent = String(data.totalAtenciones || 0);
+                document.getElementById('pvRecetas').textContent = String(data.totalRecetas || 0);
+                document.getElementById('pvAlergias').textContent = data.alergias || '-';
+                document.getElementById('pvDiagnostico').textContent = data.impresionClinica || '-';
+                document.getElementById('pvMotivo').textContent = data.motivoConsulta || '-';
+
+                const ficha = document.getElementById('pvFicha');
+                const edadTexto = data.edad == null ? '-' : `${data.edad} años`;
+                ficha.innerHTML = `
+                    <span>DPI: ${data.dpi || '-'}</span>
+                    <span class="sep">|</span>
+                    <span>Telefono: ${data.telefono || '-'}</span>
+                    <span class="sep">|</span>
+                    <span>Email: ${data.email || '-'}</span>
+                    <span class="sep">|</span>
+                    <span>Edad: ${edadTexto}</span>
+                `;
+
+                document.getElementById('pvBtnInfo').href = `/pacientes/${id}/info`;
+                document.getElementById('pvBtnAtencion').href = `/pacientes/${id}/atencion`;
+                document.getElementById('pvBtnHistorial').href = `/pacientes/${id}/historial`;
+                document.getElementById('pvBtnReceta').href = `/pacientes/${id}/recetas/nueva`;
+
+                const m = document.getElementById('md-preview');
+                _previewOpen = true;
+                m.classList.add('show');
+                m.setAttribute('aria-hidden', 'false');
+            } catch (err) {
+                console.error(err);
+            }
         }
 
-        document.querySelectorAll('.js-admin-only-delete').forEach(btn => {
-            btn.addEventListener('click', openAdminOnly);
+        document.addEventListener('click', (e) => {
+            const previewBtn = e.target.closest('.js-preview');
+            if (previewBtn){
+                const id = previewBtn.dataset.id;
+                const name = previewBtn.dataset.name || '';
+                openPreview(id, name);
+                return;
+            }
+            if (e.target.matches('[data-close-preview="1"]')) closePreview();
         });
 
-        (function(){
-            const adminModal = document.getElementById('md-admin-only');
-            if(!adminModal) return;
-            const adminBackdrop = adminModal.querySelector('.md-backdrop');
-            if(adminBackdrop){
-                adminBackdrop.addEventListener('click', closeAdminOnly);
-            }
-        })();
+        document.querySelectorAll('.js-admin-only-delete').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const modal = document.getElementById('md-admin-only');
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+            });
+        });
 
         document.addEventListener('keydown', (e) => {
-            if(e.key === 'Escape'){
-                const m = document.getElementById('md-confirm');
-                if(m.classList.contains('show')) closeConfirm();
-                const mAdmin = document.getElementById('md-admin-only');
-                if(mAdmin.classList.contains('show')) closeAdminOnly();
-            }
+            if (e.key !== 'Escape') return;
+            if (_previewOpen) { closePreview(); return; }
+            const c = document.getElementById('md-confirm');
+            if (c && c.classList.contains('show')) closeConfirm();
+            const a = document.getElementById('md-admin-only');
+            if (a && a.classList.contains('show')) closeAdminOnly();
         });
-
     </script>
-
 </div>
-
 </body>
 </html>

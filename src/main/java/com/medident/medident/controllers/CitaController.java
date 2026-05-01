@@ -76,7 +76,7 @@ public class CitaController {
     // =========================================================
     @GetMapping
     public String homeCalendario() {
-        return "redirect:/citas/calendario?view=dia";
+        return "redirect:/citas/calendario?view=semana";
     }
 
     // =========================================================
@@ -196,6 +196,8 @@ public class CitaController {
     @GetMapping("/nueva-consulta")
     public String nuevaConsulta(
             @RequestParam(required = false) String returnTo,
+            @RequestParam(required = false) String tipoPaciente,
+            @RequestParam(required = false) Long pacienteId,
             Model model,
             Principal principal
     ) {
@@ -210,6 +212,13 @@ public class CitaController {
         model.addAttribute("doctoresAgenda", doctorRepository.findByActivoTrueOrderByNombreAsc());
         model.addAttribute("doctorAsignadoIdSel", null);
         model.addAttribute("jornadaMedicaSel", false);
+        boolean preselectRegistrado = pacienteId != null && pacientes.stream().anyMatch(p -> Objects.equals(p.getId(), pacienteId));
+        Paciente seleccionado = preselectRegistrado
+                ? pacientes.stream().filter(p -> Objects.equals(p.getId(), pacienteId)).findFirst().orElse(null)
+                : null;
+        model.addAttribute("tipoPacienteSel", preselectRegistrado ? "REGISTRADO" : safeTrim(tipoPaciente));
+        model.addAttribute("pacienteSelectedId", preselectRegistrado ? pacienteId : null);
+        model.addAttribute("pacienteSelectedLabel", seleccionado != null ? buildPacienteLabel(seleccionado) : null);
 
         return "citas/nueva-consulta";
     }
@@ -2199,11 +2208,11 @@ public class CitaController {
     }
 
     private static String normalizeView(String v) {
-        if (v == null) return "dia";
+        if (v == null) return "semana";
         String s = v.trim().toLowerCase(Locale.ROOT);
         if (s.equals("week")) s = "semana";
         if (s.equals("month")) s = "mes";
-        if (!s.equals("dia") && !s.equals("semana") && !s.equals("mes")) return "dia";
+        if (!s.equals("dia") && !s.equals("semana") && !s.equals("mes")) return "semana";
         return s;
     }
 

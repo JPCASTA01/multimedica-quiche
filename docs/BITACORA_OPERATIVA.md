@@ -2,6 +2,14 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-04-30: Login muestra mensajes especificos por causa y se verifica que cerrar una pestana no cierra la sesion; en produccion el timeout actual es 8h.
+- 2026-04-30: Login reemplaza automaticamente la sesion mas antigua del usuario cuando supera el limite, en lugar de bloquear el nuevo ingreso.
+
+- 2026-04-30: `\/pacientes` combina vista rápida superior con listado clásico inferior, y `atencion` activa autoguardado en datos/historia/plan dejando solo `Finalizar Atencion` con modal blur + acceso rapido `Crear Receta` en tab Plan.
+- 2026-04-30: Pacientes dashboard mejora estados activos (azul marino), ordena Ficha rápida, agrega botón `Info`, suma vista general con mini gráfica y elimina autoselección por defecto de paciente.
+- 2026-04-29: `\/pacientes` migra a dashboard operativo (3 paneles) con resumen clínico, timeline y acciones rápidas, incluyendo endpoints JSON `dashboard-resumen` y `dashboard-timeline`.
+- 2026-04-29: Calendario cambia su vista predeterminada de apertura a `Semana` desde `/citas` y cuando `view` llega nulo o inválido.
+
 - 2026-04-21: Se crea `docs/GUIA_MIGRACION_NUEVA_EMPRESA.md` con playbook de clon por empresa para adaptacion, pruebas locales y salida a produccion en Render + Supabase.
 - 2026-04-21: Layout global configura favicon institucional (`/img/Logo-Icono.webp`) en `page.html` con versionado de estaticos para reflejar icono en pestana.
 - 2026-04-21: Login agrega favicon institucional en `login.html` para unificar icono de pestana en la pantalla de autenticacion.
