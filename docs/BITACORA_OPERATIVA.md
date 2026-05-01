@@ -2,6 +2,7 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-04-30: Login corrige mojibake en mensajes, etiquetas y modal (`contraseña`, `día`, `sesión`, CSRF) y agrega prueba de encoding para congelar esos textos.
 - 2026-04-30: Login muestra mensajes especificos por causa y se verifica que cerrar una pestana no cierra la sesion; en produccion el timeout actual es 8h.
 - 2026-04-30: Login reemplaza automaticamente la sesion mas antigua del usuario cuando supera el limite, en lugar de bloquear el nuevo ingreso.
 

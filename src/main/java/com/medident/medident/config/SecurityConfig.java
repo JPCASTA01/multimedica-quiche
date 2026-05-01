@@ -57,14 +57,14 @@ import java.util.Set;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String LOGIN_ERROR_MSG = "Usuario o contraseÃ±a incorrectos.";
+    private static final String LOGIN_ERROR_MSG = "Usuario o contrase\u00f1a incorrectos.";
     private static final String LOGIN_ACCESS_DENIED_MSG = "Acceso no permitido. Contacta a tu administrador.";
     private static final String LOGIN_USER_INACTIVE_MSG = "Acceso denegado: usuario inactivo. Contacta al administrador.";
     private static final String LOGIN_NO_ACTIVE_SHIFT_MSG = "Acceso denegado: no tiene turno activo.";
     private static final String LOGIN_OUT_OF_HOURS_MSG = "Acceso denegado: fuera del horario permitido.";
-    private static final String LOGIN_DAY_NOT_ALLOWED_MSG = "Acceso denegado: dÃ­a no permitido.";
+    private static final String LOGIN_DAY_NOT_ALLOWED_MSG = "Acceso denegado: d\u00eda no permitido.";
     private static final String LOGIN_TEMPORARY_LOCK_MSG = "Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.";
-    private static final String LOGIN_CSRF_MSG = "La pÃ¡gina venciÃ³ o cambiÃ³ la sesiÃ³n. Vuelve a intentarlo.";
+    private static final String LOGIN_CSRF_MSG = "La p\u00e1gina venci\u00f3 o cambi\u00f3 la sesi\u00f3n. Vuelve a intentarlo.";
 
     private static final int MAX_SESIONES_ADMIN = 5;
     private static final int MAX_SESIONES_USUARIO = 3;
@@ -272,7 +272,7 @@ public class SecurityConfig {
                 String loginPath = request.getContextPath() + "/login";
 
                 if (requestUri != null && requestUri.equals(loginPath)) {
-                    session.setAttribute("LOGIN_ERROR_MSG", LOGIN_CSRF_MSG);
+                session.setAttribute("LOGIN_ERROR_MSG", LOGIN_CSRF_MSG);
                     response.sendRedirect(loginPath + "?error");
                     return;
                 }
@@ -759,7 +759,7 @@ public class SecurityConfig {
 
     private String resolverMotivoRealDeFallo(AuthenticationException exception) {
         if (exception == null) {
-            return "Fallo de autenticaciÃ³n sin detalle.";
+            return "Fallo de autenticaci\u00f3n sin detalle.";
         }
 
         if (exception instanceof DisabledException) {
@@ -807,9 +807,9 @@ public class SecurityConfig {
             }
 
             if (msg.contains("dia no permitido")
-                    || msg.contains("dÃ­a no permitido")
+                    || msg.contains("dÃƒÂ­a no permitido")
                     || msg.contains("dias no permitidos")
-                    || msg.contains("dÃ­as no permitidos")) {
+                    || msg.contains("dÃƒÂ­as no permitidos")) {
                 return "Acceso denegado: d\u00eda no permitido.";
             }
 

@@ -11,6 +11,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes:
 
 ---
+### 2026-04-30 - Login: correccion de mojibake en mensajes y etiquetas
+- Objetivo: eliminar nuevamente los problemas de tildes, signos y `ñ` en el flujo de login, especialmente en mensajes de error y textos del modal.
+- Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/resources/templates/login.html`, `src/test/java/com/medident/medident/config/SecurityConfigEncodingTest.java`.
+- Decisiones: `SecurityConfig` normaliza mensajes críticos con escapes Unicode seguros para evitar que futuras regrabaciones rompan `contraseña`, `día` y el mensaje CSRF; `login.html` queda persistido en UTF-8 correcto para título, modal, labels y cadenas de detección; se agrega prueba unitaria de encoding para congelar esos textos.
+- Pendientes: validación visual en producción del modal de login y revisión futura de otros archivos con historial de mojibake fuera de este flujo.
+
 ### 2026-04-30 - Login/Sesiones: reemplazo automatico de la sesion mas antigua
 - Objetivo: evitar bloqueos por limite de sesiones dejando pasar el nuevo login y cerrando la sesion mas antigua del mismo usuario.
 - Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/test/java/com/medident/medident/config/SecurityConfigSessionReplacementTest.java`.
