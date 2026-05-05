@@ -4,6 +4,7 @@ Objetivo: lectura diaria de bajo costo de tokens.
 
 - 2026-05-05: Historial financiero por habitación agrega botón restaurar con icono de reciclaje, modal blur y reapertura de cuenta solo si la habitación sigue disponible.
 - 2026-05-05: Historial financiero por habitación compacta los botones de acción para mantener PDF, restaurar y eliminar en una sola fila.
+- 2026-05-05: Pacientes mueve la búsqueda normalizada a SQL nativo para evitar OOM de Hibernate al crear `PacienteRepository` en producción.
 - 2026-05-05: Enfermería vuelve a listar desde `inventario_enfermeria_items`, recupera visualmente el stock ya existente, elimina el traslado desde interna y deja plantilla/importación operando solo como inventario propio.
 - 2026-05-05: Pacientes normaliza la búsqueda por Enter para encontrar nombre completo ignorando acentos, mayúsculas/minúsculas y espacios, y prioriza coincidencias exactas por ID/DPI.
 - 2026-05-05: Contabilidad ajusta `Detalle honorarios` del Excel mensual con ID correlativo por paciente y filas agrupadas donde fecha/paciente/procedimiento/habitación se muestran solo una vez por caso.

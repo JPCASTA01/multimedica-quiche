@@ -24,7 +24,7 @@ class PacienteRepositorySearchByClinicaTest {
     private TestEntityManager entityManager;
 
     @Test
-    void searchByClinica_matchesFullNameIgnoringCaseAndSpaces() {
+    void searchByClinica_matchesNormalizedFullNameIgnoringCaseAndSpaces() {
         Clinica clinica = entityManager.persistFlushFind(new Clinica("Clinica Central", "Zona 1", "5555-1111"));
         Clinica otraClinica = entityManager.persistFlushFind(new Clinica("Clinica Norte", "Zona 2", "5555-2222"));
 
@@ -57,10 +57,10 @@ class PacienteRepositorySearchByClinicaTest {
         ));
         entityManager.flush();
 
-        List<Paciente> encontrados = pacienteRepository.searchByClinica(clinica.getId(), "jUaN   cAc");
+        List<Paciente> encontrados = pacienteRepository.searchByClinica(clinica.getId(), "juancac");
         Page<Paciente> encontradosPage = pacienteRepository.searchByClinica(
                 clinica.getId(),
-                "JUAN CAC",
+                "juancac",
                 PageRequest.of(0, 20)
         );
 
@@ -73,7 +73,7 @@ class PacienteRepositorySearchByClinicaTest {
     }
 
     @Test
-    void searchByClinica_matchesFullNameIgnoringAccents() {
+    void searchByClinica_matchesNormalizedFullNameIgnoringAccents() {
         Clinica clinica = entityManager.persistFlushFind(new Clinica("Clinica Central", "Zona 1", "5555-1111"));
 
         entityManager.persist(new Paciente(
@@ -87,10 +87,10 @@ class PacienteRepositorySearchByClinicaTest {
         ));
         entityManager.flush();
 
-        List<Paciente> encontrados = pacienteRepository.searchByClinica(clinica.getId(), "jose angel perez nunez");
+        List<Paciente> encontrados = pacienteRepository.searchByClinica(clinica.getId(), "joseangelpereznunez");
         Page<Paciente> encontradosPage = pacienteRepository.searchByClinica(
                 clinica.getId(),
-                "JOSE ÁNGEL PÉREZ NÚÑEZ",
+                "joseangelpereznunez",
                 PageRequest.of(0, 20)
         );
 

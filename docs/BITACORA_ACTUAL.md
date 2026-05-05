@@ -18,6 +18,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`.
 - Decisiones: se compacta `row-actions` quitando el wrap y reduciendo gap; el botón `PDF` pasa a variante pill compacta (`.gmh-action-pdf`) y los botones circulares de restaurar/eliminar bajan a `26px` con iconografía más pequeña para conservar legibilidad sin romper la jerarquía visual.
 - Pendientes: validación visual rápida en navegador con nombres de paciente largos para confirmar que la columna de acciones mantiene una sola línea en resoluciones operativas habituales.
+
+### 2026-05-05 - Pacientes: búsqueda normalizada sale de JPQL pesado para evitar OOM al arrancar en producción
+- Objetivo: corregir la caída de arranque en `prod` causada por `PacienteRepository` cuando Hibernate intentaba parsear consultas JPQL muy largas de búsqueda normalizada y agotaba el heap durante la creación del bean.
+- Archivos tocados: `src/main/java/com/medident/medident/repositories/PacienteRepository.java`, `src/test/java/com/medident/medident/repositories/PacienteRepositorySearchByClinicaTest.java`.
+- Decisiones: las consultas `searchNormalized` y `searchByClinica` pasan a SQL nativo para que Hibernate no las procese con el parser HQL de ANTLR; además se centralizan los fragmentos de normalización en constantes con Unicode seguro para evitar mojibake en literales de acentos y se alinea la prueba al contrato real del flujo, donde `PacienteController` ya envía `qNormalizada` sin espacios ni acentos.
+- Pendientes: redeploy en Render para confirmar que `PacienteRepository` ya no dispara `BeanCreationException`/`Java heap space` en el arranque del perfil `prod`.
 - Archivos tocados:
 - Decisiones:
 - Pendientes:

@@ -13,6 +13,33 @@ import java.util.Optional;
 
 public interface PacienteRepository extends JpaRepository<Paciente, Long> {
 
+    String NORMALIZE_FROM = "\u00e1\u00e9\u00ed\u00f3\u00fa\u00e4\u00eb\u00ef\u00f6\u00fc\u00e0\u00e8\u00ec\u00f2\u00f9\u00e2\u00ea\u00ee\u00f4\u00fb\u00e3\u00f5\u00f1";
+    String NORMALIZE_TO = "aeiouaeiouaeiouaeiouaon";
+
+    String QN_NOMBRES = "replace(translate(lower(coalesce(p.nombres, '')), '" + NORMALIZE_FROM + "', '" + NORMALIZE_TO + "'), ' ', '')";
+    String QN_APELLIDOS = "replace(translate(lower(coalesce(p.apellidos, '')), '" + NORMALIZE_FROM + "', '" + NORMALIZE_TO + "'), ' ', '')";
+    String QN_NOMBRE_COMPLETO = "replace(translate(lower(concat(coalesce(p.nombres, ''), coalesce(p.apellidos, ''))), '" + NORMALIZE_FROM + "', '" + NORMALIZE_TO + "'), ' ', '')";
+    String QN_DPI = "replace(translate(lower(coalesce(p.dpi, '')), '" + NORMALIZE_FROM + "', '" + NORMALIZE_TO + "'), ' ', '')";
+    String QN_TELEFONO = "replace(translate(lower(coalesce(p.telefono, '')), '" + NORMALIZE_FROM + "', '" + NORMALIZE_TO + "'), ' ', '')";
+    String QN_EMAIL = "replace(translate(lower(coalesce(p.email, '')), '" + NORMALIZE_FROM + "', '" + NORMALIZE_TO + "'), ' ', '')";
+
+    String SEARCH_MATCH = "("
+            + QN_NOMBRES + " like concat('%', :qNormalizada, '%')"
+            + " or " + QN_APELLIDOS + " like concat('%', :qNormalizada, '%')"
+            + " or " + QN_NOMBRE_COMPLETO + " like concat('%', :qNormalizada, '%')"
+            + " or " + QN_DPI + " like concat('%', :qNormalizada, '%')"
+            + " or " + QN_TELEFONO + " like concat('%', :qNormalizada, '%')"
+            + " or " + QN_EMAIL + " like concat('%', :qNormalizada, '%')"
+            + ")";
+
+    String SEARCH_NORMALIZED_SQL = "select p.* from pacientes p where " + SEARCH_MATCH + " order by p.id asc";
+    String SEARCH_NORMALIZED_PAGE_SQL = "select p.* from pacientes p where " + SEARCH_MATCH;
+    String SEARCH_NORMALIZED_COUNT_SQL = "select count(*) from pacientes p where " + SEARCH_MATCH;
+
+    String SEARCH_BY_CLINICA_SQL = "select p.* from pacientes p where p.clinica_id = :clinicaId and " + SEARCH_MATCH + " order by p.id asc";
+    String SEARCH_BY_CLINICA_PAGE_SQL = "select p.* from pacientes p where p.clinica_id = :clinicaId and " + SEARCH_MATCH;
+    String SEARCH_BY_CLINICA_COUNT_SQL = "select count(*) from pacientes p where p.clinica_id = :clinicaId and " + SEARCH_MATCH;
+
     List<Paciente> findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
             String nombres,
             String apellidos,
@@ -36,66 +63,18 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
             Pageable pageable
     );
 
-    @Query("""
-           select p
-           from Paciente p
-           where (
-                    replace(translate(lower(coalesce(p.nombres, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.apellidos, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(concat(coalesce(p.nombres, ''), coalesce(p.apellidos, ''))), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.dpi, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.telefono, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.email, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 )
-           order by p.id asc
-           """)
+    @Query(value = SEARCH_NORMALIZED_SQL, nativeQuery = true)
     List<Paciente> searchNormalized(@Param("qNormalizada") String qNormalizada);
 
-    @Query("""
-           select p
-           from Paciente p
-           where (
-                    replace(translate(lower(coalesce(p.nombres, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.apellidos, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(concat(coalesce(p.nombres, ''), coalesce(p.apellidos, ''))), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.dpi, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.telefono, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.email, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 )
-           """)
+    @Query(value = SEARCH_NORMALIZED_PAGE_SQL, countQuery = SEARCH_NORMALIZED_COUNT_SQL, nativeQuery = true)
     Page<Paciente> searchNormalized(@Param("qNormalizada") String qNormalizada, Pageable pageable);
 
     Optional<Paciente> findByIdAndClinica_Id(Long id, Long clinicaId);
 
-    @Query("""
-           select p
-           from Paciente p
-           where p.clinica.id = :clinicaId
-             and (
-                    replace(translate(lower(coalesce(p.nombres, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.apellidos, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(concat(coalesce(p.nombres, ''), coalesce(p.apellidos, ''))), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.dpi, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.telefono, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.email, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-             )
-           order by p.id asc
-           """)
+    @Query(value = SEARCH_BY_CLINICA_SQL, nativeQuery = true)
     List<Paciente> searchByClinica(@Param("clinicaId") Long clinicaId, @Param("qNormalizada") String qNormalizada);
 
-    @Query("""
-           select p
-           from Paciente p
-           where p.clinica.id = :clinicaId
-             and (
-                    replace(translate(lower(coalesce(p.nombres, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.apellidos, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(concat(coalesce(p.nombres, ''), coalesce(p.apellidos, ''))), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.dpi, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.telefono, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-                 or replace(translate(lower(coalesce(p.email, '')), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', '') like concat('%', replace(translate(lower(:qNormalizada), 'áéíóúäëïöüàèìòùâêîôûãõñ', 'aeiouaeiouaeiouaeiouaon'), ' ', ''), '%')
-             )
-           """)
+    @Query(value = SEARCH_BY_CLINICA_PAGE_SQL, countQuery = SEARCH_BY_CLINICA_COUNT_SQL, nativeQuery = true)
     Page<Paciente> searchByClinica(@Param("clinicaId") Long clinicaId,
                                    @Param("qNormalizada") String qNormalizada,
                                    Pageable pageable);
