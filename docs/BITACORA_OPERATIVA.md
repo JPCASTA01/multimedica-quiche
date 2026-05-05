@@ -2,6 +2,9 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-05-04: Inventarios separan enfermería como inventario propio, renombran tarjetas del index, añaden separadores `|` en listas y cambian inventarios físicos a acción `Agregar Items` con modal blur.
+- 2026-05-04: Date picker global adopta tipografía compacta e icono de Farmacia; en Farmacia se amplía el filtro de fecha y GM detalle/Emergencia conservan `-` en ingreso/egreso sin fecha completa.
+- 2026-05-04: Contabilidad rediseña el Excel de Reporte Mensual con dashboard ejecutivo, subtotales por origen, honorarios por pagar, neto clínica, logo institucional y formato visual profesional en 5 hojas.
 - 2026-04-30: Login corrige mojibake en mensajes, etiquetas y modal (`contraseña`, `día`, `sesión`, CSRF) y agrega prueba de encoding para congelar esos textos.
 - 2026-04-30: Login muestra mensajes especificos por causa y se verifica que cerrar una pestana no cierra la sesion; en produccion el timeout actual es 8h.
 - 2026-04-30: Login reemplaza automaticamente la sesion mas antigua del usuario cuando supera el limite, en lugar de bloquear el nuevo ingreso.
@@ -86,3 +89,4 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-04-27: GM/Emergencia separan nombres/apellidos al actualizar paciente y reemplazan Meses por selector de unidad de edad (`Años`, `Meses`, `Días`).
 - 2026-04-27: GM/Emergencia agregan campo manual `Dr. asignado`, elevan la altura de `Plan de Tratamiento` y muestran `Estado | Dr.` en tarjetas de habitaciones sin agrandarlas.
 - 2026-04-27: PDF institucional aclara verde/azul base y centraliza esos tonos en Contabilidad/Cirugías para mejorar impresión.
+- 2026-05-04: GM/Emergencia unifican listas de farmacia/insumos/laboratorios/honorarios con día+hora real por item, fallback legacy neutro y botones de agregado en verde claro.

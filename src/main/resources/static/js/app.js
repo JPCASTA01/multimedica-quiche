@@ -629,7 +629,35 @@ document.addEventListener('DOMContentLoaded', () => {
             const closeBtn = picker.querySelector('[data-md-date-close]');
             const submitCode = picker.getAttribute('data-submit');
             const submitFormMode = picker.getAttribute('data-submit-form');
-            const baseLabelText = (label ? (label.textContent || '').trim() : '');
+
+            if (!trigger.querySelector('.md-date-trigger-icon')) {
+                const icon = document.createElement('span');
+                icon.className = 'md-date-trigger-icon';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M7 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                        <path d="M17 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                        <path d="M3 9H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                        <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"></rect>
+                    </svg>`;
+                trigger.insertBefore(icon, trigger.firstChild);
+            }
+
+            label.classList.add('md-date-trigger-text');
+
+            if (!trigger.querySelector('.md-date-trigger-caret')) {
+                const caret = document.createElement('span');
+                caret.className = 'md-date-trigger-caret';
+                caret.setAttribute('aria-hidden', 'true');
+                caret.innerHTML = `
+                    <svg viewBox="0 0 12 12" fill="none">
+                        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>`;
+                trigger.appendChild(caret);
+            }
+
+            const baseLabelText = (label.textContent || '').trim();
             const normalizedBaseLabel = /^seleccionar fecha/i.test(baseLabelText) ? '-' : baseLabelText;
             const placeholderText = (picker.getAttribute('data-placeholder') || normalizedBaseLabel || '-').trim();
 

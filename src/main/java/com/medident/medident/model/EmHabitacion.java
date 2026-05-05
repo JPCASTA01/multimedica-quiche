@@ -27,6 +27,7 @@ public class EmHabitacion {
         private Integer cantidad = 1;
         private BigDecimal precioUnitario = BigDecimal.ZERO;
         private BigDecimal subtotal = BigDecimal.ZERO;
+        private LocalDateTime fechaAgregado;
 
         public CargoExtra() {
         }
@@ -78,6 +79,9 @@ public class EmHabitacion {
         public void setSubtotal(BigDecimal subtotal) {
             this.subtotal = nz(subtotal);
         }
+
+        public LocalDateTime getFechaAgregado() { return fechaAgregado; }
+        public void setFechaAgregado(LocalDateTime fechaAgregado) { this.fechaAgregado = fechaAgregado; }
     }
 
     private Long id;

@@ -225,10 +225,28 @@
             font-size: 12px;
             color:#475569;
             white-space:nowrap;
+            text-align:center;
         }
         .gm-table td{
             white-space:normal;
             word-break:break-word;
+        }
+        .gm-table th.gm-right,
+        .gm-table td.gm-right{ text-align:center; }
+        .gm-table th.gm-col-main,
+        .gm-table td.gm-col-main{
+            text-align:left;
+            padding-left:0;
+        }
+        .gm-table th.gm-col-sep,
+        .gm-table td.gm-col-sep{
+            width:22px;
+            min-width:22px;
+            text-align:center !important;
+            color:#94a3b8;
+            font-weight:900;
+            padding-left:0;
+            padding-right:0;
         }
         .gm-right{ text-align:right; }
         .gm-total-line{
@@ -515,45 +533,105 @@
             }
         }
 
-        .gm-farma-item-row{
+        .gm-farma-item-row,
+        .gm-entry-row{
             display:flex;
-            align-items:flex-start;
+            align-items:center;
+            justify-content:flex-start;
             gap:10px;
             min-width:0;
         }
-        .gm-farma-hour{
+        .gm-farma-hour,
+        .gm-entry-meta{
             flex:0 0 56px;
             min-width:56px;
-            text-align:left;
+            text-align:center;
+        }
+        .gm-entry-day{
+            font-size:11px;
+            font-weight:800;
+            color:#64748b;
+            line-height:1.15;
+            margin-bottom:3px;
+            white-space:normal;
+        }
+        .gm-entry-time{
             font-size:12px;
             font-weight:900;
             color:#0f172a;
             line-height:1.2;
-            padding-top:2px;
         }
-        .gm-farma-divider{
+        .gm-farma-divider,
+        .gm-entry-divider{
             flex:0 0 auto;
             color:#94a3b8;
             font-weight:900;
-            line-height:1.2;
-            padding-top:1px;
+            font-size:18px;
+            line-height:1;
+            align-self:center;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            min-height:42px;
         }
-        .gm-farma-main{
+        .gm-farma-main,
+        .gm-entry-main{
             min-width:0;
-            flex:1 1 auto;
+            flex:0 1 auto;
+            text-align:left;
         }
-        .gm-farma-top{
+        .gm-farma-top,
+        .gm-entry-top{
             display:flex;
             align-items:center;
             gap:8px;
             flex-wrap:wrap;
             min-width:0;
         }
+        .gm-entry-title{
+            font-weight:900;
+            color:#0f172a;
+        }
+        .gm-entry-subtitle{
+            font-size:12px;
+            color:#64748b;
+            margin-top:3px;
+        }
+        .gm-add-btn{
+            min-height:40px;
+            padding:8px 16px;
+            background:#dff3d8;
+            border:2px solid #2f5a43;
+            color:#214535;
+            font-weight:900;
+        }
+        .gm-add-btn:hover,
+        .gm-add-btn:focus{
+            background:#cfeac6;
+            border-color:#214535;
+            color:#163426;
+        }
+        .gm-honorario-monto-row{
+            display:flex;
+            align-items:flex-end;
+            justify-content:center;
+            gap:12px;
+        }
+        .gm-honorario-monto-input{
+            width:260px;
+            flex:0 0 260px;
+        }
+        .gm-honorario-monto-block{
+            text-align:center;
+        }
+        .gm-center-cell{
+            text-align:center;
+        }
 
         .gm-money-inline{
             display:flex;
             align-items:center;
-            justify-content:flex-end;
+            justify-content:center;
             gap:8px;
             min-height:38px;
         }
@@ -976,6 +1054,7 @@
                                     <div class="md-date-picker gm-date-picker gm-date-picker-modal"
                                          data-md-date-picker
                                          data-target-input="#gmFechaIngresoSolo"
+                                         data-placeholder="-"
                                          data-md-date-no-submit="true">
                                         <input type="hidden"
                                                id="gmFechaIngresoSolo"
@@ -1029,6 +1108,7 @@
                                     <div class="md-date-picker gm-date-picker gm-date-picker-modal"
                                          data-md-date-picker
                                          data-target-input="#gmFechaEgresoSolo"
+                                         data-placeholder="-"
                                          data-md-date-no-submit="true">
                                         <input type="hidden"
                                                id="gmFechaEgresoSolo"
@@ -1257,7 +1337,7 @@
                                     <input class="input" type="number" name="cantidad" id="gmCantidad" value="1" min="1">
                                 </div>
                                 <div style="display:flex; justify-content:flex-end;">
-                                    <button class="btn btn-primary" type="submit" style="min-width: 140px;">Agregar</button>
+                                    <button class="btn btn-primary gm-add-btn" type="submit" style="min-width: 140px;">Agregar</button>
                                 </div>
                             </div>
                         </div>
@@ -1268,7 +1348,8 @@
                 <table class="gm-table">
                     <thead>
                     <tr>
-                        <th>Item</th>
+                        <th class="gm-col-main">Item</th>
+                        <th class="gm-col-sep">|</th>
                         <th class="gm-right">Cantidad</th>
                         <th class="gm-right">Acciones</th>
                     </tr>
@@ -1276,15 +1357,18 @@
                     <tbody>
                     <tr th:each="it : ${habitacion.gastosFarmacia}"
                         th:if="${it.origen != 'EXTERNA'}"
-                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}, hora=${farmaciaHoras != null ? farmaciaHoras[it.id] : null}">
-                        <td>
+                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}, hora=${farmaciaHoras != null ? farmaciaHoras[it.id] : null}, dia=${farmaciaDias != null ? farmaciaDias[it.id] : null}">
+                        <td class="gm-col-main">
                             <div class="gm-farma-item-row">
-                                <div class="gm-farma-hour" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                <div class="gm-entry-meta">
+                                    <div class="gm-entry-day" th:text="${dia != null ? dia : 'Sin fecha'}">Lunes 04-Mayo</div>
+                                    <div class="gm-entry-time" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                </div>
                                 <div class="gm-farma-divider">|</div>
 
                                 <div class="gm-farma-main">
                                     <div class="gm-farma-top">
-                                        <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+                                        <div class="gm-entry-title" th:text="${it.nombre}">Item</div>
 
                                         <span th:if="${it.origen == 'INTERNA'}"
                                               style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(16,185,129,.12); color:#065f46; border:1px solid rgba(16,185,129,.22);">
@@ -1311,6 +1395,7 @@
                                 </div>
                             </div>
                         </td>
+                        <td class="gm-col-sep">|</td>
                         <td class="gm-right" th:text="${qty}">1</td>
                         <td class="gm-right">
                             <form th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/${it.id}/eliminar|}"
@@ -1378,7 +1463,7 @@
                                     <input class="input" type="number" name="cantidad" id="gmCantidadPublico" value="1" min="1">
                                 </div>
                                 <div style="display:flex; justify-content:flex-end;">
-                                    <button class="btn btn-primary" type="submit" style="min-width: 140px;">Agregar</button>
+                                    <button class="btn btn-primary gm-add-btn" type="submit" style="min-width: 140px;">Agregar</button>
                                 </div>
                             </div>
                         </div>
@@ -1388,7 +1473,8 @@
                 <table class="gm-table">
                     <thead>
                     <tr>
-                        <th>Item</th>
+                        <th class="gm-col-main">Item</th>
+                        <th class="gm-col-sep">|</th>
                         <th class="gm-right">Cantidad</th>
                         <th class="gm-right">Acciones</th>
                     </tr>
@@ -1396,15 +1482,18 @@
                     <tbody>
                     <tr th:each="it : ${habitacion.gastosFarmacia}"
                         th:if="${it.origen == 'EXTERNA'}"
-                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}, hora=${farmaciaHoras != null ? farmaciaHoras[it.id] : null}">
-                        <td>
+                        th:with="qty=${it.cantidad != null ? it.cantidad : 0}, hora=${farmaciaHoras != null ? farmaciaHoras[it.id] : null}, dia=${farmaciaDias != null ? farmaciaDias[it.id] : null}">
+                        <td class="gm-col-main">
                             <div class="gm-farma-item-row">
-                                <div class="gm-farma-hour" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                <div class="gm-entry-meta">
+                                    <div class="gm-entry-day" th:text="${dia != null ? dia : 'Sin fecha'}">Lunes 04-Mayo</div>
+                                    <div class="gm-entry-time" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                </div>
                                 <div class="gm-farma-divider">|</div>
 
                                 <div class="gm-farma-main">
                                     <div class="gm-farma-top">
-                                        <div style="font-weight:900;" th:text="${it.nombre}">Item</div>
+                                        <div class="gm-entry-title" th:text="${it.nombre}">Item</div>
 
                                         <span style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(245,158,11,.12); color:#92400e; border:1px solid rgba(245,158,11,.22);">
                                             Farmacia al público
@@ -1415,6 +1504,7 @@
                                 </div>
                             </div>
                         </td>
+                        <td class="gm-col-sep">|</td>
                         <td class="gm-right" th:text="${qty}">1</td>
                         <td class="gm-right">
                             <form th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/${it.id}/eliminar|}"
@@ -1463,7 +1553,7 @@
                         </div>
 
                         <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-                            <button class="btn btn-primary" type="submit" style="min-width:220px;">
+                            <button class="btn btn-primary gm-add-btn" type="submit" style="min-width:220px;">
                                 Agregar seleccionados
                             </button>
                         </div>
@@ -1475,20 +1565,31 @@
                         <table class="gm-table">
                             <thead>
                             <tr>
-                                <th>INSUMO</th>
+                                <th class="gm-col-main">INSUMO</th>
+                                <th class="gm-col-sep">|</th>
                                 <th class="gm-right">CANT</th>
                                 <th class="gm-right">ACCIONES</th>
                             </tr>
                             </thead>
                             <tbody>
                             <tr th:if="${insumosAgregados == null or #lists.isEmpty(insumosAgregados)}">
-                                <td colspan="3" class="gm-muted">Aún no has agregado insumos.</td>
+                                <td colspan="4" class="gm-muted">Aún no has agregado insumos.</td>
                             </tr>
-                            <tr th:each="i : ${insumosAgregados}" th:with="qty=${i.cantidad != null ? i.cantidad : 0}">
-                                <td>
-                                    <div style="font-weight:900;" th:text="${i.titulo}">Insumo</div>
-                                    <div class="gm-muted" style="font-size:12px;" th:text="${i.descripcion != null ? i.descripcion : 'Costo fijo'}">Costo fijo</div>
+                            <tr th:each="i : ${insumosAgregados}" th:with="qty=${i.cantidad != null ? i.cantidad : 0}, hora=${insumosHoras != null ? insumosHoras[i.id] : null}, dia=${insumosDias != null ? insumosDias[i.id] : null}">
+                                <td class="gm-col-main">
+                                    <div class="gm-entry-row">
+                                        <div class="gm-entry-meta">
+                                            <div class="gm-entry-day" th:text="${dia != null ? dia : 'Sin fecha'}">Lunes 04-Mayo</div>
+                                            <div class="gm-entry-time" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                        </div>
+                                        <div class="gm-entry-divider">|</div>
+                                        <div class="gm-entry-main">
+                                            <div class="gm-entry-title" th:text="${i.titulo}">Insumo</div>
+                                            <div class="gm-entry-subtitle" th:text="${i.descripcion != null ? i.descripcion : 'Costo fijo'}">Costo fijo</div>
+                                        </div>
+                                    </div>
                                 </td>
+                                <td class="gm-col-sep">|</td>
                                 <td class="gm-right" th:text="${qty}">1</td>
                                 <td class="gm-right">
                                     <form th:action="@{|/emergencia/${habitacion.id}/hospitalizacion-insumos/${i.id}/eliminar|}"
@@ -1539,7 +1640,7 @@
                         </div>
 
                         <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-                            <button class="btn btn-primary" type="submit" style="min-width:220px;">
+                            <button class="btn btn-primary gm-add-btn" type="submit" style="min-width:220px;">
                                 Agregar seleccionados
                             </button>
                         </div>
@@ -1551,20 +1652,31 @@
                         <table class="gm-table">
                             <thead>
                             <tr>
-                                <th>LABORATORIO</th>
+                                <th class="gm-col-main">LABORATORIO</th>
+                                <th class="gm-col-sep">|</th>
                                 <th class="gm-right">CANT</th>
                                 <th class="gm-right">ACCIONES</th>
                             </tr>
                             </thead>
                             <tbody>
                             <tr th:if="${laboratoriosAgregados == null or #lists.isEmpty(laboratoriosAgregados)}">
-                                <td colspan="3" class="gm-muted">Aún no has agregado laboratorios.</td>
+                                <td colspan="4" class="gm-muted">Aún no has agregado laboratorios.</td>
                             </tr>
-                            <tr th:each="i : ${laboratoriosAgregados}" th:with="qty=${i.cantidad != null ? i.cantidad : 0}">
-                                <td>
-                                    <div style="font-weight:900;" th:text="${i.titulo}">Laboratorio</div>
-                                    <div class="gm-muted" style="font-size:12px;" th:text="${i.descripcion != null ? i.descripcion : ''}">Detalle</div>
+                            <tr th:each="i : ${laboratoriosAgregados}" th:with="qty=${i.cantidad != null ? i.cantidad : 0}, hora=${laboratoriosHoras != null ? laboratoriosHoras[i.id] : null}, dia=${laboratoriosDias != null ? laboratoriosDias[i.id] : null}">
+                                <td class="gm-col-main">
+                                    <div class="gm-entry-row">
+                                        <div class="gm-entry-meta">
+                                            <div class="gm-entry-day" th:text="${dia != null ? dia : 'Sin fecha'}">Lunes 04-Mayo</div>
+                                            <div class="gm-entry-time" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                        </div>
+                                        <div class="gm-entry-divider">|</div>
+                                        <div class="gm-entry-main">
+                                            <div class="gm-entry-title" th:text="${i.titulo}">Laboratorio</div>
+                                            <div class="gm-entry-subtitle" th:text="${i.descripcion != null ? i.descripcion : 'Detalle pendiente'}">Detalle pendiente</div>
+                                        </div>
+                                    </div>
                                 </td>
+                                <td class="gm-col-sep">|</td>
                                 <td class="gm-right" th:text="${qty}">1</td>
                                 <td class="gm-right">
                                     <form th:action="@{|/emergencia/${habitacion.id}/laboratorios/${i.id}/eliminar|}"
@@ -1590,7 +1702,7 @@
             <section id="honorarios" class="gm-section-card">
                 <div class="gm-section-header">
                     <div>
-                        <h2>Opcional Honorarios Medicos</h2>
+                        <h2>Honorarios Medicos</h2>
                         <div class="gm-muted">Agrega uno o varios doctores (doctor + rol + monto). Se suman al total.</div>
                     </div>
                 </div>
@@ -1617,9 +1729,12 @@
                                 </label>
                             </div>
                         </div>
-                        <div>
+                        <div class="gm-honorario-monto-block">
                             <label>Monto (Q.)</label>
-                            <input class="input" type="number" step="0.01" name="monto" value="0.00" min="0" required>
+                            <div class="gm-honorario-monto-row">
+                                <input class="input gm-honorario-monto-input" type="number" step="0.01" name="monto" value="0.00" min="0" required>
+                                <button class="btn btn-primary gm-add-btn" type="submit" style="min-width: 175px;">Agregar honorario</button>
+                            </div>
                         </div>
                     </div>
 
@@ -1644,31 +1759,41 @@
                         <input type="hidden" name="confirmarHonorarioExterno" id="gmHonorarioConfirmarExterno" value="false">
                     </div>
 
-                    <div style="display:flex; align-items:flex-end; justify-content:flex-end; margin-top:14px;">
-                        <button class="btn btn-primary" type="submit" style="min-width: 220px;">Agregar honorario</button>
-                    </div>
                 </form>
 
                 <table class="gm-table">
                     <thead>
                     <tr>
-                        <th>Doctor</th>
-                        <th>Rol</th>
-                        <th class="gm-right">Monto (Q.)</th>
+                        <th class="gm-col-main">Doctor</th>
+                        <th class="gm-col-sep">|</th>
+                        <th class="gm-center-cell">Rol</th>
+                        <th class="gm-col-sep">|</th>
+                        <th class="gm-center-cell">Monto (Q.)</th>
                         <th class="gm-right">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:if="${habitacion.honorariosMedicos == null or #lists.isEmpty(habitacion.honorariosMedicos)}">
-                        <td colspan="4" class="gm-muted">Aun no has agregado honorarios medicos.</td>
+                        <td colspan="6" class="gm-muted">Aun no has agregado honorarios medicos.</td>
                     </tr>
 
-                    <tr th:each="h : ${habitacion.honorariosMedicos}">
-                        <td>
-                            <div th:text="${h.doctorNombre}">Doctor</div>
-                            <div class="gm-muted" th:text="${h.origen == 'BASE_DOCTORES' ? 'Vinculado a base de doctores' : 'Manual'}">Manual</div>
+                    <tr th:each="h : ${habitacion.honorariosMedicos}" th:with="hora=${honorariosHoras != null ? honorariosHoras[h.id] : null}, dia=${honorariosDias != null ? honorariosDias[h.id] : null}">
+                        <td class="gm-col-main">
+                            <div class="gm-entry-row">
+                                <div class="gm-entry-meta">
+                                    <div class="gm-entry-day" th:text="${dia != null ? dia : 'Sin fecha'}">Lunes 04-Mayo</div>
+                                    <div class="gm-entry-time" th:text="${hora != null ? hora : '--:--'}">08:30</div>
+                                </div>
+                                <div class="gm-entry-divider">|</div>
+                                <div class="gm-entry-main">
+                                    <div class="gm-entry-title" th:text="${h.doctorNombre}">Doctor</div>
+                                    <div class="gm-entry-subtitle" th:text="${h.origen == 'BASE_DOCTORES' ? 'Vinculado a base de doctores' : 'Manual'}">Manual</div>
+                                </div>
+                            </div>
                         </td>
-                        <td th:text="${h.cargo}">Rol</td>
+                        <td class="gm-col-sep">|</td>
+                        <td class="gm-center-cell" th:text="${h.cargo}">Rol</td>
+                        <td class="gm-col-sep">|</td>
                         <td class="gm-right">
                             <div class="gm-money-inline js-inline-money-editor">
                                 <span class="gm-money-display">
@@ -3259,7 +3384,7 @@
                     const label = picker.querySelector('[data-md-date-label]');
                     if (!label) return;
 
-                    label.textContent = formatDisplayDate(dateInput.value || '');
+                    label.textContent = formatDisplayDate(dateInput.value || '') || '-';
                 }
 
                 function syncPair(pair) {

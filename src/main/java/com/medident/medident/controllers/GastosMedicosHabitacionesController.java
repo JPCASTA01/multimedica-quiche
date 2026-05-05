@@ -272,8 +272,15 @@ public class GastosMedicosHabitacionesController {
 
         model.addAttribute("habitacion", habitacion);
         model.addAttribute("farmaciaHoras", buildFarmaciaHorasMap(habitacion.getGastosFarmacia()));
+        model.addAttribute("farmaciaDias", buildItemDayMap(habitacion.getGastosFarmacia()));
         model.addAttribute("insumosAgregados", insumos);
+        model.addAttribute("insumosHoras", buildItemHourMap(insumos));
+        model.addAttribute("insumosDias", buildItemDayMap(insumos));
         model.addAttribute("laboratoriosAgregados", laboratorios);
+        model.addAttribute("laboratoriosHoras", buildItemHourMap(laboratorios));
+        model.addAttribute("laboratoriosDias", buildItemDayMap(laboratorios));
+        model.addAttribute("honorariosHoras", buildItemHourMap(habitacion.getHonorariosMedicos()));
+        model.addAttribute("honorariosDias", buildItemDayMap(habitacion.getHonorariosMedicos()));
         model.addAttribute("totalInsumos", nz(habitacion.getTotalInsumos()));
         model.addAttribute("totalLaboratorios", nz(habitacion.getTotalLaboratorios()));
         model.addAttribute("totalFarmaciaGlobal", calcularTotalFarmaciaGlobal(habitacion));
@@ -2395,22 +2402,42 @@ public class GastosMedicosHabitacionesController {
     }
 
     private Map<Long, String> buildFarmaciaHorasMap(List<?> items) {
+        return buildItemHourMap(items);
+    }
+
+    private Map<Long, String> buildItemHourMap(List<?> items) {
         Map<Long, String> out = new LinkedHashMap<>();
         if (items == null) return out;
 
         for (Object item : items) {
             Long itemId = readLongField(item, "id");
             if (itemId == null) continue;
+            out.put(itemId, resolveHoraMedicamento(item));
+        }
+        return out;
+    }
 
-            String hora = resolveHoraMedicamento(item);
-            if (hora != null) {
-                out.put(itemId, hora);
-            }
+    private Map<Long, String> buildItemDayMap(List<?> items) {
+        Map<Long, String> out = new LinkedHashMap<>();
+        if (items == null) return out;
+
+        for (Object item : items) {
+            Long itemId = readLongField(item, "id");
+            if (itemId == null) continue;
+            out.put(itemId, resolveDiaMedicamento(item));
         }
         return out;
     }
 
     private String resolveHoraMedicamento(Object item) {
+        return defaultIfBlank(formatHourMinute(resolveFechaItem(item)), "--:--");
+    }
+
+    private String resolveDiaMedicamento(Object item) {
+        return defaultIfBlank(formatDayLabel(resolveFechaItem(item)), "Sin fecha");
+    }
+
+    private Object resolveFechaItem(Object item) {
         if (item == null) return null;
 
         Object raw = readObjectField(item, "fechaHora");
@@ -2420,8 +2447,7 @@ public class GastosMedicosHabitacionesController {
         if (raw == null) raw = readObjectField(item, "fechaRegistro");
         if (raw == null) raw = readObjectField(item, "horaAgregado");
         if (raw == null) raw = readObjectField(item, "hora");
-
-        return formatHourMinute(raw);
+        return raw;
     }
 
     private void actualizarMontoHonorarioGm(GmHabitacion habitacion, Long itemId, BigDecimal monto) {
@@ -2471,6 +2497,65 @@ public class GastosMedicosHabitacionesController {
         }
 
         return null;
+    }
+
+    private static String formatDayLabel(Object raw) {
+        if (raw == null) return null;
+
+        try {
+            java.time.LocalDate localDate = null;
+            if (raw instanceof java.time.LocalDate ld) {
+                localDate = ld;
+            } else if (raw instanceof java.time.LocalDateTime ldt) {
+                localDate = ldt.toLocalDate();
+            } else if (raw instanceof java.time.OffsetDateTime odt) {
+                localDate = odt.toLocalDate();
+            } else if (raw instanceof java.time.ZonedDateTime zdt) {
+                localDate = zdt.toLocalDate();
+            } else if (raw instanceof java.util.Date date) {
+                localDate = date.toInstant()
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toLocalDate();
+            } else {
+                String text = String.valueOf(raw).trim();
+                java.util.regex.Matcher matcher = java.util.regex.Pattern
+                        .compile("(\\d{4}-\\d{2}-\\d{2})")
+                        .matcher(text);
+                if (matcher.find()) {
+                    localDate = java.time.LocalDate.parse(matcher.group(1));
+                }
+            }
+
+            if (localDate == null) return null;
+
+            String text = localDate.format(
+                    java.time.format.DateTimeFormatter.ofPattern("EEEE dd-MMMM", new Locale("es", "GT"))
+            );
+            return titleCaseDisplay(text);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String titleCaseDisplay(String text) {
+        if (text == null || text.isBlank()) return text;
+
+        StringBuilder out = new StringBuilder(text.length());
+        boolean capitalizeNext = true;
+        for (char ch : text.toCharArray()) {
+            if (Character.isLetter(ch)) {
+                out.append(capitalizeNext ? Character.toUpperCase(ch) : Character.toLowerCase(ch));
+                capitalizeNext = false;
+            } else {
+                out.append(ch);
+                capitalizeNext = ch == ' ' || ch == '-';
+            }
+        }
+        return out.toString();
+    }
+
+    private static String defaultIfBlank(String value, String fallback) {
+        return (value == null || value.isBlank()) ? fallback : value;
     }
 
     private static String formatHourMinute(Object raw) {

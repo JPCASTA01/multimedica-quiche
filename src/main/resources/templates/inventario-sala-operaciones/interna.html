@@ -118,6 +118,17 @@
             text-align:left;
         }
 
+        .col-sep{
+            width:28px;
+            min-width:28px;
+            max-width:28px;
+            text-align:center !important;
+            color:#94a3b8;
+            padding-left:0 !important;
+            padding-right:0 !important;
+            font-weight:900;
+        }
+
         .inv-table th{
             font-size:12px;
             text-transform:uppercase;
@@ -211,6 +222,33 @@
 
         .btn-danger-soft:hover{
             filter:brightness(.98);
+        }
+
+        .btn-add-items{
+            border:none;
+            background:#0f172a;
+            color:#fff;
+            padding:10px 12px;
+            border-radius:10px;
+            font-weight:800;
+            cursor:pointer;
+        }
+
+        .btn-cancel-dark{
+            border:none;
+            background:#7f1d1d;
+            color:#fff;
+        }
+
+        .m-modal.is-centered.open{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:24px;
+        }
+
+        .m-modal.is-centered .m-dialog{
+            margin:0;
         }
 
         .flash{
@@ -412,12 +450,17 @@
                 <thead>
                 <tr>
                     <th>Nombre</th>
+                    <th class="col-sep">|</th>
                     <th>Presentación</th>
+                    <th class="col-sep">|</th>
                     <th>Stock</th>
+                    <th class="col-sep">|</th>
                     <th>Mínimo</th>
+                    <th class="col-sep">|</th>
                     <th>Proveedor</th>
+                    <th class="col-sep">|</th>
                     <th>Precio</th>
-                    <th>Activo</th>
+                    <th class="col-sep">|</th>
                     <th>Acciones</th>
                 </tr>
                 </thead>
@@ -427,8 +470,10 @@
                     th:classappend="${item.stockActual != null and item.stockMinimo != null and item.stockActual < item.stockMinimo} ? 'low-stock-row' : ''">
 
                     <td class="td-name" th:text="${item.nombre}">Nombre</td>
+                    <td class="col-sep">|</td>
 
                     <td th:text="${item.presentacion != null && !#strings.isEmpty(item.presentacion) ? item.presentacion : '—'}">—</td>
+                    <td class="col-sep">|</td>
 
                     <td>
                         <span th:text="${item.stockActual != null ? item.stockActual : '—'}">0</span>
@@ -436,22 +481,28 @@
                               class="badge-low">Bajo</span>
                     </td>
 
+                    <td class="col-sep">|</td>
+
                     <td th:text="${item.stockMinimo != null ? item.stockMinimo : '—'}">0</td>
+                    <td class="col-sep">|</td>
 
                     <td th:text="${item.proveedor != null ? item.proveedor.nombre : '—'}">—</td>
+                    <td class="col-sep">|</td>
 
                     <td class="td-money"
                         th:text="${item.precioVenta != null ? 'Q ' + #numbers.formatDecimal(item.precioVenta,1,2) : '—'}">
                         Q 0.00
                     </td>
-
-                    <td>
-                        <span th:if="${item.activo}" class="badge-on">Activo</span>
-                        <span th:if="${!item.activo}" class="badge-off">Inactivo</span>
-                    </td>
+                    <td class="col-sep">|</td>
 
                     <td class="actions-cell">
                         <div class="row-actions">
+                            <button type="button"
+                                    class="btn-add-items"
+                                    th:attr="data-id=${item.id},data-nombre=${item.nombre}"
+                                    onclick="InvSO.openAddItems(this)">
+                                Agregar Items
+                            </button>
                             <a class="btn btn-outline"
                                th:href="@{'/inventario/sala-operaciones/editar/' + ${item.id}}">
                                 Editar
@@ -523,6 +574,30 @@
         </div>
     </div>
 
+    <div class="m-modal is-centered" id="addItemsModalSO" aria-hidden="true">
+        <div class="m-backdrop" onclick="InvSO.closeAddItems()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title">Agregar Items</h3>
+                    <div class="m-sub" id="addItemsSubSO">Indica cuántos items deseas agregar al stock.</div>
+                </div>
+            </div>
+
+            <form id="addItemsFormSO" method="post" style="margin-top:14px;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <div>
+                    <label for="cantidadAgregarSO">Cantidad a agregar</label>
+                    <input id="cantidadAgregarSO" class="input" type="number" min="1" name="cantidadAgregar" required>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
+                    <button type="button" class="btn btn-cancel-dark" onclick="InvSO.closeAddItems()">Cancelar</button>
+                    <button type="submit" class="btn-add-items">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="m-modal" id="deleteModalSO" aria-hidden="true">
         <div class="m-backdrop" onclick="InvSO.closeDelete()"></div>
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
@@ -560,6 +635,9 @@
             const deleteModal = () => document.getElementById('deleteModalSO');
             const deleteForm = () => document.getElementById('deleteFormSO');
             const deleteName = () => document.getElementById('deleteNameSO');
+            const addItemsModal = () => document.getElementById('addItemsModalSO');
+            const addItemsForm = () => document.getElementById('addItemsFormSO');
+            const addItemsSub = () => document.getElementById('addItemsSubSO');
 
             const openImport = () => modal().classList.add('open');
             const closeImport = () => modal().classList.remove('open');
@@ -584,6 +662,17 @@
             };
 
             const closeDelete = () => deleteModal().classList.remove('open');
+
+            const openAddItems = (btn) => {
+                const id = btn.getAttribute('data-id');
+                const nombre = btn.getAttribute('data-nombre') || 'Registro';
+                addItemsSub().innerHTML = `Indica cuántos items deseas agregar al stock de: <strong>${nombre}</strong>`;
+                addItemsForm().action = `/inventario/sala-operaciones/agregar-stock/${id}`;
+                document.getElementById('cantidadAgregarSO').value = '';
+                addItemsModal().classList.add('open');
+            };
+
+            const closeAddItems = () => addItemsModal().classList.remove('open');
 
             const bind = () => {
                 const input = fi();
@@ -612,7 +701,7 @@
 
             window.addEventListener('load', bind);
 
-            return { openImport, closeImport, pickFile, openDelete, closeDelete };
+            return { openImport, closeImport, pickFile, openDelete, closeDelete, openAddItems, closeAddItems };
         })();
     </script>
 

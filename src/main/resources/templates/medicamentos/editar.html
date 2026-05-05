@@ -54,8 +54,7 @@
                 <div class="form-sub" th:text="${tituloFarmacia}">Farmacia</div>
             </div>
 
-            <a class="btn btn-outline"
-               th:href="${tipoFarmacia.toString() == 'INTERNA'} ? @{/medicamentos/interna} : @{/medicamentos/publico}">
+            <a class="btn btn-outline" th:href="${rutaVolver}">
                 Volver
             </a>
         </div>

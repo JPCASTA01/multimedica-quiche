@@ -74,31 +74,27 @@ public class InventarioEnfermeriaController {
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = obtenerClinicaId(usuario);
 
-        List<InventarioEnfermeriaItem> itemsBase;
+        List<Medicamento> medicamentos;
         if (buscar != null && !buscar.isBlank()) {
-            itemsBase = inventarioEnfermeriaItemRepository.buscar(buscar.trim());
+            medicamentos = medicamentoRepository.buscarEnInventario(clinicaId, TipoFarmacia.ENFERMERIA, buscar.trim());
         } else {
-            itemsBase = inventarioEnfermeriaItemRepository.findAllConMedicamento();
+            medicamentos = medicamentoRepository.findByClinica_IdAndTipoFarmacia(clinicaId, TipoFarmacia.ENFERMERIA);
         }
-
-        List<InventarioEnfermeriaItem> items = itemsBase.stream()
-                .filter(Objects::nonNull)
-                .filter(it -> it.getMedicamento() != null)
-                .filter(it -> it.getMedicamento().getClinica() != null)
-                .filter(it -> Objects.equals(it.getMedicamento().getClinica().getId(), clinicaId))
-                .collect(Collectors.toList());
 
         @SuppressWarnings("unchecked")
         List<NoImportadoDto> noImportados = (List<NoImportadoDto>) session.getAttribute(SESSION_NO_IMPORTADOS);
 
-        model.addAttribute("items", items);
+        model.addAttribute("medicamentos", medicamentos);
         model.addAttribute("buscar", buscar != null ? buscar : "");
         model.addAttribute("tituloFarmacia", "Inventario de Enfermería");
-        model.addAttribute("tipoFarmacia", TipoFarmacia.INTERNA);
+        model.addAttribute("tipoFarmacia", TipoFarmacia.ENFERMERIA);
+        model.addAttribute("rutaListado", "/medicamentos/enfermeria");
+        model.addAttribute("rutaPdf", "/medicamentos/enfermeria/pdf");
+        model.addAttribute("tipoFarmaciaSlug", "enfermeria");
         model.addAttribute("hasNoImportados", noImportados != null && !noImportados.isEmpty());
         model.addAttribute("noImportadosCount", noImportados != null ? noImportados.size() : 0);
 
-        return "medicamentos/enfermeria";
+        return "medicamentos/interna";
     }
 
     @GetMapping("/template-excel")

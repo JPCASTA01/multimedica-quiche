@@ -178,6 +178,17 @@
             white-space:nowrap;
         }
 
+        .col-sep{
+            width:28px;
+            min-width:28px;
+            max-width:28px;
+            text-align:center !important;
+            color:#94a3b8;
+            padding-left:0 !important;
+            padding-right:0 !important;
+            font-weight:900;
+        }
+
         .inv-table th{
             font-size:12px;
             text-transform:uppercase;
@@ -256,6 +267,33 @@
 
         .btn-danger-soft:hover{
             filter:brightness(.98);
+        }
+
+        .btn-add-items{
+            border:none;
+            background:#0f172a;
+            color:#fff;
+            padding:10px 12px;
+            border-radius:10px;
+            font-weight:800;
+            cursor:pointer;
+        }
+
+        .btn-cancel-dark{
+            border:none;
+            background:#7f1d1d;
+            color:#fff;
+        }
+
+        .m-modal.is-centered.open{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:24px;
+        }
+
+        .m-modal.is-centered .m-dialog{
+            margin:0;
         }
 
         .m-modal{
@@ -423,13 +461,13 @@
                 <a class="btn btn-back-custom" th:href="@{/medicamentos}">Volver</a>
                 <a class="btn btn-template-custom" th:href="@{/medicamentos/template-excel(tipoFarmacia=${tipoFarmacia})}">Descargar plantilla</a>
                 <a class="btn btn-export-custom" th:href="@{/medicamentos/export-excel(tipoFarmacia=${tipoFarmacia})}">Exportar Excel</a>
-                <a class="btn btn-pdf-custom" th:href="@{/medicamentos/publico/pdf}" target="_blank">Generar PDF</a>
+                <a class="btn btn-pdf-custom" th:href="${rutaPdf}" target="_blank">Generar PDF</a>
                 <button type="button" class="btn btn-import-custom" onclick="Pub.openImport()">Importar Excel</button>
                 <a class="btn btn-new-custom" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">Nuevo registro</a>
             </div>
         </div>
 
-        <form id="formBuscarPublico" class="inv-search" method="get" th:action="@{/medicamentos/publico}">
+        <form id="formBuscarPublico" class="inv-search" method="get" th:action="${rutaListado}">
             <div class="inv-search-left">
                 <div class="inv-searchwrap">
                     <input id="buscarInputPublico"
@@ -445,7 +483,7 @@
 
                 <button class="btn btn-primary" type="submit">Buscar</button>
 
-                <a class="btn btn-outline" th:href="@{/medicamentos/publico}">
+                <a class="btn btn-outline" th:href="${rutaListado}">
                     Limpiar
                 </a>
             </div>
@@ -461,26 +499,33 @@
                 <thead>
                 <tr>
                     <th>Nombre</th>
+                    <th class="col-sep">|</th>
                     <th>Presentación</th>
+                    <th class="col-sep">|</th>
                     <th>Stock</th>
+                    <th class="col-sep">|</th>
                     <th>Mínimo</th>
+                    <th class="col-sep">|</th>
                     <th>Proveedor</th>
+                    <th class="col-sep">|</th>
                     <th>Precio</th>
-                    <th>Activo</th>
+                    <th class="col-sep">|</th>
                     <th style="width:220px;">Acciones</th>
                 </tr>
                 </thead>
 
                 <tbody>
                 <tr th:if="${#lists.isEmpty(medicamentos)}">
-                    <td colspan="8" class="inv-empty">No hay medicamentos para mostrar.</td>
+                    <td colspan="13" class="inv-empty">No hay medicamentos para mostrar.</td>
                 </tr>
 
                 <tr th:each="m : ${medicamentos}"
                     th:classappend="${m.stockActual != null and m.stockMinimo != null and m.stockActual < m.stockMinimo} ? 'inv-lowrow' : ''">
 
                     <td class="inv-name" th:text="${m.nombre}">Amoxicilina</td>
+                    <td class="col-sep">|</td>
                     <td th:text="${(m.presentacion != null and !#strings.isEmpty(m.presentacion)) ? m.presentacion : '—'}">—</td>
+                    <td class="col-sep">|</td>
 
                     <td>
                         <span th:text="${m.stockActual != null ? m.stockActual : '—'}">0</span>
@@ -488,18 +533,22 @@
                               class="inv-lowtag">Bajo</span>
                     </td>
 
+                    <td class="col-sep">|</td>
                     <td th:text="${m.stockMinimo != null ? m.stockMinimo : '—'}">0</td>
+                    <td class="col-sep">|</td>
                     <td th:text="${m.proveedor != null ? m.proveedor.nombre : '—'}">—</td>
+                    <td class="col-sep">|</td>
                     <td th:text="${m.precioVenta != null ? 'Q ' + #numbers.formatDecimal(m.precioVenta,1,2) : '—'}">Q 0.00</td>
-
-                    <td>
-                        <span class="inv-badge"
-                              th:classappend="${m.activo} ? ' inv-ok' : ' inv-off'"
-                              th:text="${m.activo} ? 'SI' : 'NO'">SI</span>
-                    </td>
+                    <td class="col-sep">|</td>
 
                     <td>
                         <div class="inv-actions-cell">
+                            <button type="button"
+                                    class="btn-add-items"
+                                    th:attr="data-id=${m.id},data-nombre=${m.nombre},data-tipo=${tipoFarmacia}"
+                                    onclick="Pub.openAddItems(this)">
+                                Agregar Items
+                            </button>
                             <a class="btn"
                                style="border:1px solid var(--border); background:#fff; padding:8px 10px; border-radius:10px;"
                                th:href="@{/medicamentos/{id}/editar(id=${m.id}, tipoFarmacia=${tipoFarmacia})}">
@@ -564,6 +613,31 @@
                         <button type="button" class="btn" style="border:1px solid var(--border); background:#fff;" onclick="Pub.closeImport()">Cancelar</button>
                         <button type="submit" class="btn btn-primary">Importar Excel</button>
                     </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="m-modal is-centered" id="addItemsModalPublico" aria-hidden="true">
+        <div class="m-backdrop" onclick="Pub.closeAddItems()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title">Agregar Items</h3>
+                    <div class="m-sub" id="addItemsSubPublico">Indica cuántos items deseas agregar al stock.</div>
+                </div>
+            </div>
+
+            <form id="addItemsFormPublico" method="post" style="margin-top:14px;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <input type="hidden" name="tipoFarmacia" th:value="${tipoFarmacia}" />
+                <div>
+                    <label for="cantidadAgregarPublico">Cantidad a agregar</label>
+                    <input id="cantidadAgregarPublico" class="input" type="number" min="1" name="cantidadAgregar" required>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
+                    <button type="button" class="btn btn-cancel-dark" onclick="Pub.closeAddItems()">Cancelar</button>
+                    <button type="submit" class="btn-add-items">Guardar</button>
                 </div>
             </form>
         </div>
@@ -696,6 +770,9 @@
             const deleteForm = () => document.getElementById('deleteFormPublico');
             const deleteName = () => document.getElementById('deleteNamePublico');
             const deleteTipo = () => document.getElementById('deleteTipoPublico');
+            const addItemsModal = () => document.getElementById('addItemsModalPublico');
+            const addItemsForm = () => document.getElementById('addItemsFormPublico');
+            const addItemsSub = () => document.getElementById('addItemsSubPublico');
 
             const openImport = () => importModal().classList.add('open');
             const closeImport = () => importModal().classList.remove('open');
@@ -717,6 +794,20 @@
             };
 
             const closeDelete = () => deleteModal().classList.remove('open');
+
+            const openAddItems = (btn) => {
+                const id = btn.getAttribute('data-id');
+                const nombre = btn.getAttribute('data-nombre') || 'Medicamento';
+                const tipo = btn.getAttribute('data-tipo') || 'PUBLICO';
+
+                addItemsSub().innerHTML = `Indica cuántos items deseas agregar al stock de: <strong>${nombre}</strong>`;
+                addItemsForm().action = `/medicamentos/${id}/agregar-stock`;
+                addItemsForm().querySelector('[name="tipoFarmacia"]').value = tipo;
+                document.getElementById('cantidadAgregarPublico').value = '';
+                addItemsModal().classList.add('open');
+            };
+
+            const closeAddItems = () => addItemsModal().classList.remove('open');
 
             const bind = () => {
                 const input = fi();
@@ -742,7 +833,7 @@
 
             window.addEventListener('load', bind);
 
-            return { openImport, closeImport, pickFile, openDelete, closeDelete };
+            return { openImport, closeImport, pickFile, openDelete, closeDelete, openAddItems, closeAddItems };
         })();
     </script>
 

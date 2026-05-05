@@ -50,6 +50,7 @@ public class MedicamentoController {
     private static final String SHEET_IMPORT = "medicamentos_import";
     private static final String FILE_INTERNA = "plantilla_farmacia_interna.xlsx";
     private static final String FILE_PUBLICO = "plantilla_farmacia_externa.xlsx";
+    private static final String FILE_ENFERMERIA = "plantilla_inventario_enfermeria.xlsx";
 
     private final MedicamentoRepository medicamentoRepository;
     private final ProveedorRepository proveedorRepository;
@@ -135,6 +136,36 @@ public class MedicamentoController {
                                 org.springframework.ui.Model model,
                                 @AuthenticationPrincipal UserDetails userDetails) {
         return renderListaPorTipo(model, userDetails, TipoFarmacia.PUBLICO, buscar);
+    }
+
+    @PostMapping("/{id}/agregar-stock")
+    public String agregarStock(@PathVariable Long id,
+                               @RequestParam Integer cantidadAgregar,
+                               @RequestParam TipoFarmacia tipoFarmacia,
+                               @AuthenticationPrincipal UserDetails userDetails,
+                               RedirectAttributes ra) {
+
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        Medicamento medicamento = medicamentoRepository.findByIdAndClinica_Id(id, clinicaId).orElse(null);
+
+        if (medicamento == null || medicamento.getTipoFarmacia() != tipoFarmacia) {
+            ra.addFlashAttribute("msgError", "No se encontró el registro solicitado.");
+            return redirectPorTipo(tipoFarmacia);
+        }
+
+        int cantidad = cantidadAgregar != null ? cantidadAgregar : 0;
+        if (cantidad <= 0) {
+            ra.addFlashAttribute("msgError", "La cantidad a agregar debe ser mayor a 0.");
+            return redirectPorTipo(tipoFarmacia);
+        }
+
+        int stockActual = medicamento.getStockActual() != null ? medicamento.getStockActual() : 0;
+        medicamento.setStockActual(stockActual + cantidad);
+        medicamentoRepository.save(medicamento);
+        limpiarDescarteSiYaNoHayAlerta(medicamento);
+
+        ra.addFlashAttribute("msgOk", "Stock actualizado correctamente.");
+        return redirectPorTipo(tipoFarmacia);
     }
 
     @PostMapping("/import-excel")
@@ -620,7 +651,7 @@ public class MedicamentoController {
                                 org.springframework.ui.Model model,
                                 @AuthenticationPrincipal UserDetails userDetails) {
 
-        TipoFarmacia tf = "publico".equalsIgnoreCase(tipo) ? TipoFarmacia.PUBLICO : TipoFarmacia.INTERNA;
+        TipoFarmacia tf = parseTipoDesdeSlug(tipo);
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = usuario.getClinica().getId();
@@ -649,6 +680,7 @@ public class MedicamentoController {
         model.addAttribute("proveedores", proveedorRepository.findAll());
         model.addAttribute("tipoFarmacia", tipoFarmacia);
         model.addAttribute("tituloFarmacia", tituloPorTipo(tipoFarmacia));
+        model.addAttribute("rutaVolver", rutaPorTipo(tipoFarmacia));
         model.addAttribute("clinicaId", clinicaId);
 
         return "medicamentos/nuevo";
@@ -700,6 +732,7 @@ public class MedicamentoController {
         model.addAttribute("proveedores", proveedorRepository.findAll());
         model.addAttribute("tipoFarmacia", tipoFinal);
         model.addAttribute("tituloFarmacia", tituloPorTipo(tipoFinal));
+        model.addAttribute("rutaVolver", rutaPorTipo(tipoFinal));
 
         return "medicamentos/editar";
     }
@@ -794,10 +827,13 @@ public class MedicamentoController {
         model.addAttribute("tipoFarmacia", tipoFarmacia);
         model.addAttribute("tituloFarmacia", tituloPorTipo(tipoFarmacia));
         model.addAttribute("buscar", (buscar != null) ? buscar : "");
+        model.addAttribute("rutaListado", rutaPorTipo(tipoFarmacia));
+        model.addAttribute("rutaPdf", "/medicamentos/" + slugPorTipo(tipoFarmacia) + "/pdf");
+        model.addAttribute("tipoFarmaciaSlug", slugPorTipo(tipoFarmacia));
 
-        return (tipoFarmacia == TipoFarmacia.INTERNA)
-                ? "medicamentos/interna"
-                : "medicamentos/publico";
+        return (tipoFarmacia == TipoFarmacia.PUBLICO)
+                ? "medicamentos/publico"
+                : "medicamentos/interna";
     }
 
     private static final int IMPORT_HEADER_ROW_INDEX = 3;
@@ -935,13 +971,15 @@ public class MedicamentoController {
     }
 
     private String tituloPorTipo(TipoFarmacia tipoFarmacia) {
-        return (tipoFarmacia == TipoFarmacia.INTERNA) ? "Farmacia Interna" : "Farmacia Externa";
+        return switch (tipoFarmacia) {
+            case INTERNA -> "Farmacia de Uso Interno";
+            case PUBLICO -> "Farmacia al Público";
+            case ENFERMERIA -> "Inventario de Enfermería";
+        };
     }
 
     private String redirectPorTipo(TipoFarmacia tipoFarmacia) {
-        return (tipoFarmacia == TipoFarmacia.INTERNA)
-                ? "redirect:/medicamentos/interna"
-                : "redirect:/medicamentos/publico";
+        return "redirect:" + rutaPorTipo(tipoFarmacia);
     }
 
     private String redirectBackOrTipo(HttpServletRequest request, TipoFarmacia tipoFarmacia) {
@@ -1013,7 +1051,33 @@ public class MedicamentoController {
     }
 
     private String expectedFileName(TipoFarmacia tipoFarmacia) {
-        return (tipoFarmacia == TipoFarmacia.INTERNA) ? FILE_INTERNA : FILE_PUBLICO;
+        return switch (tipoFarmacia) {
+            case INTERNA -> FILE_INTERNA;
+            case PUBLICO -> FILE_PUBLICO;
+            case ENFERMERIA -> FILE_ENFERMERIA;
+        };
+    }
+
+    private String rutaPorTipo(TipoFarmacia tipoFarmacia) {
+        return "/medicamentos/" + slugPorTipo(tipoFarmacia);
+    }
+
+    private String slugPorTipo(TipoFarmacia tipoFarmacia) {
+        return switch (tipoFarmacia) {
+            case INTERNA -> "interna";
+            case PUBLICO -> "publico";
+            case ENFERMERIA -> "enfermeria";
+        };
+    }
+
+    private TipoFarmacia parseTipoDesdeSlug(String tipo) {
+        if ("publico".equalsIgnoreCase(tipo)) {
+            return TipoFarmacia.PUBLICO;
+        }
+        if ("enfermeria".equalsIgnoreCase(tipo)) {
+            return TipoFarmacia.ENFERMERIA;
+        }
+        return TipoFarmacia.INTERNA;
     }
 
     private CellStyle buildTitleStyle(Workbook workbook) {

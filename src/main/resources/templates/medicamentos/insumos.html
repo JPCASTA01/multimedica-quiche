@@ -118,6 +118,17 @@
       text-align:left;
     }
 
+    .col-sep{
+      width:28px;
+      min-width:28px;
+      max-width:28px;
+      text-align:center !important;
+      color:#94a3b8;
+      padding-left:0 !important;
+      padding-right:0 !important;
+      font-weight:900;
+    }
+
     .inv-table th{
       font-size:12px;
       text-transform:uppercase;
@@ -357,9 +368,13 @@
         <thead>
         <tr>
           <th>Título</th>
+          <th class="col-sep">|</th>
           <th>Descripción</th>
+          <th class="col-sep">|</th>
           <th class="td-right">Costo</th>
+          <th class="col-sep">|</th>
           <th>Activo</th>
+          <th class="col-sep">|</th>
           <th>Acciones</th>
         </tr>
         </thead>
@@ -373,21 +388,25 @@
                         (#numbers.formatDecimal(i.costo,1,2))
                     )}">
           <td class="td-name" th:text="${i.titulo}">Título</td>
+          <td class="col-sep">|</td>
 
           <td class="td-desc"
               th:text="${(i.descripcion != null && !#strings.isEmpty(i.descripcion)) ? i.descripcion : '—'}">
             —
           </td>
+          <td class="col-sep">|</td>
 
           <td class="td-right"
               th:text="${'Q ' + #numbers.formatDecimal(i.costo,1,2)}">
             Q 0.00
           </td>
+          <td class="col-sep">|</td>
 
           <td>
             <span th:if="${i.activo}" class="badge-on">Activo</span>
             <span th:if="${!i.activo}" class="badge-off">Inactivo</span>
           </td>
+          <td class="col-sep">|</td>
 
           <td class="actions-cell">
             <div class="row-actions">
@@ -407,7 +426,7 @@
         </tr>
 
         <tr id="emptySearchRow" class="hidden-row">
-          <td colspan="5" class="empty-box">
+          <td colspan="9" class="empty-box">
             No se encontraron resultados para tu búsqueda.
           </td>
         </tr>

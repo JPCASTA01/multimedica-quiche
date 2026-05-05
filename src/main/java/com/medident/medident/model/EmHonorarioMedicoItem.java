@@ -1,6 +1,7 @@
 package com.medident.medident.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public class EmHonorarioMedicoItem {
 
@@ -13,6 +14,7 @@ public class EmHonorarioMedicoItem {
     private String cargo;
     private String origen = ORIGEN_MANUAL;
     private BigDecimal monto;
+    private LocalDateTime fechaAgregado;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -31,4 +33,7 @@ public class EmHonorarioMedicoItem {
 
     public BigDecimal getMonto() { return monto; }
     public void setMonto(BigDecimal monto) { this.monto = monto; }
+
+    public LocalDateTime getFechaAgregado() { return fechaAgregado; }
+    public void setFechaAgregado(LocalDateTime fechaAgregado) { this.fechaAgregado = fechaAgregado; }
 }

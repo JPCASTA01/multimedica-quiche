@@ -1318,7 +1318,7 @@ label + .md-date-picker{
 
 .md-date-trigger{
     width:100%;
-    min-height:48px;
+    min-height:46px;
     border:1px solid rgba(15,23,42,.12);
     border-radius:14px;
     background:#fff;
@@ -1326,11 +1326,11 @@ label + .md-date-picker{
     display:flex;
     align-items:center;
     justify-content:space-between;
-    gap:10px;
-    padding:10px 14px;
+    gap:8px;
+    padding:9px 12px;
     font:inherit;
-    font-size:1rem;
-    line-height:1.2;
+    font-size:.95rem;
+    line-height:1.1;
     cursor:pointer;
     box-shadow:0 1px 4px rgba(15,23,42,.05);
     transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease;
@@ -1347,18 +1347,18 @@ label + .md-date-picker{
 }
 
 .md-date-trigger-icon{
-    width:20px;
-    height:20px;
+    width:18px;
+    height:18px;
     color:var(--navy);
-    flex:0 0 20px;
+    flex:0 0 18px;
     display:inline-flex;
     align-items:center;
     justify-content:center;
 }
 
 .md-date-trigger-icon svg{
-    width:20px;
-    height:20px;
+    width:18px;
+    height:18px;
 }
 
 .md-date-trigger-text{
@@ -1369,8 +1369,9 @@ label + .md-date-picker{
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
-    font-weight:700;
-    letter-spacing:.01em;
+    font-size:.94rem;
+    font-weight:800;
+    letter-spacing:0;
 }
 
 .md-date-trigger.is-empty .md-date-trigger-text,
@@ -1382,7 +1383,16 @@ label + .md-date-picker{
 .md-date-trigger-caret{
     flex:0 0 auto;
     color:#64748b;
-    font-size:14px;
+    width:14px;
+    height:14px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.md-date-trigger-caret svg{
+    width:14px;
+    height:14px;
 }
 
 .md-date-overlay{

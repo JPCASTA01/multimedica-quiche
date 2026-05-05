@@ -592,6 +592,7 @@ public class EmergenciaHabitacionService {
         it.setCargo(safe(cargo));
         it.setOrigen(safe(origen) == null ? EmHonorarioMedicoItem.ORIGEN_MANUAL : safe(origen));
         it.setMonto(m);
+        it.setFechaAgregado(LocalDateTime.now());
 
         h.getHonorariosMedicos().add(it);
         if (h.getEstado() == EmHabitacion.Estado.DISPONIBLE) h.setEstado(EmHabitacion.Estado.OCUPADA);
@@ -681,6 +682,7 @@ public class EmergenciaHabitacionService {
             extra.setDescripcion(trimOrNull(descripcion));
             extra.setCantidad(qty);
             extra.setPrecioUnitario(nz(precioUnitario));
+            extra.setFechaAgregado(LocalDateTime.now());
             extra.recalcularSubtotal();
 
             h.getCargosExtras().add(extra);
@@ -803,6 +805,7 @@ public class EmergenciaHabitacionService {
             c.setCargo(x.getCargo());
             c.setOrigen(x.getOrigen());
             c.setMonto(x.getMonto());
+            c.setFechaAgregado(x.getFechaAgregado());
             out.add(c);
         }
         return out;
@@ -819,6 +822,7 @@ public class EmergenciaHabitacionService {
             c.setDescripcion(x.getDescripcion());
             c.setCantidad(x.getCantidad());
             c.setPrecioUnitario(x.getPrecioUnitario());
+            c.setFechaAgregado(x.getFechaAgregado());
             c.recalcularSubtotal();
             out.add(c);
         }

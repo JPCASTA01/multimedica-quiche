@@ -171,6 +171,7 @@ public class GmHabitacionService {
                 dst.setCargo(trimOrNull(src.getCargo()));
                 dst.setOrigen(trimOrNull(src.getOrigen()));
                 dst.setMonto(nz(src.getMonto()));
+                dst.setFechaAgregado(src.getFechaAgregado());
 
                 gm.getHonorariosMedicos().add(dst);
             }
@@ -189,6 +190,7 @@ public class GmHabitacionService {
                 extra.setDescripcion(trimOrNull(src.getDescripcion()));
                 extra.setCantidad(src.getCantidad() == null ? 0 : src.getCantidad());
                 extra.setPrecioUnitario(nz(src.getPrecioUnitario()));
+                extra.setFechaAgregado(src.getFechaAgregado());
                 extra.recalcularSubtotal();
 
                 gm.getCargosExtras().add(extra);
@@ -626,6 +628,7 @@ public class GmHabitacionService {
             extra.setDescripcion(trimOrNull(descripcion));
             extra.setCantidad(cantidad);
             extra.setPrecioUnitario(nz(precioUnitario));
+            extra.setFechaAgregado(java.time.LocalDateTime.now());
             extra.recalcularSubtotal();
             h.getCargosExtras().add(extra);
         }
@@ -897,6 +900,7 @@ public class GmHabitacionService {
         String origenFinal = trimOrNull(origen);
         item.setOrigen(origenFinal == null ? GmHonorarioMedicoItem.ORIGEN_MANUAL : origenFinal);
         item.setMonto(monto);
+        item.setFechaAgregado(java.time.LocalDateTime.now());
 
         h.getHonorariosMedicos().add(item);
 

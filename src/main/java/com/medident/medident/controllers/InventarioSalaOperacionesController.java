@@ -196,6 +196,35 @@ public class InventarioSalaOperacionesController {
         return "redirect:/inventario/sala-operaciones";
     }
 
+    @PostMapping("/agregar-stock/{id}")
+    public String agregarStock(@PathVariable Long id,
+                               @RequestParam Integer cantidadAgregar,
+                               RedirectAttributes ra) {
+        try {
+            InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
+            if (item == null) {
+                ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
+                return "redirect:/inventario/sala-operaciones";
+            }
+
+            int cantidad = cantidadAgregar != null ? cantidadAgregar : 0;
+            if (cantidad <= 0) {
+                ra.addFlashAttribute("error", "La cantidad a agregar debe ser mayor a 0.");
+                return "redirect:/inventario/sala-operaciones";
+            }
+
+            int stockActual = item.getStockActual() != null ? item.getStockActual() : 0;
+            item.setStockActual(stockActual + cantidad);
+            inventarioSalaOperacionesRepository.save(item);
+            limpiarDescarteSalaSiYaNoHayAlerta(item);
+            ra.addFlashAttribute("ok", "Stock actualizado correctamente.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "No se pudo actualizar el stock: " + e.getMessage());
+        }
+
+        return "redirect:/inventario/sala-operaciones";
+    }
+
     @PostMapping("/import-excel")
     public String importarExcel(@RequestParam("modo") ImportMode modo,
                                 @RequestParam("file") MultipartFile file,

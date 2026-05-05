@@ -169,6 +169,12 @@
             filter:brightness(.98);
         }
 
+        .btn-cancel-dark{
+            border:none;
+            background:#7f1d1d !important;
+            color:#fff !important;
+        }
+
         .empty-box{
             margin-top:14px;
             padding:20px;
@@ -209,6 +215,13 @@
             display:block;
         }
 
+        .m-modal.is-centered.open{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:24px;
+        }
+
         .m-backdrop{
             position:absolute;
             inset:0;
@@ -231,6 +244,10 @@
 
         .m-dialog.m-sm{
             max-width:520px;
+        }
+
+        .m-modal.is-centered .m-dialog{
+            margin:0;
         }
 
         .m-head{
@@ -662,7 +679,7 @@
         </div>
     </div>
 
-    <div class="m-modal" id="moreModal" aria-hidden="true">
+    <div class="m-modal is-centered" id="moreModal" aria-hidden="true">
         <div class="m-backdrop" onclick="Enf.closeMore()"></div>
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
@@ -670,7 +687,6 @@
                     <h3 class="m-title">Agregar más stock</h3>
                     <div class="m-sub" id="moreTitleSub">Mover más unidades desde farmacia interna.</div>
                 </div>
-                <button type="button" class="btn btn-outline" onclick="Enf.closeMore()">Cerrar</button>
             </div>
 
             <form method="post" id="moreForm" style="margin-top:14px;">
@@ -689,7 +705,7 @@
                 </div>
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
-                    <button type="button" class="btn btn-outline" onclick="Enf.closeMore()">Cancelar</button>
+                    <button type="button" class="btn btn-cancel-dark" onclick="Enf.closeMore()">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Agregar stock</button>
                 </div>
             </form>
@@ -821,7 +837,7 @@
                 const stockInterna = parseInt(btn.dataset.stockInterna || '0', 10);
 
                 moreForm().action = `/medicamentos/enfermeria/${id}/sumar`;
-                moreTitleSub().textContent = `Mover más unidades de farmacia interna a enfermería: ${nombre}`;
+                moreTitleSub().innerHTML = `Mover más unidades de farmacia interna a enfermería: <strong>${nombre}</strong>`;
                 moreCantidad().value = '';
                 moreCantidad().max = stockInterna;
                 moreInternaDisponible().value = stockInterna;
