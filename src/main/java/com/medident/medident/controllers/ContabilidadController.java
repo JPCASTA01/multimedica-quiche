@@ -1601,18 +1601,19 @@ public class ContabilidadController {
                 createTextCell(row, 2, rowValue.pacienteNombre(), textStyle);
                 createTextCell(row, 3, rowValue.procedimiento(), textStyle);
                 createTextCell(row, 4, rowValue.habitacionNombre(), textStyle);
+                createTextCell(row, 9, rowValue.metodoPago(), textStyle);
             } else {
                 createBlankCell(row, 0, textStyle);
                 createBlankCell(row, 1, textStyle);
                 createBlankCell(row, 2, textStyle);
                 createBlankCell(row, 3, textStyle);
                 createBlankCell(row, 4, textStyle);
+                createBlankCell(row, 9, textStyle);
             }
             createTextCell(row, 5, rowValue.doctorNombre(), textStyle);
             createTextCell(row, 6, rowValue.cargo(), textStyle);
             createTextCell(row, 7, rowValue.origen(), textStyle);
             createMoneyCell(row, 8, rowValue.monto(), moneyStyle);
-            createTextCell(row, 9, rowValue.metodoPago(), textStyle);
         }
         Row totalRow = sheet.createRow(rowIdx);
         createTextCell(totalRow, 7, "TOTAL HONORARIOS", styles.totalLabelStyle());

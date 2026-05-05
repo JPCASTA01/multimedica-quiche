@@ -614,20 +614,31 @@
 
         .row-actions{
             display:flex;
-            gap:10px;
-            flex-wrap:wrap;
+            gap:6px;
+            flex-wrap:nowrap;
             justify-content:center;
+            align-items:center;
         }
 
         .action-form{
             margin:0;
             display:inline-flex;
             align-items:center;
+            flex:0 0 auto;
+        }
+
+        .gmh-action-pdf{
+            min-height:26px;
+            padding:4px 8px !important;
+            border-radius:999px;
+            font-size:11px;
+            line-height:1;
+            white-space:nowrap;
         }
 
         .action-delete-circle{
-            width:30px;
-            height:30px;
+            width:26px;
+            height:26px;
             border-radius:999px;
             border:1px solid #fecaca;
             background:#fee2e2;
@@ -639,6 +650,29 @@
             transition:all .18s ease;
         }
 
+        .action-restore-circle{
+            width:26px;
+            height:26px;
+            border-radius:999px;
+            border:1px solid #bbf7d0;
+            background:#dcfce7;
+            color:#166534;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            transition:all .18s ease;
+            font-size:13px;
+            font-weight:900;
+            line-height:1;
+        }
+
+        .action-restore-circle:hover{
+            background:#bbf7d0;
+            border-color:#86efac;
+            box-shadow:0 0 0 3px rgba(22,101,52,.14);
+        }
+
         .action-delete-circle:hover{
             background:#fecaca;
             border-color:#fca5a5;
@@ -646,7 +680,7 @@
         }
 
         .delete-x{
-            font-size:13px;
+            font-size:11px;
             font-weight:900;
             line-height:1;
         }
@@ -1212,12 +1246,34 @@
 
                                     <td class="gmh-actions-cell">
                                         <div class="row-actions no-print">
-                                            <a class="btn btn-pdf"
+                                            <a class="btn btn-pdf gmh-action-pdf"
                                                target="_blank" rel="noopener"
                                                th:if="${r.pdfUrl != null}"
                                                th:href="@{${r.pdfUrl}}">
                                                 PDF
                                             </a>
+                                            <form th:if="${r.permiteRestaurar and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                  th:id="${'gmhRestoreCuentaForm-' + r.resumenUuid}"
+                                                  th:action="@{/gastos-medicos/historial/cuentas/{resumenUuid}/restaurar(resumenUuid=${r.resumenUuid})}"
+                                                  method="post"
+                                                  class="action-form">
+                                                <input type="hidden" name="vista" th:value="${vista}">
+                                                <input type="hidden" name="periodo" th:value="${periodo}">
+                                                <input type="hidden" name="desde" th:value="${desde}">
+                                                <input type="hidden" name="hasta" th:value="${hasta}">
+                                                <input type="hidden" name="habitacionId" th:value="${habitacionId}">
+                                                <input type="hidden" name="modulo" th:value="${modulo}">
+                                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                <button type="button"
+                                                        class="action-restore-circle js-gmh-restore-account"
+                                                        th:attr="data-form-id=${'gmhRestoreCuentaForm-' + r.resumenUuid},
+                                                                 data-paciente=${r.pacienteNombre != null ? r.pacienteNombre : 'esta cuenta'},
+                                                                 data-habitacion=${r.habitacionNombre != null ? r.habitacionNombre : 'la habitacion'}"
+                                                        title="Restaurar cuenta finalizada"
+                                                        aria-label="Restaurar cuenta finalizada">
+                                                    <span aria-hidden="true">&#9851;</span>
+                                                </button>
+                                            </form>
                                             <form th:if="${esAdmin and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
                                                   th:id="${'gmhDelCuentaForm-' + r.resumenUuid}"
                                                   th:action="@{/gastos-medicos/historial/cuentas/{resumenUuid}/eliminar(resumenUuid=${r.resumenUuid})}"
@@ -1325,7 +1381,7 @@
 
                                     <td class="gmh-actions-cell">
                                         <div class="row-actions no-print">
-                                            <a class="btn btn-pdf"
+                                            <a class="btn btn-pdf gmh-action-pdf"
                                                th:if="${c.pdfUrl != null}"
                                                target="_blank" rel="noopener"
                                                th:href="@{${c.pdfUrl}}">
@@ -1354,6 +1410,20 @@
             <div class="gmh-modal-actions">
                 <button type="button" class="btn btn-outline" id="gmhDeleteCuentaCancel">Cancelar</button>
                 <button type="button" class="btn btn-danger" id="gmhDeleteCuentaOk">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="gmh-modal no-print" id="gmhModalRestoreCuenta" aria-hidden="true">
+        <div class="gmh-modal-backdrop"></div>
+        <div class="gmh-modal-card" role="dialog" aria-modal="true" aria-labelledby="gmhRestoreCuentaTitle">
+            <div class="gmh-modal-head" id="gmhRestoreCuentaTitle">Confirmar restauracion</div>
+            <div class="gmh-modal-body" id="gmhRestoreCuentaText">
+                Se restaurara esta cuenta finalizada en su habitacion correspondiente.
+            </div>
+            <div class="gmh-modal-actions">
+                <button type="button" class="btn btn-outline" id="gmhRestoreCuentaCancel">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="gmhRestoreCuentaOk">Restaurar</button>
             </div>
         </div>
     </div>
@@ -1477,10 +1547,14 @@
 
         (function(){
             const modalDelete = document.getElementById('gmhModalDeleteCuenta');
+            const modalRestore = document.getElementById('gmhModalRestoreCuenta');
             const modalAdmin = document.getElementById('gmhModalSoloAdmin');
             const deleteText = document.getElementById('gmhDeleteCuentaText');
+            const restoreText = document.getElementById('gmhRestoreCuentaText');
             const deleteOk = document.getElementById('gmhDeleteCuentaOk');
             const deleteCancel = document.getElementById('gmhDeleteCuentaCancel');
+            const restoreOk = document.getElementById('gmhRestoreCuentaOk');
+            const restoreCancel = document.getElementById('gmhRestoreCuentaCancel');
             const adminClose = document.getElementById('gmhSoloAdminClose');
 
             let pendingFormId = null;
@@ -1509,6 +1583,19 @@
                 });
             });
 
+            document.querySelectorAll('.js-gmh-restore-account').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    pendingFormId = btn.getAttribute('data-form-id');
+                    const paciente = btn.getAttribute('data-paciente') || 'esta cuenta';
+                    const habitacion = btn.getAttribute('data-habitacion') || 'la habitacion correspondiente';
+                    if (restoreText) {
+                        restoreText.textContent =
+                                `Se restaurara la cuenta finalizada de ${paciente}. Todo el inventario volvera a ${habitacion} y la cuenta quedara nuevamente activa como antes de finalizar. Esta accion solo procedera si la habitacion esta disponible.`;
+                    }
+                    openModal(modalRestore);
+                });
+            });
+
             document.querySelectorAll('.js-gmh-admin-only').forEach(btn => {
                 btn.addEventListener('click', () => openModal(modalAdmin));
             });
@@ -1517,6 +1604,13 @@
                 deleteCancel.addEventListener('click', () => {
                     pendingFormId = null;
                     closeModal(modalDelete);
+                });
+            }
+
+            if (restoreCancel) {
+                restoreCancel.addEventListener('click', () => {
+                    pendingFormId = null;
+                    closeModal(modalRestore);
                 });
             }
 
@@ -1533,11 +1627,24 @@
                 });
             }
 
+            if (restoreOk) {
+                restoreOk.addEventListener('click', () => {
+                    if (!pendingFormId) {
+                        closeModal(modalRestore);
+                        return;
+                    }
+                    const form = document.getElementById(pendingFormId);
+                    closeModal(modalRestore);
+                    pendingFormId = null;
+                    if (form) form.submit();
+                });
+            }
+
             if (adminClose) {
                 adminClose.addEventListener('click', () => closeModal(modalAdmin));
             }
 
-            [modalDelete, modalAdmin].forEach(modal => {
+            [modalDelete, modalRestore, modalAdmin].forEach(modal => {
                 if (!modal) return;
                 const backdrop = modal.querySelector('.gmh-modal-backdrop');
                 if (backdrop) {
@@ -1548,6 +1655,7 @@
             document.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape') return;
                 closeModal(modalDelete);
+                closeModal(modalRestore);
                 closeModal(modalAdmin);
             });
         })();

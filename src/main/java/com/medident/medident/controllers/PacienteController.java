@@ -405,20 +405,22 @@ public class PacienteController {
     private Page<Paciente> obtenerPacientesFiltrados(String buscar, Pageable pageable) {
         Usuario usuarioActual = getUsuarioActual();
         Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
-        String texto = (buscar == null) ? "" : buscar.trim();
+        String textoNormalizado = normalizarBusquedaPaciente(buscar);
+
+        Page<Paciente> coincidenciaExactaPage = buscarCoincidenciaExactaPacientePage(clinicaId, textoNormalizado, pageable);
+        if (coincidenciaExactaPage != null) {
+            return coincidenciaExactaPage;
+        }
 
         if (clinicaId == null) {
-            if (!texto.isBlank()) {
-                return pacienteRepository
-                        .findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
-                                texto, texto, texto, pageable
-                        );
+            if (textoNormalizado != null) {
+                return pacienteRepository.searchNormalized(textoNormalizado, pageable);
             }
             return pacienteRepository.findAll(pageable);
         }
 
-        if (!texto.isBlank()) {
-            return pacienteRepository.searchByClinica(clinicaId, texto, pageable);
+        if (textoNormalizado != null) {
+            return pacienteRepository.searchByClinica(clinicaId, textoNormalizado, pageable);
         }
         return pacienteRepository.findByClinica_Id(clinicaId, pageable);
     }
@@ -434,21 +436,23 @@ public class PacienteController {
     private List<Paciente> obtenerPacientesFiltrados(String buscar) {
         Usuario usuarioActual = getUsuarioActual();
         Long clinicaId = (usuarioActual.getClinica() != null ? usuarioActual.getClinica().getId() : null);
-        String texto = (buscar == null) ? "" : buscar.trim();
+        String textoNormalizado = normalizarBusquedaPaciente(buscar);
+
+        List<Paciente> coincidenciaExacta = buscarCoincidenciaExactaPaciente(clinicaId, textoNormalizado);
+        if (coincidenciaExacta != null) {
+            return coincidenciaExacta;
+        }
 
         List<Paciente> pacientes;
         if (clinicaId == null) {
-            if (!texto.isBlank()) {
-                pacientes = pacienteRepository
-                        .findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(
-                                texto, texto, texto
-                        );
+            if (textoNormalizado != null) {
+                pacientes = pacienteRepository.searchNormalized(textoNormalizado);
             } else {
                 pacientes = pacienteRepository.findAll();
             }
         } else {
-            if (!texto.isBlank()) {
-                pacientes = pacienteRepository.searchByClinica(clinicaId, texto);
+            if (textoNormalizado != null) {
+                pacientes = pacienteRepository.searchByClinica(clinicaId, textoNormalizado);
             } else {
                 pacientes = pacienteRepository.findByClinica_IdOrderByIdAsc(clinicaId);
             }
@@ -1028,6 +1032,57 @@ public class PacienteController {
                 .replaceAll("\\s+", " ")
                 .trim();
         return clean.isBlank() ? null : clean;
+    }
+
+    private String normalizarBusquedaPaciente(String valor) {
+        String clean = normalizarTextoComparacionInterna(valor);
+        if (clean == null) return null;
+        String sinEspacios = clean.replace(" ", "");
+        return sinEspacios.isBlank() ? null : sinEspacios;
+    }
+
+    private Page<Paciente> buscarCoincidenciaExactaPacientePage(Long clinicaId, String textoNormalizado, Pageable pageable) {
+        List<Paciente> coincidencias = buscarCoincidenciaExactaPaciente(clinicaId, textoNormalizado);
+        if (coincidencias == null) {
+            return null;
+        }
+        return new org.springframework.data.domain.PageImpl<>(coincidencias, pageable, coincidencias.size());
+    }
+
+    private List<Paciente> buscarCoincidenciaExactaPaciente(Long clinicaId, String textoNormalizado) {
+        if (textoNormalizado == null || !textoNormalizado.matches("\\d+")) {
+            return null;
+        }
+
+        if (clinicaId != null) {
+            Optional<Paciente> porDpi = pacienteRepository.findByDpiAndClinica_Id(textoNormalizado, clinicaId);
+            if (porDpi.isPresent()) {
+                return List.of(porDpi.get());
+            }
+
+            try {
+                Optional<Paciente> porId = pacienteRepository.findByIdAndClinica_Id(Long.parseLong(textoNormalizado), clinicaId);
+                if (porId.isPresent()) {
+                    return List.of(porId.get());
+                }
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+            return null;
+        }
+
+        Optional<Paciente> porDpi = pacienteRepository.findByDpi(textoNormalizado);
+        if (porDpi.isPresent()) {
+            return List.of(porDpi.get());
+        }
+
+        try {
+            return pacienteRepository.findById(Long.parseLong(textoNormalizado))
+                    .map(List::of)
+                    .orElse(null);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private void fusionarDatosBasicosPaciente(Paciente destino, Paciente origen) {

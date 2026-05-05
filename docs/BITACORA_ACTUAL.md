@@ -6,9 +6,28 @@ Historico mensual: `docs/bitacora-archivo/`.
 ## Formato
 ### YYYY-MM-DD - Titulo corto
 - Objetivo:
+
+### 2026-05-05 - Historial financiero por habitación: restauración de cuenta finalizada con confirmación blur
+- Objetivo: permitir reabrir una cuenta cerrada por error desde el historial financiero por habitación, restaurando la habitación únicamente cuando siga disponible y sin volver a descontar inventario.
+- Archivos tocados: `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`, `src/test/java/com/medident/medident/services/GmHabitacionServiceRestaurarCuentaTest.java`.
+- Decisiones: el historial por habitación agrega un botón circular de restauración con icono de reciclaje y modal centrado con blur; el backend expone `POST /gastos-medicos/historial/cuentas/{resumenUuid}/restaurar`, valida que la habitación siga `DISPONIBLE`, restaura preferentemente desde el snapshot exacto tomado al finalizar (para recuperar UUID y fechas originales) y, como respaldo, reconstruye la cuenta desde el `GmResumenHistorico` sin tocar stock; al restaurar se eliminan cobro, movimientos y resumen histórico del cierre para que la cuenta vuelva a quedar activa en la habitación correspondiente.
+- Pendientes: validación manual en navegador del flujo completo desde `Historial Habitación` para confirmar mensajes flash cuando la habitación ya no está disponible y revisar que la cuenta restaurada se vea correctamente en detalle.
+
+### 2026-05-05 - Historial financiero por habitación: acciones compactas en una sola fila
+- Objetivo: reducir el ancho visual de las acciones del historial por habitación para que PDF, restaurar y eliminar queden en una sola fila y ocupen menos espacio.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`.
+- Decisiones: se compacta `row-actions` quitando el wrap y reduciendo gap; el botón `PDF` pasa a variante pill compacta (`.gmh-action-pdf`) y los botones circulares de restaurar/eliminar bajan a `26px` con iconografía más pequeña para conservar legibilidad sin romper la jerarquía visual.
+- Pendientes: validación visual rápida en navegador con nombres de paciente largos para confirmar que la columna de acciones mantiene una sola línea en resoluciones operativas habituales.
 - Archivos tocados:
 - Decisiones:
 - Pendientes:
+
+---
+### 2026-05-05 - Pacientes: busqueda por Enter tolerante a acentos, mayusculas y espacios en nombre completo
+- Objetivo: hacer que la busqueda de `\/pacientes` encuentre correctamente expedientes al presionar `Enter` aunque el usuario escriba nombre+apellido con mayusculas/minusculas mezcladas, con acentos omitidos o con espacios intermedios variables.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/PacienteController.java`, `src/main/java/com/medident/medident/repositories/PacienteRepository.java`, `src/test/java/com/medident/medident/repositories/PacienteRepositorySearchByClinicaTest.java`.
+- Decisiones: el controlador normaliza el texto de busqueda y agrega una ruta rapida para coincidencias exactas numericas (`DPI`/`ID`) antes del filtro amplio; el repositorio deja de depender de coincidencias literales por campo y ahora compara `nombres`, `apellidos`, `nombre+apellido`, `dpi`, `telefono` y `email` ignorando acentos, mayusculas/minusculas y espacios, tanto en listado paginado como en exportacion; se agregan pruebas JPA que congelan los casos `Juan cac` contra `Juan` + `Cac` y `José Ángel Pérez Núñez` contra `jose angel perez nunez`.
+- Pendientes: validacion manual en navegador con combinaciones reales como `Juan cac`, `juancac`, `JUAN   CAC`, `Jose Perez` y busquedas exactas por `ID`/`DPI` sobre el modulo `\/pacientes`.
 
 ---
 ### 2026-05-05 - Contabilidad: detalle honorarios agrupa filas por paciente con ID visual

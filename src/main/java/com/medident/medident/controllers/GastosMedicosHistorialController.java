@@ -140,45 +140,63 @@ public class GastosMedicosHistorialController {
         }
 
         GmResumenHistorico resumen = resumenOpt.get();
-
-        long cobrosEliminados = cobroCuentaHospitalariaRepository.deleteByResumenUuid(uuid);
-
-        LocalDateTime marcaCierre = resumen.getFechaFinalizacion() != null
-                ? resumen.getFechaFinalizacion()
-                : LocalDateTime.now();
-
-        LocalDateTime desdeMov = marcaCierre.minusMinutes(10);
-        LocalDateTime hastaMov = marcaCierre.plusMinutes(10);
-
-        List<GmMovimientoCuenta> candidatos = safeList(
-                movimientoRepo.listarPorRango(desdeMov, hastaMov, resumen.getHabitacionId())
-        );
-
-        List<GmMovimientoCuenta> movimientosACancelar = new ArrayList<>();
-        for (GmMovimientoCuenta mov : candidatos) {
-            if (!correspondeMovimientoACuenta(mov, resumen)) {
-                continue;
-            }
-            movimientosACancelar.add(mov);
-        }
-
-        int movimientosEliminados = movimientosACancelar.size();
-        if (!movimientosACancelar.isEmpty()) {
-            movimientoRepo.deleteAll(movimientosACancelar);
-        }
-
-        long resumenesEliminados = resumenHistoricoRepository.deleteByResumenUuid(uuid);
+        CleanupCuentaResult cleanup = eliminarRastrosCuentaFinalizada(uuid, resumen);
 
         ra.addFlashAttribute(
                 "success",
                 "Cuenta eliminada correctamente. Resumenes: "
-                        + resumenesEliminados
+                        + cleanup.resumenesEliminados
                         + ", movimientos: "
-                        + movimientosEliminados
+                        + cleanup.movimientosEliminados
                         + ", cobros: "
-                        + cobrosEliminados
+                        + cleanup.cobrosEliminados
                         + "."
         );
+        return redirectUrl;
+    }
+
+    @PostMapping("/gastos-medicos/historial/cuentas/{resumenUuid}/restaurar")
+    @Transactional
+    public String restaurarCuentaFinalizada(
+            @PathVariable String resumenUuid,
+            @RequestParam(value = "vista", required = false, defaultValue = "habitaciones") String vista,
+            @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "habitacionId", required = false) Long habitacionId,
+            @RequestParam(value = "modulo", required = false) String modulo,
+            RedirectAttributes ra
+    ) {
+        String redirectUrl = buildHistorialRedirect(vista, periodo, desdeStr, hastaStr, habitacionId, modulo);
+        String uuid = safe(resumenUuid);
+
+        if (isBlank(uuid)) {
+            ra.addFlashAttribute("error", "No se encontro la cuenta seleccionada para restaurar.");
+            return redirectUrl;
+        }
+
+        Optional<GmResumenHistorico> resumenOpt = resumenHistoricoRepository.findByResumenUuid(uuid);
+        if (resumenOpt.isEmpty()) {
+            ra.addFlashAttribute("error", "No se encontro la cuenta seleccionada para restaurar.");
+            return redirectUrl;
+        }
+
+        GmResumenHistorico resumen = resumenOpt.get();
+        if (isEmergenciaId(resumen.getHabitacionId())) {
+            ra.addFlashAttribute("error", "La restauracion solo esta disponible para historial por habitacion de gastos medicos.");
+            return redirectUrl;
+        }
+
+        try {
+            gmHabitacionService.restaurarCuentaFinalizada(resumen);
+            eliminarRastrosCuentaFinalizada(uuid, resumen);
+            ra.addFlashAttribute(
+                    "success",
+                    "Cuenta restaurada correctamente en " + fallbackHabitacionNombre(resumen.getHabitacionId(), resumen.getHabitacionNombre()) + "."
+            );
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
         return redirectUrl;
     }
 
@@ -1400,6 +1418,7 @@ public class GastosMedicosHistorialController {
 
                 CobroCuentaHospitalaria cobro = isBlank(r.resumenUuid) ? null : cobroPorResumenUuid.get(r.resumenUuid);
                 applyCobroToFila(r, cobro);
+                r.permiteRestaurar = !isEmergenciaId(h.getHabitacionId());
 
                 totalFarmacia = totalFarmacia.add(r.totalFarmacia);
                 totalFarmaciaGlobal = totalFarmaciaGlobal.add(r.totalFarmaciaGlobal);
@@ -2878,6 +2897,38 @@ public class GastosMedicosHistorialController {
         return true;
     }
 
+    private CleanupCuentaResult eliminarRastrosCuentaFinalizada(String uuid, GmResumenHistorico resumen) {
+        CleanupCuentaResult result = new CleanupCuentaResult();
+        result.cobrosEliminados = cobroCuentaHospitalariaRepository.deleteByResumenUuid(uuid);
+
+        LocalDateTime marcaCierre = resumen.getFechaFinalizacion() != null
+                ? resumen.getFechaFinalizacion()
+                : LocalDateTime.now();
+
+        LocalDateTime desdeMov = marcaCierre.minusMinutes(10);
+        LocalDateTime hastaMov = marcaCierre.plusMinutes(10);
+
+        List<GmMovimientoCuenta> candidatos = safeList(
+                movimientoRepo.listarPorRango(desdeMov, hastaMov, resumen.getHabitacionId())
+        );
+
+        List<GmMovimientoCuenta> movimientosACancelar = new ArrayList<>();
+        for (GmMovimientoCuenta mov : candidatos) {
+            if (!correspondeMovimientoACuenta(mov, resumen)) {
+                continue;
+            }
+            movimientosACancelar.add(mov);
+        }
+
+        result.movimientosEliminados = movimientosACancelar.size();
+        if (!movimientosACancelar.isEmpty()) {
+            movimientoRepo.deleteAll(movimientosACancelar);
+        }
+
+        result.resumenesEliminados = resumenHistoricoRepository.deleteByResumenUuid(uuid);
+        return result;
+    }
+
     private boolean usuarioActualEsAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) {
@@ -3011,6 +3062,13 @@ public class GastosMedicosHistorialController {
         public BigDecimal totalCobrado = BigDecimal.ZERO;
 
         public String pdfUrl;
+        public boolean permiteRestaurar;
+    }
+
+    private static class CleanupCuentaResult {
+        long cobrosEliminados;
+        int movimientosEliminados;
+        long resumenesEliminados;
     }
 
     private record FarmaciaTotales(BigDecimal totalGlobal, BigDecimal totalPublico, BigDecimal total) {

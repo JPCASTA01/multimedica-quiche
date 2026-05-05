@@ -988,6 +988,33 @@ public class GmHabitacionService {
         persist(h);
     }
 
+    public void restaurarCuentaFinalizada(GmResumenHistorico historico) {
+        if (historico == null || historico.getHabitacionId() == null) {
+            throw new IllegalArgumentException("No se encontro la cuenta historica a restaurar.");
+        }
+
+        GmHabitacion actual = getOrThrow(historico.getHabitacionId());
+        ensureCollections(actual);
+        ensureNumericDefaults(actual);
+
+        if (actual.getEstado() != null && actual.getEstado() != GmHabitacion.Estado.DISPONIBLE) {
+            String nombre = trimOrNull(actual.getNombre());
+            throw new IllegalStateException("No se puede restaurar la cuenta porque la habitacion "
+                    + (nombre == null ? "seleccionada" : nombre)
+                    + " no esta disponible.");
+        }
+
+        GmHabitacion snapshot = findSnapshotForRestore(historico);
+        if (snapshot != null) {
+            applySnapshot(actual, snapshot);
+        } else {
+            rebuildFromHistorico(actual, historico);
+        }
+
+        safeRecalcular(actual, "restaurarCuentaFinalizada");
+        persist(actual);
+    }
+
     // =========================
     // Internos
     // =========================
@@ -1010,6 +1037,359 @@ public class GmHabitacionService {
         if (h.getGastosFarmacia() == null) h.setGastosFarmacia(new ArrayList<>());
         if (h.getHonorariosMedicos() == null) h.setHonorariosMedicos(new ArrayList<>());
         if (h.getCargosExtras() == null) h.setCargosExtras(new ArrayList<>());
+    }
+
+    private GmHabitacion findSnapshotForRestore(GmResumenHistorico historico) {
+        synchronized (historicoFinalizadas) {
+            for (int i = historicoFinalizadas.size() - 1; i >= 0; i--) {
+                GmHabitacion candidate = historicoFinalizadas.get(i);
+                if (!matchesSnapshotForRestore(candidate, historico)) {
+                    continue;
+                }
+                historicoFinalizadas.remove(i);
+                return deepCopy(candidate);
+            }
+        }
+        return null;
+    }
+
+    private boolean matchesSnapshotForRestore(GmHabitacion snapshot, GmResumenHistorico historico) {
+        if (snapshot == null || historico == null) {
+            return false;
+        }
+        if (!Objects.equals(snapshot.getId(), historico.getHabitacionId())) {
+            return false;
+        }
+        if (!equalsNormalized(snapshot.getPacienteNombre(), historico.getPacienteNombre())) {
+            return false;
+        }
+        if (!Objects.equals(snapshot.getPacienteEdad(), historico.getPacienteEdad())) {
+            return false;
+        }
+        if (!equalsNormalized(snapshot.getPacienteDpi(), historico.getPacienteDpi())) {
+            return false;
+        }
+        if (!equalsNormalized(snapshot.getTituloProcedimiento(), historico.getDiagnostico())) {
+            return false;
+        }
+        return nz(snapshot.getTotalIntervencion()).compareTo(nz(historico.getTotalGeneral())) == 0;
+    }
+
+    private void applySnapshot(GmHabitacion target, GmHabitacion snapshot) {
+        Long roomId = target.getId();
+        String roomName = target.getNombre();
+        Boolean mostrarEliminar = target.isMostrarBotonEliminarEnLista();
+
+        target.setEstado(GmHabitacion.Estado.OCUPADA);
+        target.setPacienteNombre(snapshot.getPacienteNombre());
+        target.setPacienteNombres(snapshot.getPacienteNombres());
+        target.setPacienteApellidos(snapshot.getPacienteApellidos());
+        target.setPacienteEdad(snapshot.getPacienteEdad());
+        target.setPacienteEdadMeses(snapshot.getPacienteEdadMeses());
+        target.setPacienteDpi(snapshot.getPacienteDpi());
+        target.setPacienteCorreo(snapshot.getPacienteCorreo());
+        target.setPacienteTelefono(snapshot.getPacienteTelefono());
+        target.setTituloProcedimiento(snapshot.getTituloProcedimiento());
+        target.setDoctorAsignado(snapshot.getDoctorAsignado());
+        target.setPlanTratamiento(snapshot.getPlanTratamiento());
+        target.setFechaHoraProcedimiento(snapshot.getFechaHoraProcedimiento());
+        target.setFechaHoraIngreso(snapshot.getFechaHoraIngreso());
+        target.setFechaHoraEgreso(snapshot.getFechaHoraEgreso());
+        target.setCuentaActivaUuid(trimOrNull(snapshot.getCuentaActivaUuid()));
+        target.setGastosFarmacia(copyFarmacia(snapshot.getGastosFarmacia()));
+        target.setHonorariosMedicos(copyHonorarios(snapshot.getHonorariosMedicos()));
+        target.setCargosExtras(copyCargos(snapshot.getCargosExtras()));
+        target.setCostoHabitacion(nz(snapshot.getCostoHabitacion()));
+        target.setDiasHabitacion(snapshot.getDiasHabitacion() == null ? 0 : snapshot.getDiasHabitacion());
+        target.setTotalGastosFarmacia(nz(snapshot.getTotalGastosFarmacia()));
+        target.setTotalHonorariosMedicos(nz(snapshot.getTotalHonorariosMedicos()));
+        target.setTotalInsumos(nz(snapshot.getTotalInsumos()));
+        target.setTotalLaboratorios(nz(snapshot.getTotalLaboratorios()));
+        target.setTotalExtras(nz(snapshot.getTotalExtras()));
+        target.setTotalHabitacion(nz(snapshot.getTotalHabitacion()));
+        target.setTotalIntervencion(nz(snapshot.getTotalIntervencion()));
+
+        target.setId(roomId);
+        target.setNombre(roomName);
+        target.setMostrarBotonEliminarEnLista(mostrarEliminar);
+    }
+
+    private void rebuildFromHistorico(GmHabitacion target, GmResumenHistorico historico) {
+        target.limpiarCuentaCompleta();
+        target.setEstado(GmHabitacion.Estado.OCUPADA);
+        target.setPacienteNombre(trimOrNull(historico.getPacienteNombre()));
+        target.setPacienteEdad(historico.getPacienteEdad());
+        target.setPacienteDpi(trimOrNull(historico.getPacienteDpi()));
+        target.setPacienteCorreo(trimOrNull(historico.getPacienteCorreo()));
+        target.setPacienteTelefono(trimOrNull(historico.getPacienteTelefono()));
+        target.setTituloProcedimiento(trimOrNull(historico.getDiagnostico()));
+        target.setPlanTratamiento(trimOrNull(historico.getPlanTratamiento()));
+        target.setFechaHoraIngreso(null);
+        target.setFechaHoraEgreso(null);
+        target.setCuentaActivaUuid(UUID.randomUUID().toString());
+        target.setGastosFarmacia(rebuildFarmacia(historico.getFarmaciaDetalleJson()));
+        target.setHonorariosMedicos(rebuildHonorarios(historico.getHonorariosDetalleJson()));
+        target.setCargosExtras(rebuildCargos(historico.getInsumosDetalleJson(), historico.getLaboratoriosDetalleJson()));
+        target.setCostoHabitacion(BigDecimal.ZERO);
+        target.setDiasHabitacion(0);
+    }
+
+    private List<GmGastoFarmaciaItem> rebuildFarmacia(String json) {
+        List<GmGastoFarmaciaItem> out = new ArrayList<>();
+        for (Map<String, Object> row : readJsonList(json)) {
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+            GmGastoFarmaciaItem item = new GmGastoFarmaciaItem();
+            item.setId(farmaciaItemSeq.getAndIncrement());
+            item.setMedicamentoId(firstLong(row, "medicamentoId", "itemId", "productoId"));
+            item.setNombre(firstText(row, "nombre", "item", "medicamento", "producto", "descripcion"));
+            item.setPresentacion(firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
+            item.setOrigen(normalizarOrigen(firstText(row, "origen", "source", "tipoOrigen"), ORIGEN_INTERNA));
+            item.setPrecioUnitario(firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario"));
+            item.setCantidad(firstInteger(row, "cantidad", "cant", "unidades"));
+            out.add(item);
+        }
+        return out;
+    }
+
+    private List<GmHonorarioMedicoItem> rebuildHonorarios(String json) {
+        List<GmHonorarioMedicoItem> out = new ArrayList<>();
+        for (Map<String, Object> row : readJsonList(json)) {
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+            GmHonorarioMedicoItem item = new GmHonorarioMedicoItem();
+            item.setId(honorarioItemSeq.getAndIncrement());
+            item.setDoctorId(firstLong(row, "doctorId"));
+            item.setDoctorNombre(firstText(row, "doctorNombre", "nombreDoctor", "doctor", "nombre", "medico"));
+            item.setCargo(firstText(row, "cargo", "rol", "especialidad", "puesto"));
+            item.setOrigen(trimOrNull(firstText(row, "origen", "source", "tipoOrigen")));
+            item.setMonto(firstBigDecimal(row, "monto", "subtotal", "total", "importe", "valor"));
+            out.add(item);
+        }
+        return out;
+    }
+
+    private List<GmHabitacion.CargoExtra> rebuildCargos(String insumosJson, String laboratoriosJson) {
+        List<GmHabitacion.CargoExtra> out = new ArrayList<>();
+        rebuildCargoPorTipo(out, insumosJson, GmHabitacion.TipoCargoExtra.INSUMO);
+        rebuildCargoPorTipo(out, laboratoriosJson, GmHabitacion.TipoCargoExtra.LABORATORIO);
+        return out;
+    }
+
+    private void rebuildCargoPorTipo(List<GmHabitacion.CargoExtra> out, String json, GmHabitacion.TipoCargoExtra tipo) {
+        for (Map<String, Object> row : readJsonList(json)) {
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+            GmHabitacion.CargoExtra cargo = new GmHabitacion.CargoExtra();
+            cargo.setId(cargoExtraSeq.getAndIncrement());
+            cargo.setTipo(tipo);
+            cargo.setNombre(firstText(row, "nombre", "item", "insumo", "laboratorio", "descripcion"));
+            cargo.setDescripcion(firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
+            cargo.setPrecioUnitario(firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario"));
+            cargo.setCantidad(firstInteger(row, "cantidad", "cant", "unidades"));
+            cargo.recalcularSubtotal();
+            out.add(cargo);
+        }
+    }
+
+    private List<Map<String, Object>> readJsonList(String json) {
+        try {
+            String source = (json == null || json.trim().isEmpty()) ? "[]" : json.trim();
+            Object parsed = objectMapper.readValue(source, Object.class);
+            return normalizeJsonList(parsed);
+        } catch (Exception ex) {
+            try {
+                String source = (json == null || json.trim().isEmpty()) ? "[]" : json.trim();
+                String unwrapped = objectMapper.readValue(source, String.class);
+                Object parsed = objectMapper.readValue(unwrapped, Object.class);
+                return normalizeJsonList(parsed);
+            } catch (Exception innerEx) {
+                return new ArrayList<>();
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> normalizeJsonList(Object parsed) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (parsed == null) {
+            return out;
+        }
+        if (parsed instanceof List<?> list) {
+            for (Object entry : list) {
+                if (entry instanceof Map<?, ?> map) {
+                    out.add((Map<String, Object>) map);
+                }
+            }
+            return out;
+        }
+        if (parsed instanceof Map<?, ?> map) {
+            out.add((Map<String, Object>) map);
+        }
+        return out;
+    }
+
+    private String firstText(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            String value = asText(row.get(key));
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private Integer firstInteger(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value != null) {
+                return asInteger(value);
+            }
+        }
+        return 0;
+    }
+
+    private Long firstLong(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value != null) {
+                return asLong(value);
+            }
+        }
+        return null;
+    }
+
+    private BigDecimal firstBigDecimal(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value != null) {
+                return asBigDecimal(value);
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private String asText(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String out = String.valueOf(value).trim();
+        return out.isEmpty() ? null : out;
+    }
+
+    private Integer asInteger(Object value) {
+        if (value == null) {
+            return 0;
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        try {
+            String raw = String.valueOf(value).trim().replace(",", "");
+            return raw.isEmpty() ? 0 : new BigDecimal(raw).intValue();
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    private Long asLong(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            String raw = String.valueOf(value).trim().replace(",", "");
+            return raw.isEmpty() ? null : new BigDecimal(raw).longValue();
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private BigDecimal asBigDecimal(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (value instanceof Number number) {
+            return BigDecimal.valueOf(number.doubleValue());
+        }
+        try {
+            String raw = String.valueOf(value).trim().replace("Q.", "").replace("Q", "").replace(",", "");
+            return raw.isEmpty() ? BigDecimal.ZERO : new BigDecimal(raw);
+        } catch (Exception ex) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private boolean equalsNormalized(String left, String right) {
+        return Objects.equals(trimOrNull(left), trimOrNull(right));
+    }
+
+    private List<GmGastoFarmaciaItem> copyFarmacia(List<GmGastoFarmaciaItem> items) {
+        List<GmGastoFarmaciaItem> out = new ArrayList<>();
+        if (items == null) {
+            return out;
+        }
+        for (GmGastoFarmaciaItem item : items) {
+            if (item == null) continue;
+            GmGastoFarmaciaItem copy = new GmGastoFarmaciaItem();
+            copy.setId(item.getId());
+            copy.setMedicamentoId(item.getMedicamentoId());
+            copy.setNombre(item.getNombre());
+            copy.setPresentacion(item.getPresentacion());
+            copy.setPrecioUnitario(item.getPrecioUnitario());
+            copy.setCantidad(item.getCantidad());
+            copy.setOrigen(item.getOrigen());
+            out.add(copy);
+        }
+        return out;
+    }
+
+    private List<GmHonorarioMedicoItem> copyHonorarios(List<GmHonorarioMedicoItem> items) {
+        List<GmHonorarioMedicoItem> out = new ArrayList<>();
+        if (items == null) {
+            return out;
+        }
+        for (GmHonorarioMedicoItem item : items) {
+            if (item == null) continue;
+            GmHonorarioMedicoItem copy = new GmHonorarioMedicoItem();
+            copy.setId(item.getId());
+            copy.setDoctorId(item.getDoctorId());
+            copy.setDoctorNombre(item.getDoctorNombre());
+            copy.setCargo(item.getCargo());
+            copy.setOrigen(item.getOrigen());
+            copy.setMonto(item.getMonto());
+            out.add(copy);
+        }
+        return out;
+    }
+
+    private List<GmHabitacion.CargoExtra> copyCargos(List<GmHabitacion.CargoExtra> cargos) {
+        List<GmHabitacion.CargoExtra> out = new ArrayList<>();
+        if (cargos == null) {
+            return out;
+        }
+        for (GmHabitacion.CargoExtra cargo : cargos) {
+            if (cargo == null) continue;
+            GmHabitacion.CargoExtra copy = new GmHabitacion.CargoExtra();
+            copy.setId(cargo.getId());
+            copy.setTipo(cargo.getTipo());
+            copy.setNombre(cargo.getNombre());
+            copy.setDescripcion(cargo.getDescripcion());
+            copy.setCantidad(cargo.getCantidad());
+            copy.setPrecioUnitario(cargo.getPrecioUnitario());
+            copy.setSubtotal(cargo.getSubtotal());
+            copy.setFechaAgregado(cargo.getFechaAgregado());
+            out.add(copy);
+        }
+        return out;
     }
 
     private void ensureNumericDefaults(GmHabitacion h) {
