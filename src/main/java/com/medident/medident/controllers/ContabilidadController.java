@@ -1582,9 +1582,9 @@ public class ContabilidadController {
                                                               BigDecimal totalHonorariosDetalle,
                                                               ReporteMensualExcelStyles styles) {
         sheet.setDisplayGridlines(false);
-        createMergedStyledRow(sheet, 0, 0, 8, "Detalle honorarios", styles.titleStyle());
-        createMergedStyledRow(sheet, 1, 0, 8, "Periodo: " + reporte.desde() + " a " + reporte.hasta() + " | Módulo: " + reporteMensualModuloLabel(reporte.moduloSeleccionado()), styles.subtitleStyle());
-        String[] headers = {"Fecha", "Paciente", "Procedimiento", "Habitación", "Doctor", "Rol/Cargo", "Origen", "Monto honorario", "Método pago"};
+        createMergedStyledRow(sheet, 0, 0, 9, "Detalle honorarios", styles.titleStyle());
+        createMergedStyledRow(sheet, 1, 0, 9, "Periodo: " + reporte.desde() + " a " + reporte.hasta() + " | Módulo: " + reporteMensualModuloLabel(reporte.moduloSeleccionado()), styles.subtitleStyle());
+        String[] headers = {"ID", "Fecha", "Paciente", "Procedimiento", "Habitación", "Doctor", "Rol/Cargo", "Origen", "Monto honorario", "Método pago"};
         Row header = sheet.createRow(2);
         for (int i = 0; i < headers.length; i++) {
             createTextCell(header, i, headers[i], styles.darkHeaderStyle());
@@ -1595,26 +1595,36 @@ public class ContabilidadController {
             boolean zebra = isZebra(rowIdx);
             CellStyle textStyle = zebra ? styles.zebraTextCellStyle() : styles.textCellStyle();
             CellStyle moneyStyle = zebra ? styles.zebraMoneyCellStyle() : styles.moneyCellStyle();
-            createTextCell(row, 0, formatDateTime(rowValue.fecha()), textStyle);
-            createTextCell(row, 1, rowValue.pacienteNombre(), textStyle);
-            createTextCell(row, 2, rowValue.procedimiento(), textStyle);
-            createTextCell(row, 3, rowValue.habitacionNombre(), textStyle);
-            createTextCell(row, 4, rowValue.doctorNombre(), textStyle);
-            createTextCell(row, 5, rowValue.cargo(), textStyle);
-            createTextCell(row, 6, rowValue.origen(), textStyle);
-            createMoneyCell(row, 7, rowValue.monto(), moneyStyle);
-            createTextCell(row, 8, rowValue.metodoPago(), textStyle);
+            if (rowValue.mostrarContexto()) {
+                createNumberCell(row, 0, BigDecimal.valueOf(rowValue.pacienteId()), textStyle);
+                createTextCell(row, 1, formatDateTime(rowValue.fecha()), textStyle);
+                createTextCell(row, 2, rowValue.pacienteNombre(), textStyle);
+                createTextCell(row, 3, rowValue.procedimiento(), textStyle);
+                createTextCell(row, 4, rowValue.habitacionNombre(), textStyle);
+            } else {
+                createBlankCell(row, 0, textStyle);
+                createBlankCell(row, 1, textStyle);
+                createBlankCell(row, 2, textStyle);
+                createBlankCell(row, 3, textStyle);
+                createBlankCell(row, 4, textStyle);
+            }
+            createTextCell(row, 5, rowValue.doctorNombre(), textStyle);
+            createTextCell(row, 6, rowValue.cargo(), textStyle);
+            createTextCell(row, 7, rowValue.origen(), textStyle);
+            createMoneyCell(row, 8, rowValue.monto(), moneyStyle);
+            createTextCell(row, 9, rowValue.metodoPago(), textStyle);
         }
         Row totalRow = sheet.createRow(rowIdx);
-        createTextCell(totalRow, 6, "TOTAL HONORARIOS", styles.totalLabelStyle());
-        createMoneyCell(totalRow, 7, totalHonorariosDetalle, styles.totalMoneyStyle());
+        createTextCell(totalRow, 7, "TOTAL HONORARIOS", styles.totalLabelStyle());
+        createMoneyCell(totalRow, 8, totalHonorariosDetalle, styles.totalMoneyStyle());
         sheet.createFreezePane(0, 3);
-        sheet.setAutoFilter(new CellRangeAddress(2, rowIdx, 0, 8));
-        applySheetWidths(sheet, new int[]{4200, 8200, 13000, 5600, 8800, 6200, 4200, 4300, 4200});
+        sheet.setAutoFilter(new CellRangeAddress(2, rowIdx, 0, 9));
+        applySheetWidths(sheet, new int[]{1800, 4200, 8200, 13000, 5600, 8800, 6200, 4200, 4300, 4200});
     }
 
     private List<ReporteMensualHonorarioRow> buildReporteMensualHonorarioRows(List<ContabilidadReporteMensualService.ReporteMensualFila> filas) {
         List<ReporteMensualHonorarioRow> rows = new ArrayList<>();
+        int pacienteId = 1;
         for (ContabilidadReporteMensualService.ReporteMensualFila fila : filas) {
             if (fila == null) {
                 continue;
@@ -1622,6 +1632,8 @@ public class ContabilidadController {
             List<ContabilidadReporteMensualService.HonorarioDetalle> honorarios = fila.honorariosDetalle();
             if (honorarios == null || honorarios.isEmpty()) {
                 rows.add(new ReporteMensualHonorarioRow(
+                        pacienteId,
+                        true,
                         fila.fecha(),
                         nonNull(fila.pacienteNombre()),
                         nonNull(fila.procedimiento()),
@@ -1632,10 +1644,14 @@ public class ContabilidadController {
                         nvl(fila.honorarios()),
                         nonNull(fila.metodoPago())
                 ));
+                pacienteId++;
                 continue;
             }
+            boolean primeraFilaGrupo = true;
             for (ContabilidadReporteMensualService.HonorarioDetalle honorario : honorarios) {
                 rows.add(new ReporteMensualHonorarioRow(
+                        pacienteId,
+                        primeraFilaGrupo,
                         fila.fecha(),
                         nonNull(fila.pacienteNombre()),
                         nonNull(fila.procedimiento()),
@@ -1646,7 +1662,9 @@ public class ContabilidadController {
                         nvl(honorario.monto()),
                         nonNull(fila.metodoPago())
                 ));
+                primeraFilaGrupo = false;
             }
+            pacienteId++;
         }
         return rows;
     }
@@ -1760,6 +1778,12 @@ public class ContabilidadController {
         cell.setCellStyle(style);
     }
 
+    private void createBlankCell(Row row, int index, CellStyle style) {
+        var cell = row.createCell(index);
+        cell.setBlank();
+        cell.setCellStyle(style);
+    }
+
     private Row getOrCreateRow(Sheet sheet, int rowIndex) {
         Row row = sheet.getRow(rowIndex);
         return row != null ? row : sheet.createRow(rowIndex);
@@ -1829,6 +1853,8 @@ public class ContabilidadController {
     }
 
     private record ReporteMensualHonorarioRow(
+            int pacienteId,
+            boolean mostrarContexto,
             LocalDateTime fecha,
             String pacienteNombre,
             String procedimiento,

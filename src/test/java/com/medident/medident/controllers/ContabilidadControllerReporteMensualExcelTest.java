@@ -142,8 +142,18 @@ class ContabilidadControllerReporteMensualExcelTest {
             assertThat(detallePacientesSheet.getRow(3).getCell(13).getNumericCellValue()).isEqualTo(4655.0d);
 
             var detalleHonorariosSheet = workbook.getSheet("Detalle honorarios");
-            assertThat(detalleHonorariosSheet.getRow(2).getCell(0).getStringCellValue()).isEqualTo("Fecha");
-            assertThat(detalleHonorariosSheet.getRow(6).getCell(6).getStringCellValue()).isEqualTo("TOTAL HONORARIOS");
+            assertThat(detalleHonorariosSheet.getRow(2).getCell(0).getStringCellValue()).isEqualTo("ID");
+            assertThat(detalleHonorariosSheet.getRow(2).getCell(1).getStringCellValue()).isEqualTo("Fecha");
+            assertThat(detalleHonorariosSheet.getRow(3).getCell(0).getNumericCellValue()).isEqualTo(1.0d);
+            assertThat(detalleHonorariosSheet.getRow(3).getCell(1).getStringCellValue()).isEqualTo("30/04/2026 14:12");
+            assertThat(detalleHonorariosSheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("Olga Caal Caal");
+            assertThat(detalleHonorariosSheet.getRow(4).getCell(0).getCellType().name()).isEqualTo("BLANK");
+            assertThat(detalleHonorariosSheet.getRow(4).getCell(1).getCellType().name()).isEqualTo("BLANK");
+            assertThat(detalleHonorariosSheet.getRow(4).getCell(2).getCellType().name()).isEqualTo("BLANK");
+            assertThat(detalleHonorariosSheet.getRow(4).getCell(5).getStringCellValue()).isEqualTo("ROSELIA PEREZ");
+            assertThat(detalleHonorariosSheet.getRow(5).getCell(0).getNumericCellValue()).isEqualTo(2.0d);
+            assertThat(detalleHonorariosSheet.getRow(5).getCell(2).getStringCellValue()).isEqualTo("ELENA RAYMUNDO");
+            assertThat(detalleHonorariosSheet.getRow(6).getCell(7).getStringCellValue()).isEqualTo("TOTAL HONORARIOS");
         }
     }
 }

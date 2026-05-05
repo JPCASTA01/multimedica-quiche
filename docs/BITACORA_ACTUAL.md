@@ -11,6 +11,20 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes:
 
 ---
+### 2026-05-05 - Contabilidad: detalle honorarios agrupa filas por paciente con ID visual
+- Objetivo: reducir la sobrecarga visual de la hoja `Detalle honorarios` manteniendo el detalle de honorarios por profesional.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/test/java/com/medident/medident/controllers/ContabilidadControllerReporteMensualExcelTest.java`.
+- Decisiones: la hoja agrega columna `ID` correlativa por paciente/caso; `Fecha`, `Paciente`, `Procedimiento` y `Habitación` solo se muestran en la primera fila de cada grupo y las siguientes quedan en blanco con el mismo estilo para facilitar lectura; el total final se recorre a las nuevas columnas y la prueba unitaria valida explícitamente el agrupado visual.
+- Pendientes: validación manual exportando abril 2026 para confirmar que el espaciado visual del grupo se perciba bien con casos de muchos honorarios.
+
+---
+### 2026-05-05 - Inventario Enfermería: recuperación visual y carga propia independiente
+- Objetivo: recuperar en la vista de enfermería los items que seguían existiendo en `inventario_enfermeria_items` aunque ya no aparecían en el listado, y completar la separación para que la carga por plantilla deje de depender de farmacia interna.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/resources/templates/medicamentos/enfermeria.html`.
+- Decisiones: el listado vuelve a leer directamente `InventarioEnfermeriaItem` y usa la vista específica `medicamentos/enfermeria`, con lo que se recuperan los stocks que habitaciones seguía consumiendo; la plantilla Excel ahora se genera desde el inventario real de enfermería y la importación crea/actualiza `Medicamento` con `TipoFarmacia.ENFERMERIA` sincronizando su stock con `stockEnfermeria`, sin descuentos sobre farmacia interna; se retira el traslado desde interna en UI/backend y las operaciones restantes de enfermería (`sumar/actualizar/eliminar`) ya no devuelven ni descuentan stock de farmacia interna.
+- Pendientes: validación manual en navegador del listado recuperado, una importación real con la nueva plantilla propia de enfermería y confirmación de que ya no aparece ni funciona el traslado desde interna.
+
+---
 ### 2026-05-04 - Contabilidad: reporte mensual Excel ejecutivo con dashboard, subtotales y neto clínica
 - Objetivo: transformar la exportación Excel del reporte mensual en un libro ejecutivo-contable con identidad visual institucional, separación entre ingresos cobrados, honorarios por pagar y neto real para clínica.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/test/java/com/medident/medident/controllers/ContabilidadControllerReporteMensualExcelTest.java`.

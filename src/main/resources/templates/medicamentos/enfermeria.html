@@ -473,7 +473,7 @@
         <div class="inv-header">
             <div class="inv-title">
                 <h1>Inventario de Enfermería</h1>
-                <div class="sub">Inventario trasladado desde farmacia interna.</div>
+                <div class="sub">Inventario propio de enfermería.</div>
             </div>
 
             <div class="inv-actions">
@@ -484,7 +484,6 @@
                 <button th:if="${hasNoImportados}" type="button" class="btn btn-warning-custom" onclick="window.location.href='/medicamentos/enfermeria/no-importados-excel'">
                     No importados (<span th:text="${noImportadosCount}">0</span>)
                 </button>
-                <button type="button" class="btn btn-new-custom" onclick="Enf.openAdd()">Nuevo registro</button>
             </div>
         </div>
 
@@ -509,7 +508,6 @@
                     <th>Nombre</th>
                     <th>Presentación</th>
                     <th>Stock Enfermería</th>
-                    <th>Disponible Interna</th>
                     <th>Proveedor</th>
                     <th>Precio</th>
                     <th class="actions-cell">Acciones</th>
@@ -518,7 +516,7 @@
 
                 <tbody>
                 <tr th:if="${#lists.isEmpty(items)}">
-                    <td colspan="7" class="empty-box">
+                    <td colspan="6" class="empty-box">
                         No hay items para mostrar.
                     </td>
                 </tr>
@@ -529,8 +527,6 @@
                     <td><span th:text="${it.medicamento.presentacion != null && !#strings.isEmpty(it.medicamento.presentacion) ? it.medicamento.presentacion : '—'}">—</span></td>
 
                     <td th:text="${it.stockEnfermeria != null ? it.stockEnfermeria : 0}">0</td>
-
-                    <td th:text="${it.medicamento.stockActual != null ? it.medicamento.stockActual : 0}">0</td>
 
                     <td><span th:text="${it.medicamento.proveedor != null ? it.medicamento.proveedor.nombre : '—'}">—</span></td>
 
@@ -544,8 +540,7 @@
                                     class="btn btn-outline"
                                     th:attr="data-id=${it.id},
                                              data-nombre=${it.medicamento.nombre},
-                                             data-stock-enfermeria=${it.stockEnfermeria},
-                                             data-stock-interna=${it.medicamento.stockActual}"
+                                             data-stock-enfermeria=${it.stockEnfermeria}"
                                     onclick="Enf.openMore(this)">
                                 Agregar más
                             </button>
@@ -554,8 +549,7 @@
                                     class="btn btn-outline"
                                     th:attr="data-id=${it.id},
                                              data-nombre=${it.medicamento.nombre},
-                                             data-stock-enfermeria=${it.stockEnfermeria},
-                                             data-stock-interna=${it.medicamento.stockActual}"
+                                             data-stock-enfermeria=${it.stockEnfermeria}"
                                     onclick="Enf.openEdit(this)">
                                 Editar
                             </button>
@@ -611,7 +605,7 @@
                                 <input type="radio" id="modoSumar" name="modoImportacion" value="SUMAR" checked>
                                 <div>
                                     <strong>Agregar stock</strong>
-                                    <span>Suma la cantidad del Excel al stock actual de enfermería y descuenta esa diferencia de farmacia interna.</span>
+                                    <span>Suma la cantidad del Excel al stock actual del inventario propio de enfermería.</span>
                                 </div>
                             </label>
                         </div>
@@ -621,7 +615,7 @@
                                 <input type="radio" id="modoSustituir" name="modoImportacion" value="SUSTITUIR">
                                 <div>
                                     <strong>Sustituir stock</strong>
-                                    <span>Deja el stock de enfermería exactamente como viene en el Excel. Si baja, devuelve unidades a interna; si sube, las descuenta de interna.</span>
+                                    <span>Deja el stock de enfermería exactamente como viene en el Excel, sin depender de farmacia interna.</span>
                                 </div>
                             </label>
                         </div>
@@ -649,7 +643,7 @@
             <div class="m-head">
                 <div>
                     <h3 class="m-title">Nuevo registro en enfermería</h3>
-                    <div class="m-sub">Busca medicamentos existentes en farmacia interna y define cuánto stock mover.</div>
+                    <div class="m-sub">Este modal conserva el traslado desde farmacia interna para casos heredados. Para inventario independiente, usa la plantilla propia de enfermería.</div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Enf.closeAdd()">Cerrar</button>
             </div>
@@ -666,7 +660,7 @@
 
                 <div class="form-grid">
                     <div class="field">
-                        <label for="cantidadMover">Cantidad a mover a enfermería</label>
+                        <label for="cantidadMover">Cantidad a trasladar a enfermería</label>
                         <input type="number" min="1" id="cantidadMover" name="cantidadMover" required>
                     </div>
                 </div>
@@ -685,7 +679,7 @@
             <div class="m-head">
                 <div>
                     <h3 class="m-title">Agregar más stock</h3>
-                    <div class="m-sub" id="moreTitleSub">Mover más unidades desde farmacia interna.</div>
+                    <div class="m-sub" id="moreTitleSub">Aumenta el stock de enfermería para este item.</div>
                 </div>
             </div>
 
@@ -698,15 +692,11 @@
                         <input type="number" min="1" id="moreCantidad" name="cantidadAgregar" required>
                     </div>
 
-                    <div class="field">
-                        <label for="moreInternaDisponible">Disponible en interna</label>
-                        <input type="number" id="moreInternaDisponible" readonly>
-                    </div>
                 </div>
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
                     <button type="button" class="btn btn-cancel-dark" onclick="Enf.closeMore()">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Agregar stock</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
                 </div>
             </form>
         </div>
@@ -732,10 +722,6 @@
                         <input type="number" min="0" id="editStockEnfermeria" name="stockEnfermeria" required>
                     </div>
 
-                    <div class="field">
-                        <label for="editStockInternaRef">Disponible actualmente en interna</label>
-                        <input type="number" id="editStockInternaRef" readonly>
-                    </div>
                 </div>
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
@@ -780,31 +766,20 @@
             const fileName = () => document.getElementById('fileName');
             const dropzone = () => document.getElementById('dropzone');
 
-            const addModal = () => document.getElementById('addModal');
             const moreModal = () => document.getElementById('moreModal');
             const editModal = () => document.getElementById('editModal');
             const deleteModal = () => document.getElementById('deleteModal');
 
-            const searchInput = () => document.getElementById('searchInput');
-            const resultsBox = () => document.getElementById('resultsBox');
-            const selectedBox = () => document.getElementById('selectedBox');
-            const addMedicamentoId = () => document.getElementById('addMedicamentoId');
-            const cantidadMover = () => document.getElementById('cantidadMover');
-
             const moreForm = () => document.getElementById('moreForm');
             const moreTitleSub = () => document.getElementById('moreTitleSub');
             const moreCantidad = () => document.getElementById('moreCantidad');
-            const moreInternaDisponible = () => document.getElementById('moreInternaDisponible');
 
             const editForm = () => document.getElementById('editForm');
             const editTitleSub = () => document.getElementById('editTitleSub');
             const editStockEnfermeria = () => document.getElementById('editStockEnfermeria');
-            const editStockInternaRef = () => document.getElementById('editStockInternaRef');
 
             const deleteForm = () => document.getElementById('deleteForm');
             const deleteName = () => document.getElementById('deleteName');
-
-            let timer = null;
 
             const openImport = () => importModal().classList.add('open');
             const closeImport = () => importModal().classList.remove('open');
@@ -818,29 +793,14 @@
                 fileName().textContent = file.name;
             };
 
-            const openAdd = () => {
-                addModal().classList.add('open');
-                searchInput().value = '';
-                addMedicamentoId().value = '';
-                cantidadMover().value = '';
-                cantidadMover().max = '';
-                selectedBox().classList.remove('open');
-                selectedBox().innerHTML = '';
-                resultsBox().innerHTML = '';
-            };
-
-            const closeAdd = () => addModal().classList.remove('open');
 
             const openMore = (btn) => {
                 const id = btn.dataset.id;
                 const nombre = btn.dataset.nombre || '';
-                const stockInterna = parseInt(btn.dataset.stockInterna || '0', 10);
 
                 moreForm().action = `/medicamentos/enfermeria/${id}/sumar`;
-                moreTitleSub().innerHTML = `Mover más unidades de farmacia interna a enfermería: <strong>${nombre}</strong>`;
+                moreTitleSub().innerHTML = `Ajustar stock de enfermería para: <strong>${nombre}</strong>`;
                 moreCantidad().value = '';
-                moreCantidad().max = stockInterna;
-                moreInternaDisponible().value = stockInterna;
 
                 moreModal().classList.add('open');
             };
@@ -851,12 +811,10 @@
                 const id = btn.dataset.id;
                 const nombre = btn.dataset.nombre || '';
                 const stockEnfermeria = btn.dataset.stockEnfermeria || '';
-                const stockInterna = btn.dataset.stockInterna || '';
 
                 editForm().action = `/medicamentos/enfermeria/${id}/actualizar`;
                 editTitleSub().textContent = `Actualizar cantidad de enfermería: ${nombre}`;
                 editStockEnfermeria().value = stockEnfermeria;
-                editStockInternaRef().value = stockInterna;
 
                 editModal().classList.add('open');
             };
@@ -959,18 +917,12 @@
                     setFileName(file);
                 });
 
-                searchInput()?.addEventListener('input', () => {
-                    const q = searchInput().value || '';
-                    clearTimeout(timer);
-                    timer = setTimeout(() => buscar(q), 250);
-                });
             };
 
             window.addEventListener('load', bind);
 
             return {
                 openImport, closeImport, pickFile,
-                openAdd, closeAdd,
                 openMore, closeMore,
                 openEdit, closeEdit,
                 openDelete, closeDelete
