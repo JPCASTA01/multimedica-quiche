@@ -5,6 +5,27 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ## Formato
 
+### 2026-05-12 - Seguridad login: mensaje operativo claro y bloqueo temporal reducido a 5 minutos
+- Objetivo: aclarar para operación que el evento es un bloqueo temporal de seguridad (no falla del sistema) y reducir fricción bajando la duración del bloqueo por intentos fallidos.
+- Archivos tocados: `src/main/java/com/medident/medident/services/LoginRateLimitService.java`, `src/main/java/com/medident/medident/config/SecurityConfig.java`.
+- Decisiones: `BLOQUEO_MINUTOS` pasa de `15` a `5`; mensajes visibles/fallback de `LockedException` se unifican a `Bloqueo temporal de seguridad por intentos fallidos...` para evitar confusión en pantalla y bitácora.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado).
+- Pendientes: validar en producción que el banner/modal de login muestre el nuevo texto y que desbloquee automáticamente a los 5 minutos en intentos reales.
+
+### 2026-05-12 - Historial financiero por habitación: corrección integral UTF-8 + acciones + método de pago
+- Objetivo: corregir regresión visual/funcional en `Historial Habitación` donde reapareció mojibake, no se mostraban acciones de restaurar/eliminar y la vista de `Método de Pago` quedaba vacía/incompleta.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`, `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/java/com/medident/medident/repositories/CobroCuentaHospitalariaRepository.java`.
+- Decisiones: se recodifica plantilla `lista.html` a UTF-8 correcto (tildes/símbolos institucionales); en historial se consulta cobros con `pagosDetalle` vía `LEFT JOIN FETCH` para evitar vacíos por lazy-loading con `open-in-view=false`; `applyCobroToFila` ahora hereda `resumenUuid` desde cobro si la fila no lo trae, recuperando visibilidad de acciones cuando el identificador estaba ausente en el resumen; detección de admin acepta `ROLE_ADMIN` y `ADMIN` para no ocultar `Eliminar` por diferencia de authorities.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado).
+- Pendientes: validación funcional en navegador de producción en ambas vistas (`Historial General` y `Historial Habitación`) sobre una cuenta finalizada real para confirmar restaurar/eliminar y detalles de pago (transacción, cuenta, desglose mixto).
+
+### 2026-05-12 - Usuarios: fix de render parcial en `/usuarios` por carga perezosa con `open-in-view=false`
+- Objetivo: restaurar listado completo y acciones de Administración de usuarios en producción, donde la vista quedaba parcial (solo primer registro) y fallaba durante render.
+- Archivos tocados: `src/main/java/com/medident/medident/repositories/UsuarioRepository.java`.
+- Decisiones: `findAllOrderedForView()` pasa a `LEFT JOIN FETCH u.clinica` para evitar acceso lazy de `u.clinica.nombre` durante Thymeleaf cuando `spring.jpa.open-in-view=false`; se mantiene orden funcional por rol/nombre sin cambios de seguridad.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado en host local).
+- Pendientes: desplegar y validar en `app.multimedicaquiche.com/usuarios` con `Ctrl+F5`; si persistiera, revisar que la instancia productiva activa corresponda al último build.
+
 ### 2026-05-12 - Usuarios: restauración visual de acciones en Administración de usuarios
 - Objetivo: recuperar visibilidad operativa de botones de gestión en `/usuarios` (Editar, Horarios, Sesiones y eliminar) y evitar recorte horizontal de la columna `Acciones`.
 - Archivos tocados: `src/main/resources/templates/usuarios/lista.html`.

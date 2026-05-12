@@ -18,6 +18,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("""
         SELECT u
         FROM Usuario u
+        LEFT JOIN FETCH u.clinica c
         ORDER BY
             CASE
                 WHEN UPPER(u.rol) = 'ADMIN' THEN 1

@@ -17,7 +17,7 @@ public class LoginRateLimitService {
     private static final int MAX_INTENTOS_USUARIO = 5;
     private static final int MAX_INTENTOS_IP = 10;
     private static final int VENTANA_MINUTOS = 15;
-    private static final int BLOQUEO_MINUTOS = 15;
+    private static final int BLOQUEO_MINUTOS = 5;
 
     private final LoginRateLimitRepository loginRateLimitRepository;
 
@@ -76,9 +76,9 @@ public class LoginRateLimitService {
     public String mensajeVisibleBloqueo(EstadoLogin estado) {
         long minutosRestantes = estado.minutosRestantes();
         if (minutosRestantes <= 1) {
-            return "Demasiados intentos fallidos. Intenta nuevamente en 1 minuto o contacta al administrador.";
+            return "Bloqueo temporal de seguridad por intentos fallidos. Intenta nuevamente en 1 minuto o contacta al administrador.";
         }
-        return "Demasiados intentos fallidos. Intenta nuevamente en " + minutosRestantes + " minutos o contacta al administrador.";
+        return "Bloqueo temporal de seguridad por intentos fallidos. Intenta nuevamente en " + minutosRestantes + " minutos o contacta al administrador.";
     }
 
     public int getMaxIntentosUsuario() {

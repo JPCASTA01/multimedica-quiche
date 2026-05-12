@@ -65,7 +65,7 @@ public class SecurityConfig {
     private static final String LOGIN_NO_ACTIVE_SHIFT_MSG = "Acceso denegado: no tiene turno activo.";
     private static final String LOGIN_OUT_OF_HOURS_MSG = "Acceso denegado: fuera del horario permitido.";
     private static final String LOGIN_DAY_NOT_ALLOWED_MSG = "Acceso denegado: d\u00eda no permitido.";
-    private static final String LOGIN_TEMPORARY_LOCK_MSG = "Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.";
+    private static final String LOGIN_TEMPORARY_LOCK_MSG = "Bloqueo temporal de seguridad por intentos fallidos. Intenta nuevamente en 5 minutos.";
     private static final String LOGIN_CSRF_MSG = "La p\u00e1gina venci\u00f3 o cambi\u00f3 la sesi\u00f3n. Vuelve a intentarlo.";
 
     private static final int MAX_SESIONES_ADMIN = 5;
@@ -858,7 +858,7 @@ public class SecurityConfig {
         }
 
         if (exception instanceof LockedException) {
-            return "Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.";
+            return "Bloqueo temporal de seguridad por intentos fallidos. Intenta nuevamente en 5 minutos.";
         }
 
         if (exception instanceof DisabledException) {

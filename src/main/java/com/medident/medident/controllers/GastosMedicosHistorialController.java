@@ -1267,14 +1267,14 @@ public class GastosMedicosHistorialController {
             List<CobroCuentaHospitalaria> cobrosHabitacion;
             if (filtroHabitacion == null) {
                 historicos = safeList(resumenHistoricoRepository.findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(desdeDT, hastaDT));
-                cobrosHabitacion = safeList(cobroCuentaHospitalariaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(desdeDT, hastaDT));
+                cobrosHabitacion = safeList(cobroCuentaHospitalariaRepository.findWithPagosDetalleByFechaHoraBetweenOrderByFechaHoraDesc(desdeDT, hastaDT));
             } else {
                 List<Long> habitacionesFiltro = resolveHabitacionIdsConFallback(filtroHabitacion);
                 historicos = new ArrayList<>();
                 cobrosHabitacion = new ArrayList<>();
                 for (Long habId : habitacionesFiltro) {
                     historicos.addAll(safeList(resumenHistoricoRepository.findByHabitacionIdOrderByFechaFinalizacionDesc(habId)));
-                    cobrosHabitacion.addAll(safeList(cobroCuentaHospitalariaRepository.findByHabitacionIdOrderByFechaHoraDesc(habId)));
+                    cobrosHabitacion.addAll(safeList(cobroCuentaHospitalariaRepository.findWithPagosDetalleByHabitacionIdOrderByFechaHoraDesc(habId)));
                 }
             }
 
@@ -1891,6 +1891,9 @@ public class GastosMedicosHistorialController {
             return;
         }
 
+        if (isBlank(fila.resumenUuid) && !isBlank(cobro.getResumenUuid())) {
+            fila.resumenUuid = safe(cobro.getResumenUuid());
+        }
         fila.fechaCobro = cobro.getFechaHora();
         fila.metodoPagoLabel = formatMetodoPagoLabel(cobro);
         fila.metodoPagoDetalleLabel = formatMetodoPagoDetalleLabel(cobro);
@@ -2979,7 +2982,7 @@ public class GastosMedicosHistorialController {
         }
         return auth.getAuthorities().stream()
                 .map(a -> a.getAuthority())
-                .anyMatch("ROLE_ADMIN"::equalsIgnoreCase);
+                .anyMatch(rol -> "ROLE_ADMIN".equalsIgnoreCase(rol) || "ADMIN".equalsIgnoreCase(rol));
     }
 
     private boolean isBlank(String value) {

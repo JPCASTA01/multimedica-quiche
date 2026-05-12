@@ -3,6 +3,9 @@
 Objetivo: lectura diaria de bajo costo de tokens.
 
 - 2026-05-11: General/Backup añade programación semanal desde UI (día/hora) con guardado en config y opción de aplicar tarea automáticamente en el sistema.
+- 2026-05-12: Seguridad login reduce bloqueo temporal por intentos fallidos a 5 minutos y aclara mensaje visible como bloqueo de seguridad (no falla del sistema).
+- 2026-05-12: Historial por habitación corrige UTF-8 (tildes/símbolos), recupera acciones Restaurar/Eliminar y estabiliza `Método de Pago` cargando `pagosDetalle` con fetch eager + fallback de `resumenUuid`.
+- 2026-05-12: Usuarios corrige render parcial en `/usuarios` (solo primer registro) cargando `clinica` con `JOIN FETCH` para compatibilidad con `open-in-view=false` en producción.
 - 2026-05-12: Usuarios restaura visibilidad de acciones en `/usuarios` (Editar/Horarios/Sesiones/Eliminar) y asegura ancho mínimo de tabla para evitar recorte de la columna `Acciones`.
 - 2026-05-12: General/Backup migra a operación local descargable (sin dependencia operativa de OneDrive/rclone), con listado/restauración desde `backupRootLocal` y botón de descarga directa por punto.
 - 2026-05-12: Contabilidad agrega submodulo `Reporte de Insumos y Farmacia` (filtros tipo Excel, rango hoy-hoy, subtotal por paciente y exportes Excel/PDF) y unifica a verde oscuro el boton `Entrar` de `Honorarios Medicos`.
