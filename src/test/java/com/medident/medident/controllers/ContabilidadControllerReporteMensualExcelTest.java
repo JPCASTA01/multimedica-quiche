@@ -24,7 +24,7 @@ class ContabilidadControllerReporteMensualExcelTest {
     void exportaWorkbookEjecutivoConHojasSubtotalesYColumnasDerivadas() throws Exception {
         ContabilidadReporteMensualService reporteService = mock(ContabilidadReporteMensualService.class);
         ContabilidadController controller = new ContabilidadController(
-                null, null, null, reporteService, null, null, null
+                null, null, null, null, reporteService, null, null, null
         );
 
         YearMonth mes = YearMonth.of(2026, 4);
