@@ -1426,6 +1426,34 @@ public class GastosMedicosHistorialController {
                 return fb.compareTo(fa);
             });
 
+            if (detalle.isEmpty()) {
+                List<Fila> respaldo = buildFilasDetallePeriodo(desdeDT, hastaDT, periodoNorm, desde, hasta, moduloNorm);
+                if (filtroHabitacion != null) {
+                    List<Fila> filtradas = new ArrayList<>();
+                    for (Fila fila : respaldo) {
+                        if (fila != null && Objects.equals(filtroHabitacion, fila.habitacionId)) {
+                            filtradas.add(fila);
+                        }
+                    }
+                    detalle = filtradas;
+                } else {
+                    detalle = respaldo;
+                }
+
+                for (Fila fila : detalle) {
+                    if (fila == null) {
+                        continue;
+                    }
+                    totalFarmacia = totalFarmacia.add(zeroIfNull(fila.totalFarmacia));
+                    totalFarmaciaGlobal = totalFarmaciaGlobal.add(zeroIfNull(fila.totalFarmaciaGlobal));
+                    totalFarmaciaPublico = totalFarmaciaPublico.add(zeroIfNull(fila.totalFarmaciaPublico));
+                    totalHospInsumos = totalHospInsumos.add(zeroIfNull(fila.totalHospInsumos));
+                    totalLaboratorios = totalLaboratorios.add(zeroIfNull(fila.totalLaboratorios));
+                    totalHonorarios = totalHonorarios.add(zeroIfNull(fila.totalHonorarios));
+                    totalGeneral = totalGeneral.add(zeroIfNull(fila.totalGeneral));
+                }
+            }
+
             filas = detalle;
             filasCobro = cobrosDetalle;
         }

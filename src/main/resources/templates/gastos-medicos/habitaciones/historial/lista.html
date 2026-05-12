@@ -1177,7 +1177,8 @@
                                     </td>
                                 </tr>
 
-                                <tr th:each="r : ${filas}">
+                                <tr th:each="r,iter : ${filas}"
+                                    th:if="${habitacionId != null}">
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
                                             <div>
@@ -1296,6 +1297,87 @@
                                                     aria-label="Eliminar cuenta finalizada">
                                                 <span class="delete-x">X</span>
                                             </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <tr th:each="r,iter : ${filas}"
+                                    th:if="${habitacionId == null and (iter.index == 0 or !#strings.equals(filas[iter.index-1].habitacionNombre, r.habitacionNombre))}">
+                                    <td colspan="9" style="background:#f8fafc; font-weight:900; color:#0f172a; text-transform:uppercase; letter-spacing:.06em; padding:10px 12px;">
+                                        <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '-')}">Habitación</span>
+                                    </td>
+                                </tr>
+
+                                <tr th:each="r,iter : ${filas}"
+                                    th:if="${habitacionId == null}">
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <div>
+                                                <div style="font-weight:900;"
+                                                     th:text="${r.pacienteNombre != null ? r.pacienteNombre : '-'}">Paciente</div>
+                                                <div class="muted" th:text="${r.pacienteEdad != null ? ('Edad: ' + r.pacienteEdad) : ''}"></div>
+                                            </div>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '-'}">Diagnóstico</span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="center">
+                                        <div class="gmh-cell-wrap">
+                                            <span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></span>
+                                            <span class="gmh-cell-sep">|</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="gmh-actions-cell">
+                                        <div class="row-actions no-print">
+                                            <a class="btn btn-pdf gmh-action-pdf"
+                                               target="_blank" rel="noopener"
+                                               th:if="${r.pdfUrl != null}"
+                                               th:href="@{${r.pdfUrl}}">
+                                                PDF
+                                            </a>
                                         </div>
                                     </td>
                                 </tr>
