@@ -5,6 +5,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ## Formato
 
+### 2026-05-12 - Contabilidad/Historial/UI: ajuste final de reporte insumos, robustez historial habitación y botones de acción paciente
+- Objetivo: cerrar ajustes funcionales/visuales solicitados en reporte de insumos-farmacia, eliminar 500 intermitente en historial por habitación y mejorar ergonomía de acciones críticas en detalle de Habitación/Emergencia.
+- Archivos tocados: `src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html`, `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: en reporte de insumos-farmacia se renombra columna `Tipo` a `Inventario viene`, subtotal del paciente pasa a primera línea de cada bloque (único texto en negrita), se elimina resaltado verde del subtotal, cantidades quedan en enteros sin decimales (UI/Excel/PDF) y se compacta tabla para reducir espacios; en historial por habitación se cambia comportamiento por defecto para mostrar `todas las habitaciones` al abrir (sin obligar selección inicial) y se endurece procesamiento de filas/cobros con tolerancia a registros problemáticos para evitar error 500; en detalle de Habitación/Emergencia los botones `Agendar procedimiento` y `Actualizar paciente` pasan a formato rectangular alto, uno al lado del otro.
+- Pendientes: validar en producción el caso reportado de `Habitación No.3` con datos reales para confirmar desaparición total del 500 en navegación por habitación específica.
+
 ### 2026-05-12 - Contabilidad: nuevo submodulo `Reporte de Insumos y Farmacia` + ajuste visual de acceso a Honorarios
 - Objetivo: agregar trazabilidad operativa de salida de inventario clinico por paciente (Farmacia Global, Farmacia Publico e Insumos), con filtros tipo Excel, exportacion institucional y lectura agrupada sin repeticion visual de contexto.
 - Archivos tocados: `src/main/resources/templates/contabilidad/index.html`, `src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html`, `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/main/java/com/medident/medident/services/ContabilidadReporteInsumosFarmaciaService.java`.

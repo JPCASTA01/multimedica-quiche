@@ -4,6 +4,7 @@ Objetivo: lectura diaria de bajo costo de tokens.
 
 - 2026-05-11: General/Backup añade programación semanal desde UI (día/hora) con guardado en config y opción de aplicar tarea automáticamente en el sistema.
 - 2026-05-12: Contabilidad agrega submodulo `Reporte de Insumos y Farmacia` (filtros tipo Excel, rango hoy-hoy, subtotal por paciente y exportes Excel/PDF) y unifica a verde oscuro el boton `Entrar` de `Honorarios Medicos`.
+- 2026-05-12: Contabilidad/Historial ajustan reporte de insumos (subtotal en primera línea, sin verde, cantidades enteras y columna `Inventario viene`), historial por habitación abre por defecto con todas las habitaciones y detalle Habitación/Emergencia cambia botones `Agendar procedimiento` + `Actualizar paciente` a rectangulares altos lado a lado.
 - 2026-05-11: Seguridad ejecuta auditoría integral DB/accesos y alinea AGENTS+Matriz para usar gate obligatorio con skills `codex-security` reales.
 - 2026-05-11: Seguridad endurece APIs con permisos explícitos, `denyAll` para `/api/**` no mapeadas y rate limit por IP en endpoints sensibles.
 - 2026-05-11: Seguridad agrega pruebas `SecurityConfig*` con `MockMvc` para validar denegación por defecto en APIs, permisos por módulo y respuesta 429 por rate limit.

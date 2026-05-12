@@ -924,7 +924,7 @@
 
                     <div class="gmh-room-box" th:if="${vista == 'habitaciones'}">
                         <div class="muted" style="margin-bottom:10px;">
-                            Selecciona una habitación y el historial se actualizar- automáticamente.
+                            Por defecto se muestra el historial de todas las habitaciones. Si deseas una específica, selecciónala abajo.
                         </div>
 
                         <input type="hidden" name="habitacionId" id="gmhHabitacionId" th:value="${habitacionId}" />
@@ -976,13 +976,7 @@
                     </div>
                 </form>
 
-                <div th:if="${vista == 'habitaciones' and habitacionId == null}">
-                    <div class="empty-state" style="margin-top:8px;">
-                        Selecciona una habitación para ver su historial.
-                    </div>
-                </div>
-
-                <div th:if="${not (vista == 'habitaciones' and habitacionId == null)}">
+                <div>
 
                     <div class="gmh-summary-panel" id="gmhSummaryDetalles">
                         <div class="gmh-tiles">

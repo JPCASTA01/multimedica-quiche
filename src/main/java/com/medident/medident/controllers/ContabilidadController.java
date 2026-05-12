@@ -965,16 +965,16 @@ public class ContabilidadController {
 
             CellStyle qtyStyle = workbook.createCellStyle();
             qtyStyle.cloneStyleFrom(textCellStyle);
-            qtyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
-            qtyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            qtyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0"));
+            qtyStyle.setAlignment(HorizontalAlignment.CENTER);
 
             CellStyle subtotalQtyStyle = workbook.createCellStyle();
             subtotalQtyStyle.cloneStyleFrom(subtotalLabelStyle);
-            subtotalQtyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
-            subtotalQtyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            subtotalQtyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0"));
+            subtotalQtyStyle.setAlignment(HorizontalAlignment.CENTER);
 
             var sheet = workbook.createSheet("Detalle");
-            String[] headers = {"Fecha", "Paciente", "Habitacion", "Tipo", "Nombre", "Cantidad"};
+            String[] headers = {"Fecha", "Paciente", "Habitacion", "Inventario viene", "Nombre", "Cantidad"};
             var headerRow = sheet.createRow(0);
             for (int i = 0; i < headers.length; i++) {
                 headerRow.createCell(i).setCellValue(headers[i]);
@@ -988,7 +988,7 @@ public class ContabilidadController {
                     row.createCell(0).setCellValue("Subtotal paciente: " + nonNull(fila.paciente()));
                     row.getCell(0).setCellStyle(subtotalLabelStyle);
                     sheet.addMergedRegion(new CellRangeAddress(row.getRowNum(), row.getRowNum(), 0, 4));
-                    setMoneyCell(row, 5, fila.cantidad(), subtotalQtyStyle);
+                    setQuantityCell(row, 5, fila.cantidad(), subtotalQtyStyle);
                     continue;
                 }
 
@@ -997,7 +997,7 @@ public class ContabilidadController {
                 row.createCell(2).setCellValue(fila.mostrarContexto() ? nonNull(fila.habitacion()) : "");
                 row.createCell(3).setCellValue(nonNull(fila.tipo()));
                 row.createCell(4).setCellValue(nonNull(fila.nombre()));
-                setMoneyCell(row, 5, fila.cantidad(), qtyStyle);
+                setQuantityCell(row, 5, fila.cantidad(), qtyStyle);
 
                 for (int i = 0; i <= 4; i++) {
                     row.getCell(i).setCellStyle(fila.mostrarContexto() ? boldTextCellStyle : textCellStyle);
@@ -1068,15 +1068,15 @@ public class ContabilidadController {
 
             PdfPTable table = new PdfPTable(new float[]{1.4f, 2.4f, 1.4f, 1.4f, 2.5f, 1f});
             table.setWidthPercentage(100f);
-            String[] headers = {"Fecha", "Paciente", "Habitacion", "Tipo", "Nombre", "Cantidad"};
+            String[] headers = {"Fecha", "Paciente", "Habitacion", "Inventario viene", "Nombre", "Cantidad"};
             for (String h : headers) {
                 addPdfHeader(table, h, headerFont);
             }
 
             for (ReporteInsumosFarmaciaVistaRow fila : filasVista) {
                 if (fila.subtotal()) {
-                    addPdfSpanCell(table, "Subtotal paciente: " + nonNull(fila.paciente()), cellBoldFont, Element.ALIGN_LEFT, 5, new BaseColor(226, 240, 229));
-                    addPdfCell(table, formatMoneyNumber(fila.cantidad()), cellBoldFont, Element.ALIGN_RIGHT, new BaseColor(226, 240, 229));
+                    addPdfSpanCell(table, "Subtotal paciente: " + nonNull(fila.paciente()), cellBoldFont, Element.ALIGN_LEFT, 5, null);
+                    addPdfCell(table, formatQuantityNumber(fila.cantidad()), cellBoldFont, Element.ALIGN_CENTER, null);
                     continue;
                 }
                 com.itextpdf.text.Font font = fila.mostrarContexto() ? cellBoldFont : cellFont;
@@ -1085,11 +1085,11 @@ public class ContabilidadController {
                 addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.habitacion()) : "", font, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.tipo()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.nombre()), cellFont, Element.ALIGN_LEFT);
-                addPdfCell(table, formatMoneyNumber(fila.cantidad()), cellFont, Element.ALIGN_RIGHT);
+                addPdfCell(table, formatQuantityNumber(fila.cantidad()), cellFont, Element.ALIGN_CENTER);
             }
             document.add(table);
 
-            Paragraph total = new Paragraph("Total cantidad filtrada: " + formatMoneyNumber(totalFiltrado), titleFont);
+            Paragraph total = new Paragraph("Total cantidad filtrada: " + formatQuantityNumber(totalFiltrado), titleFont);
             total.setAlignment(Element.ALIGN_RIGHT);
             total.setSpacingBefore(8f);
             document.add(total);
@@ -2604,11 +2604,22 @@ public class ContabilidadController {
         List<ReporteInsumosFarmaciaVistaRow> out = new ArrayList<>();
         for (List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> group : grupos.values()) {
             BigDecimal subtotal = BigDecimal.ZERO;
+            ContabilidadReporteInsumosFarmaciaService.ReporteFila first = group.getFirst();
+            out.add(new ReporteInsumosFarmaciaVistaRow(
+                    first.fecha(),
+                    first.paciente(),
+                    first.habitacion(),
+                    "",
+                    "",
+                    subtotal,
+                    false,
+                    true
+            ));
             for (int i = 0; i < group.size(); i++) {
                 ContabilidadReporteInsumosFarmaciaService.ReporteFila fila = group.get(i);
                 boolean mostrarContexto = i == 0;
                 subtotal = subtotal.add(nvl(fila.cantidad()));
-                out.add(new ReporteInsumosFarmaciaVistaRow(
+                ReporteInsumosFarmaciaVistaRow detailRow = new ReporteInsumosFarmaciaVistaRow(
                         fila.fecha(),
                         fila.paciente(),
                         fila.habitacion(),
@@ -2617,10 +2628,11 @@ public class ContabilidadController {
                         fila.cantidad(),
                         mostrarContexto,
                         false
-                ));
+                );
+                out.add(detailRow);
             }
-            ContabilidadReporteInsumosFarmaciaService.ReporteFila first = group.getFirst();
-            out.add(new ReporteInsumosFarmaciaVistaRow(
+            int subtotalIndex = out.size() - group.size() - 1;
+            out.set(subtotalIndex, new ReporteInsumosFarmaciaVistaRow(
                     first.fecha(),
                     first.paciente(),
                     first.habitacion(),
@@ -2966,6 +2978,17 @@ public class ContabilidadController {
     private String formatMoneyNumber(BigDecimal value) {
         BigDecimal amount = (value == null ? BigDecimal.ZERO : value);
         return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private String formatQuantityNumber(BigDecimal value) {
+        BigDecimal amount = (value == null ? BigDecimal.ZERO : value);
+        return amount.setScale(0, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private void setQuantityCell(Row row, int index, BigDecimal value, CellStyle style) {
+        var cell = row.createCell(index);
+        cell.setCellValue((value == null ? BigDecimal.ZERO : value).setScale(0, RoundingMode.HALF_UP).doubleValue());
+        cell.setCellStyle(style);
     }
 
     private String safe(String value) {

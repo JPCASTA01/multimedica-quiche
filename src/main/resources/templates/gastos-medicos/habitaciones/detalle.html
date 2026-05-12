@@ -1249,17 +1249,17 @@
                                       style="resize:vertical; min-height:112px;"
                                       th:text="${habitacion.planTratamiento}"></textarea>
                         </div>
-                        <div style="display:flex; flex-direction:column; justify-content:flex-end; gap:10px;">
+                        <div style="display:flex; flex-direction:row; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
                             <a class="btn"
                                th:href="@{|/gastos-medicos/habitaciones/${habitacion.id}/agendar-procedimiento|}"
-                               style="min-width:220px; background:#0b1f3f; border:1px solid rgba(11,31,63,.12); color:#fff; text-align:center;">
+                               style="min-width:240px; min-height:52px; padding:12px 18px; background:#0b1f3f; border:1px solid rgba(11,31,63,.12); color:#fff; text-align:center; border-radius:10px;">
                                 Agendar procedimiento
                             </a>
 
                             <button type="submit"
                                     id="gmBtnGuardarPaciente"
                                     class="btn"
-                                    style="min-width:220px; background:#214535; border:1px solid rgba(33,69,53,.12); color:#fff;">
+                                    style="min-width:240px; min-height:52px; padding:12px 18px; background:#214535; border:1px solid rgba(33,69,53,.12); color:#fff; border-radius:10px;">
                                 Actualizar datos del paciente
                             </button>
                         </div>

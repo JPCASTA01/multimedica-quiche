@@ -1136,40 +1136,7 @@ public class GastosMedicosHistorialController {
         List<HabitacionOpt> habitacionesGastosMedicos = new ArrayList<>();
         splitHabitacionOptions(opts, habitacionesEmergencia, habitacionesGastosMedicos);
 
-        if ("habitaciones".equals(vistaNorm) && habitacionId == null) {
-            HistorialVM vm = new HistorialVM();
-            vm.vista = vistaNorm;
-            vm.periodo = periodoNorm;
-            vm.desde = desde;
-            vm.hasta = hasta;
-            vm.habitacionId = null;
-            vm.habitacionLabel = null;
-            vm.habitacionesDisponibles = opts;
-            vm.habitacionesEmergencia = habitacionesEmergencia;
-            vm.habitacionesGastosMedicos = habitacionesGastosMedicos;
-
-            vm.totalFarmacia = BigDecimal.ZERO;
-            vm.totalFarmaciaGlobal = BigDecimal.ZERO;
-            vm.totalFarmaciaPublico = BigDecimal.ZERO;
-            vm.totalHospInsumos = BigDecimal.ZERO;
-            vm.totalLaboratorios = BigDecimal.ZERO;
-            vm.totalHonorarios = BigDecimal.ZERO;
-            vm.totalGeneral = BigDecimal.ZERO;
-
-            vm.totalEfectivo = BigDecimal.ZERO;
-            vm.totalTarjeta = BigDecimal.ZERO;
-            vm.totalTransferencia = BigDecimal.ZERO;
-
-            vm.subtotalEmergencia = BigDecimal.ZERO;
-            vm.subtotalGastosMedicos = BigDecimal.ZERO;
-            vm.filas = Collections.emptyList();
-            vm.filasEmergencia = Collections.emptyList();
-            vm.filasGastosMedicos = Collections.emptyList();
-            vm.filasCobro = Collections.emptyList();
-            return vm;
-        }
-
-        Long filtroHabitacion = "habitaciones".equals(vistaNorm) ? habitacionId : null;
+        Long filtroHabitacion = ("habitaciones".equals(vistaNorm) && habitacionId != null) ? habitacionId : null;
         List<GmMovimientoCuenta> movs = movimientoRepo.listarPorRango(desdeDT, hastaDT, filtroHabitacion);
         movs = filtrarMovimientosPorModulo(movs, moduloNorm);
 
@@ -1296,17 +1263,18 @@ public class GastosMedicosHistorialController {
 
         } else {
             List<GmResumenHistorico> historicos = filtroHabitacion == null
-                    ? Collections.emptyList()
+                    ? safeList(resumenHistoricoRepository.findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(desdeDT, hastaDT))
                     : safeList(resumenHistoricoRepository.findByHabitacionIdOrderByFechaFinalizacionDesc(filtroHabitacion));
 
             List<CobroCuentaHospitalaria> cobrosHabitacion = filtroHabitacion == null
-                    ? Collections.emptyList()
+                    ? safeList(cobroCuentaHospitalariaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(desdeDT, hastaDT))
                     : safeList(cobroCuentaHospitalariaRepository.findByHabitacionIdOrderByFechaHoraDesc(filtroHabitacion));
 
             Map<String, CobroCuentaHospitalaria> cobroPorResumenUuid = new HashMap<>();
             List<FilaCobro> cobrosDetalle = new ArrayList<>();
 
             for (CobroCuentaHospitalaria cobro : cobrosHabitacion) {
+                try {
                 if (cobro == null || cobro.getFechaHora() == null) {
                     continue;
                 }
@@ -1366,11 +1334,14 @@ public class GastosMedicosHistorialController {
                 totalEfectivo = totalEfectivo.add(totalesPorMetodo[0]);
                 totalTarjeta = totalTarjeta.add(totalesPorMetodo[1]);
                 totalTransferencia = totalTransferencia.add(totalesPorMetodo[2]);
+                } catch (Exception ignored) {
+                }
             }
 
             List<Fila> detalle = new ArrayList<>();
 
             for (GmResumenHistorico h : historicos) {
+                try {
                 if (h == null || h.getFechaFinalizacion() == null) {
                     continue;
                 }
@@ -1429,6 +1400,8 @@ public class GastosMedicosHistorialController {
                 totalGeneral = totalGeneral.add(r.totalGeneral);
 
                 detalle.add(r);
+                } catch (Exception ignored) {
+                }
             }
 
             detalle.sort((a, b) -> {
@@ -1464,7 +1437,7 @@ public class GastosMedicosHistorialController {
         vm.hasta = hasta;
 
         vm.habitacionId = filtroHabitacion;
-        vm.habitacionLabel = buildHabitacionLabel(filtroHabitacion, opts);
+        vm.habitacionLabel = filtroHabitacion == null ? "Todas las habitaciones" : buildHabitacionLabel(filtroHabitacion, opts);
         vm.habitacionesDisponibles = opts;
         vm.habitacionesEmergencia = habitacionesEmergencia;
         vm.habitacionesGastosMedicos = habitacionesGastosMedicos;
