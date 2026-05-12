@@ -38,7 +38,7 @@
         <div class="backup-header">
             <div>
                 <h1>Backup General</h1>
-                <p>Respaldo integral del sistema con opción de restauración por punto. Este flujo usa el módulo operativo de <code>ops/backup</code> y almacena artefactos en OneDrive.</p>
+                <p>Respaldo integral del sistema con opción de restauración por punto. Este flujo usa el módulo operativo de <code>ops/backup</code> y almacena artefactos localmente para descarga directa en la computadora.</p>
             </div>
             <a class="btn btn-main" th:href="@{/general}">Volver a General</a>
         </div>
@@ -50,15 +50,10 @@
             <section class="panel">
                 <h3>Estado de conexión</h3>
                 <ul class="meta-list">
-                    <li>Ruta OneDrive: <code th:text="${oneDriveRoot}"></code></li>
+                    <li>Ruta local backup: <code th:text="${localRoot}"></code></li>
                     <li>
-                        OneDrive disponible:
-                        <span th:classappend="${oneDriveAvailable} ? 'status-ok' : 'status-ko'" th:text="${oneDriveAvailable} ? 'SI' : 'NO'"></span>
-                    </li>
-                    <li>Remote rclone: <code th:text="${rcloneRemote}"></code></li>
-                    <li>
-                        rclone disponible:
-                        <span th:classappend="${rcloneAvailable} ? 'status-ok' : 'status-ko'" th:text="${rcloneAvailable} ? 'SI' : 'NO'"></span>
+                        Ruta local disponible:
+                        <span th:classappend="${localAvailable} ? 'status-ok' : 'status-ko'" th:text="${localAvailable} ? 'SI' : 'NO'"></span>
                     </li>
                 </ul>
                 <div class="warn-box">
@@ -117,11 +112,12 @@
                         <th>Última actualización</th>
                         <th>Checksum</th>
                         <th>Manifest</th>
+                        <th>Descargar</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(backupPoints)}">
-                        <td colspan="5">No se encontraron backups en la ruta OneDrive configurada.</td>
+                        <td colspan="6">No se encontraron backups en la ruta local configurada.</td>
                     </tr>
                     <tr th:each="p : ${backupPoints}">
                         <td th:text="${p.archiveName}"></td>
@@ -132,6 +128,9 @@
                         </td>
                         <td>
                             <span th:classappend="${p.manifestFound} ? 'status-ok' : 'status-ko'" th:text="${p.manifestFound} ? 'OK' : 'FALTA'"></span>
+                        </td>
+                        <td>
+                            <a class="btn btn-main" th:href="@{/general/backup/download(archiveName=${p.archiveName})}">Descargar</a>
                         </td>
                     </tr>
                     </tbody>

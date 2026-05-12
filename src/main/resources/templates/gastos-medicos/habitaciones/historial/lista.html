@@ -1149,7 +1149,7 @@
 
                     <div th:if="${vista == 'habitaciones'}">
 
-                        <div class="gmh-view-switch no-print" th:if="${habitacionId != null}">
+                        <div class="gmh-view-switch no-print">
                             <button type="button" class="gmh-view-btn is-active" id="gmhBtnDetalles">Detalles</button>
                             <button type="button" class="gmh-view-btn" id="gmhBtnPagos">Método de Pago</button>
                         </div>
@@ -1378,6 +1378,54 @@
                                                th:href="@{${r.pdfUrl}}">
                                                 PDF
                                             </a>
+                                            <form th:if="${r.permiteRestaurar and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                  th:id="${'gmhRestoreCuentaForm-all-' + r.resumenUuid}"
+                                                  th:action="@{/gastos-medicos/historial/cuentas/{resumenUuid}/restaurar(resumenUuid=${r.resumenUuid})}"
+                                                  method="post"
+                                                  class="action-form">
+                                                <input type="hidden" name="vista" th:value="${vista}">
+                                                <input type="hidden" name="periodo" th:value="${periodo}">
+                                                <input type="hidden" name="desde" th:value="${desde}">
+                                                <input type="hidden" name="hasta" th:value="${hasta}">
+                                                <input type="hidden" name="modulo" th:value="${modulo}">
+                                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                <button type="button"
+                                                        class="action-restore-circle js-gmh-restore-account"
+                                                        th:attr="data-form-id=${'gmhRestoreCuentaForm-all-' + r.resumenUuid},
+                                                                 data-paciente=${r.pacienteNombre != null ? r.pacienteNombre : 'esta cuenta'},
+                                                                 data-habitacion=${r.habitacionNombre != null ? r.habitacionNombre : 'la habitacion'}"
+                                                        title="Restaurar cuenta finalizada"
+                                                        aria-label="Restaurar cuenta finalizada">
+                                                    <span aria-hidden="true">&#9851;</span>
+                                                </button>
+                                            </form>
+                                            <form th:if="${esAdmin and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                  th:id="${'gmhDelCuentaForm-all-' + r.resumenUuid}"
+                                                  th:action="@{/gastos-medicos/historial/cuentas/{resumenUuid}/eliminar(resumenUuid=${r.resumenUuid})}"
+                                                  method="post"
+                                                  class="action-form">
+                                                <input type="hidden" name="vista" th:value="${vista}">
+                                                <input type="hidden" name="periodo" th:value="${periodo}">
+                                                <input type="hidden" name="desde" th:value="${desde}">
+                                                <input type="hidden" name="hasta" th:value="${hasta}">
+                                                <input type="hidden" name="modulo" th:value="${modulo}">
+                                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                <button type="button"
+                                                        class="action-delete-circle js-gmh-delete-account"
+                                                        th:attr="data-form-id=${'gmhDelCuentaForm-all-' + r.resumenUuid},
+                                                                 data-paciente=${r.pacienteNombre != null ? r.pacienteNombre : 'esta cuenta'}"
+                                                        title="Eliminar cuenta finalizada"
+                                                        aria-label="Eliminar cuenta finalizada">
+                                                    <span class="delete-x">X</span>
+                                                </button>
+                                            </form>
+                                            <button type="button"
+                                                    th:if="${!esAdmin and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                    class="action-delete-circle js-gmh-admin-only"
+                                                    title="Eliminar cuenta finalizada"
+                                                    aria-label="Eliminar cuenta finalizada">
+                                                <span class="delete-x">X</span>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -1399,6 +1447,13 @@
                                 <tr th:if="${filasCobro == null || #lists.isEmpty(filasCobro)}">
                                     <td colspan="4" class="muted center">
                                         No hay cobros registrados para mostrar.
+                                    </td>
+                                </tr>
+
+                                <tr th:each="c,iter : ${filasCobro}"
+                                    th:if="${habitacionId == null and (iter.index == 0 or !#strings.equals(filasCobro[iter.index-1].habitacionNombre, c.habitacionNombre))}">
+                                    <td colspan="4" style="background:#f8fafc; font-weight:900; color:#0f172a; text-transform:uppercase; letter-spacing:.06em; padding:10px 12px;">
+                                        <span th:text="${c.habitacionNombre != null ? c.habitacionNombre : (c.habitacionId != null ? ('Habitación ' + c.habitacionId) : '-')}">Habitación</span>
                                     </td>
                                 </tr>
 

@@ -1,8 +1,8 @@
 {
   "backupRootLocal": "C:\\Users\\JoseC\\AppData\\Local\\MultimedicaQuiche\\backups",
-  "backupRootOneDrive": "C:\\Users\\JoseC\\OneDrive\\Backups\\Multimedica Quiche",
+  "backupRootOneDrive": "",
   "cloudCopy": {
-    "enabled": true,
+    "enabled": false,
     "provider": "onedrive-rclone",
     "rcloneRemote": "onedrive-multimedicaquiche:Multimedica Quiche/backups"
   },

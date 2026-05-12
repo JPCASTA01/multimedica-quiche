@@ -325,7 +325,11 @@ if ($null -ne $script:Config.cloudCopy) {
 }
 
 $localRoot = $script:Config.backupRootLocal
-$oneDriveRoot = $script:Config.backupRootOneDrive
+$oneDriveRoot = ""
+if ($null -ne $script:Config.PSObject.Properties["backupRootOneDrive"]) {
+    $oneDriveRoot = [string]$script:Config.backupRootOneDrive
+}
+$mirrorToOneDrive = -not [string]::IsNullOrWhiteSpace($oneDriveRoot)
 $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $backupName = "medident-backup-$timestamp"
 $runRoot = Join-Path $localRoot (Join-Path "runs" $backupName)
@@ -335,16 +339,25 @@ $metaDir = Join-Path $runRoot "meta"
 $localArchivesDir = Join-Path $localRoot "archives"
 $localManifestsDir = Join-Path $localRoot "manifests"
 $localLogsDir = Join-Path $localRoot "logs"
-$oneDriveArchivesDir = Join-Path $oneDriveRoot "archives"
-$oneDriveManifestsDir = Join-Path $oneDriveRoot "manifests"
-$oneDriveLogsDir = Join-Path $oneDriveRoot "logs"
+$oneDriveArchivesDir = $null
+$oneDriveManifestsDir = $null
+$oneDriveLogsDir = $null
+if ($mirrorToOneDrive) {
+    $oneDriveArchivesDir = Join-Path $oneDriveRoot "archives"
+    $oneDriveManifestsDir = Join-Path $oneDriveRoot "manifests"
+    $oneDriveLogsDir = Join-Path $oneDriveRoot "logs"
+}
 
 foreach ($dir in @(
-    $localRoot, $oneDriveRoot, $runRoot, $dbDir, $supabaseDir, $metaDir,
-    $localArchivesDir, $localManifestsDir, $localLogsDir,
-    $oneDriveArchivesDir, $oneDriveManifestsDir, $oneDriveLogsDir
+    $localRoot, $runRoot, $dbDir, $supabaseDir, $metaDir,
+    $localArchivesDir, $localManifestsDir, $localLogsDir
 )) {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
+}
+if ($mirrorToOneDrive) {
+    foreach ($dir in @($oneDriveRoot, $oneDriveArchivesDir, $oneDriveManifestsDir, $oneDriveLogsDir)) {
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    }
 }
 
 $script:LogFilePath = Join-Path $localLogsDir ("{0}.log" -f (Get-Date -Format "yyyy-MM-dd"))
@@ -481,15 +494,17 @@ try {
             archiveLocal = $archivePathLocal
             sha256 = $hash
             checksumFileLocal = $shaPathLocal
-            oneDriveArchive = (Join-Path $oneDriveArchivesDir (Split-Path -Leaf $archivePathLocal))
+            oneDriveArchive = if ($mirrorToOneDrive) { (Join-Path $oneDriveArchivesDir (Split-Path -Leaf $archivePathLocal)) } else { $null }
         }
         $manifest.durationMs = [int]((Get-Date) - $startTime).TotalMilliseconds
         $manifest | ConvertTo-Json -Depth 10 | Set-Content -Path $manifestPathLocal -Encoding UTF8
 
-        Copy-Item -Path $archivePathLocal -Destination $oneDriveArchivesDir -Force
-        Copy-Item -Path $shaPathLocal -Destination $oneDriveArchivesDir -Force
-        Copy-Item -Path $manifestPathLocal -Destination $oneDriveManifestsDir -Force
-        Copy-Item -Path $script:LogFilePath -Destination $oneDriveLogsDir -Force
+        if ($mirrorToOneDrive) {
+            Copy-Item -Path $archivePathLocal -Destination $oneDriveArchivesDir -Force
+            Copy-Item -Path $shaPathLocal -Destination $oneDriveArchivesDir -Force
+            Copy-Item -Path $manifestPathLocal -Destination $oneDriveManifestsDir -Force
+            Copy-Item -Path $script:LogFilePath -Destination $oneDriveLogsDir -Force
+        }
 
         if ($cloudEnabled -and $cloudProvider -eq "onedrive-rclone") {
             Write-Log -Level "INFO" -Message "Publicando backup a nube via rclone..."
@@ -508,7 +523,7 @@ try {
     }
 
     Apply-Retention -RootPath $localRoot -Daily $script:Config.retention.daily -Weekly $script:Config.retention.weekly -Monthly $script:Config.retention.monthly
-    if (-not $DryRun) {
+    if (-not $DryRun -and $mirrorToOneDrive) {
         Apply-Retention -RootPath $oneDriveRoot -Daily $script:Config.retention.daily -Weekly $script:Config.retention.weekly -Monthly $script:Config.retention.monthly
     }
 

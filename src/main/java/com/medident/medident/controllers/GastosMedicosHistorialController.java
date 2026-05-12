@@ -1405,24 +1405,36 @@ public class GastosMedicosHistorialController {
             }
 
             detalle.sort((a, b) -> {
+                String ha = sortKeyText(a == null ? null : a.habitacionNombre);
+                String hb = sortKeyText(b == null ? null : b.habitacionNombre);
+                int roomCmp = ha.compareToIgnoreCase(hb);
+                if (roomCmp != 0) {
+                    return roomCmp;
+                }
+
                 LocalDateTime fa = a == null ? null : a.fechaFinalizacion;
                 LocalDateTime fb = b == null ? null : b.fechaFinalizacion;
 
                 if (fa == null && fb == null) return 0;
                 if (fa == null) return 1;
                 if (fb == null) return -1;
-
                 return fb.compareTo(fa);
             });
 
             cobrosDetalle.sort((a, b) -> {
+                String ha = sortKeyText(a == null ? null : a.habitacionNombre);
+                String hb = sortKeyText(b == null ? null : b.habitacionNombre);
+                int roomCmp = ha.compareToIgnoreCase(hb);
+                if (roomCmp != 0) {
+                    return roomCmp;
+                }
+
                 LocalDateTime fa = a == null ? null : a.fechaHora;
                 LocalDateTime fb = b == null ? null : b.fechaHora;
 
                 if (fa == null && fb == null) return 0;
                 if (fa == null) return 1;
                 if (fb == null) return -1;
-
                 return fb.compareTo(fa);
             });
 

@@ -5,6 +5,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ## Formato
 
+### 2026-05-12 - General/Backup: migración de OneDrive a respaldo local descargable
+- Objetivo: quitar la dependencia de OneDrive/rclone en la operación diaria de Backup General y dejar el flujo orientado a artefactos locales descargables en la computadora.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GeneralController.java`, `src/main/resources/templates/general/backup-general.html`, `src/main/resources/templates/general/index.html`, `ops/backup/backup.ps1`, `ops/backup/backup.config.json`.
+- Decisiones: `GeneralController` deja de listar/restaurar desde `backupRootOneDrive` y pasa a `backupRootLocal`; se agrega endpoint `GET /general/backup/download` para descargar `.7z` desde UI; la pantalla elimina referencias/estado de OneDrive-rclone y muestra ruta local con botón `Descargar`; `backup.ps1` se vuelve tolerante a `backupRootOneDrive` vacío (sin espejado ni retención OneDrive) y `backup.config.json` desactiva `cloudCopy` por defecto.
+- Pendientes: validar en producción permisos de escritura/lectura en `backupRootLocal` del host y confirmar descarga manual de un punto reciente desde la UI.
+
 ### 2026-05-12 - Contabilidad/Historial/UI: ajuste final de reporte insumos, robustez historial habitación y botones de acción paciente
 - Objetivo: cerrar ajustes funcionales/visuales solicitados en reporte de insumos-farmacia, eliminar 500 intermitente en historial por habitación y mejorar ergonomía de acciones críticas en detalle de Habitación/Emergencia.
 - Archivos tocados: `src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html`, `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.

@@ -5,6 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -44,11 +48,9 @@ public class GeneralController {
     public String backupGeneral(Model model) {
         BackupPaths backupPaths = resolveBackupPaths();
         BackupScheduleView schedule = resolveBackupSchedule();
-        model.addAttribute("backupPoints", listBackupPoints(backupPaths.oneDriveArchivesPath()));
-        model.addAttribute("oneDriveRoot", backupPaths.oneDriveRoot());
-        model.addAttribute("oneDriveAvailable", Files.exists(backupPaths.oneDriveRoot()));
-        model.addAttribute("rcloneRemote", backupPaths.rcloneRemote());
-        model.addAttribute("rcloneAvailable", isRcloneAvailable());
+        model.addAttribute("backupPoints", listBackupPoints(backupPaths.localArchivesPath()));
+        model.addAttribute("localRoot", backupPaths.localRoot());
+        model.addAttribute("localAvailable", Files.exists(backupPaths.localRoot()));
         model.addAttribute("scheduleDayOfWeek", schedule.dayOfWeek());
         model.addAttribute("scheduleTime", schedule.time());
         model.addAttribute("dayOptions", ALLOWED_DAYS);
@@ -117,7 +119,7 @@ public class GeneralController {
 
         try {
             BackupPaths backupPaths = resolveBackupPaths();
-            Path archivePath = backupPaths.oneDriveArchivesPath().resolve(archiveName);
+            Path archivePath = backupPaths.localArchivesPath().resolve(archiveName);
             if (!Files.exists(archivePath)) {
                 ra.addFlashAttribute("backupError", "No se encontró el punto de restauración seleccionado.");
                 return "redirect:/general/backup";
@@ -143,22 +145,37 @@ public class GeneralController {
         return "redirect:/general/backup";
     }
 
+    @GetMapping("/backup/download")
+    public ResponseEntity<ByteArrayResource> downloadBackup(@RequestParam("archiveName") String archiveName) throws IOException {
+        BackupPaths backupPaths = resolveBackupPaths();
+        Path archivePath = backupPaths.localArchivesPath().resolve(archiveName).normalize();
+        if (!archivePath.startsWith(backupPaths.localArchivesPath()) || !Files.exists(archivePath) || !Files.isRegularFile(archivePath)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        byte[] bytes = Files.readAllBytes(archivePath);
+        ByteArrayResource resource = new ByteArrayResource(bytes);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .contentLength(bytes.length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + archivePath.getFileName() + "\"")
+                .body(resource);
+    }
+
     private BackupPaths resolveBackupPaths() {
         Path configPath = Paths.get("ops", "backup", "backup.config.json").toAbsolutePath();
-        Path defaultOneDriveRoot = Paths.get("C:\\Users\\JoseC\\OneDrive\\Backups\\Multimedica Quiche");
-        String defaultRemote = "onedrive-multimedicaquiche:Multimedica Quiche/backups";
+        Path defaultLocalRoot = Paths.get("C:\\Users\\JoseC\\AppData\\Local\\MultimedicaQuiche\\backups");
         if (!Files.exists(configPath)) {
-            return new BackupPaths(defaultOneDriveRoot, defaultOneDriveRoot.resolve("archives"), defaultRemote);
+            return new BackupPaths(defaultLocalRoot, defaultLocalRoot.resolve("archives"));
         }
 
         try {
             JsonNode root = objectMapper.readTree(Files.readString(configPath, StandardCharsets.UTF_8));
-            String oneDriveRootText = root.path("backupRootOneDrive").asText(defaultOneDriveRoot.toString());
-            String remote = root.path("cloudCopy").path("rcloneRemote").asText(defaultRemote);
-            Path oneDriveRoot = Paths.get(oneDriveRootText);
-            return new BackupPaths(oneDriveRoot, oneDriveRoot.resolve("archives"), remote);
+            String localRootText = root.path("backupRootLocal").asText(defaultLocalRoot.toString());
+            Path localRoot = Paths.get(localRootText);
+            return new BackupPaths(localRoot, localRoot.resolve("archives"));
         } catch (IOException ex) {
-            return new BackupPaths(defaultOneDriveRoot, defaultOneDriveRoot.resolve("archives"), defaultRemote);
+            return new BackupPaths(defaultLocalRoot, defaultLocalRoot.resolve("archives"));
         }
     }
 
@@ -254,16 +271,6 @@ public class GeneralController {
         return points;
     }
 
-    private boolean isRcloneAvailable() {
-        try {
-            Process process = new ProcessBuilder("rclone", "listremotes").start();
-            int exit = process.waitFor();
-            return exit == 0;
-        } catch (Exception ex) {
-            return false;
-        }
-    }
-
     private ProcessResult runPowerShellScript(Path scriptPath, List<String> extraArgs) throws IOException, InterruptedException {
         List<String> command = new ArrayList<>();
         command.add("powershell");
@@ -299,7 +306,7 @@ public class GeneralController {
         return normalized.substring(0, 240) + "...";
     }
 
-    private record BackupPaths(Path oneDriveRoot, Path oneDriveArchivesPath, String rcloneRemote) {
+    private record BackupPaths(Path localRoot, Path localArchivesPath) {
     }
 
     private record BackupScheduleView(String dayOfWeek, String time) {

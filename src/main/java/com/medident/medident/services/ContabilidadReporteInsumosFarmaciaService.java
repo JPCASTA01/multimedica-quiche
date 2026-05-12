@@ -59,6 +59,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
                 .thenComparing(ReporteFila::habitacion, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ReporteFila::tipo, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ReporteFila::nombre, String.CASE_INSENSITIVE_ORDER));
+        filas = consolidarFilasRepetidas(filas);
 
         BigDecimal totalCantidad = BigDecimal.ZERO;
         for (ReporteFila fila : filas) {
@@ -71,6 +72,38 @@ public class ContabilidadReporteInsumosFarmaciaService {
                 hastaSafe,
                 new Dashboard(filas.size(), contarPacientesUnicos(filas), totalCantidad)
         );
+    }
+
+    private List<ReporteFila> consolidarFilasRepetidas(List<ReporteFila> filas) {
+        if (filas == null || filas.isEmpty()) {
+            return List.of();
+        }
+        Map<String, ReporteFila> agrupadas = new LinkedHashMap<>();
+        for (ReporteFila fila : filas) {
+            if (fila == null) {
+                continue;
+            }
+            String key = safe(fila.fecha() == null ? "" : fila.fecha().toString())
+                    + "|" + normalizeText(fila.paciente())
+                    + "|" + normalizeText(fila.habitacion())
+                    + "|" + normalizeText(fila.tipo())
+                    + "|" + normalizeText(fila.nombre());
+
+            ReporteFila existente = agrupadas.get(key);
+            if (existente == null) {
+                agrupadas.put(key, fila);
+                continue;
+            }
+            agrupadas.put(key, new ReporteFila(
+                    existente.fecha(),
+                    existente.paciente(),
+                    existente.habitacion(),
+                    existente.tipo(),
+                    existente.nombre(),
+                    nvl(existente.cantidad()).add(nvl(fila.cantidad()))
+            ));
+        }
+        return new ArrayList<>(agrupadas.values());
     }
 
     private int contarPacientesUnicos(List<ReporteFila> filas) {
@@ -96,11 +129,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
             if (cantidad.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            String origen = normalizeText(firstText(row, "origen", "source", "tipoOrigen"));
-            String tipo = "FARMACIA GLOBAL";
-            if ("EXTERNA".equalsIgnoreCase(origen)) {
-                tipo = "FARMACIA PUBLICO";
-            }
+            String tipo = resolveInventarioLabel(row, "FARMACIA INTERNA");
             String nombre = firstText(row, "nombre", "medicamento", "item", "descripcion", "titulo");
             out.add(new ReporteFila(
                     resumen.getFechaFinalizacion(),
@@ -125,17 +154,35 @@ public class ContabilidadReporteInsumosFarmaciaService {
             if (cantidad.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
+            String tipo = resolveInventarioLabel(row, "INSUMOS");
             String nombre = firstText(row, "nombre", "insumo", "item", "descripcion", "titulo");
             out.add(new ReporteFila(
                     resumen.getFechaFinalizacion(),
                     safe(resumen.getPacienteNombre()),
                     safe(resumen.getHabitacionNombre()),
-                    "INSUMOS",
+                    tipo,
                     safe(nombre),
                     cantidad
             ));
         }
         return out;
+    }
+
+    private String resolveInventarioLabel(Map<String, Object> row, String fallback) {
+        String origen = normalizeText(firstText(row, "origen", "source", "tipoOrigen"));
+        if (origen.contains("EXTERNA")) {
+            return "FARMACIA PUBLICO";
+        }
+        if (origen.contains("INTERNA")) {
+            return "FARMACIA INTERNA";
+        }
+        if (origen.contains("ENFERMERIA")) {
+            return "ENFERMERIA";
+        }
+        if (origen.contains("SALA")) {
+            return "SALA DE OPERACIONES";
+        }
+        return fallback;
     }
 
     private String normalizeText(String value) {
