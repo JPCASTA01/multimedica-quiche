@@ -9,6 +9,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -32,7 +33,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        Usuario usuario = usuarioRepository.findByUsername(username)
+        Usuario usuario = buscarUsuarioPorUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
         if (!usuario.isActivo()) {
@@ -66,6 +67,14 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 usuario.getPassword(),
                 authorities
         );
+    }
+
+    private java.util.Optional<Usuario> buscarUsuarioPorUsername(String username) {
+        if (!StringUtils.hasText(username)) {
+            return java.util.Optional.empty();
+        }
+        String limpio = username.trim();
+        return usuarioRepository.findByUsernameNormalized(limpio);
     }
 
     private void validarRestriccionesDeAcceso(Usuario usuario) {

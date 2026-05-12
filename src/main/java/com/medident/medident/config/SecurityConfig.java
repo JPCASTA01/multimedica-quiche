@@ -854,43 +854,61 @@ public class SecurityConfig {
 
     private String resolverMensajeVisibleDeFallo(AuthenticationException exception) {
         if (exception == null) {
-            return "Usuario o contrase\u00f1a incorrectos.";
+            return "Usuario o contraseña incorrectos.";
         }
+
+        String msg = mensajesCadenaNormalizados(exception);
 
         if (exception instanceof LockedException) {
             return "Bloqueo temporal de seguridad por intentos fallidos. Intenta nuevamente en 5 minutos.";
         }
 
+        if (msg.contains("turno activo")
+                || msg.contains("sin turno")
+                || msg.contains("solo turnos")) {
+            return LOGIN_NO_ACTIVE_SHIFT_MSG;
+        }
+
+        if (msg.contains("horario")) {
+            return "Acceso denegado: fuera del horario permitido.";
+        }
+
+        if (msg.contains("dia no permitido")
+                || msg.contains("día no permitido")
+                || msg.contains("dias no permitidos")
+                || msg.contains("días no permitidos")) {
+            return "Acceso denegado: día no permitido.";
+        }
+
+        if (msg.contains("inactivo")
+                || msg.contains("desactivado")
+                || msg.contains("deshabilitado")) {
+            return "Acceso denegado: usuario inactivo. Contacta al administrador.";
+        }
+
         if (exception instanceof DisabledException) {
-            String msg = normalizarTexto(exception.getMessage());
-
-            if (msg.contains("turno activo")
-                    || msg.contains("sin turno")
-                    || msg.contains("solo turnos")) {
-                return LOGIN_NO_ACTIVE_SHIFT_MSG;
-            }
-
-            if (msg.contains("horario")) {
-                return "Acceso denegado: fuera del horario permitido.";
-            }
-
-            if (msg.contains("dia no permitido")
-                    || msg.contains("dÃƒÂ­a no permitido")
-                    || msg.contains("dias no permitidos")
-                    || msg.contains("dÃƒÂ­as no permitidos")) {
-                return "Acceso denegado: d\u00eda no permitido.";
-            }
-
-            if (msg.contains("inactivo")
-                    || msg.contains("desactivado")
-                    || msg.contains("deshabilitado")) {
-                return "Acceso denegado: usuario inactivo. Contacta al administrador.";
-            }
-
             return "Acceso no permitido. Contacta a tu administrador.";
         }
 
-        return "Usuario o contrase\u00f1a incorrectos.";
+        return "Usuario o contraseña incorrectos.";
+    }
+
+    private String mensajesCadenaNormalizados(Throwable throwable) {
+        StringBuilder sb = new StringBuilder();
+        Throwable actual = throwable;
+        int depth = 0;
+        while (actual != null && depth < 6) {
+            String msg = normalizarTexto(actual.getMessage());
+            if (!msg.isBlank()) {
+                if (sb.length() > 0) {
+                    sb.append(" | ");
+                }
+                sb.append(msg);
+            }
+            actual = actual.getCause();
+            depth++;
+        }
+        return sb.toString();
     }
 
     private String normalizarTexto(String texto) {
@@ -900,3 +918,4 @@ public class SecurityConfig {
         return texto.trim().toLowerCase(Locale.ROOT);
     }
 }
+

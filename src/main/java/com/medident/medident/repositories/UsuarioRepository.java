@@ -11,6 +11,13 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByUsername(String username);
 
+    @Query("""
+        SELECT u
+        FROM Usuario u
+        WHERE lower(trim(u.username)) = lower(trim(:username))
+    """)
+    Optional<Usuario> findByUsernameNormalized(String username);
+
     List<Usuario> findByClinica_IdAndRolOrderByNombreCompletoAsc(Long clinicaId, String rol);
 
     Optional<Usuario> findByIdAndClinica_Id(Long id, Long clinicaId);

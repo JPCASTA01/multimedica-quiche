@@ -5,6 +5,20 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ## Formato
 
+### 2026-05-12 - Backup General: compatibilidad cross-platform de ejecución PowerShell en producción
+- Objetivo: corregir falla en `General/Backup` en producción Linux (`Cannot run program "powershell": error=2`) al ejecutar backup/restauración desde UI.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GeneralController.java`.
+- Decisiones: `runPowerShellScript` ahora prueba ejecutables por entorno (`Windows: powershell -> pwsh`, `Linux: pwsh -> powershell`) con fallback automático; si no existe ninguno, lanza error claro con lista de binarios intentados.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en producción que el host tenga `pwsh` instalado y que `General/Backup` ejecute `backup.ps1` correctamente desde UI.
+
+### 2026-05-12 - Login: mensajes de restricción más confiables (turno/horario/día) y usuario case-insensitive
+- Objetivo: evitar que usuarios sin turno/horario permitido vean mensaje genérico de credenciales y reduzcan reintentos innecesarios.
+- Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/java/com/medident/medident/services/UserDetailsServiceImpl.java`, `src/main/java/com/medident/medident/repositories/UsuarioRepository.java`.
+- Decisiones: el resolver de mensaje de fallo ahora inspecciona la cadena de causas (`Throwable.getCause`) para detectar restricciones de turno/horario/día incluso cuando la excepción viene envuelta; además la búsqueda de usuario en autenticación pasa a comparación normalizada (`lower(trim(username))`) para evitar falsos `Usuario o contraseña incorrectos` por mayúsculas/minúsculas o espacios.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validación en UI de login con casos reales (`sin turno activo`, `fuera de horario`, `día no permitido`) para confirmar texto mostrado en modal/alerta.
+
 ### 2026-05-12 - Seguridad login: mensaje operativo claro y bloqueo temporal reducido a 5 minutos
 - Objetivo: aclarar para operación que el evento es un bloqueo temporal de seguridad (no falla del sistema) y reducir fricción bajando la duración del bloqueo por intentos fallidos.
 - Archivos tocados: `src/main/java/com/medident/medident/services/LoginRateLimitService.java`, `src/main/java/com/medident/medident/config/SecurityConfig.java`.
@@ -607,3 +621,4 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: `src/main/resources/templates/general/backup-general.html`, `src/main/java/com/medident/medident/controllers/GeneralController.java`.
 - Decisiones: se elimina el bloque visual `Estado de conexión`; se conserva generación y descarga de backups por punto; se agrega endpoint `POST /general/backup/restore-local` que acepta archivo `.7z` directo o carpeta de archivos (detectando el `.7z`), ejecuta `restore.ps1` con archivo temporal y exige doble confirmación (`RESTAURAR` y `SI RESTAURAR`); se mantiene opción de restauración completa o solo documentos.
 - Pendientes: validación manual en navegador objetivo de soporte para selección de carpeta (`webkitdirectory`) y confirmación funcional con un backup real reciente.
+

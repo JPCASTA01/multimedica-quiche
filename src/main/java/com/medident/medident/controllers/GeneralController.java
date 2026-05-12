@@ -327,24 +327,45 @@ public class GeneralController {
     }
 
     private ProcessResult runPowerShellScript(Path scriptPath, List<String> extraArgs) throws IOException, InterruptedException {
-        List<String> command = new ArrayList<>();
-        command.add("powershell");
-        command.add("-NoProfile");
-        command.add("-ExecutionPolicy");
-        command.add("Bypass");
-        command.add("-File");
-        command.add(scriptPath.toString());
-        command.add("-ConfigPath");
-        command.add(Paths.get("ops", "backup", "backup.config.json").toAbsolutePath().toString());
-        command.addAll(extraArgs);
+        List<String> candidates = powerShellCandidates();
+        IOException lastStartError = null;
 
-        ProcessBuilder pb = new ProcessBuilder(command);
-        pb.redirectErrorStream(false);
-        Process process = pb.start();
-        int exitCode = process.waitFor();
-        String stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        String stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
-        return new ProcessResult(exitCode, stdout, stderr);
+        for (String shell : candidates) {
+            List<String> command = new ArrayList<>();
+            command.add(shell);
+            command.add("-NoProfile");
+            command.add("-ExecutionPolicy");
+            command.add("Bypass");
+            command.add("-File");
+            command.add(scriptPath.toString());
+            command.add("-ConfigPath");
+            command.add(Paths.get("ops", "backup", "backup.config.json").toAbsolutePath().toString());
+            command.addAll(extraArgs);
+
+            try {
+                ProcessBuilder pb = new ProcessBuilder(command);
+                pb.redirectErrorStream(false);
+                Process process = pb.start();
+                int exitCode = process.waitFor();
+                String stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                String stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+                return new ProcessResult(exitCode, stdout, stderr);
+            } catch (IOException ex) {
+                lastStartError = ex;
+            }
+        }
+
+        String shellList = String.join(", ", candidates);
+        String detail = (lastStartError == null) ? "No se pudo iniciar el proceso." : lastStartError.getMessage();
+        throw new IOException("No se encontró un ejecutable de PowerShell compatible (" + shellList + "). " + detail, lastStartError);
+    }
+
+    private List<String> powerShellCandidates() {
+        String osName = System.getProperty("os.name", "").toLowerCase();
+        if (osName.contains("win")) {
+            return List.of("powershell", "pwsh");
+        }
+        return List.of("pwsh", "powershell");
     }
 
     private String readableSize(long size) {

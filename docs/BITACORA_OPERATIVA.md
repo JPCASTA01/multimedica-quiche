@@ -2,7 +2,9 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-05-12: Backup General corrige ejecución en Linux/Render probando `pwsh`/`powershell` con fallback automático para scripts de backup/restauración.
 - 2026-05-11: General/Backup añade programación semanal desde UI (día/hora) con guardado en config y opción de aplicar tarea automáticamente en el sistema.
+- 2026-05-12: Login mejora diagnóstico visible de acceso (turno/horario/día) leyendo causas anidadas de autenticación y normaliza búsqueda de usuario (case-insensitive con trim) para evitar falsos mensajes de credenciales incorrectas.
 - 2026-05-12: Seguridad login reduce bloqueo temporal por intentos fallidos a 5 minutos y aclara mensaje visible como bloqueo de seguridad (no falla del sistema).
 - 2026-05-12: Historial por habitación corrige UTF-8 (tildes/símbolos), recupera acciones Restaurar/Eliminar y estabiliza `Método de Pago` cargando `pagosDetalle` con fetch eager + fallback de `resumenUuid`.
 - 2026-05-12: Usuarios corrige render parcial en `/usuarios` (solo primer registro) cargando `clinica` con `JOIN FETCH` para compatibilidad con `open-in-view=false` en producción.
