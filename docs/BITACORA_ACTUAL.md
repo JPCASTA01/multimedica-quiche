@@ -5,6 +5,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 ## Formato
 
+### 2026-05-12 - Usuarios: restauración visual de acciones en Administración de usuarios
+- Objetivo: recuperar visibilidad operativa de botones de gestión en `/usuarios` (Editar, Horarios, Sesiones y eliminar) y evitar recorte horizontal de la columna `Acciones`.
+- Archivos tocados: `src/main/resources/templates/usuarios/lista.html`.
+- Decisiones: se añadió clase específica `usuarios-table` con `min-width` para conservar columnas completas en contenedores con scroll; se reforzó `td-acciones-usuarios` para evitar clipping por reglas globales y se forzó visibilidad (`display/visibility/opacity`) de botones de acción para prevenir ocultamiento por colisión de estilos.
+- Pendientes: validar en producción con hard refresh (`Ctrl+F5`) que la fila de cada usuario muestre todas las acciones y confirmar si la reducción de usuarios visibles responde a datos (altas/bajas) y no a render.
+
 ### 2026-05-12 - General/Backup: migración de OneDrive a respaldo local descargable
 - Objetivo: quitar la dependencia de OneDrive/rclone en la operación diaria de Backup General y dejar el flujo orientado a artefactos locales descargables en la computadora.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GeneralController.java`, `src/main/resources/templates/general/backup-general.html`, `src/main/resources/templates/general/index.html`, `ops/backup/backup.ps1`, `ops/backup/backup.config.json`.
@@ -568,3 +574,15 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Decisiones: en Excel se aplico portada con logo institucional, titulo/subtitulo, fecha de generacion y bloque de KPI; en Resumen se agrego seccion de subtotales por categoria; en Detalle se agrupan filas por categoria y se inserta fila de subtotal por cada grupo con formato destacado; en UI la columna `Categoria` ahora es presionable y activa/desactiva subtotal dinamico por categoria sobre las filas visibles.
 - Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: validacion visual de UX en la tabla cuando se activa "Categoria (Subtotal activo)" para confirmar preferencia operativa del equipo contable.
+
+### 2026-05-12 - Historial financiero por habitación: recuperación de acciones, método de pago y agrupación correcta por habitación
+- Objetivo: corregir regresión visual/funcional donde no aparecían acciones (restaurar/eliminar), el método de pago y los encabezados por habitación quedaban separados de sus pacientes.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`.
+- Decisiones: se repone `esAdmin` en el `Model` para habilitar render de acciones de eliminación en UI; el filtro por habitación ahora consulta cobros/resúmenes con IDs de fallback (caso mapeo de habitación de emergencia) para evitar vacíos al seleccionar una habitación específica; `formatMetodoPagoLabel` normaliza etiquetas (`Efectivo`, `Tarjeta`, `Transferencia`, `Mixto`) para que la tabla de pagos pinte correctamente; en la vista, el encabezado de habitación y sus pacientes/cobros se renderizan dentro del mismo ciclo para evitar que los títulos aparezcan agrupados arriba y las filas aparte.
+- Pendientes: validación visual en producción en ambos modos (`todas` y habitación específica) para confirmar que cuentas históricas antiguas sin `resumenUuid` mantengan al menos acción PDF y método de pago cuando exista cobro asociado.
+
+### 2026-05-12 - Backup General: flujo simplificado local con restauración desde carpeta y doble confirmación
+- Objetivo: reducir complejidad operativa del submódulo dejando un flujo directo: generar backup, descargar a computadora local y restaurar desde archivos locales cuando sea necesario.
+- Archivos tocados: `src/main/resources/templates/general/backup-general.html`, `src/main/java/com/medident/medident/controllers/GeneralController.java`.
+- Decisiones: se elimina el bloque visual `Estado de conexión`; se conserva generación y descarga de backups por punto; se agrega endpoint `POST /general/backup/restore-local` que acepta archivo `.7z` directo o carpeta de archivos (detectando el `.7z`), ejecuta `restore.ps1` con archivo temporal y exige doble confirmación (`RESTAURAR` y `SI RESTAURAR`); se mantiene opción de restauración completa o solo documentos.
+- Pendientes: validación manual en navegador objetivo de soporte para selección de carpeta (`webkitdirectory`) y confirmación funcional con un backup real reciente.

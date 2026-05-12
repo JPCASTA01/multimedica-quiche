@@ -78,7 +78,7 @@
 
         </div>
 
-        <table th:fragment="tablaUsuarios" class="table">
+        <table th:fragment="tablaUsuarios" class="table usuarios-table">
             <thead>
             <tr>
                 <th style="text-align:center;">ID</th>
@@ -130,7 +130,7 @@
                 </td>
                 <td class="col-sep">|</td>
 
-                <td class="row-actions">
+                <td class="row-actions td-acciones-usuarios">
                     <a class="btn btn-primary btn-edit"
                        th:href="@{|/usuarios/${u.id}/editar|}">
                         Editar
@@ -165,6 +165,11 @@
     </div>
 
     <style>
+        .usuarios-table{
+            min-width: 1180px;
+            table-layout:auto;
+        }
+
         .empty-state{
             padding:14px 16px;
             border:1px dashed var(--border);
@@ -181,10 +186,18 @@
             flex-wrap:nowrap;
         }
 
+        .td-acciones-usuarios{
+            white-space:nowrap !important;
+            overflow:visible !important;
+            min-width:340px;
+        }
+
         .btn-edit,
         .btn-horarios,
         .btn-close-sessions{
-            display:inline-flex;
+            display:inline-flex !important;
+            visibility:visible !important;
+            opacity:1 !important;
             align-items:center;
             justify-content:center;
             min-width:96px;

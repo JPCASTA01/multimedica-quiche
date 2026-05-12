@@ -9,6 +9,8 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -49,8 +52,6 @@ public class GeneralController {
         BackupPaths backupPaths = resolveBackupPaths();
         BackupScheduleView schedule = resolveBackupSchedule();
         model.addAttribute("backupPoints", listBackupPoints(backupPaths.localArchivesPath()));
-        model.addAttribute("localRoot", backupPaths.localRoot());
-        model.addAttribute("localAvailable", Files.exists(backupPaths.localRoot()));
         model.addAttribute("scheduleDayOfWeek", schedule.dayOfWeek());
         model.addAttribute("scheduleTime", schedule.time());
         model.addAttribute("dayOptions", ALLOWED_DAYS);
@@ -142,6 +143,60 @@ public class GeneralController {
         } catch (Exception ex) {
             ra.addFlashAttribute("backupError", "No se pudo ejecutar restauración: " + ex.getMessage());
         }
+        return "redirect:/general/backup";
+    }
+
+    @PostMapping("/backup/restore-local")
+    public String restoreBackupLocal(
+            @RequestPart(value = "archiveFile", required = false) MultipartFile archiveFile,
+            @RequestPart(value = "restoreFiles", required = false) MultipartFile[] restoreFiles,
+            @RequestParam("restoreMode") String restoreMode,
+            @RequestParam("confirmText") String confirmText,
+            @RequestParam("confirmText2") String confirmText2,
+            RedirectAttributes ra) {
+        if (!REQUIRED_CONFIRMATION.equalsIgnoreCase(confirmText == null ? "" : confirmText.trim())
+                || !"SI RESTAURAR".equalsIgnoreCase(confirmText2 == null ? "" : confirmText2.trim())) {
+            ra.addFlashAttribute("backupError", "Confirmación inválida. Debes escribir RESTAURAR y SI RESTAURAR.");
+            return "redirect:/general/backup";
+        }
+
+        Path tempArchive = null;
+        try {
+            MultipartFile selected = pickArchiveFile(archiveFile, restoreFiles);
+            if (selected == null || selected.isEmpty()) {
+                ra.addFlashAttribute("backupError", "Debes seleccionar una carpeta/archivo local que contenga el backup (.7z).");
+                return "redirect:/general/backup";
+            }
+
+            String originalName = selected.getOriginalFilename() == null ? "backup.7z" : selected.getOriginalFilename();
+            tempArchive = Files.createTempFile("backup-restore-", "-" + sanitizeFilename(originalName));
+            Files.copy(selected.getInputStream(), tempArchive, StandardCopyOption.REPLACE_EXISTING);
+
+            List<String> args = new ArrayList<>();
+            args.add("-BackupArchivePath");
+            args.add(tempArchive.toString());
+            if ("DOCUMENTOS".equalsIgnoreCase(restoreMode)) {
+                args.add("-SkipDatabaseRestore");
+            }
+
+            Path scriptPath = Paths.get("ops", "backup", "restore.ps1").toAbsolutePath();
+            ProcessResult result = runPowerShellScript(scriptPath, args);
+            if (result.exitCode() == 0) {
+                ra.addFlashAttribute("backupOk", "Restauración local ejecutada correctamente.");
+            } else {
+                ra.addFlashAttribute("backupError", "La restauración falló. Revisa logs: " + compact(result.stderr()));
+            }
+        } catch (Exception ex) {
+            ra.addFlashAttribute("backupError", "No se pudo ejecutar restauración local: " + ex.getMessage());
+        } finally {
+            if (tempArchive != null) {
+                try {
+                    Files.deleteIfExists(tempArchive);
+                } catch (IOException ignored) {
+                }
+            }
+        }
+
         return "redirect:/general/backup";
     }
 
@@ -297,6 +352,36 @@ public class GeneralController {
         if (size < 1024 * 1024) return String.format("%.1f KB", size / 1024.0);
         if (size < 1024L * 1024L * 1024L) return String.format("%.1f MB", size / (1024.0 * 1024.0));
         return String.format("%.2f GB", size / (1024.0 * 1024.0 * 1024.0));
+    }
+
+    private MultipartFile pickArchiveFile(MultipartFile archiveFile, MultipartFile[] restoreFiles) {
+        if (archiveFile != null && !archiveFile.isEmpty() && is7zFile(archiveFile.getOriginalFilename())) {
+            return archiveFile;
+        }
+
+        if (restoreFiles != null) {
+            for (MultipartFile file : restoreFiles) {
+                if (file != null && !file.isEmpty() && is7zFile(file.getOriginalFilename())) {
+                    return file;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean is7zFile(String name) {
+        if (name == null) {
+            return false;
+        }
+        return name.toLowerCase().endsWith(".7z");
+    }
+
+    private String sanitizeFilename(String name) {
+        String cleaned = name.replace("\\", "_").replace("/", "_").replace("..", "_");
+        if (cleaned.isBlank()) {
+            return "backup.7z";
+        }
+        return cleaned;
     }
 
     private String compact(String text) {

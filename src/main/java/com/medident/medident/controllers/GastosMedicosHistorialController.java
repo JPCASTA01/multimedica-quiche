@@ -1100,6 +1100,7 @@ public class GastosMedicosHistorialController {
 
         model.addAttribute("subtotalEmergencia", vm.subtotalEmergencia);
         model.addAttribute("subtotalGastosMedicos", vm.subtotalGastosMedicos);
+        model.addAttribute("esAdmin", usuarioActualEsAdmin());
     }
 
     private HistorialVM buildViewModel(String vista, String periodo, String desdeStr, String hastaStr, Long habitacionId, String modulo) {
@@ -1262,13 +1263,20 @@ public class GastosMedicosHistorialController {
             filasGastosMedicos = gm;
 
         } else {
-            List<GmResumenHistorico> historicos = filtroHabitacion == null
-                    ? safeList(resumenHistoricoRepository.findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(desdeDT, hastaDT))
-                    : safeList(resumenHistoricoRepository.findByHabitacionIdOrderByFechaFinalizacionDesc(filtroHabitacion));
-
-            List<CobroCuentaHospitalaria> cobrosHabitacion = filtroHabitacion == null
-                    ? safeList(cobroCuentaHospitalariaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(desdeDT, hastaDT))
-                    : safeList(cobroCuentaHospitalariaRepository.findByHabitacionIdOrderByFechaHoraDesc(filtroHabitacion));
+            List<GmResumenHistorico> historicos;
+            List<CobroCuentaHospitalaria> cobrosHabitacion;
+            if (filtroHabitacion == null) {
+                historicos = safeList(resumenHistoricoRepository.findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(desdeDT, hastaDT));
+                cobrosHabitacion = safeList(cobroCuentaHospitalariaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(desdeDT, hastaDT));
+            } else {
+                List<Long> habitacionesFiltro = resolveHabitacionIdsConFallback(filtroHabitacion);
+                historicos = new ArrayList<>();
+                cobrosHabitacion = new ArrayList<>();
+                for (Long habId : habitacionesFiltro) {
+                    historicos.addAll(safeList(resumenHistoricoRepository.findByHabitacionIdOrderByFechaFinalizacionDesc(habId)));
+                    cobrosHabitacion.addAll(safeList(cobroCuentaHospitalariaRepository.findByHabitacionIdOrderByFechaHoraDesc(habId)));
+                }
+            }
 
             Map<String, CobroCuentaHospitalaria> cobroPorResumenUuid = new HashMap<>();
             List<FilaCobro> cobrosDetalle = new ArrayList<>();
@@ -1900,7 +1908,12 @@ public class GastosMedicosHistorialController {
         if (cobro == null || cobro.getMetodoPago() == null) {
             return "-";
         }
-        return cobro.getMetodoPago().toString();
+        return switch (cobro.getMetodoPago()) {
+            case EFECTIVO -> "Efectivo";
+            case TARJETA -> "Tarjeta";
+            case TRANSFERENCIA -> "Transferencia";
+            case MIXTO -> "Mixto";
+        };
     }
 
     private String formatMetodoPagoDetalleLabel(CobroCuentaHospitalaria cobro) {
@@ -2652,6 +2665,23 @@ public class GastosMedicosHistorialController {
         valueCell.setPadding(6f);
         valueCell.setBorderColor(PdfEstiloInstitucional.COLOR_BORDE_TABLA);
         table.addCell(valueCell);
+    }
+
+    private List<Long> resolveHabitacionIdsConFallback(Long habitacionId) {
+        List<Long> idsABuscar = new ArrayList<>();
+        if (habitacionId == null) {
+            return idsABuscar;
+        }
+
+        idsABuscar.add(habitacionId);
+
+        if (isEmergenciaId(habitacionId)) {
+            Long habitacionRealEmergencia = emHabitacionService.fromMovimientoHabitacionId(habitacionId);
+            if (habitacionRealEmergencia != null && !idsABuscar.contains(habitacionRealEmergencia)) {
+                idsABuscar.add(habitacionRealEmergencia);
+            }
+        }
+        return idsABuscar;
     }
 
     private void addMoneyHeader(PdfPTable table, String label, com.itextpdf.text.Font font) {

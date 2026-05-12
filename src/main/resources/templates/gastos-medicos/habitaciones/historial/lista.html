@@ -1,6 +1,6 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page('Historial - Gastos Médicos','Historial','gastos-medicos-historial', ~{::content})}">
+      th:replace="~{layout/page :: page('Historial - Gastos MÃ©dicos','Historial','gastos-medicos-historial', ~{::content})}">
 <head></head>
 <body>
 
@@ -809,8 +809,8 @@
             <div class="card-header">
                 <div class="header-left">
                     <div>
-                        <h1 class="gmh-title">Historial de Gastos Médicos</h1>
-                        <p class="gmh-sub">Ingresos por día o rango de fechas, con vista general / por habitación.</p>
+                        <h1 class="gmh-title">Historial de Gastos MÃ©dicos</h1>
+                        <p class="gmh-sub">Ingresos por dÃ­a o rango de fechas, con vista general / por habitaciÃ³n.</p>
 
                         <div class="gmh-tabs no-print">
                             <a class="gmh-tab-btn"
@@ -822,7 +822,7 @@
                             <a class="gmh-tab-btn"
                                th:classappend="${vista == 'habitaciones'} ? ' is-active' : ''"
                                th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo=${periodo}, desde=${desde}, hasta=${hasta})}">
-                                Historial Habitación
+                                Historial HabitaciÃ³n
                             </a>
                         </div>
                     </div>
@@ -840,9 +840,9 @@
 
                     <div class="gmh-grid">
                         <div>
-                            <label>Período</label>
+                            <label>PerÃ­odo</label>
                             <select name="periodo" id="gmhPeriodo">
-                                <option value="dia" th:selected="${periodo == 'dia'}">Día</option>
+                                <option value="dia" th:selected="${periodo == 'dia'}">DÃ­a</option>
                                 <option value="rango" th:selected="${periodo == 'rango'}">Rango</option>
                             </select>
                         </div>
@@ -908,7 +908,7 @@
 
                             <a class="btn btn-pdf"
                                th:href="@{/gastos-medicos/historial/pdf-todos(periodo=${periodo}, desde=${desde}, hasta=${hasta})}">
-                                Descargar PDFs del período
+                                Descargar PDFs del perÃ­odo
                             </a>
                         </div>
                     </div>
@@ -924,7 +924,7 @@
 
                     <div class="gmh-room-box" th:if="${vista == 'habitaciones'}">
                         <div class="muted" style="margin-bottom:10px;">
-                            Por defecto se muestra el historial de todas las habitaciones. Si deseas una específica, selecciónala abajo.
+                            Por defecto se muestra el historial de todas las habitaciones. Si deseas una especÃ­fica, selecciÃ³nala abajo.
                         </div>
 
                         <input type="hidden" name="habitacionId" id="gmhHabitacionId" th:value="${habitacionId}" />
@@ -938,9 +938,9 @@
                                     <a th:each="h : ${habitacionesEmergencia}"
                                        class="gmh-room-btn"
                                        th:classappend="${habitacionId != null and h.id == habitacionId} ? ' is-active' : ''"
-                                       th:text="${h.nombre != null ? h.nombre : ('Habitación ' + h.id)}"
+                                       th:text="${h.nombre != null ? h.nombre : ('HabitaciÃ³n ' + h.id)}"
                                        th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo=${periodo}, desde=${desde}, hasta=${hasta}, habitacionId=${h.id})}">
-                                        Habitación
+                                        HabitaciÃ³n
                                     </a>
                                 </div>
 
@@ -957,20 +957,20 @@
                                     <a th:each="h : ${habitacionesGastosMedicos}"
                                        class="gmh-room-btn"
                                        th:classappend="${habitacionId != null and h.id == habitacionId} ? ' is-active' : ''"
-                                       th:text="${h.nombre != null ? h.nombre : ('Habitación ' + h.id)}"
+                                       th:text="${h.nombre != null ? h.nombre : ('HabitaciÃ³n ' + h.id)}"
                                        th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo=${periodo}, desde=${desde}, hasta=${hasta}, habitacionId=${h.id})}">
-                                        Habitación
+                                        HabitaciÃ³n
                                     </a>
                                 </div>
 
                                 <div class="muted" th:if="${habitacionesGastosMedicos == null or #lists.isEmpty(habitacionesGastosMedicos)}">
-                                    No hay habitaciones de gastos médicos registradas.
+                                    No hay habitaciones de gastos mÃ©dicos registradas.
                                 </div>
                             </div>
                         </div>
 
                         <div class="gmh-room-pill">
-                            <div class="k">Habitación</div>
+                            <div class="k">HabitaciÃ³n</div>
                             <div class="v" th:text="${habitacionLabel != null ? habitacionLabel : '-'}">-</div>
                         </div>
                     </div>
@@ -991,7 +991,7 @@
                             </div>
 
                             <div class="gmh-tile">
-                                <div class="gmh-k">Hospitalización</div>
+                                <div class="gmh-k">HospitalizaciÃ³n</div>
                                 <div class="gmh-v"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
                             </div>
 
@@ -1003,7 +1003,7 @@
                             <a class="gmh-tile-link no-print"
                                th:if="${vista == 'general'}"
                                th:href="@{/gastos-medicos/historial/excel/honorarios(periodo=${periodo}, desde=${desde}, hasta=${hasta})}"
-                               title="Descargar listado de honorarios médicos en Excel">
+                               title="Descargar listado de honorarios mÃ©dicos en Excel">
                                 <div class="gmh-tile">
                                     <div class="gmh-k">Honorarios</div>
                                     <div class="gmh-v">
@@ -1070,10 +1070,10 @@
                             <table class="gmh-table">
                                 <thead>
                                 <tr>
-                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>HabitaciÃ³n</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Farmacia Global</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Farmacia al Público</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia al PÃºblico</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>HospitalizaciÃ³n</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Total</span></span></th>
@@ -1087,7 +1087,7 @@
                                 <tr th:each="r : ${filasEmergencia}">
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '-')}">Habitación</span>
+                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('HabitaciÃ³n ' + r.habitacionId) : '-')}">HabitaciÃ³n</span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1114,10 +1114,10 @@
                             <table class="gmh-table">
                                 <thead>
                                 <tr>
-                                    <th><span class="gmh-th-wrap"><span>Habitación</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>HabitaciÃ³n</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Farmacia Global</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Farmacia al Público</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia al PÃºblico</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>HospitalizaciÃ³n</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Total</span></span></th>
@@ -1125,13 +1125,13 @@
                                 </thead>
                                 <tbody>
                                 <tr th:if="${filasGastosMedicos == null || #lists.isEmpty(filasGastosMedicos)}">
-                                    <td colspan="7" class="muted center">No hay movimientos de gastos médicos para mostrar.</td>
+                                    <td colspan="7" class="muted center">No hay movimientos de gastos mÃ©dicos para mostrar.</td>
                                 </tr>
 
                                 <tr th:each="r : ${filasGastosMedicos}">
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '-')}">Habitación</span>
+                                            <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('HabitaciÃ³n ' + r.habitacionId) : '-')}">HabitaciÃ³n</span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1151,7 +1151,7 @@
 
                         <div class="gmh-view-switch no-print">
                             <button type="button" class="gmh-view-btn is-active" id="gmhBtnDetalles">Detalles</button>
-                            <button type="button" class="gmh-view-btn" id="gmhBtnPagos">Método de Pago</button>
+                            <button type="button" class="gmh-view-btn" id="gmhBtnPagos">MÃ©todo de Pago</button>
                         </div>
 
                         <div id="gmhDetalleSection">
@@ -1159,9 +1159,9 @@
                                 <thead>
                                 <tr>
                                     <th><span class="gmh-th-wrap"><span>Paciente</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Diagnóstico</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>DiagnÃ³stico</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>F. Global</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>F. Público</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>F. PÃºblico</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Hospital</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
@@ -1192,7 +1192,7 @@
 
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '-'}">Diagnóstico</span>
+                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '-'}">DiagnÃ³stico</span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1301,15 +1301,15 @@
                                     </td>
                                 </tr>
 
-                                <tr th:each="r,iter : ${filas}"
+                                <th:block th:each="r,iter : ${filas}">
+                                <tr
                                     th:if="${habitacionId == null and (iter.index == 0 or !#strings.equals(filas[iter.index-1].habitacionNombre, r.habitacionNombre))}">
                                     <td colspan="9" style="background:#f8fafc; font-weight:900; color:#0f172a; text-transform:uppercase; letter-spacing:.06em; padding:10px 12px;">
-                                        <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('Habitación ' + r.habitacionId) : '-')}">Habitación</span>
+                                        <span th:text="${r.habitacionNombre != null ? r.habitacionNombre : (r.habitacionId != null ? ('HabitaciÃ³n ' + r.habitacionId) : '-')}">HabitaciÃ³n</span>
                                     </td>
                                 </tr>
 
-                                <tr th:each="r,iter : ${filas}"
-                                    th:if="${habitacionId == null}">
+                                <tr th:if="${habitacionId == null}">
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
                                             <div>
@@ -1323,7 +1323,7 @@
 
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
-                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '-'}">Diagnóstico</span>
+                                            <span th:text="${r.diagnostico != null ? r.diagnostico : '-'}">DiagnÃ³stico</span>
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
@@ -1429,6 +1429,7 @@
                                         </div>
                                     </td>
                                 </tr>
+                                </th:block>
                                 </tbody>
                             </table>
                         </div>
@@ -1438,7 +1439,7 @@
                                 <thead>
                                 <tr>
                                     <th><span class="gmh-th-wrap"><span>Paciente</span><span class="gmh-th-sep">|</span></span></th>
-                                    <th><span class="gmh-th-wrap"><span>Método de Pago</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>MÃ©todo de Pago</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Total</span><span class="gmh-th-sep">|</span></span></th>
                                     <th><span class="gmh-th-wrap"><span>Acciones</span></span></th>
                                 </tr>
@@ -1450,14 +1451,15 @@
                                     </td>
                                 </tr>
 
-                                <tr th:each="c,iter : ${filasCobro}"
+                                <th:block th:each="c,iter : ${filasCobro}">
+                                <tr
                                     th:if="${habitacionId == null and (iter.index == 0 or !#strings.equals(filasCobro[iter.index-1].habitacionNombre, c.habitacionNombre))}">
                                     <td colspan="4" style="background:#f8fafc; font-weight:900; color:#0f172a; text-transform:uppercase; letter-spacing:.06em; padding:10px 12px;">
-                                        <span th:text="${c.habitacionNombre != null ? c.habitacionNombre : (c.habitacionId != null ? ('Habitación ' + c.habitacionId) : '-')}">Habitación</span>
+                                        <span th:text="${c.habitacionNombre != null ? c.habitacionNombre : (c.habitacionId != null ? ('HabitaciÃ³n ' + c.habitacionId) : '-')}">HabitaciÃ³n</span>
                                     </td>
                                 </tr>
 
-                                <tr th:each="c : ${filasCobro}">
+                                <tr>
                                     <td class="center">
                                         <div class="gmh-cell-wrap">
                                             <div>
@@ -1480,8 +1482,8 @@
 
                                                 <div class="muted"
                                                      th:if="${c.numeroTransaccion != null and !#strings.isEmpty(c.numeroTransaccion)}"
-                                                     th:text="${'Transacción: ' + c.numeroTransaccion}">
-                                                    Transacción
+                                                     th:text="${'TransacciÃ³n: ' + c.numeroTransaccion}">
+                                                    TransacciÃ³n
                                                 </div>
 
                                                 <div class="muted"
@@ -1521,6 +1523,7 @@
                                         </div>
                                     </td>
                                 </tr>
+                                </th:block>
                                 </tbody>
                             </table>
                         </div>
@@ -1795,6 +1798,7 @@
 </div>
 </body>
 </html>
+
 
 
 

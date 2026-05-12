@@ -3,6 +3,7 @@
 Objetivo: lectura diaria de bajo costo de tokens.
 
 - 2026-05-11: General/Backup añade programación semanal desde UI (día/hora) con guardado en config y opción de aplicar tarea automáticamente en el sistema.
+- 2026-05-12: Usuarios restaura visibilidad de acciones en `/usuarios` (Editar/Horarios/Sesiones/Eliminar) y asegura ancho mínimo de tabla para evitar recorte de la columna `Acciones`.
 - 2026-05-12: General/Backup migra a operación local descargable (sin dependencia operativa de OneDrive/rclone), con listado/restauración desde `backupRootLocal` y botón de descarga directa por punto.
 - 2026-05-12: Contabilidad agrega submodulo `Reporte de Insumos y Farmacia` (filtros tipo Excel, rango hoy-hoy, subtotal por paciente y exportes Excel/PDF) y unifica a verde oscuro el boton `Entrar` de `Honorarios Medicos`.
 - 2026-05-12: Contabilidad/Historial ajustan reporte de insumos (subtotal en primera línea, sin verde, cantidades enteras y columna `Inventario viene`), historial por habitación abre por defecto con todas las habitaciones y detalle Habitación/Emergencia cambia botones `Agendar procedimiento` + `Actualizar paciente` a rectangulares altos lado a lado.
@@ -124,3 +125,7 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 
 
 - 2026-05-11: Contabilidad mejora Excel de Gastos Internos con portada institucional (logo) y subtotales por categoria en Resumen/Detalle, ademas de toggle presionable en columna Categoria para subtotal dinamico en tabla.
+
+- 2026-05-12: Historial por habitación corrige render agrupado por habitación+pacientes (encabezado/filas en mismo bloque), recupera bandera esAdmin para acciones de eliminar y normaliza labels de método de pago; además filtro por habitación contempla IDs de fallback para cobros/resúmenes.
+
+- 2026-05-12: Backup General simplifica UI (sin estado de conexión), mantiene descarga local por punto y agrega restauración desde archivos/carpeta local con doble confirmación (RESTAURAR + SI RESTAURAR).
