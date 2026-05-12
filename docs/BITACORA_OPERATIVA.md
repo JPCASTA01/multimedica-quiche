@@ -134,3 +134,4 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-05-12: Historial por habitación corrige render agrupado por habitación+pacientes (encabezado/filas en mismo bloque), recupera bandera esAdmin para acciones de eliminar y normaliza labels de método de pago; además filtro por habitación contempla IDs de fallback para cobros/resúmenes.
 
 - 2026-05-12: Backup General simplifica UI (sin estado de conexión), mantiene descarga local por punto y agrega restauración desde archivos/carpeta local con doble confirmación (RESTAURAR + SI RESTAURAR).
+- 2026-05-12: Calendario evita 500 en /citas/calendario cargando doctorAgenda/doctor/paciente vía @EntityGraph en consulta de citas.

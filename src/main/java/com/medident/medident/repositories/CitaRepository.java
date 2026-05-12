@@ -2,6 +2,7 @@ package com.medident.medident.repositories;
 
 import com.medident.medident.model.Cita;
 import com.medident.medident.model.EstadoCita;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
@@ -27,5 +28,6 @@ public interface CitaRepository extends JpaRepository<Cita, Long>, JpaSpecificat
             EstadoCita estado
     );
 
+    @EntityGraph(attributePaths = {"paciente", "doctorAgenda", "doctor"})
     List<Cita> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(Long clinicaId, LocalDateTime start, LocalDateTime end);
 }

@@ -622,3 +622,5 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Decisiones: se elimina el bloque visual `Estado de conexión`; se conserva generación y descarga de backups por punto; se agrega endpoint `POST /general/backup/restore-local` que acepta archivo `.7z` directo o carpeta de archivos (detectando el `.7z`), ejecuta `restore.ps1` con archivo temporal y exige doble confirmación (`RESTAURAR` y `SI RESTAURAR`); se mantiene opción de restauración completa o solo documentos.
 - Pendientes: validación manual en navegador objetivo de soporte para selección de carpeta (`webkitdirectory`) y confirmación funcional con un backup real reciente.
 
+
+- 2026-05-12: Calendario (/citas/calendario) corrige error 500 por LazyInitializationException de Doctor al mapear citas. CitaRepository ahora usa EntityGraph con paciente, doctorAgenda y doctor en findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc para cargar relaciones dentro de la sesion activa. Validado con mvn -q -DskipTests compile OK.
