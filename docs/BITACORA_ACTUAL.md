@@ -624,3 +624,11 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 
 - 2026-05-12: Calendario (/citas/calendario) corrige error 500 por LazyInitializationException de Doctor al mapear citas. CitaRepository ahora usa EntityGraph con paciente, doctorAgenda y doctor en findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc para cargar relaciones dentro de la sesion activa. Validado con mvn -q -DskipTests compile OK.
+
+- 2026-05-12: Calendario refuerza fix de LazyInitializationException agregando @Transactional(readOnly=true) en GET /citas/calendario para mantener sesión activa durante el mapeo de Doctor/DoctorAgenda. Compilación: mvn -q -DskipTests compile OK.
+
+- 2026-05-12: Hotfix estabilidad post-hardening seguridad para errores 500 por LazyInitializationException en producción: FarmaciaAtencionController /farmacia/atencion se ejecuta en transacción de lectura; PacienteController /pacientes/{id}/historial se ejecuta en transacción readOnly; VentaFarmaciaRepository carga pagosDetalle con EntityGraph en consulta diaria. Compilación: mvn -q -DskipTests compile OK.
+
+- 2026-05-12: Hardening integral post-seguridad para eliminar 500 por bloqueos/validaciones y lazy loading: se habilita open-in-view en prod (con override por env), se alinea acceso web de /pacientes/** con roles operativos (MOD_EMERGENCIA_247 y MOD_GASTOS_MEDICOS), y se agrega GlobalExceptionHandler para traducir excepciones de negocio/permisos a 400/401/403/404 en lugar de 500 (JSON en API y redirect con flash en MVC). Compilación: mvn -q -DskipTests compile OK.
+
+- 2026-05-12: Ajuste final de GlobalExceptionHandler para manejar NoResourceFoundException como 404 (sin convertir a 500), preservando pruebas de autorización API y evitando falsos positivos de seguridad.

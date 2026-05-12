@@ -61,6 +61,7 @@ public class FarmaciaAtencionController {
     // VIEW
     // =========================
     @GetMapping("/atencion")
+    @Transactional
     public String atencion(@RequestParam(value = "fecha", required = false) String fechaStr,
                            Model model,
                            @AuthenticationPrincipal UserDetails userDetails) {

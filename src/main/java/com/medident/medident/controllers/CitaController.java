@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -83,6 +84,7 @@ public class CitaController {
     // Calendario (día/semana/mes) mostrando Consultas + Procedimientos
     // =========================================================
     @GetMapping("/calendario")
+    @Transactional(readOnly = true)
     public String calendario(
             @RequestParam(required = false) String view,   // dia | semana | mes
             @RequestParam(required = false) String fecha,  // yyyy-MM-dd

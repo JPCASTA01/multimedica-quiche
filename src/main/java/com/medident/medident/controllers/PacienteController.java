@@ -1372,6 +1372,7 @@ public class PacienteController {
 
     // ========= HISTORIAL (LISTA) =========
     @GetMapping("/pacientes/{id}/historial")
+    @Transactional(readOnly = true)
     public String historialPaciente(@PathVariable Long id, Model model) {
 
         Paciente paciente = getPacienteDeClinicaOrThrow(id);

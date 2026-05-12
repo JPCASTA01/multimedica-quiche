@@ -465,7 +465,12 @@ public class SecurityConfig {
 
                         .requestMatchers("/usuarios/**").hasAuthority("ROLE_ADMIN")
 
-                        .requestMatchers("/pacientes/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PACIENTES")
+                        .requestMatchers("/pacientes/**").hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_PACIENTES",
+                                "MOD_EMERGENCIA_247",
+                                "MOD_GASTOS_MEDICOS"
+                        )
                         .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
                         .requestMatchers("/cirugias/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIAS")
                         .requestMatchers(HttpMethod.GET, "/farmacia/transferencia/cuentas")

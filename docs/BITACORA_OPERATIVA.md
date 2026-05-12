@@ -135,3 +135,7 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 
 - 2026-05-12: Backup General simplifica UI (sin estado de conexión), mantiene descarga local por punto y agrega restauración desde archivos/carpeta local con doble confirmación (RESTAURAR + SI RESTAURAR).
 - 2026-05-12: Calendario evita 500 en /citas/calendario cargando doctorAgenda/doctor/paciente vía @EntityGraph en consulta de citas.
+- 2026-05-12: Calendario agrega @Transactional(readOnly=true) en /citas/calendario para evitar LazyInitializationException de Doctor en producción.
+- 2026-05-12: Hotfix de 500 post-seguridad en Farmacia y Historial de Paciente (transacciones readOnly + EntityGraph de pagosDetalle).
+- 2026-05-12: Arreglo integral post-seguridad: manejo global de excepciones (evita 500), permisos web de pacientes alineados y open-in-view habilitado en prod para estabilizar vistas.
+- 2026-05-12: Handler global corrige rutas no mapeadas a 404 para no romper validaciones de autorización API.
