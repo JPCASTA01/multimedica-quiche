@@ -21,4 +21,6 @@ public interface RegistroActividadRepository extends JpaRepository<RegistroActiv
             LocalDateTime fechaHora,
             String ip
     );
+
+    long countByAccionAndFechaHoraGreaterThanEqual(String accion, LocalDateTime fechaHora);
 }

@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$ConfigPath = "",
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$ForceFullBackup
 )
 
 Set-StrictMode -Version Latest
@@ -311,6 +312,9 @@ $storageOnly = $false
 if ($null -ne $script:Config.storageOnly) {
     $storageOnly = [bool]$script:Config.storageOnly
 }
+if ($ForceFullBackup) {
+    $storageOnly = $false
+}
 $cloudEnabled = $false
 $cloudProvider = ""
 $cloudRemote = ""
@@ -368,6 +372,9 @@ $manifest = [ordered]@{
 
 try {
     Write-Log -Level "INFO" -Message "Inicio backup: $backupName"
+    if ($ForceFullBackup) {
+        Write-Log -Level "INFO" -Message "ForceFullBackup activo: se incluye dump PostgreSQL."
+    }
     Disable-ProblematicProxy
     if ($DryRun) {
         Write-Log -Level "WARN" -Message "Ejecucion en modo DryRun (no sube ni cifra)."

@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Backup General - Multimedica Quiche', 'General', 'general', ~{::content})}">
+
+<th:block th:fragment="content">
+    <style>
+        .backup-shell { max-width: 1280px; margin: 0 auto; }
+        .backup-card { border-radius: 20px; padding: 24px; box-shadow: 0 10px 26px rgba(15, 23, 42, .07); }
+        .backup-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+        .backup-header h1 { margin: 0; color: #0f172a; font-size: 2rem; font-weight: 900; }
+        .backup-header p { margin: 8px 0 0; color: #475569; max-width: 780px; }
+        .backup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .panel { background: #fff; border: 1px solid #dbe2ea; border-radius: 16px; padding: 18px; }
+        .panel h3 { margin: 0 0 10px; font-size: 1.1rem; color: #0b1f3a; }
+        .meta-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+        .meta-list li { color: #334155; font-size: .95rem; }
+        .status-ok { color: #166534; font-weight: 700; }
+        .status-ko { color: #991b1b; font-weight: 700; }
+        .warn-box { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+        .btn-main { background: #0b1f3a !important; color: #fff !important; border: 1px solid #0b1f3a !important; }
+        .btn-main:hover { background: #16204a !important; border-color: #16204a !important; }
+        .table-wrap { margin-top: 16px; border: 1px solid #dbe2ea; border-radius: 14px; overflow: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 720px; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; font-size: .93rem; }
+        th { text-align: left; color: #0f172a; background: #f8fafc; }
+        .flash-ok { border: 1px solid #86efac; background: #f0fdf4; color: #166534; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+        .flash-error { border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+        .form-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .form-inline select, .form-inline input { min-width: 180px; }
+
+        @media (max-width: 980px) {
+            .backup-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+
+    <div class="card backup-shell backup-card">
+        <div class="backup-header">
+            <div>
+                <h1>Backup General</h1>
+                <p>Respaldo integral del sistema con opción de restauración por punto. Este flujo usa el módulo operativo de <code>ops/backup</code> y almacena artefactos en OneDrive.</p>
+            </div>
+            <a class="btn btn-main" th:href="@{/general}">Volver a General</a>
+        </div>
+
+        <div th:if="${backupOk}" class="flash-ok" th:text="${backupOk}"></div>
+        <div th:if="${backupError}" class="flash-error" th:text="${backupError}"></div>
+
+        <div class="backup-grid">
+            <section class="panel">
+                <h3>Estado de conexión</h3>
+                <ul class="meta-list">
+                    <li>Ruta OneDrive: <code th:text="${oneDriveRoot}"></code></li>
+                    <li>
+                        OneDrive disponible:
+                        <span th:classappend="${oneDriveAvailable} ? 'status-ok' : 'status-ko'" th:text="${oneDriveAvailable} ? 'SI' : 'NO'"></span>
+                    </li>
+                    <li>Remote rclone: <code th:text="${rcloneRemote}"></code></li>
+                    <li>
+                        rclone disponible:
+                        <span th:classappend="${rcloneAvailable} ? 'status-ok' : 'status-ko'" th:text="${rcloneAvailable} ? 'SI' : 'NO'"></span>
+                    </li>
+                </ul>
+                <div class="warn-box">
+                    Este módulo ejecuta backup integral (base de datos + documentos) y conserva artefactos identificados por punto.
+                </div>
+            </section>
+
+            <section class="panel">
+                <h3>Acciones</h3>
+                <form th:action="@{/general/backup/schedule}" method="post" class="form-inline" style="margin-bottom:12px;">
+                    <select name="dayOfWeek" required>
+                        <option th:each="d : ${dayOptions}" th:value="${d}" th:text="${d}" th:selected="${d == scheduleDayOfWeek}"></option>
+                    </select>
+                    <input type="time" name="time" th:value="${scheduleTime}" required>
+                    <label style="display:flex;align-items:center;gap:6px;font-size:.9rem;color:#334155;">
+                        <input type="checkbox" name="applyNow" value="true" checked>
+                        Aplicar ahora en el sistema
+                    </label>
+                    <button class="btn btn-main" type="submit">Guardar Programación</button>
+                </form>
+
+                <form th:action="@{/general/backup/run}" method="post">
+                    <div class="btn-row">
+                        <button class="btn btn-main" type="submit">Ejecutar Backup General Ahora</button>
+                    </div>
+                </form>
+
+                <hr>
+
+                <form th:action="@{/general/backup/restore}" method="post" class="form-inline">
+                    <select name="archiveName" required>
+                        <option value="">Seleccionar punto de restauración...</option>
+                        <option th:each="p : ${backupPoints}" th:value="${p.archiveName}" th:text="${p.archiveName}"></option>
+                    </select>
+
+                    <select name="restoreMode" required>
+                        <option value="COMPLETO">Restauración completa</option>
+                        <option value="DOCUMENTOS">Solo documentos</option>
+                    </select>
+
+                    <input type="text" name="confirmText" placeholder="Escribe RESTAURAR" required>
+                    <button class="btn btn-danger" type="submit">Restaurar Punto</button>
+                </form>
+                <div class="warn-box">La restauración es una operación sensible. Verifica ventana de mantenimiento antes de ejecutarla.</div>
+            </section>
+        </div>
+
+        <section class="panel" style="margin-top:16px;">
+            <h3>Puntos de restauración detectados</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Archivo</th>
+                        <th>Tamaño</th>
+                        <th>Última actualización</th>
+                        <th>Checksum</th>
+                        <th>Manifest</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(backupPoints)}">
+                        <td colspan="5">No se encontraron backups en la ruta OneDrive configurada.</td>
+                    </tr>
+                    <tr th:each="p : ${backupPoints}">
+                        <td th:text="${p.archiveName}"></td>
+                        <td th:text="${p.sizeText}"></td>
+                        <td th:text="${p.updatedAt}"></td>
+                        <td>
+                            <span th:classappend="${p.checksumFound} ? 'status-ok' : 'status-ko'" th:text="${p.checksumFound} ? 'OK' : 'FALTA'"></span>
+                        </td>
+                        <td>
+                            <span th:classappend="${p.manifestFound} ? 'status-ok' : 'status-ko'" th:text="${p.manifestFound} ? 'OK' : 'FALTA'"></span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</th:block>
+</html>

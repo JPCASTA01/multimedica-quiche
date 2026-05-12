@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page('Registro de Actividad - Multimedica Quiche', 'General', 'general', ~{::content})}">
 
@@ -36,6 +36,18 @@
                 .summary-label{ font-size:.84rem; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#64748b; }
                 .summary-value{ margin-top:8px; font-size:2rem; font-weight:900; color:#0f172a; line-height:1; }
                 .summary-sub{ margin-top:8px; color:#475569; font-size:.93rem; line-height:1.4; }
+                .security-insights{ margin-bottom:18px; padding:18px 20px; background:#fff; border:1px solid #dbe3ef; border-radius:24px; box-shadow:0 10px 30px rgba(15,23,42,.05); }
+                .security-insights-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:14px; }
+                .insight-card{ border:1px solid #dbe3ef; border-radius:16px; padding:12px; background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); min-height:116px; }
+                .insight-label{ font-size:.78rem; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:#64748b; }
+                .insight-value{ margin-top:6px; font-size:1.6rem; font-weight:900; color:#0f172a; line-height:1.1; }
+                .insight-value.alert-high{ color:#92400e; }
+                .insight-value.alert-critical{ color:#991b1b; }
+                .insight-hint{ margin-top:6px; font-size:.8rem; color:#64748b; }
+                .insight-hint strong{ color:#334155; }
+                .insight-list{ margin:8px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+                .insight-list li{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:.86rem; color:#334155; }
+                .insight-pill{ display:inline-flex; align-items:center; justify-content:center; min-width:28px; padding:2px 8px; border-radius:999px; background:rgba(153,27,27,.1); border:1px solid rgba(153,27,27,.18); color:#991b1b; font-weight:900; font-size:.75rem; }
                 .active-users-panel{ margin-bottom:18px; padding:18px 20px; background:#fff; border:1px solid #dbe3ef; border-radius:24px; box-shadow:0 10px 30px rgba(15,23,42,.05); }
                 .panel-head h3{ margin:0; font-size:1.08rem; font-weight:900; color:#0f172a; }
                 .panel-head p{ margin:6px 0 0; color:#64748b; }
@@ -83,10 +95,11 @@
                 .badge-logout{ background:rgba(29,78,216,.10); color:#1d4ed8; border-color:rgba(29,78,216,.16); }
                 .badge-denied{ background:rgba(127,29,29,.10); color:#7f1d1d; border-color:rgba(127,29,29,.16); }
                 .badge-blocked{ background:rgba(153,27,27,.14); color:#991b1b; border-color:rgba(153,27,27,.18); }
+                .badge-api-limit{ background:rgba(190,24,93,.13); color:#9d174d; border-color:rgba(190,24,93,.2); }
                 .empty-state{ border:1px dashed var(--border); border-radius:16px; padding:28px 18px; text-align:center; color:var(--muted); background:#fff; }
                 .empty-state-soft{ margin-top:14px; background:#f8fafc; }
                 @media (max-width: 1500px){ .active-user-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
-                @media (max-width: 1280px){ .activity-summary-grid{ grid-template-columns:1fr; } .active-user-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); } .actividad-table-wrap{ overflow-x:auto; } .actividad-table{ min-width:1120px; } }
+                @media (max-width: 1280px){ .activity-summary-grid{ grid-template-columns:1fr; } .security-insights-grid{ grid-template-columns:1fr; } .active-user-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); } .actividad-table-wrap{ overflow-x:auto; } .actividad-table{ min-width:1120px; } }
                 @media (max-width: 768px){
                     .actividad-actions{ width:100%; }
                     .actividad-actions .btn, .actividad-actions button{ width:100%; }
@@ -143,6 +156,48 @@
                                 </div>
                             </div>
                             <div class="active-user-role" th:text="${u.rol}">ROL</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="security-insights">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Señales de Seguridad API</h3>
+                            <p>Resumen operativo de bloqueos para monitoreo rapido.</p>
+                        </div>
+                    </div>
+                    <div class="security-insights-grid">
+                        <div class="insight-card">
+                            <div class="insight-label">Bloqueos (24h)</div>
+                            <div class="insight-value"
+                                 th:classappend="${apiRateLimitSeverity == 'critical'} ? ' alert-critical' : (${apiRateLimitSeverity == 'high'} ? ' alert-high' : '')"
+                                 th:text="${totalApiRateLimit24h}">0</div>
+                            <div class="insight-hint">
+                                Umbrales:
+                                <strong th:text="${apiRateLimitHighThreshold24h}">50</strong> alto /
+                                <strong th:text="${apiRateLimitCriticalThreshold24h}">120</strong> critico
+                            </div>
+                        </div>
+                        <div class="insight-card">
+                            <div class="insight-label">Top endpoints</div>
+                            <ul class="insight-list" th:if="${topApiEndpoints != null and !#lists.isEmpty(topApiEndpoints)}">
+                                <li th:each="e : ${topApiEndpoints}">
+                                    <span th:text="${e.label}">/api/pacientes</span>
+                                    <span class="insight-pill" th:text="${e.total}">0</span>
+                                </li>
+                            </ul>
+                            <div class="summary-sub" th:if="${topApiEndpoints == null or #lists.isEmpty(topApiEndpoints)}">Sin bloqueos en el periodo filtrado.</div>
+                        </div>
+                        <div class="insight-card">
+                            <div class="insight-label">Top IPs</div>
+                            <ul class="insight-list" th:if="${topApiIps != null and !#lists.isEmpty(topApiIps)}">
+                                <li th:each="e : ${topApiIps}">
+                                    <span th:text="${e.label}">192.168.1.10</span>
+                                    <span class="insight-pill" th:text="${e.total}">0</span>
+                                </li>
+                            </ul>
+                            <div class="summary-sub" th:if="${topApiIps == null or #lists.isEmpty(topApiIps)}">Sin IPs bloqueadas en el periodo filtrado.</div>
                         </div>
                     </div>
                 </div>
@@ -254,6 +309,7 @@
                                 <span class="badge badge-logout" th:if="${r.tipoEvento == 'LOGOUT'}" th:text="${r.tipoEvento}">LOGOUT</span>
                                 <span class="badge badge-denied" th:if="${r.tipoEvento == 'ACCESO_DENEGADO'}" th:text="${r.tipoEvento}">ACCESO_DENEGADO</span>
                                 <span class="badge badge-blocked" th:if="${r.tipoEvento == 'BLOQUEO'}" th:text="${r.tipoEvento}">BLOQUEO</span>
+                                <span class="badge badge-api-limit" th:if="${r.tipoEvento == 'API_RATE_LIMIT'}" th:text="${r.tipoEvento}">API_RATE_LIMIT</span>
                             </td>
                             <td class="col-sep">|</td>
                             <td class="td-detalle" th:text="${r.detalle}">Detalle</td>
@@ -395,3 +451,4 @@
     </div>
 </div>
  </html>
+

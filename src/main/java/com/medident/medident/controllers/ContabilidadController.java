@@ -16,6 +16,7 @@ import com.medident.medident.repositories.NominaPagoHistorialRepository;
 import com.medident.medident.services.ContabilidadHonorariosService;
 import com.medident.medident.services.ContabilidadGastosInternosService;
 import com.medident.medident.services.ContabilidadNominaService;
+import com.medident.medident.services.ContabilidadReporteInsumosFarmaciaService;
 import com.medident.medident.services.ContabilidadReporteMensualService;
 import com.medident.medident.services.NominaBoletaEmailService;
 import com.medident.medident.services.NominaBoletaPdfService;
@@ -81,6 +82,7 @@ public class ContabilidadController {
     private final ContabilidadHonorariosService contabilidadHonorariosService;
     private final ContabilidadGastosInternosService contabilidadGastosInternosService;
     private final ContabilidadNominaService contabilidadNominaService;
+    private final ContabilidadReporteInsumosFarmaciaService contabilidadReporteInsumosFarmaciaService;
     private final ContabilidadReporteMensualService contabilidadReporteMensualService;
     private final NominaPagoHistorialRepository nominaPagoHistorialRepository;
     private final NominaBoletaPdfService nominaBoletaPdfService;
@@ -89,6 +91,7 @@ public class ContabilidadController {
     public ContabilidadController(ContabilidadHonorariosService contabilidadHonorariosService,
                                   ContabilidadGastosInternosService contabilidadGastosInternosService,
                                   ContabilidadNominaService contabilidadNominaService,
+                                  ContabilidadReporteInsumosFarmaciaService contabilidadReporteInsumosFarmaciaService,
                                   ContabilidadReporteMensualService contabilidadReporteMensualService,
                                   NominaPagoHistorialRepository nominaPagoHistorialRepository,
                                   NominaBoletaPdfService nominaBoletaPdfService,
@@ -96,6 +99,7 @@ public class ContabilidadController {
         this.contabilidadHonorariosService = contabilidadHonorariosService;
         this.contabilidadGastosInternosService = contabilidadGastosInternosService;
         this.contabilidadNominaService = contabilidadNominaService;
+        this.contabilidadReporteInsumosFarmaciaService = contabilidadReporteInsumosFarmaciaService;
         this.contabilidadReporteMensualService = contabilidadReporteMensualService;
         this.nominaPagoHistorialRepository = nominaPagoHistorialRepository;
         this.nominaBoletaPdfService = nominaBoletaPdfService;
@@ -624,12 +628,33 @@ public class ContabilidadController {
             var sheetResumen = workbook.createSheet("Resumen");
             var sheetDetalle = workbook.createSheet("Detalle");
 
+            sheetResumen.setDisplayGridlines(false);
+            sheetDetalle.setDisplayGridlines(false);
+            addReporteMensualLogo(workbook, sheetResumen);
+
             CellStyle titleStyle = workbook.createCellStyle();
-            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            titleStyle.setAlignment(HorizontalAlignment.LEFT);
+            titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            titleStyle.setFillForegroundColor(new XSSFColor(Color.decode("#0B1F3A"), null));
+            titleStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
             Font titleFont = workbook.createFont();
             titleFont.setBold(true);
+            titleFont.setColor(org.apache.poi.ss.usermodel.IndexedColors.WHITE.getIndex());
             titleFont.setFontHeightInPoints((short) 14);
             titleStyle.setFont(titleFont);
+            applyBorders((XSSFCellStyle) titleStyle, "#0B1F3A", BorderStyle.THIN);
+
+            CellStyle subtitleStyle = workbook.createCellStyle();
+            subtitleStyle.setAlignment(HorizontalAlignment.LEFT);
+            subtitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            subtitleStyle.setFillForegroundColor(new XSSFColor(Color.decode("#E9EEF5"), null));
+            subtitleStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font subtitleFont = workbook.createFont();
+            subtitleFont.setBold(true);
+            subtitleFont.setColor(org.apache.poi.ss.usermodel.IndexedColors.BLACK.getIndex());
+            subtitleFont.setFontHeightInPoints((short) 10);
+            subtitleStyle.setFont(subtitleFont);
+            applyBorders((XSSFCellStyle) subtitleStyle, "#D1D9E6", BorderStyle.THIN);
 
             CellStyle headerStyle = workbook.createCellStyle();
             headerStyle.setAlignment(HorizontalAlignment.CENTER);
@@ -656,20 +681,56 @@ public class ContabilidadController {
             moneyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
             moneyStyle.setAlignment(HorizontalAlignment.RIGHT);
 
+            CellStyle subtotalLabelStyle = workbook.createCellStyle();
+            subtotalLabelStyle.cloneStyleFrom(headerStyle);
+            subtotalLabelStyle.setAlignment(HorizontalAlignment.LEFT);
+            subtotalLabelStyle.setFillForegroundColor(new XSSFColor(Color.decode("#214535"), null));
+            subtotalLabelStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            applyBorders((XSSFCellStyle) subtotalLabelStyle, "#214535", BorderStyle.THIN);
+
+            CellStyle subtotalMoneyStyle = workbook.createCellStyle();
+            subtotalMoneyStyle.cloneStyleFrom(subtotalLabelStyle);
+            subtotalMoneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            subtotalMoneyStyle.setDataFormat(workbook.createDataFormat().getFormat("\"Q\" #,##0.00"));
+
             int resumenRow = 0;
             var t0 = sheetResumen.createRow(resumenRow++);
-            t0.createCell(0).setCellValue("REPORTE DE GASTOS INTERNOS - MULTIMEDICA QUICHE");
+            t0.createCell(0).setCellValue("Reporte de Gastos Internos - Multimedica Quiche");
             t0.getCell(0).setCellStyle(titleStyle);
-            sheetResumen.addMergedRegion(new CellRangeAddress(0, 0, 0, 3));
+            sheetResumen.addMergedRegion(new CellRangeAddress(0, 0, 2, 6));
+
+            var t1 = sheetResumen.createRow(resumenRow++);
+            t1.createCell(0).setCellValue("Periodo: " + reporte.dashboard().tituloPeriodo());
+            t1.getCell(0).setCellStyle(subtitleStyle);
+            sheetResumen.addMergedRegion(new CellRangeAddress(1, 1, 2, 6));
+
+            var t2 = sheetResumen.createRow(resumenRow++);
+            t2.createCell(0).setCellValue("Generado: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+            t2.getCell(0).setCellStyle(subtitleStyle);
+            sheetResumen.addMergedRegion(new CellRangeAddress(2, 2, 2, 6));
 
             resumenRow++;
-            resumenRow = writeResumenRow(sheetResumen, resumenRow, "Periodo", BigDecimal.ZERO, textCellStyle);
-            sheetResumen.getRow(resumenRow - 1).getCell(1).setCellValue(reporte.dashboard().tituloPeriodo());
-
             resumenRow = writeResumenRow(sheetResumen, resumenRow, "Total Gastado", totalFiltrado, moneyStyle);
             resumenRow = writeResumenRow(sheetResumen, resumenRow, "Registros", BigDecimal.valueOf(filas.size()), textCellStyle);
             resumenRow = writeResumenRow(sheetResumen, resumenRow, "Proveedores Unicos", BigDecimal.valueOf(reporte.dashboard().proveedoresUnicos()), textCellStyle);
             resumenRow = writeResumenRow(sheetResumen, resumenRow, "Ticket Promedio", reporte.dashboard().ticketPromedio(), moneyStyle);
+
+            Map<String, BigDecimal> subtotalesCategoria = new LinkedHashMap<>();
+            for (ContabilidadGastosInternosService.ReporteGastosInternosFila fila : filas) {
+                String categoria = nonNull(fila.categoria()).isBlank() ? "SIN CATEGORIA" : nonNull(fila.categoria());
+                subtotalesCategoria.merge(categoria, nvl(fila.monto()), BigDecimal::add);
+            }
+            resumenRow += 2;
+            var subtotalHeader = sheetResumen.createRow(resumenRow++);
+            subtotalHeader.createCell(0).setCellValue("Subtotales por categoria");
+            subtotalHeader.getCell(0).setCellStyle(headerStyle);
+            sheetResumen.addMergedRegion(new CellRangeAddress(subtotalHeader.getRowNum(), subtotalHeader.getRowNum(), 0, 3));
+            for (Map.Entry<String, BigDecimal> entry : subtotalesCategoria.entrySet()) {
+                var r = sheetResumen.createRow(resumenRow++);
+                r.createCell(0).setCellValue(entry.getKey());
+                r.getCell(0).setCellStyle(textCellStyle);
+                setMoneyCell(r, 1, entry.getValue(), moneyStyle);
+            }
 
             String[] headers = {"Fecha", "Proveedor", "Metodo", "F/R", "Categoria", "Descripcion", "Monto"};
             var headerRow = sheetDetalle.createRow(0);
@@ -678,21 +739,36 @@ public class ContabilidadController {
                 headerRow.getCell(i).setCellStyle(headerStyle);
             }
 
+            Map<String, List<ContabilidadGastosInternosService.ReporteGastosInternosFila>> filasPorCategoria = new LinkedHashMap<>();
+            for (ContabilidadGastosInternosService.ReporteGastosInternosFila fila : filas) {
+                String categoria = nonNull(fila.categoria()).isBlank() ? "SIN CATEGORIA" : nonNull(fila.categoria());
+                filasPorCategoria.computeIfAbsent(categoria, key -> new ArrayList<>()).add(fila);
+            }
+
             int rowIdx = 1;
             DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-            for (ContabilidadGastosInternosService.ReporteGastosInternosFila fila : filas) {
-                var row = sheetDetalle.createRow(rowIdx++);
-                row.createCell(0).setCellValue(fila.fechaRegistro() == null ? "" : fila.fechaRegistro().format(fmt));
-                row.createCell(1).setCellValue(nonNull(fila.proveedor()));
-                row.createCell(2).setCellValue(nonNull(fila.metodo()));
-                row.createCell(3).setCellValue(nonNull(fila.tipoComprobante()));
-                row.createCell(4).setCellValue(nonNull(fila.categoria()));
-                row.createCell(5).setCellValue(nonNull(fila.descripcion()));
-                setMoneyCell(row, 6, fila.monto(), moneyStyle);
+            for (Map.Entry<String, List<ContabilidadGastosInternosService.ReporteGastosInternosFila>> entry : filasPorCategoria.entrySet()) {
+                BigDecimal subtotalCategoria = BigDecimal.ZERO;
+                for (ContabilidadGastosInternosService.ReporteGastosInternosFila fila : entry.getValue()) {
+                    var row = sheetDetalle.createRow(rowIdx++);
+                    row.createCell(0).setCellValue(fila.fechaRegistro() == null ? "" : fila.fechaRegistro().format(fmt));
+                    row.createCell(1).setCellValue(nonNull(fila.proveedor()));
+                    row.createCell(2).setCellValue(nonNull(fila.metodo()));
+                    row.createCell(3).setCellValue(nonNull(fila.tipoComprobante()));
+                    row.createCell(4).setCellValue(nonNull(fila.categoria()));
+                    row.createCell(5).setCellValue(nonNull(fila.descripcion()));
+                    setMoneyCell(row, 6, fila.monto(), moneyStyle);
 
-                for (int i = 0; i <= 5; i++) {
-                    row.getCell(i).setCellStyle(textCellStyle);
+                    for (int i = 0; i <= 5; i++) {
+                        row.getCell(i).setCellStyle(textCellStyle);
+                    }
+                    subtotalCategoria = subtotalCategoria.add(nvl(fila.monto()));
                 }
+                var subtotalRow = sheetDetalle.createRow(rowIdx++);
+                subtotalRow.createCell(0).setCellValue("Subtotal categoria: " + entry.getKey());
+                subtotalRow.getCell(0).setCellStyle(subtotalLabelStyle);
+                sheetDetalle.addMergedRegion(new CellRangeAddress(subtotalRow.getRowNum(), subtotalRow.getRowNum(), 0, 5));
+                setMoneyCell(subtotalRow, 6, subtotalCategoria, subtotalMoneyStyle);
             }
 
             for (int i = 0; i < 7; i++) {
@@ -778,6 +854,248 @@ public class ContabilidadController {
             document.close();
 
             String filename = buildReporteGastosInternosFileName(mes) + ".pdf";
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(out.toByteArray());
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @GetMapping("/reporte-insumos-farmacia")
+    public String reporteInsumosFarmacia(
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5,
+            Model model
+    ) {
+        LocalDate hoy = LocalDate.now();
+        LocalDate desde = parseDateOrDefault(desdeStr, hoy);
+        LocalDate hasta = parseDateOrDefault(hastaStr, hoy);
+        if (hasta.isBefore(desde)) {
+            LocalDate tmp = desde;
+            desde = hasta;
+            hasta = tmp;
+        }
+
+        ContabilidadReporteInsumosFarmaciaService.ReporteResultado reporte =
+                contabilidadReporteInsumosFarmaciaService.generarReporte(desde, hasta);
+        List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filasFiltradas =
+                applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5);
+        List<ReporteInsumosFarmaciaVistaRow> filasVista = buildReporteInsumosFarmaciaVistaRows(filasFiltradas);
+        BigDecimal totalFiltrado = sumCantidadReporteInsumosFarmacia(filasFiltradas);
+        Map<String, String> filtrosTabla = buildTableFiltersMapReporteInsumosFarmacia(tf0, tf1, tf2, tf3, tf4, tf5);
+
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
+        model.addAttribute("dashboard", reporte.dashboard());
+        model.addAttribute("filas", filasVista);
+        model.addAttribute("registrosFiltrados", filasFiltradas.size());
+        model.addAttribute("totalFiltrado", totalFiltrado);
+        model.addAttribute("excelUrl", buildReporteInsumosFarmaciaExportUrl("excel", desde, hasta, filtrosTabla));
+        model.addAttribute("pdfUrl", buildReporteInsumosFarmaciaExportUrl("pdf", desde, hasta, filtrosTabla));
+        return "contabilidad/reporte-insumos-farmacia";
+    }
+
+    @GetMapping("/reporte-insumos-farmacia/excel")
+    public ResponseEntity<byte[]> exportarReporteInsumosFarmaciaExcel(
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5
+    ) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            LocalDate hoy = LocalDate.now();
+            LocalDate desde = parseDateOrDefault(desdeStr, hoy);
+            LocalDate hasta = parseDateOrDefault(hastaStr, hoy);
+            if (hasta.isBefore(desde)) {
+                LocalDate tmp = desde;
+                desde = hasta;
+                hasta = tmp;
+            }
+
+            ContabilidadReporteInsumosFarmaciaService.ReporteResultado reporte =
+                    contabilidadReporteInsumosFarmaciaService.generarReporte(desde, hasta);
+            List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filasFiltradas =
+                    applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5);
+            List<ReporteInsumosFarmaciaVistaRow> filasVista = buildReporteInsumosFarmaciaVistaRows(filasFiltradas);
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.DARK_BLUE.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(org.apache.poi.ss.usermodel.IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+            headerStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            CellStyle textCellStyle = workbook.createCellStyle();
+            textCellStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            textCellStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            textCellStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            textCellStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            CellStyle boldTextCellStyle = workbook.createCellStyle();
+            boldTextCellStyle.cloneStyleFrom(textCellStyle);
+            Font boldFont = workbook.createFont();
+            boldFont.setBold(true);
+            boldTextCellStyle.setFont(boldFont);
+
+            CellStyle subtotalLabelStyle = workbook.createCellStyle();
+            subtotalLabelStyle.cloneStyleFrom(headerStyle);
+            subtotalLabelStyle.setAlignment(HorizontalAlignment.LEFT);
+            subtotalLabelStyle.setFillForegroundColor(new XSSFColor(Color.decode("#214535"), null));
+            subtotalLabelStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            applyBorders((XSSFCellStyle) subtotalLabelStyle, "#214535", BorderStyle.THIN);
+
+            CellStyle qtyStyle = workbook.createCellStyle();
+            qtyStyle.cloneStyleFrom(textCellStyle);
+            qtyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
+            qtyStyle.setAlignment(HorizontalAlignment.RIGHT);
+
+            CellStyle subtotalQtyStyle = workbook.createCellStyle();
+            subtotalQtyStyle.cloneStyleFrom(subtotalLabelStyle);
+            subtotalQtyStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
+            subtotalQtyStyle.setAlignment(HorizontalAlignment.RIGHT);
+
+            var sheet = workbook.createSheet("Detalle");
+            String[] headers = {"Fecha", "Paciente", "Habitacion", "Tipo", "Nombre", "Cantidad"};
+            var headerRow = sheet.createRow(0);
+            for (int i = 0; i < headers.length; i++) {
+                headerRow.createCell(i).setCellValue(headers[i]);
+                headerRow.getCell(i).setCellStyle(headerStyle);
+            }
+
+            int rowIdx = 1;
+            for (ReporteInsumosFarmaciaVistaRow fila : filasVista) {
+                var row = sheet.createRow(rowIdx++);
+                if (fila.subtotal()) {
+                    row.createCell(0).setCellValue("Subtotal paciente: " + nonNull(fila.paciente()));
+                    row.getCell(0).setCellStyle(subtotalLabelStyle);
+                    sheet.addMergedRegion(new CellRangeAddress(row.getRowNum(), row.getRowNum(), 0, 4));
+                    setMoneyCell(row, 5, fila.cantidad(), subtotalQtyStyle);
+                    continue;
+                }
+
+                row.createCell(0).setCellValue(fila.mostrarContexto() ? formatDateTime(fila.fecha()) : "");
+                row.createCell(1).setCellValue(fila.mostrarContexto() ? nonNull(fila.paciente()) : "");
+                row.createCell(2).setCellValue(fila.mostrarContexto() ? nonNull(fila.habitacion()) : "");
+                row.createCell(3).setCellValue(nonNull(fila.tipo()));
+                row.createCell(4).setCellValue(nonNull(fila.nombre()));
+                setMoneyCell(row, 5, fila.cantidad(), qtyStyle);
+
+                for (int i = 0; i <= 4; i++) {
+                    row.getCell(i).setCellStyle(fila.mostrarContexto() ? boldTextCellStyle : textCellStyle);
+                }
+            }
+
+            for (int i = 0; i < 6; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            String filename = "Reporte Insumos y Farmacia - Multimedica Quiche.xlsx";
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(out.toByteArray());
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @GetMapping("/reporte-insumos-farmacia/pdf")
+    public ResponseEntity<byte[]> exportarReporteInsumosFarmaciaPdf(
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "tf0", required = false) String tf0,
+            @RequestParam(value = "tf1", required = false) String tf1,
+            @RequestParam(value = "tf2", required = false) String tf2,
+            @RequestParam(value = "tf3", required = false) String tf3,
+            @RequestParam(value = "tf4", required = false) String tf4,
+            @RequestParam(value = "tf5", required = false) String tf5
+    ) {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            LocalDate hoy = LocalDate.now();
+            LocalDate desde = parseDateOrDefault(desdeStr, hoy);
+            LocalDate hasta = parseDateOrDefault(hastaStr, hoy);
+            if (hasta.isBefore(desde)) {
+                LocalDate tmp = desde;
+                desde = hasta;
+                hasta = tmp;
+            }
+
+            ContabilidadReporteInsumosFarmaciaService.ReporteResultado reporte =
+                    contabilidadReporteInsumosFarmaciaService.generarReporte(desde, hasta);
+            List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filasFiltradas =
+                    applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5);
+            List<ReporteInsumosFarmaciaVistaRow> filasVista = buildReporteInsumosFarmaciaVistaRows(filasFiltradas);
+            BigDecimal totalFiltrado = sumCantidadReporteInsumosFarmacia(filasFiltradas);
+
+            Document document = new Document(PageSize.A4.rotate(), 18f, 18f, 20f, 18f);
+            PdfWriter.getInstance(document, out);
+            document.open();
+            PdfEstiloInstitucional.addLogoSiDisponible(document, 130f, 48f, Element.ALIGN_CENTER);
+            document.add(new Paragraph(" "));
+
+            com.itextpdf.text.Font titleFont = PdfEstiloInstitucional.titulo(15);
+            com.itextpdf.text.Font headerFont = PdfEstiloInstitucional.encabezadoTabla(9);
+            com.itextpdf.text.Font cellFont = PdfEstiloInstitucional.normal(8);
+            com.itextpdf.text.Font cellBoldFont = PdfEstiloInstitucional.encabezadoTabla(8);
+
+            Paragraph title = new Paragraph("Reporte de Insumos y Farmacia", titleFont);
+            title.setAlignment(Element.ALIGN_CENTER);
+            document.add(title);
+            Paragraph subtitle = new Paragraph("Periodo: " + desde + " a " + hasta, cellFont);
+            subtitle.setAlignment(Element.ALIGN_CENTER);
+            subtitle.setSpacingAfter(8f);
+            document.add(subtitle);
+
+            PdfPTable table = new PdfPTable(new float[]{1.4f, 2.4f, 1.4f, 1.4f, 2.5f, 1f});
+            table.setWidthPercentage(100f);
+            String[] headers = {"Fecha", "Paciente", "Habitacion", "Tipo", "Nombre", "Cantidad"};
+            for (String h : headers) {
+                addPdfHeader(table, h, headerFont);
+            }
+
+            for (ReporteInsumosFarmaciaVistaRow fila : filasVista) {
+                if (fila.subtotal()) {
+                    addPdfSpanCell(table, "Subtotal paciente: " + nonNull(fila.paciente()), cellBoldFont, Element.ALIGN_LEFT, 5, new BaseColor(226, 240, 229));
+                    addPdfCell(table, formatMoneyNumber(fila.cantidad()), cellBoldFont, Element.ALIGN_RIGHT, new BaseColor(226, 240, 229));
+                    continue;
+                }
+                com.itextpdf.text.Font font = fila.mostrarContexto() ? cellBoldFont : cellFont;
+                addPdfCell(table, fila.mostrarContexto() ? formatDateTime(fila.fecha()) : "", font, Element.ALIGN_LEFT);
+                addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.paciente()) : "", font, Element.ALIGN_LEFT);
+                addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.habitacion()) : "", font, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.tipo()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, nonNull(fila.nombre()), cellFont, Element.ALIGN_LEFT);
+                addPdfCell(table, formatMoneyNumber(fila.cantidad()), cellFont, Element.ALIGN_RIGHT);
+            }
+            document.add(table);
+
+            Paragraph total = new Paragraph("Total cantidad filtrada: " + formatMoneyNumber(totalFiltrado), titleFont);
+            total.setAlignment(Element.ALIGN_RIGHT);
+            total.setSpacingBefore(8f);
+            document.add(total);
+            document.close();
+
+            String filename = "Reporte Insumos y Farmacia - Multimedica Quiche.pdf";
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
                     .contentType(MediaType.APPLICATION_PDF)
@@ -2185,6 +2503,151 @@ public class ContabilidadController {
         return total;
     }
 
+    private String buildReporteInsumosFarmaciaExportUrl(String formato,
+                                                         LocalDate desde,
+                                                         LocalDate hasta,
+                                                         Map<String, String> tableFilters) {
+        LocalDate desdeSafe = desde == null ? LocalDate.now() : desde;
+        LocalDate hastaSafe = hasta == null ? LocalDate.now() : hasta;
+        StringBuilder url = new StringBuilder("/contabilidad/reporte-insumos-farmacia/")
+                .append(formato)
+                .append("?desde=").append(desdeSafe)
+                .append("&hasta=").append(hastaSafe);
+        if (tableFilters != null && !tableFilters.isEmpty()) {
+            for (Map.Entry<String, String> entry : tableFilters.entrySet()) {
+                String raw = entry.getValue();
+                if (raw == null || raw.isBlank()) {
+                    continue;
+                }
+                url.append("&")
+                        .append(entry.getKey())
+                        .append("=")
+                        .append(URLEncoder.encode(raw, StandardCharsets.UTF_8));
+            }
+        }
+        return url.toString();
+    }
+
+    private Map<String, String> buildTableFiltersMapReporteInsumosFarmacia(String... values) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (int i = 0; i < values.length; i++) {
+            out.put("tf" + i, values[i]);
+        }
+        return out;
+    }
+
+    private List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> applyTableFiltersReporteInsumosFarmacia(
+            List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filas,
+            String... filtersRaw
+    ) {
+        if (filas == null || filas.isEmpty()) {
+            return List.of();
+        }
+
+        String[] filters = new String[filtersRaw.length];
+        boolean hasFilter = false;
+        for (int i = 0; i < filtersRaw.length; i++) {
+            filters[i] = normalizeFilterText(filtersRaw[i]);
+            if (filters[i] != null && !filters[i].isBlank()) {
+                hasFilter = true;
+            }
+        }
+        if (!hasFilter) {
+            return filas;
+        }
+
+        List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> out = new ArrayList<>();
+        for (ContabilidadReporteInsumosFarmaciaService.ReporteFila fila : filas) {
+            String[] values = new String[]{
+                    normalizeFilterText(formatDateTime(fila.fecha())),
+                    normalizeFilterText(nonNull(fila.paciente())),
+                    normalizeFilterText(nonNull(fila.habitacion())),
+                    normalizeFilterText(nonNull(fila.tipo())),
+                    normalizeFilterText(nonNull(fila.nombre())),
+                    normalizeFilterText(formatMoneyNumber(fila.cantidad()))
+            };
+            boolean matches = true;
+            int totalCols = Math.min(filters.length, values.length);
+            for (int i = 0; i < totalCols; i++) {
+                String filter = filters[i];
+                if (filter == null || filter.isBlank()) {
+                    continue;
+                }
+                String value = values[i];
+                if (value == null || !value.contains(filter)) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) {
+                out.add(fila);
+            }
+        }
+        return out;
+    }
+
+    private List<ReporteInsumosFarmaciaVistaRow> buildReporteInsumosFarmaciaVistaRows(
+            List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filas
+    ) {
+        if (filas == null || filas.isEmpty()) {
+            return List.of();
+        }
+        Map<String, List<ContabilidadReporteInsumosFarmaciaService.ReporteFila>> grupos = new LinkedHashMap<>();
+        for (ContabilidadReporteInsumosFarmaciaService.ReporteFila fila : filas) {
+            if (fila == null) {
+                continue;
+            }
+            String key = formatDateTime(fila.fecha()) + "|" + nonNull(fila.paciente()) + "|" + nonNull(fila.habitacion());
+            grupos.computeIfAbsent(key, ignored -> new ArrayList<>()).add(fila);
+        }
+
+        List<ReporteInsumosFarmaciaVistaRow> out = new ArrayList<>();
+        for (List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> group : grupos.values()) {
+            BigDecimal subtotal = BigDecimal.ZERO;
+            for (int i = 0; i < group.size(); i++) {
+                ContabilidadReporteInsumosFarmaciaService.ReporteFila fila = group.get(i);
+                boolean mostrarContexto = i == 0;
+                subtotal = subtotal.add(nvl(fila.cantidad()));
+                out.add(new ReporteInsumosFarmaciaVistaRow(
+                        fila.fecha(),
+                        fila.paciente(),
+                        fila.habitacion(),
+                        fila.tipo(),
+                        fila.nombre(),
+                        fila.cantidad(),
+                        mostrarContexto,
+                        false
+                ));
+            }
+            ContabilidadReporteInsumosFarmaciaService.ReporteFila first = group.getFirst();
+            out.add(new ReporteInsumosFarmaciaVistaRow(
+                    first.fecha(),
+                    first.paciente(),
+                    first.habitacion(),
+                    "",
+                    "",
+                    subtotal,
+                    false,
+                    true
+            ));
+        }
+        return out;
+    }
+
+    private BigDecimal sumCantidadReporteInsumosFarmacia(List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filas) {
+        if (filas == null || filas.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (ContabilidadReporteInsumosFarmaciaService.ReporteFila fila : filas) {
+            if (fila == null || fila.cantidad() == null) {
+                continue;
+            }
+            total = total.add(fila.cantidad());
+        }
+        return total;
+    }
+
     private Map<Long, ContabilidadNominaService.AjusteNomina> parseAjustes(HttpServletRequest request) {
         Map<Long, ContabilidadNominaService.AjusteNomina> out = new LinkedHashMap<>();
         String[] ids = request.getParameterValues("personalId");
@@ -2563,6 +3026,18 @@ public class ContabilidadController {
             String especialidad,
             List<ContabilidadHonorariosService.HonorarioFila> filas,
             BigDecimal subtotal
+    ) {
+    }
+
+    private record ReporteInsumosFarmaciaVistaRow(
+            LocalDateTime fecha,
+            String paciente,
+            String habitacion,
+            String tipo,
+            String nombre,
+            BigDecimal cantidad,
+            boolean mostrarContexto,
+            boolean subtotal
     ) {
     }
 

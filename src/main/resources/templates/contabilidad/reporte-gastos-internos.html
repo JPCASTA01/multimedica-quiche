@@ -78,6 +78,10 @@
         .rgi-table{ width:100%; min-width:1180px; border-collapse:collapse; }
         .rgi-table th,.rgi-table td{ border-bottom:1px solid rgba(15,23,42,.08); padding:10px 16px 10px 8px; font-size:13px; position:relative; }
         .rgi-table th{ text-transform:uppercase; letter-spacing:.06em; font-size:12px; color:#475569; }
+        .rgi-th-clickable{ cursor:pointer; user-select:none; color:#0b1f3a; }
+        .rgi-th-clickable:hover{ text-decoration:underline; }
+        .rgi-subtotal-row td{ background:#f8fafc; font-weight:900; color:#0f172a; }
+        .rgi-subtotal-label{ text-transform:uppercase; letter-spacing:.04em; }
         .rgi-table th:not(:last-child)::after,.rgi-table td:not(:last-child)::after{ content:"|"; position:absolute; right:2px; top:50%; transform:translateY(-50%); color:#cbd5e1; font-weight:900; }
         .rgi-filter-row th{ text-transform:none; letter-spacing:normal; font-size:12px; color:#64748b; padding-top:8px; padding-bottom:8px; }
         .rgi-filter-input{ width:100%; min-height:32px; border-radius:9px; border:1px solid rgba(15,23,42,.15); padding:6px 8px; background:#fff; font-size:12px; }
@@ -237,7 +241,7 @@
                         <th>Proveedor</th>
                         <th>Metodo</th>
                         <th>F/R</th>
-                        <th>Categoria</th>
+                        <th id="rgiCategoriaHeader" class="rgi-th-clickable" title="Clic para subtotalizar por categoria">Categoria</th>
                         <th>Descripcion</th>
                         <th class="rgi-right">Monto</th>
                         <th class="rgi-right">Acciones</th>
@@ -490,6 +494,9 @@
             const emptyRow = document.getElementById('rgiEmptyRow');
             const exportExcel = document.getElementById('rgiExportExcel');
             const exportPdf = document.getElementById('rgiExportPdf');
+            const categoriaHeader = document.getElementById('rgiCategoriaHeader');
+            const tableBody = document.querySelector('.rgi-table tbody');
+            let subtotalByCategoriaEnabled = false;
 
             const modalBackdrop = document.getElementById('rgiModalBackdrop');
             const openModalBtn = document.getElementById('rgiOpenModal');
@@ -672,6 +679,9 @@
                 if (!dataRows.length) return;
                 const filters = tableFilters.map((input) => normalize(input.value));
                 let visibles = 0;
+                const visiblesRows = [];
+
+                tableBody?.querySelectorAll('.rgi-subtotal-row').forEach((row) => row.remove());
 
                 dataRows.forEach((row) => {
                     const cells = Array.from(row.cells);
@@ -681,12 +691,45 @@
                         return cellText.includes(f);
                     });
                     row.style.display = show ? '' : 'none';
-                    if (show) visibles++;
+                    if (show) {
+                        visibles++;
+                        visiblesRows.push(row);
+                    }
                 });
 
                 if (emptyRow) {
                     emptyRow.style.display = visibles === 0 ? '' : 'none';
                 }
+
+                if (!subtotalByCategoriaEnabled || visibles === 0 || !tableBody) {
+                    return;
+                }
+
+                const grupos = new Map();
+                visiblesRows.forEach((row) => {
+                    const categoria = (row.cells[4]?.innerText || 'SIN CATEGORIA').trim() || 'SIN CATEGORIA';
+                    if (!grupos.has(categoria)) grupos.set(categoria, []);
+                    grupos.get(categoria).push(row);
+                });
+
+                grupos.forEach((rows, categoria) => {
+                    let subtotal = 0;
+                    rows.forEach((row) => {
+                        const montoRaw = (row.cells[6]?.innerText || '0').replace(/,/g, '').replace(/[^\d.-]/g, '');
+                        const monto = Number.parseFloat(montoRaw);
+                        subtotal += Number.isFinite(monto) ? monto : 0;
+                    });
+
+                    const subtotalRow = document.createElement('tr');
+                    subtotalRow.className = 'rgi-subtotal-row';
+                    subtotalRow.innerHTML = `
+                        <td class="rgi-subtotal-label" colspan="6">Subtotal categoria: ${categoria}</td>
+                        <td class="rgi-right">${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                        <td></td>
+                    `;
+                    const lastRow = rows[rows.length - 1];
+                    lastRow.insertAdjacentElement('afterend', subtotalRow);
+                });
             }
 
             function syncUrlFromTableFilters() {
@@ -759,6 +802,14 @@
                     syncExportLinks();
                     saveTableFilters();
                 });
+            });
+
+            categoriaHeader?.addEventListener('click', () => {
+                subtotalByCategoriaEnabled = !subtotalByCategoriaEnabled;
+                categoriaHeader.textContent = subtotalByCategoriaEnabled
+                    ? 'Categoria (Subtotal activo)'
+                    : 'Categoria';
+                applyTableFilters();
             });
         })();
     </script>

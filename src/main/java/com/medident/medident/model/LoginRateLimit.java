@@ -15,7 +15,8 @@ public class LoginRateLimit {
 
     public enum TipoRegistro {
         USUARIO,
-        IP
+        IP,
+        API
     }
 
     @Id

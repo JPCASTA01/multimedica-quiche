@@ -52,6 +52,13 @@ Regla de escalamiento:
 - No cargar ni citar skills/plugins que no aplican.
 - Matriz oficial: `docs/MATRIZ_ACTIVACION_SKILLS_PLUGINS.md`.
 
+## Gate de seguridad (obligatorio en cambios sensibles)
+- Si el cambio toca autenticacion, autorizacion, sesiones, SQL nativo, migraciones o secretos:
+  1. Ejecutar revision con `codex-security:security-scan`.
+  2. Si hay hallazgos plausibles, validar con `codex-security:validation`.
+  3. Si se corrige, aplicar `codex-security:fix-finding` y volver a verificar.
+- No cerrar tarea sensible sin evidencia de verificacion (hallazgos/resolucion y comando de compilacion por hitos).
+
 ## Indices oficiales
 - Entrada humana: `docs/INDICE_OPERATIVO.md`.
 - Ruta ultra rapida: `docs/INDICE_RUTA_RAPIDA.md`.

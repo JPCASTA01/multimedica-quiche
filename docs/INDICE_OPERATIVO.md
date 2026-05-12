@@ -29,3 +29,4 @@ Objetivo: punto de entrada unico para reducir lecturas repetidas y ahorrar token
 - `docs/INDICE_RUTA_RAPIDA.md`: rutas de lectura por tipo de tarea.
 - `docs/INDICE_TECNICO_MODULOS.yaml`: version machine-friendly para agentes.
 - `docs/MATRIZ_ACTIVACION_SKILLS_PLUGINS.md`: politica minima de activacion.
+- `docs/GUIA_AJUSTE_RATE_LIMIT_API.md`: calibracion operativa semanal de umbrales API.

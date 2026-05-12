@@ -7,9 +7,10 @@
     "rcloneRemote": "onedrive-multimedicaquiche:Multimedica Quiche/backups"
   },
   "timezone": "America/Guatemala",
+  "scheduleDayOfWeek": "Saturday",
   "scheduleTime": "01:00",
   "postgresDumpFormat": "custom",
-  "storageOnly": true,
+  "storageOnly": false,
   "supabaseBuckets": [
     "pacientes-archivos",
     "cirugias-documentos",

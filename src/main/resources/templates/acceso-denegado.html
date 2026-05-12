@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page('Acceso denegado - Multimedica Quiche', 'Acceso denegado', 'inicio', ~{::content})}">
 <body>
@@ -20,16 +20,16 @@
 
             <div class="md-head-copy">
               <div id="deniedTitle" class="md-modal-title">No tienes acceso a este módulo</div>
-              <div class="md-modal-subtitle">No tienes acceso a este módulo por favor.</div>
+              <div class="md-modal-subtitle">Contacta a administración para habilitar permisos.</div>
             </div>
           </div>
         </div>
 
         <div class="md-modal-body">
-          <div class="md-body-title">No tienes acceso a este módulo.</div>
+          <div class="md-body-title">Acceso restringido por permisos de usuario.</div>
 
           <div class="md-body-text">
-            Si crees que esto es un error, solicita que te habiliten el módulo correspondiente.
+            Si crees que esto es un error, contacta a administración para revisar tu rol y permisos del módulo.
           </div>
 
           <div class="md-path" th:if="${session.DENIED_PATH != null}">
@@ -58,11 +58,14 @@
       position:fixed;
       inset:0;
       display:none;
+      align-items:center;
+      justify-content:center;
+      padding:20px 16px;
       z-index:9999;
     }
 
     .md-modal.is-open{
-      display:block;
+      display:flex;
     }
 
     .md-modal-backdrop{
@@ -77,7 +80,6 @@
       position:relative;
       width:min(640px, calc(100vw - 32px));
       max-width:min(640px, calc(100vw - 32px));
-      margin:18vh auto 0 auto;
       background:#fff;
       border-radius:16px;
       border:1px solid rgba(0,0,0,0.08);
@@ -184,7 +186,7 @@
       }
 
       .md-modal-card{
-        margin:14vh auto 0 auto;
+        width:min(640px, calc(100vw - 20px));
       }
 
       .md-modal-head{

@@ -31,6 +31,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,6 +47,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/general/actividad")
@@ -56,11 +59,17 @@ public class RegistroActividadController {
 
     private final RegistroActividadService registroActividadService;
     private final UsuarioRepository usuarioRepository;
+    private final long apiRateLimitAlertHigh24h;
+    private final long apiRateLimitAlertCritical24h;
 
     public RegistroActividadController(RegistroActividadService registroActividadService,
-                                       UsuarioRepository usuarioRepository) {
+                                       UsuarioRepository usuarioRepository,
+                                       @Value("${security.api-rate-limit.alert.high-24h:50}") long apiRateLimitAlertHigh24h,
+                                       @Value("${security.api-rate-limit.alert.critical-24h:120}") long apiRateLimitAlertCritical24h) {
         this.registroActividadService = registroActividadService;
         this.usuarioRepository = usuarioRepository;
+        this.apiRateLimitAlertHigh24h = Math.max(1L, apiRateLimitAlertHigh24h);
+        this.apiRateLimitAlertCritical24h = Math.max(this.apiRateLimitAlertHigh24h, apiRateLimitAlertCritical24h);
     }
 
     @GetMapping
@@ -107,6 +116,13 @@ public class RegistroActividadController {
         model.addAttribute("totalUsuariosActivos", usuariosActivos.size());
         model.addAttribute("totalSesionesActivas", registroActividadService.contarSesionesAbiertas(usuariosActivos));
         model.addAttribute("totalRegistros", rows.size());
+        long totalApiRateLimit24h = registroActividadService.contarApiRateLimitDesde(LocalDateTime.now().minusHours(24));
+        model.addAttribute("totalApiRateLimit24h", totalApiRateLimit24h);
+        model.addAttribute("apiRateLimitSeverity", resolverSeveridadApiRateLimit(totalApiRateLimit24h));
+        model.addAttribute("apiRateLimitHighThreshold24h", apiRateLimitAlertHigh24h);
+        model.addAttribute("apiRateLimitCriticalThreshold24h", apiRateLimitAlertCritical24h);
+        model.addAttribute("topApiEndpoints", topApiEndpoints(rowsForOptions, 5));
+        model.addAttribute("topApiIps", topApiIps(rowsForOptions, 5));
         for (int i = 0; i < columnFilters.size(); i++) {
             model.addAttribute("cf" + i, columnFilters.get(i));
         }
@@ -386,4 +402,62 @@ public class RegistroActividadController {
     private String safeText(String value) {
         return (value == null || value.isBlank()) ? "-" : value.trim();
     }
+
+    private String resolverSeveridadApiRateLimit(long total24h) {
+        if (total24h >= apiRateLimitAlertCritical24h) {
+            return "critical";
+        }
+        if (total24h >= apiRateLimitAlertHigh24h) {
+            return "high";
+        }
+        return "normal";
+    }
+
+    private List<TopCountRow> topApiEndpoints(List<RegistroActividadAccesoRow> rows, int limit) {
+        Map<String, Long> counts = rows.stream()
+                .filter(r -> "API_RATE_LIMIT".equalsIgnoreCase(safeText(r.getTipoEvento())))
+                .map(r -> extraerEndpointDesdeDetalle(r.getDetalle()))
+                .filter(v -> v != null && !v.isBlank())
+                .collect(Collectors.groupingBy(v -> v, Collectors.counting()));
+        return topRows(counts, limit);
+    }
+
+    private List<TopCountRow> topApiIps(List<RegistroActividadAccesoRow> rows, int limit) {
+        Map<String, Long> counts = rows.stream()
+                .filter(r -> "API_RATE_LIMIT".equalsIgnoreCase(safeText(r.getTipoEvento())))
+                .map(r -> safeText(r.getIp()))
+                .filter(v -> !"-".equals(v))
+                .collect(Collectors.groupingBy(v -> v, Collectors.counting()));
+        return topRows(counts, limit);
+    }
+
+    private List<TopCountRow> topRows(Map<String, Long> counts, int limit) {
+        if (counts == null || counts.isEmpty()) {
+            return List.of();
+        }
+        return counts.entrySet().stream()
+                .sorted((a, b) -> {
+                    int byCount = Long.compare(b.getValue(), a.getValue());
+                    if (byCount != 0) return byCount;
+                    return a.getKey().compareToIgnoreCase(b.getKey());
+                })
+                .limit(Math.max(1, limit))
+                .map(e -> new TopCountRow(e.getKey(), e.getValue()))
+                .collect(Collectors.toList());
+    }
+
+    private String extraerEndpointDesdeDetalle(String detalle) {
+        String d = safeText(detalle);
+        if ("-".equals(d)) {
+            return "";
+        }
+        String marker = "endpoint API:";
+        int idx = d.toLowerCase(Locale.ROOT).indexOf(marker);
+        if (idx < 0) {
+            return d;
+        }
+        return d.substring(idx + marker.length()).trim();
+    }
+
+    public record TopCountRow(String label, Long total) {}
 }

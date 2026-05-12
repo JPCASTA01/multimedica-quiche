@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$ConfigPath = "",
-    [string]$TaskName = "MultimedicaQuiche-Backup-Diario",
+    [string]$TaskName = "MultimedicaQuiche-Backup-Semanal",
     [string]$RunAsUser = "$env:USERDOMAIN\$env:USERNAME",
     [ValidateSet("Highest", "Limited")]
     [string]$RunLevel = "Limited"
@@ -23,6 +23,10 @@ $config = Get-Content -Path $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if ([string]::IsNullOrWhiteSpace($config.scheduleTime)) {
     throw "scheduleTime no definido en $ConfigPath"
 }
+$scheduleDayOfWeek = [string]$config.scheduleDayOfWeek
+if ([string]::IsNullOrWhiteSpace($scheduleDayOfWeek)) {
+    $scheduleDayOfWeek = "Saturday"
+}
 
 $start = [DateTime]::ParseExact($config.scheduleTime, "HH:mm", [System.Globalization.CultureInfo]::InvariantCulture)
 $timeString = $start.ToString("HH:mm")
@@ -36,7 +40,7 @@ $actionArgs = @(
 ) -join " "
 
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $actionArgs
-$trigger = New-ScheduledTaskTrigger -Daily -At $timeString
+$trigger = New-ScheduledTaskTrigger -Weekly -WeeksInterval 1 -DaysOfWeek $scheduleDayOfWeek -At $timeString
 $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
@@ -56,6 +60,6 @@ Register-ScheduledTask `
     -Force | Out-Null
 
 Write-Host "Tarea programada instalada: $TaskName"
-Write-Host "Hora diaria: $timeString (config.timezone=$($config.timezone))"
+Write-Host "Horario semanal: $scheduleDayOfWeek $timeString (config.timezone=$($config.timezone))"
 Write-Host "Usuario: $RunAsUser"
 Write-Host "Nota: verificar que OneDrive sincroniza en este perfil para evitar respaldos pendientes de subida."

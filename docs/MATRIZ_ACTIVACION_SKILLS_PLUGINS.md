@@ -10,13 +10,13 @@ Objetivo: activar minimo contexto por tarea.
 ## Matriz por dominio
 | Dominio | Skill/Plugin principal | Secundario permitido | Cuando activar secundario |
 |---|---|---|---|
-| Seguridad general | `medident-security-guardian` | `medident-spring-security-auditor` | Solo si toca login/sesiones/rutas Spring Security |
-| Spring Security | `medident-spring-security-auditor` | `medident-security-guardian` | Solo si hay hardening adicional o abuso/performance |
-| Arquitectura/refactor | `medident-architecture-guardian` | `medident-clinical-data-guardian` | Solo si la refactorizacion toca integridad clinica |
-| UI/layout | `medident-visual-guardian` | `medident-architecture-guardian` | Solo si hay cambios estructurales backend vinculados a UI |
-| Reportes/KPIs | `medident-reporting-architect` | `medident-export-auditor` | Solo si se agregan/modifican exportaciones |
-| Exportaciones | `medident-export-auditor` | `medident-reporting-architect` | Solo si cambia logica de armado analitico |
-| Datos clinicos | `medident-clinical-data-guardian` | `medident-security-guardian` | Solo si se tocan permisos o trazabilidad sensible |
+| Seguridad general | `codex-security:security-scan` | `codex-security:validation` | Cuando haya hallazgos plausibles que requieran confirmar explotabilidad real |
+| Spring Security | `codex-security:security-scan` | `codex-security:fix-finding` | Si se aplica hardening/correccion de autenticacion, sesiones o autorizacion |
+| SQL/migraciones | `codex-security:security-scan` | `codex-security:validation` | Si hay SQL nativo o cambios de constraints/DDL |
+| Datos clinicos y permisos | `codex-security:security-scan` | `codex-security:threat-model` | Si el cambio afecta acceso a datos sensibles entre modulos/roles |
+| Arquitectura/refactor | `superpowers:writing-plans` | `codex-security:security-scan` | Si la refactorizacion toca rutas de acceso, repositorios o servicios sensibles |
+| UI/layout | `superpowers:brainstorming` | `codex-security:security-scan` | Solo si el cambio UI altera flujos de auth/sesion o endpoints protegidos |
+| Reportes/exportaciones | `codex-security:security-scan` | `codex-security:validation` | Si hay salida de datos sensibles (PII/clinicos) a PDF/Excel/API |
 
 ## Orden de prioridad en cruces
 1. Seguridad/acceso
@@ -25,3 +25,8 @@ Objetivo: activar minimo contexto por tarea.
 4. Reportes/analitica
 5. Exportaciones
 6. Integridad clinica
+
+## Secuencia minima para cambios de seguridad
+1. `codex-security:security-scan`
+2. `codex-security:validation` (solo con hallazgos plausibles)
+3. `codex-security:fix-finding` (solo si se implementa correccion)

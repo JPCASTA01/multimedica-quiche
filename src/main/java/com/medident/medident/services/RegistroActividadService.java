@@ -7,6 +7,7 @@ import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.RegistroActividadRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +22,7 @@ import org.springframework.util.StringUtils;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,6 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,6 +47,7 @@ public class RegistroActividadService {
 
     public static final String ACCION_LOGIN = "LOGIN";
     public static final String ACCION_LOGIN_FALLIDO = "LOGIN_FALLIDO";
+    public static final String ACCION_API_RATE_LIMIT = "API_RATE_LIMIT";
     public static final String ACCION_LOGOUT = "LOGOUT";
     public static final String ACCION_ACCESO_DENEGADO = "ACCESO_DENEGADO";
     public static final String ACCION_SESION_INVALIDA = "SESION_INVALIDA";
@@ -55,13 +59,17 @@ public class RegistroActividadService {
     private final RegistroActividadRepository registroActividadRepository;
     private final UsuarioRepository usuarioRepository;
     private final ObjectProvider<SessionRegistry> sessionRegistryProvider;
+    private final int apiRateLimitAuditWindowMinutes;
+    private final Map<String, LocalDateTime> apiRateLimitAuditLastLog = new ConcurrentHashMap<>();
 
     public RegistroActividadService(RegistroActividadRepository registroActividadRepository,
                                     UsuarioRepository usuarioRepository,
-                                    ObjectProvider<SessionRegistry> sessionRegistryProvider) {
+                                    ObjectProvider<SessionRegistry> sessionRegistryProvider,
+                                    @Value("${security.api-rate-limit.audit.window-minutes:10}") int apiRateLimitAuditWindowMinutes) {
         this.registroActividadRepository = registroActividadRepository;
         this.usuarioRepository = usuarioRepository;
         this.sessionRegistryProvider = sessionRegistryProvider;
+        this.apiRateLimitAuditWindowMinutes = Math.max(1, apiRateLimitAuditWindowMinutes);
     }
 
     public void registrar(Usuario usuario,
@@ -160,6 +168,56 @@ public class RegistroActividadService {
                 RESULTADO_ERROR,
                 ip
         );
+    }
+
+    public void registrarApiRateLimitBloqueo(String path, String ip) {
+        if (!debeAuditarApiRateLimit(path, ip)) {
+            return;
+        }
+        registrar(
+                null,
+                MODULO_SEGURIDAD,
+                ACCION_API_RATE_LIMIT,
+                "API",
+                null,
+                "Rate limit excedido en endpoint API: " + valorO(path, "desconocido"),
+                RESULTADO_ERROR,
+                ip
+        );
+    }
+
+    public long contarApiRateLimitDesde(LocalDateTime desdeInclusive) {
+        if (desdeInclusive == null) {
+            return 0L;
+        }
+        return registroActividadRepository.countByAccionAndFechaHoraGreaterThanEqual(
+                ACCION_API_RATE_LIMIT,
+                desdeInclusive
+        );
+    }
+
+    private boolean debeAuditarApiRateLimit(String path, String ip) {
+        String endpoint = valorO(path, "desconocido").trim();
+        String sourceIp = valorO(ip, "desconocida").trim();
+        String key = sourceIp + "|" + endpoint;
+
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ultimo = apiRateLimitAuditLastLog.get(key);
+        if (ultimo != null) {
+            long minutos = Duration.between(ultimo, ahora).toMinutes();
+            if (minutos < apiRateLimitAuditWindowMinutes) {
+                return false;
+            }
+        }
+
+        apiRateLimitAuditLastLog.put(key, ahora);
+        limpiarCacheRateLimitAudit(ahora);
+        return true;
+    }
+
+    private void limpiarCacheRateLimitAudit(LocalDateTime ahora) {
+        LocalDateTime limite = ahora.minusMinutes(Math.max(30, apiRateLimitAuditWindowMinutes * 6L));
+        apiRateLimitAuditLastLog.entrySet().removeIf(e -> e.getValue() == null || e.getValue().isBefore(limite));
     }
 
     public List<RegistroActividad> buscar(Long usuarioId,

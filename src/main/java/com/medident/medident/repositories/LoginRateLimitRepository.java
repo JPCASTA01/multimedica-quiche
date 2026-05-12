@@ -14,4 +14,6 @@ public interface LoginRateLimitRepository extends JpaRepository<LoginRateLimit, 
     List<LoginRateLimit> findByBloqueadoHastaBefore(LocalDateTime fechaHora);
 
     long deleteByUpdatedAtBefore(LocalDateTime fechaHora);
+
+    long deleteByTipoAndUpdatedAtBefore(LoginRateLimit.TipoRegistro tipo, LocalDateTime fechaHora);
 }

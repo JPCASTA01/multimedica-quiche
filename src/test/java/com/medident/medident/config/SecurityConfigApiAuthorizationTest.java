@@ -1,0 +1,132 @@
+package com.medident.medident.config;
+
+import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.controllers.GlobalUserModelAdvice;
+import com.medident.medident.services.ApiRateLimitService;
+import com.medident.medident.services.LoginRateLimitService;
+import com.medident.medident.services.RegistroActividadService;
+import com.medident.medident.services.UserDetailsServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(
+        controllers = SecurityConfigApiAuthorizationTest.TestApiController.class,
+        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = GlobalUserModelAdvice.class)
+)
+@AutoConfigureMockMvc(addFilters = true)
+@Import(SecurityConfig.class)
+class SecurityConfigApiAuthorizationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private UserDetailsServiceImpl userDetailsService;
+    @MockBean
+    private UsuarioRepository usuarioRepository;
+    @MockBean
+    private RegistroActividadService registroActividadService;
+    @MockBean
+    private LoginRateLimitService loginRateLimitService;
+    @MockBean
+    private ApiRateLimitService apiRateLimitService;
+
+    @BeforeEach
+    void setUp() {
+        when(usuarioRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+        when(apiRateLimitService.permitido(any(), any())).thenReturn(true);
+    }
+
+    @Test
+    void apiPacientesRequierePermisoDeModulo() throws Exception {
+        mockMvc.perform(get("/api/pacientes")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_PACIENTES"))))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/pacientes")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CITAS"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+    }
+
+    @Test
+    void apiNoDeclaradaQuedaDenegadaPorDefecto() throws Exception {
+        mockMvc.perform(get("/api/no-declarada")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+    }
+
+    @Test
+    void rateLimitApiResponde429CuandoSeSuperaLimite() throws Exception {
+        when(apiRateLimitService.permitido(any(), any())).thenReturn(false);
+
+        mockMvc.perform(get("/api/pacientes")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_PACIENTES"))))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void apiDoctoresYFarmaciaExternaRespetanPermisosPorModulo() throws Exception {
+        mockMvc.perform(get("/api/doctores")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CIRUGIAS"))))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/doctores")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_PACIENTES"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+
+        mockMvc.perform(get("/api/farmacia-externa/medicamentos")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_FARMACIA"))))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/farmacia-externa/medicamentos")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CITAS"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+    }
+
+    @RestController
+    @RequestMapping("/api")
+    public static class TestApiController {
+        @GetMapping(value = "/pacientes", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> pacientes() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/doctores", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> doctores() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/farmacia-externa/medicamentos", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> farmaciaExterna() {
+            return Map.of("ok", true);
+        }
+    }
+}

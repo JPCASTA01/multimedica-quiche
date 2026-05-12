@@ -25,8 +25,6 @@ public class UsuarioRolConstraintMigration implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         String sql = """
                 DO $$
-                DECLARE
-                    allowed_roles text;
                 BEGIN
                     IF EXISTS (
                         SELECT 1
@@ -50,17 +48,7 @@ public class UsuarioRolConstraintMigration implements ApplicationRunner {
                             EXECUTE 'ALTER TABLE public.usuarios DROP CONSTRAINT usuarios_rol_check';
                         END IF;
 
-                        SELECT string_agg(DISTINCT quote_literal(upper(trim(rol))), ',')
-                          INTO allowed_roles
-                          FROM public.usuarios
-                         WHERE rol IS NOT NULL
-                           AND trim(rol) <> '';
-
-                        IF allowed_roles IS NULL OR allowed_roles = '' THEN
-                            allowed_roles := '''ADMIN'',''SECRETARIA'',''JEFE_ENFERMERIA'',''ENFERMERA'',''DOCTOR'',''FARMACIA'',''RECEPCION''';
-                        END IF;
-
-                        EXECUTE 'ALTER TABLE public.usuarios ADD CONSTRAINT usuarios_rol_check CHECK (upper(trim(rol)) IN (' || allowed_roles || '))';
+                        EXECUTE 'ALTER TABLE public.usuarios ADD CONSTRAINT usuarios_rol_check CHECK (upper(trim(rol)) IN (''ADMIN'',''SECRETARIA'',''JEFE_ENFERMERIA'',''ENFERMERA'',''DOCTOR'',''FARMACIA'',''RECEPCION''))';
                     END IF;
                 END $$;
                 """;

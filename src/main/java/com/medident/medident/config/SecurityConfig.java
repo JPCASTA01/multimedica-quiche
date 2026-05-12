@@ -4,6 +4,7 @@ import com.medident.medident.model.ModuloSistema;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.LoginRateLimitService;
+import com.medident.medident.services.ApiRateLimitService;
 import com.medident.medident.services.RegistroActividadService;
 import com.medident.medident.services.UserDetailsServiceImpl;
 import jakarta.servlet.FilterChain;
@@ -15,6 +16,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.DisabledException;
@@ -75,17 +77,20 @@ public class SecurityConfig {
     private final UsuarioRepository usuarioRepository;
     private final RegistroActividadService registroActividadService;
     private final LoginRateLimitService loginRateLimitService;
+    private final ApiRateLimitService apiRateLimitService;
 
     private final SessionRegistry sessionRegistry = new SessionRegistryImpl();
 
     public SecurityConfig(UserDetailsServiceImpl userDetailsService,
                           UsuarioRepository usuarioRepository,
                           RegistroActividadService registroActividadService,
-                          LoginRateLimitService loginRateLimitService) {
+                          LoginRateLimitService loginRateLimitService,
+                          ApiRateLimitService apiRateLimitService) {
         this.userDetailsService = userDetailsService;
         this.usuarioRepository = usuarioRepository;
         this.registroActividadService = registroActividadService;
         this.loginRateLimitService = loginRateLimitService;
+        this.apiRateLimitService = apiRateLimitService;
     }
 
     @Bean
@@ -181,6 +186,40 @@ public class SecurityConfig {
                 response.setHeader(HttpHeaders.CACHE_CONTROL, STATIC_CACHE_CONTROL);
                 response.setHeader(HttpHeaders.PRAGMA, "");
                 response.setDateHeader(HttpHeaders.EXPIRES, System.currentTimeMillis() + 31536000000L);
+            }
+        };
+    }
+
+    @Bean
+    public OncePerRequestFilter apiRateLimitFilter() {
+        return new OncePerRequestFilter() {
+            @Override
+            protected boolean shouldNotFilter(HttpServletRequest request) {
+                if (!HttpMethod.GET.matches(request.getMethod())) {
+                    return true;
+                }
+                String path = request.getRequestURI();
+                return path == null || !(path.startsWith("/api/pacientes")
+                        || path.startsWith("/api/doctores")
+                        || path.startsWith("/api/honorarios/coincidencia-doctor")
+                        || path.startsWith("/api/farmacia-externa/medicamentos"));
+            }
+
+            @Override
+            protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+                    throws ServletException, IOException {
+                String ip = extraerIp(request);
+                String path = request.getRequestURI();
+
+                if (!apiRateLimitService.permitido(ip, path)) {
+                    registroActividadService.registrarApiRateLimitBloqueo(path, ip);
+                    response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"error\":\"RATE_LIMIT_EXCEEDED\",\"message\":\"Demasiadas solicitudes. Intenta nuevamente en un minuto.\"}");
+                    return;
+                }
+
+                filterChain.doFilter(request, response);
             }
         };
     }
@@ -324,6 +363,7 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(staticResourcesCacheFilter(), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loginRateLimitPreAuthFilter(), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(apiRateLimitFilter(), UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session
                         .sessionFixation(sessionFixation -> sessionFixation.migrateSession())
                         .maximumSessions(-1)
@@ -392,6 +432,34 @@ public class SecurityConfig {
                                 "MOD_EMERGENCIA_247",
                                 "MOD_GASTOS_MEDICOS"
                         )
+
+                        .requestMatchers("/api/pacientes")
+                        .hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_PACIENTES",
+                                "MOD_EMERGENCIA_247",
+                                "MOD_GASTOS_MEDICOS"
+                        )
+
+                        .requestMatchers("/api/doctores", "/api/doctores/roles", "/api/honorarios/coincidencia-doctor")
+                        .hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_CITAS",
+                                "MOD_CIRUGIAS",
+                                "MOD_EMERGENCIA_247",
+                                "MOD_GASTOS_MEDICOS"
+                        )
+
+                        .requestMatchers("/api/farmacia-externa/medicamentos")
+                        .hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_FARMACIA",
+                                "MOD_INV_FARMACIA_PUBLICA",
+                                "MOD_EMERGENCIA_247",
+                                "MOD_GASTOS_MEDICOS"
+                        )
+
+                        .requestMatchers("/api/**").denyAll()
 
                         .requestMatchers("/inicio").authenticated()
 

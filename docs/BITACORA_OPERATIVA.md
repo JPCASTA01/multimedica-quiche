@@ -2,6 +2,28 @@
 
 Objetivo: lectura diaria de bajo costo de tokens.
 
+- 2026-05-11: General/Backup añade programación semanal desde UI (día/hora) con guardado en config y opción de aplicar tarea automáticamente en el sistema.
+- 2026-05-12: Contabilidad agrega submodulo `Reporte de Insumos y Farmacia` (filtros tipo Excel, rango hoy-hoy, subtotal por paciente y exportes Excel/PDF) y unifica a verde oscuro el boton `Entrar` de `Honorarios Medicos`.
+- 2026-05-11: Seguridad ejecuta auditoría integral DB/accesos y alinea AGENTS+Matriz para usar gate obligatorio con skills `codex-security` reales.
+- 2026-05-11: Seguridad endurece APIs con permisos explícitos, `denyAll` para `/api/**` no mapeadas y rate limit por IP en endpoints sensibles.
+- 2026-05-11: Seguridad agrega pruebas `SecurityConfig*` con `MockMvc` para validar denegación por defecto en APIs, permisos por módulo y respuesta 429 por rate limit.
+- 2026-05-11: Seguridad UI centra modal de acceso denegado con blur y mensaje claro para contactar a administración, corrigiendo textos en UTF-8.
+- 2026-05-11: Seguridad DB/API fija whitelist de roles en constraint de usuarios, agrega checks defensivos en `login_rate_limit` y amplía cobertura de autorización API en tests.
+- 2026-05-11: Seguridad runtime agrega guard de secretos obligatorios en perfil `prod` y migra rate limit API a persistencia en BD (`login_rate_limit` tipo `API`).
+- 2026-05-11: Seguridad API habilita límites configurables por endpoint desde properties y limpieza programada de registros `API` antiguos en `login_rate_limit`.
+- 2026-05-11: Seguridad Fase 1 agrega auditoría de bloqueos `429` (`API_RATE_LIMIT`) y limpieza automática global de `login_rate_limit` con retención configurable.
+- 2026-05-11: Seguridad auditoría agrega throttling por `IP+endpoint` (ventana configurable) para evitar ruido por eventos `API_RATE_LIMIT` repetidos.
+- 2026-05-11: Seguridad monitoreo incorpora en `General/Actividad` el resumen `API_RATE_LIMIT` (24h, top endpoints, top IPs) y badge dedicado en tabla.
+- 2026-05-11: Seguridad monitoreo agrega umbrales configurables (alto/crítico) y severidad visual para el conteo `API_RATE_LIMIT` de 24h.
+- 2026-05-11: Seguridad publica guia operativa `GUIA_AJUSTE_RATE_LIMIT_API` con valores iniciales por horario y método de recalibración semanal.
+- 2026-05-11: Seguridad API aplica baseline conservador único de umbrales en `application-prod.properties` sin tocar horarios/turnos de usuarios.
+- 2026-05-11: Seguridad API sube moderadamente umbrales por `IP+endpoint` (15 usuarios) y ajusta alertas 24h para reducir falsos `429`.
+- 2026-05-11: Hardening prod ajusta JPA a `ddl-auto=validate` y deja `open-in-view` por entorno con default `false` para reducir riesgo en runtime.
+
+- 2026-05-11: Backup General fuerza respaldo integral (DB + documentos), activa `storageOnly=false` y muestra por punto estado de `checksum` y `manifest` en General.
+
+- 2026-05-10: General agrega submodulo `Backup General` con ejecucion de backup, restauracion por punto y verificacion operativa de OneDrive/rclone reutilizando `ops/backup`.
+
 - 2026-05-05: Historial financiero por habitación agrega botón restaurar con icono de reciclaje, modal blur y reapertura de cuenta solo si la habitación sigue disponible.
 - 2026-05-05: Historial financiero por habitación compacta los botones de acción para mantener PDF, restaurar y eliminar en una sola fila.
 - 2026-05-05: Pacientes mueve la búsqueda normalizada a SQL nativo para evitar OOM de Hibernate al crear `PacienteRepository` en producción.
@@ -96,3 +118,7 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-04-27: GM/Emergencia agregan campo manual `Dr. asignado`, elevan la altura de `Plan de Tratamiento` y muestran `Estado | Dr.` en tarjetas de habitaciones sin agrandarlas.
 - 2026-04-27: PDF institucional aclara verde/azul base y centraliza esos tonos en Contabilidad/Cirugías para mejorar impresión.
 - 2026-05-04: GM/Emergencia unifican listas de farmacia/insumos/laboratorios/honorarios con día+hora real por item, fallback legacy neutro y botones de agregado en verde claro.
+
+
+
+- 2026-05-11: Contabilidad mejora Excel de Gastos Internos con portada institucional (logo) y subtotales por categoria en Resumen/Detalle, ademas de toggle presionable en columna Categoria para subtotal dinamico en tabla.

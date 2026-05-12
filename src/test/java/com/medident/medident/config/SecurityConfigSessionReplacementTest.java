@@ -2,6 +2,7 @@ package com.medident.medident.config;
 
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.ApiRateLimitService;
 import com.medident.medident.services.LoginRateLimitService;
 import com.medident.medident.services.RegistroActividadService;
 import com.medident.medident.services.UserDetailsServiceImpl;
@@ -23,7 +24,8 @@ class SecurityConfigSessionReplacementTest {
                 mock(UserDetailsServiceImpl.class),
                 mock(UsuarioRepository.class),
                 mock(RegistroActividadService.class),
-                mock(LoginRateLimitService.class)
+                mock(LoginRateLimitService.class),
+                mock(ApiRateLimitService.class)
         );
 
         SessionRegistry sessionRegistry = config.sessionRegistry();

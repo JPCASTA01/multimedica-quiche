@@ -1,6 +1,6 @@
-# Backup Diario Completo - Multimedica Quiche
+# Backup Semanal Completo - Multimedica Quiche
 
-Este modulo implementa respaldo diario con:
+Este modulo implementa respaldo semanal con:
 - Dump de PostgreSQL (`pg_dump` formato custom).
 - Export de archivos de Supabase Storage (buckets clinicos).
 - Empaquetado cifrado AES-256 (`7z`), checksum SHA-256 y manifiesto.
@@ -10,13 +10,13 @@ Este modulo implementa respaldo diario con:
 ## Modo recomendado actual (rapido y estable)
 - `storageOnly=true` en `backup.config.json`.
 - DB queda respaldada por mecanismos nativos de Supabase (PITR/Backups).
-- Este script respalda diariamente los buckets/documentos a OneDrive.
+- Este script respalda semanalmente los buckets/documentos a OneDrive.
 
 ## Archivos
 - `backup.config.json`: parametros no sensibles.
 - `backup.ps1`: genera respaldo completo.
 - `restore.ps1`: valida y restaura.
-- `install-scheduled-task.ps1`: registra tarea diaria de Windows.
+- `install-scheduled-task.ps1`: registra tarea semanal de Windows.
 - `setup-rclone-onedrive.ps1`: guia setup de OneDrive API con `rclone`.
 
 ## Requisitos en el host
@@ -79,7 +79,7 @@ Modo prueba (sin cifrar/subir):
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ops\backup\backup.ps1 -DryRun
 ```
 
-## Programacion automatica diaria (01:00)
+## Programacion automatica semanal (sabado 01:00)
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ops\backup\install-scheduled-task.ps1
 ```
