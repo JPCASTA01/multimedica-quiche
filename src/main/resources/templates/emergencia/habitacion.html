@@ -947,6 +947,19 @@
                  th:text="${error}">
             </div>
 
+            <div th:if="${forceCleanupDisponible}" class="gm-alert error" style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+                <span th:text="${forceCleanupMensaje != null ? forceCleanupMensaje : 'No fue posible devolver stock. Puedes forzar la limpieza sin devolución.'}">No fue posible devolver stock.</span>
+                <form th:action="@{|/emergencia/${habitacion.id}/eliminar|}" method="post" style="margin:0;">
+                    <input type="hidden" name="forzar" value="true" />
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <button type="submit"
+                            class="btn btn-danger"
+                            onclick="return confirm('Segunda confirmación: esto limpiará la habitación sin regresar stock al inventario. ¿Deseas continuar?');">
+                        Forzar limpieza
+                    </button>
+                </form>
+            </div>
+
             <div id="gmPacienteDuplicadoState"
                  th:if="${error != null}"
                  th:attr="data-message=${error}"

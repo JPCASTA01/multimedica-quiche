@@ -1,6 +1,7 @@
 # BITACORA_OPERATIVA
 
 Objetivo: lectura diaria de bajo costo de tokens.
+- 2026-05-13: Habitacion/Emergencia agregan segunda confirmacion de error y modo forzado para limpiar cuenta sin devolver stock cuando no se encuentra item en inventario.
 - 2026-05-13: Inventarios (Sala/Enfermeria) agregan revision de duplicados con seleccion multiple y borrado masivo, mas separador visual `|` centrado en listado de Enfermeria.
 - 2026-05-13: Inventarios Enfermeria/Sala hacen reemplazo total en modo Sustituir (limpia inventario destino por clinica y luego aplica solo lo del Excel).
 - 2026-05-13: Sala de Operaciones corrige eliminacion de registros agregando transaccion activa en endpoints web/API para evitar error de EntityManager al borrar.

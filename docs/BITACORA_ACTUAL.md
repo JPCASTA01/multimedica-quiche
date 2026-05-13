@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-13 - Limpieza forzada en Habitacion/Emergencia cuando falla devolucion de stock
+- Objetivo: evitar bloqueo de `Limpiar habitacion` cuando hay items de farmacia eliminados/duplicados y no se pueden devolver al inventario de origen.
+- Archivos tocados: `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
+- Decisiones: se agrega ruta de limpieza forzada (`forzar=true`) en ambos controladores; en modo normal se intenta devolver stock, y si falla se expone segunda confirmacion `Forzar limpieza` para limpiar cuenta sin devolver stock; se agrega metodo de servicio para limpiar sin devolucion y mensajes operativos diferenciados para auditoria/usuario.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI el caso real de item faltante en inventario (duplicado eliminado) para confirmar que el primer intento muestra `Forzar limpieza` y el segundo limpia sin regresar stock.
+
 ### 2026-05-13 - Inventarios: revision y eliminacion masiva de duplicados
 - Objetivo: habilitar revison operativa de duplicados en inventarios y permitir eliminacion multiple seleccionada por usuario.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/resources/templates/medicamentos/enfermeria.html`.

@@ -738,6 +738,12 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
+    public void limpiarSinDevolverStock(Long id) {
+        EmHabitacion h = getOrThrow(id);
+        limpiarHabitacion(h, false);
+        persist(h);
+    }
+
     public void enviarACredito(Long id) {
         EmHabitacion origen = getOrThrow(id);
 
@@ -949,9 +955,15 @@ public class EmergenciaHabitacionService {
     // Limpieza habitación
     // =========================
     private void limpiarHabitacion(EmHabitacion h) {
+        limpiarHabitacion(h, true);
+    }
+
+    private void limpiarHabitacion(EmHabitacion h, boolean devolverStock) {
         if (h == null) return;
 
-        devolverStockFarmaciaHabitacion(h);
+        if (devolverStock) {
+            devolverStockFarmaciaHabitacion(h);
+        }
         h.limpiarCuentaCompleta();
         ensureCollections(h);
         safeRecalcular(h, "limpiarHabitacion");
