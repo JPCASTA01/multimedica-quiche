@@ -533,10 +533,17 @@ public class InventarioEnfermeriaController {
         }
 
         Medicamento medicamento = item.getMedicamento();
-        if (esInventarioEnfermeriaIndependiente(medicamento)) {
-            medicamentoRepository.delete(medicamento);
+        boolean inventarioIndependiente = esInventarioEnfermeriaIndependiente(medicamento);
+        try {
+            // Primero se elimina el hijo para evitar violaciones FK al borrar el medicamento.
+            inventarioEnfermeriaItemRepository.delete(item);
+            if (inventarioIndependiente) {
+                medicamentoRepository.delete(medicamento);
+            }
+        } catch (RuntimeException ex) {
+            ra.addFlashAttribute("msgError", "No fue posible eliminar el item por restriccion de datos.");
+            return redirectEnfermeria();
         }
-        inventarioEnfermeriaItemRepository.delete(item);
 
         limpiarDescarteEnfermeria(medicamento.getId());
         limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);

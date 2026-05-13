@@ -3,6 +3,20 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-13 - Sala de Operaciones: fix de eliminacion con transaccion activa
+- Objetivo: corregir error al eliminar registros en inventario de Sala de Operaciones (`No EntityManager with actual transaction available for current thread`).
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesApiController.java`.
+- Decisiones: se agrega `@Transactional` en los endpoints de eliminacion (web y API) para ejecutar `deleteById` dentro de una transaccion JPA activa.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI `/inventario/sala-operaciones` eliminando un item para confirmar respuesta OK y ausencia del error transaccional.
+
+### 2026-05-13 - Inventario Enfermeria: hotfix de eliminacion de items duplicados
+- Objetivo: corregir falla al eliminar items en inventario de enfermeria cuando existen duplicados y la eliminacion queda bloqueada por integridad referencial.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`.
+- Decisiones: en `eliminar(...)` se invierte el orden de borrado (primero `InventarioEnfermeriaItem`, luego `Medicamento` solo si es inventario independiente) para evitar violacion de FK; se agrega manejo defensivo de excepcion para devolver mensaje controlado en UI en lugar de error 500.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI `/medicamentos/enfermeria` eliminando al menos un item duplicado y un item no-duplicado para confirmar comportamiento esperado.
+
 ## Formato
 
 ### 2026-05-12 - Sala de Operaciones: plantilla entera, modal de importacion alineado y acciones UI

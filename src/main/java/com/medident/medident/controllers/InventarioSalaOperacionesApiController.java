@@ -6,6 +6,7 @@ import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.ProveedorRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -93,6 +94,7 @@ public class InventarioSalaOperacionesApiController {
                         .body(Map.of("error", "No se encontró el registro solicitado.")));
     }
 
+    @Transactional
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
         try {
