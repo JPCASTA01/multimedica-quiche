@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -103,6 +104,7 @@ public class InventarioSalaOperacionesController {
         model.addAttribute("items", items);
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("totalItems", items.size());
+        model.addAttribute("duplicados", construirDuplicadosSala(inventarioSalaOperacionesRepository.findAll()));
         @SuppressWarnings("unchecked")
         List<NoImportadoDto> noImportados = (List<NoImportadoDto>) session.getAttribute(SESSION_NO_IMPORTADOS);
         model.addAttribute("hasNoImportados", noImportados != null && !noImportados.isEmpty());
@@ -220,6 +222,30 @@ public class InventarioSalaOperacionesController {
             ra.addFlashAttribute("error", "No se pudo eliminar el registro: " + e.getMessage());
         }
 
+        return "redirect:/inventario/sala-operaciones";
+    }
+
+    @Transactional
+    @PostMapping("/eliminar-duplicados")
+    public String eliminarDuplicados(@RequestParam(name = "ids", required = false) List<Long> ids,
+                                     RedirectAttributes ra) {
+        if (ids == null || ids.isEmpty()) {
+            ra.addFlashAttribute("error", "Selecciona al menos un registro duplicado.");
+            return "redirect:/inventario/sala-operaciones";
+        }
+        int eliminados = 0;
+        for (Long id : new HashSet<>(ids)) {
+            if (id == null) {
+                continue;
+            }
+            if (!inventarioSalaOperacionesRepository.existsById(id)) {
+                continue;
+            }
+            limpiarDescarteSala(id);
+            inventarioSalaOperacionesRepository.deleteById(id);
+            eliminados++;
+        }
+        ra.addFlashAttribute("ok", "Duplicados eliminados: " + eliminados + ".");
         return "redirect:/inventario/sala-operaciones";
     }
 
@@ -1040,6 +1066,32 @@ public class InventarioSalaOperacionesController {
         return normalizeForImport(nombre) + "|" + normalizeForImport(presentacion);
     }
 
+    private List<DuplicadoSalaDto> construirDuplicadosSala(List<InventarioSalaOperaciones> source) {
+        Map<String, List<InventarioSalaOperaciones>> grouped = new LinkedHashMap<>();
+        for (InventarioSalaOperaciones item : source) {
+            if (item == null) {
+                continue;
+            }
+            String key = buildParentLookupKey(item.getNombre(), item.getPresentacion());
+            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(item);
+        }
+        List<DuplicadoSalaDto> duplicados = new ArrayList<>();
+        for (List<InventarioSalaOperaciones> bucket : grouped.values()) {
+            if (bucket.size() <= 1) {
+                continue;
+            }
+            for (InventarioSalaOperaciones item : bucket) {
+                duplicados.add(new DuplicadoSalaDto(
+                        item.getId(),
+                        safe(item.getNombre()),
+                        safe(item.getPresentacion()),
+                        item.getStockActual()
+                ));
+            }
+        }
+        return duplicados;
+    }
+
     private void limpiarInventarioSalaParaSustitucion(Long clinicaId) {
         Set<Long> parentIds = new HashSet<>();
         for (InventarioSalaOperaciones item : inventarioSalaOperacionesRepository.findAll()) {
@@ -1074,6 +1126,36 @@ public class InventarioSalaOperacionesController {
         public String fechaVencimiento;
         public Boolean activo;
         public Long proveedorId;
+    }
+
+    private static class DuplicadoSalaDto {
+        private final Long id;
+        private final String nombre;
+        private final String presentacion;
+        private final Integer stockActual;
+
+        private DuplicadoSalaDto(Long id, String nombre, String presentacion, Integer stockActual) {
+            this.id = id;
+            this.nombre = nombre;
+            this.presentacion = presentacion;
+            this.stockActual = stockActual;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public String getNombre() {
+            return nombre;
+        }
+
+        public String getPresentacion() {
+            return presentacion;
+        }
+
+        public Integer getStockActual() {
+            return stockActual;
+        }
     }
 
     private static class NoImportadoDto {

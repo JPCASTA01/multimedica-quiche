@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-13 - Inventarios: revision y eliminacion masiva de duplicados
+- Objetivo: habilitar revison operativa de duplicados en inventarios y permitir eliminacion multiple seleccionada por usuario.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/resources/templates/medicamentos/enfermeria.html`.
+- Decisiones: se agrega deteccion de duplicados por `nombre+presentacion` normalizado en ambos listados; nuevos endpoints POST `eliminar-duplicados` para borrado masivo por IDs seleccionados; nueva UI `Revisar duplicados` con modal, checkboxes y `Seleccionar todo`; en Enfermeria se agrega separador visual `|` centrado por CSS para cada columna de la tabla.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI que la seleccion multiple elimine solo los IDs marcados y que los separadores `|` se vean centrados en escritorio y movil.
+
 ### 2026-05-13 - Inventarios (Enfermeria/Sala): `Sustituir` ahora reemplaza inventario completo
 - Objetivo: al importar Excel con modo `SUSTITUIR/REPLACE`, vaciar previamente el inventario destino y dejarlo exactamente con lo que viene en la importacion.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`.

@@ -95,6 +95,7 @@ public class InventarioEnfermeriaController {
         model.addAttribute("rutaListado", "/medicamentos/enfermeria");
         model.addAttribute("rutaPdf", "/medicamentos/enfermeria/pdf");
         model.addAttribute("tipoFarmaciaSlug", "enfermeria");
+        model.addAttribute("duplicados", construirDuplicadosEnfermeria(items));
         model.addAttribute("hasNoImportados", noImportados != null && !noImportados.isEmpty());
         model.addAttribute("noImportadosCount", noImportados != null ? noImportados.size() : 0);
 
@@ -555,6 +556,42 @@ public class InventarioEnfermeriaController {
         return redirectEnfermeria();
     }
 
+    @PostMapping("/eliminar-duplicados")
+    public String eliminarDuplicados(@RequestParam(name = "ids", required = false) List<Long> ids,
+                                     RedirectAttributes ra,
+                                     @AuthenticationPrincipal UserDetails userDetails) {
+        if (ids == null || ids.isEmpty()) {
+            ra.addFlashAttribute("msgError", "Selecciona al menos un registro duplicado.");
+            return redirectEnfermeria();
+        }
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = obtenerClinicaId(usuario);
+        int eliminados = 0;
+        for (Long id : new LinkedHashSet<>(ids)) {
+            if (id == null) {
+                continue;
+            }
+            InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository.findByIdConMedicamento(id).orElse(null);
+            if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null) {
+                continue;
+            }
+            if (!Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
+                continue;
+            }
+            Medicamento medicamento = item.getMedicamento();
+            boolean inventarioIndependiente = esInventarioEnfermeriaIndependiente(medicamento);
+            inventarioEnfermeriaItemRepository.delete(item);
+            if (inventarioIndependiente) {
+                medicamentoRepository.delete(medicamento);
+            }
+            limpiarDescarteEnfermeria(medicamento.getId());
+            limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
+            eliminados++;
+        }
+        ra.addFlashAttribute("msgOk", "Duplicados eliminados: " + eliminados + ".");
+        return redirectEnfermeria();
+    }
+
     @PostMapping("/alertas/{medicamentoId}/descartar")
     public String descartarAlerta(@PathVariable Long medicamentoId,
                                   @AuthenticationPrincipal UserDetails userDetails,
@@ -692,6 +729,33 @@ public class InventarioEnfermeriaController {
                 .filter(item -> Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId))
                 .filter(item -> filtro.isBlank() || coincideBusqueda(item, filtro))
                 .collect(Collectors.toList());
+    }
+
+    private List<DuplicadoEnfermeriaDto> construirDuplicadosEnfermeria(List<InventarioEnfermeriaItem> source) {
+        Map<String, List<InventarioEnfermeriaItem>> grouped = new LinkedHashMap<>();
+        for (InventarioEnfermeriaItem item : source) {
+            if (item == null || item.getMedicamento() == null) {
+                continue;
+            }
+            String key = buildParentLookupKey(item.getMedicamento().getNombre(), item.getMedicamento().getPresentacion());
+            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(item);
+        }
+        List<DuplicadoEnfermeriaDto> duplicados = new ArrayList<>();
+        for (List<InventarioEnfermeriaItem> bucket : grouped.values()) {
+            if (bucket.size() <= 1) {
+                continue;
+            }
+            for (InventarioEnfermeriaItem item : bucket) {
+                Medicamento m = item.getMedicamento();
+                duplicados.add(new DuplicadoEnfermeriaDto(
+                        item.getId(),
+                        safe(m.getNombre()),
+                        safe(m.getPresentacion()),
+                        item.getStockEnfermeria()
+                ));
+            }
+        }
+        return duplicados;
     }
 
     private void limpiarInventarioEnfermeriaParaSustitucion(Long clinicaId) {
@@ -1218,6 +1282,36 @@ public class InventarioEnfermeriaController {
 
     private static String cleanNumeric(String value) {
         return value == null ? "" : value.replace(",", "").trim();
+    }
+
+    private static class DuplicadoEnfermeriaDto {
+        private final Long id;
+        private final String nombre;
+        private final String presentacion;
+        private final Integer stockEnfermeria;
+
+        private DuplicadoEnfermeriaDto(Long id, String nombre, String presentacion, Integer stockEnfermeria) {
+            this.id = id;
+            this.nombre = nombre;
+            this.presentacion = presentacion;
+            this.stockEnfermeria = stockEnfermeria;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public String getNombre() {
+            return nombre;
+        }
+
+        public String getPresentacion() {
+            return presentacion;
+        }
+
+        public Integer getStockEnfermeria() {
+            return stockEnfermeria;
+        }
     }
 
     private static class NoImportadoDto {

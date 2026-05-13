@@ -132,6 +132,23 @@
             white-space:nowrap;
         }
 
+        .inv-table th:not(:last-child),
+        .inv-table td:not(:last-child){
+            position:relative;
+            padding-right:26px;
+        }
+
+        .inv-table th:not(:last-child)::after,
+        .inv-table td:not(:last-child)::after{
+            content:"|";
+            position:absolute;
+            right:8px;
+            top:50%;
+            transform:translateY(-50%);
+            color:#64748b;
+            font-weight:700;
+        }
+
         .td-name{
             font-weight:800;
             font-size:16px;
@@ -500,6 +517,7 @@
                 <a class="btn btn-template-custom" th:href="@{/medicamentos/enfermeria/template-excel}">Descargar plantilla</a>
                 <a class="btn btn-export-custom" th:href="@{/medicamentos/enfermeria/export-excel}">Exportar Excel</a>
                 <button type="button" class="btn btn-import-custom" onclick="Enf.openImport()">Importar plantilla</button>
+                <button type="button" class="btn btn-warning-custom" onclick="Enf.openDuplicates()">Revisar duplicados</button>
                 <button th:if="${hasNoImportados}" type="button" class="btn btn-warning-custom" onclick="window.location.href='/medicamentos/enfermeria/no-importados-excel'">
                     No importados (<span th:text="${noImportadosCount}">0</span>)
                 </button>
@@ -778,6 +796,52 @@
         </div>
     </div>
 
+    <div class="m-modal" id="duplicatesModal" aria-hidden="true">
+        <div class="m-backdrop" onclick="Enf.closeDuplicates()"></div>
+        <div class="m-dialog" role="dialog" aria-modal="true">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title">Revisar duplicados</h3>
+                    <div class="m-sub">Selecciona los registros duplicados que deseas eliminar.</div>
+                </div>
+                <button type="button" class="btn btn-outline" onclick="Enf.closeDuplicates()">Cerrar</button>
+            </div>
+            <form method="post" th:action="@{/medicamentos/enfermeria/eliminar-duplicados}" onsubmit="return confirm('¿Eliminar los registros seleccionados?');">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <div style="margin-bottom:10px; font-size:13px;">
+                    <label><input type="checkbox" id="dupSelectAllEnf"> Seleccionar todo</label>
+                </div>
+                <div class="inv-table-wrap" style="max-height:320px;">
+                    <table class="inv-table">
+                        <thead>
+                        <tr>
+                            <th>Sel</th>
+                            <th>Nombre</th>
+                            <th>Presentacion</th>
+                            <th>Stock</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${duplicados == null or #lists.isEmpty(duplicados)}">
+                            <td colspan="4" class="empty-box">No hay duplicados detectados.</td>
+                        </tr>
+                        <tr th:each="dup : ${duplicados}">
+                            <td style="text-align:center;"><input type="checkbox" name="ids" th:value="${dup.id}" class="dup-item-enf"></td>
+                            <td th:text="${dup.nombre}">Nombre</td>
+                            <td th:text="${dup.presentacion != null && !#strings.isEmpty(dup.presentacion) ? dup.presentacion : '-'}">-</td>
+                            <td th:text="${dup.stockEnfermeria != null ? dup.stockEnfermeria : '-'}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+                    <button type="button" class="btn btn-outline" onclick="Enf.closeDuplicates()">Cancelar</button>
+                    <button type="submit" class="btn-danger-soft">Eliminar seleccionados</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         const Enf = (() => {
             const importModal = () => document.getElementById('importModal');
@@ -788,6 +852,7 @@
             const moreModal = () => document.getElementById('moreModal');
             const editModal = () => document.getElementById('editModal');
             const deleteModal = () => document.getElementById('deleteModal');
+            const duplicatesModal = () => document.getElementById('duplicatesModal');
 
             const moreForm = () => document.getElementById('moreForm');
             const moreTitleSub = () => document.getElementById('moreTitleSub');
@@ -839,6 +904,8 @@
             };
 
             const closeEdit = () => editModal().classList.remove('open');
+            const openDuplicates = () => duplicatesModal().classList.add('open');
+            const closeDuplicates = () => duplicatesModal().classList.remove('open');
 
             const openDelete = (btn) => {
                 const id = btn.dataset.id;
@@ -936,6 +1003,15 @@
                     setFileName(file);
                 });
 
+                const selectAll = document.getElementById('dupSelectAllEnf');
+                if (selectAll) {
+                    selectAll.addEventListener('change', () => {
+                        document.querySelectorAll('.dup-item-enf').forEach((it) => {
+                            it.checked = selectAll.checked;
+                        });
+                    });
+                }
+
             };
 
             window.addEventListener('load', bind);
@@ -944,7 +1020,8 @@
                 openImport, closeImport, pickFile,
                 openMore, closeMore,
                 openEdit, closeEdit,
-                openDelete, closeDelete
+                openDelete, closeDelete,
+                openDuplicates, closeDuplicates
             };
         })();
     </script>
