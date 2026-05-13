@@ -7,28 +7,9 @@ ALTER TABLE IF EXISTS public.inventario_enfermeria_items
 ALTER TABLE IF EXISTS public.inventario_sala_operaciones
     ADD COLUMN IF NOT EXISTS parent_medicamento_id BIGINT NULL;
 
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM information_schema.tables
-        WHERE table_schema = 'public'
-          AND table_name = 'medicamentos'
-    ) THEN
-        IF EXISTS (
-            SELECT 1
-            FROM information_schema.table_constraints
-            WHERE table_schema = 'public'
-              AND table_name = 'medicamentos'
-              AND constraint_name = 'medicamentos_tipo_farmacia_check'
-              AND constraint_type = 'CHECK'
-        ) THEN
-            ALTER TABLE public.medicamentos
-                DROP CONSTRAINT medicamentos_tipo_farmacia_check;
-        END IF;
+ALTER TABLE IF EXISTS public.medicamentos
+    DROP CONSTRAINT IF EXISTS medicamentos_tipo_farmacia_check;
 
-        ALTER TABLE public.medicamentos
-            ADD CONSTRAINT medicamentos_tipo_farmacia_check
-            CHECK (tipo_farmacia IN ('INTERNA', 'PUBLICO', 'ENFERMERIA'));
-    END IF;
-END $$;
+ALTER TABLE IF EXISTS public.medicamentos
+    ADD CONSTRAINT medicamentos_tipo_farmacia_check
+    CHECK (tipo_farmacia IN ('INTERNA', 'PUBLICO', 'ENFERMERIA'));
