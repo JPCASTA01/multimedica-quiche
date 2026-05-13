@@ -1,0 +1,304 @@
+package com.medident.medident.services;
+
+import com.medident.medident.model.InventarioEnfermeriaItem;
+import com.medident.medident.model.InventarioSalaOperaciones;
+import com.medident.medident.model.Medicamento;
+import com.medident.medident.model.TipoFarmacia;
+import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
+import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
+import com.medident.medident.repositories.MedicamentoRepository;
+import jakarta.transaction.Transactional;
+import org.springframework.stereotype.Service;
+
+import java.util.Objects;
+
+@Service
+public class InventarioPadreHijoService {
+
+    private final MedicamentoRepository medicamentoRepository;
+    private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
+    private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
+
+    public InventarioPadreHijoService(MedicamentoRepository medicamentoRepository,
+                                      InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
+                                      InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository) {
+        this.medicamentoRepository = medicamentoRepository;
+        this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
+        this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
+    }
+
+    @Transactional
+    public InventarioEnfermeriaItem moverHaciaEnfermeria(Long clinicaId, Long parentMedicamentoId, int cantidad) {
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
+        }
+
+        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+
+        if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+        }
+
+        int disponible = parent.getStockActual() != null ? parent.getStockActual() : 0;
+        if (disponible < cantidad) {
+            throw new IllegalArgumentException("Stock insuficiente en Uso Interno. Disponible: " + disponible);
+        }
+
+        InventarioEnfermeriaItem item = asegurarVinculoEnfermeria(clinicaId, parentMedicamentoId);
+
+        int stockChild = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+        item.setStockEnfermeria(stockChild + cantidad);
+        item.setParentMedicamentoId(parentMedicamentoId);
+
+        Medicamento child = item.getMedicamento();
+        if (child != null) {
+            child.setStockActual(item.getStockEnfermeria());
+            child.setNombre(parent.getNombre());
+            child.setPresentacion(parent.getPresentacion());
+            child.setCosto(parent.getCosto());
+            child.setPrecioVenta(parent.getPrecioVenta());
+            child.setPorcentajeGanancia(parent.getPorcentajeGanancia());
+            child.setLote(parent.getLote());
+            child.setFechaVencimiento(parent.getFechaVencimiento());
+            child.setActivo(parent.isActivo());
+            child.setProveedor(parent.getProveedor());
+            medicamentoRepository.save(child);
+        }
+
+        parent.setStockActual(disponible - cantidad);
+        medicamentoRepository.save(parent);
+        return inventarioEnfermeriaItemRepository.save(item);
+    }
+
+    @Transactional
+    public InventarioSalaOperaciones moverHaciaSala(Long clinicaId, Long parentMedicamentoId, int cantidad) {
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
+        }
+
+        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+
+        if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+        }
+
+        int disponible = parent.getStockActual() != null ? parent.getStockActual() : 0;
+        if (disponible < cantidad) {
+            throw new IllegalArgumentException("Stock insuficiente en Uso Interno. Disponible: " + disponible);
+        }
+
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoId(parentMedicamentoId)
+                .orElseGet(() -> {
+                    InventarioSalaOperaciones created = new InventarioSalaOperaciones();
+                    created.setNombre(parent.getNombre());
+                    created.setPresentacion(parent.getPresentacion());
+                    created.setStockActual(0);
+                    created.setStockMinimo(parent.getStockMinimo() != null ? parent.getStockMinimo() : 0);
+                    created.setCosto(parent.getCosto());
+                    created.setPrecioVenta(parent.getPrecioVenta());
+                    created.setPorcentajeGanancia(parent.getPorcentajeGanancia());
+                    created.setLote(parent.getLote());
+                    created.setFechaVencimiento(parent.getFechaVencimiento());
+                    created.setActivo(parent.isActivo());
+                    created.setProveedor(parent.getProveedor());
+                    created.setParentMedicamentoId(parentMedicamentoId);
+                    return created;
+                });
+
+        int stockChild = item.getStockActual() != null ? item.getStockActual() : 0;
+        item.setStockActual(stockChild + cantidad);
+        item.setParentMedicamentoId(parentMedicamentoId);
+        item.setNombre(parent.getNombre());
+        item.setPresentacion(parent.getPresentacion());
+        item.setCosto(parent.getCosto());
+        item.setPrecioVenta(parent.getPrecioVenta());
+        item.setPorcentajeGanancia(parent.getPorcentajeGanancia());
+        item.setLote(parent.getLote());
+        item.setFechaVencimiento(parent.getFechaVencimiento());
+        item.setActivo(parent.isActivo());
+        item.setProveedor(parent.getProveedor());
+
+        parent.setStockActual(disponible - cantidad);
+        medicamentoRepository.save(parent);
+        return inventarioSalaOperacionesRepository.save(item);
+    }
+
+    @Transactional
+    public void ajustarObjetivoEnfermeria(Long clinicaId, Long parentMedicamentoId, int objetivoFinal) {
+        if (objetivoFinal < 0) {
+            throw new IllegalArgumentException("El objetivo final no puede ser negativo.");
+        }
+        InventarioEnfermeriaItem item = asegurarVinculoEnfermeria(clinicaId, parentMedicamentoId);
+        int actual = item != null && item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+        int delta = objetivoFinal - actual;
+        if (delta > 0) {
+            moverHaciaEnfermeria(clinicaId, parentMedicamentoId, delta);
+            return;
+        }
+        if (delta < 0) {
+            devolverDesdeEnfermeria(clinicaId, parentMedicamentoId, Math.abs(delta));
+        }
+    }
+
+    @Transactional
+    public void ajustarObjetivoSala(Long clinicaId, Long parentMedicamentoId, int objetivoFinal) {
+        if (objetivoFinal < 0) {
+            throw new IllegalArgumentException("El objetivo final no puede ser negativo.");
+        }
+        InventarioSalaOperaciones item = asegurarVinculoSala(clinicaId, parentMedicamentoId);
+        int actual = item != null && item.getStockActual() != null ? item.getStockActual() : 0;
+        int delta = objetivoFinal - actual;
+        if (delta > 0) {
+            moverHaciaSala(clinicaId, parentMedicamentoId, delta);
+            return;
+        }
+        if (delta < 0) {
+            devolverDesdeSala(clinicaId, parentMedicamentoId, Math.abs(delta));
+        }
+    }
+
+    @Transactional
+    public void devolverDesdeEnfermeria(Long clinicaId, Long parentMedicamentoId, int cantidad) {
+        if (cantidad <= 0) return;
+        InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository
+                .findByParentMedicamentoIdAndMedicamento_Clinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No existe vínculo de enfermería con ese padre."));
+        int actual = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+        if (actual < cantidad) {
+            throw new IllegalArgumentException("No se puede devolver más de lo existente en enfermería.");
+        }
+        item.setStockEnfermeria(actual - cantidad);
+        if (item.getMedicamento() != null) {
+            item.getMedicamento().setStockActual(item.getStockEnfermeria());
+            medicamentoRepository.save(item.getMedicamento());
+        }
+        inventarioEnfermeriaItemRepository.save(item);
+
+        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre."));
+        int parentStock = parent.getStockActual() != null ? parent.getStockActual() : 0;
+        parent.setStockActual(parentStock + cantidad);
+        medicamentoRepository.save(parent);
+    }
+
+    @Transactional
+    public void devolverDesdeSala(Long clinicaId, Long parentMedicamentoId, int cantidad) {
+        if (cantidad <= 0) return;
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoId(parentMedicamentoId)
+                .orElseThrow(() -> new IllegalArgumentException("No existe vínculo de sala con ese padre."));
+        int actual = item.getStockActual() != null ? item.getStockActual() : 0;
+        if (actual < cantidad) {
+            throw new IllegalArgumentException("No se puede devolver más de lo existente en sala.");
+        }
+        item.setStockActual(actual - cantidad);
+        inventarioSalaOperacionesRepository.save(item);
+
+        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre."));
+        int parentStock = parent.getStockActual() != null ? parent.getStockActual() : 0;
+        parent.setStockActual(parentStock + cantidad);
+        medicamentoRepository.save(parent);
+    }
+
+    public boolean perteneceAClinica(Long clinicaId, Long parentMedicamentoId) {
+        return medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .filter(m -> Objects.equals(m.getTipoFarmacia(), TipoFarmacia.INTERNA))
+                .isPresent();
+    }
+
+    @Transactional
+    public InventarioEnfermeriaItem asegurarVinculoEnfermeria(Long clinicaId, Long parentMedicamentoId) {
+        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+        if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+        }
+
+        InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository
+                .findByParentMedicamentoIdAndMedicamento_Clinica_Id(parentMedicamentoId, clinicaId)
+                .orElseGet(() -> {
+                    Medicamento child = new Medicamento();
+                    child.setClinica(parent.getClinica());
+                    child.setTipoFarmacia(TipoFarmacia.ENFERMERIA);
+                    child.setNombre(parent.getNombre());
+                    child.setPresentacion(parent.getPresentacion());
+                    child.setStockActual(0);
+                    child.setStockMinimo(parent.getStockMinimo() != null ? parent.getStockMinimo() : 0);
+                    child.setCosto(parent.getCosto());
+                    child.setPrecioVenta(parent.getPrecioVenta());
+                    child.setPorcentajeGanancia(parent.getPorcentajeGanancia());
+                    child.setLote(parent.getLote());
+                    child.setFechaVencimiento(parent.getFechaVencimiento());
+                    child.setActivo(parent.isActivo());
+                    child.setProveedor(parent.getProveedor());
+                    Medicamento persistedChild = medicamentoRepository.save(child);
+
+                    InventarioEnfermeriaItem created = new InventarioEnfermeriaItem(persistedChild, 0);
+                    created.setParentMedicamentoId(parentMedicamentoId);
+                    return created;
+                });
+
+        item.setParentMedicamentoId(parentMedicamentoId);
+        if (item.getMedicamento() != null) {
+            Medicamento child = item.getMedicamento();
+            child.setNombre(parent.getNombre());
+            child.setPresentacion(parent.getPresentacion());
+            child.setStockMinimo(parent.getStockMinimo() != null ? parent.getStockMinimo() : 0);
+            child.setCosto(parent.getCosto());
+            child.setPrecioVenta(parent.getPrecioVenta());
+            child.setPorcentajeGanancia(parent.getPorcentajeGanancia());
+            child.setLote(parent.getLote());
+            child.setFechaVencimiento(parent.getFechaVencimiento());
+            child.setActivo(parent.isActivo());
+            child.setProveedor(parent.getProveedor());
+            child.setStockActual(item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0);
+            medicamentoRepository.save(child);
+        }
+        return inventarioEnfermeriaItemRepository.save(item);
+    }
+
+    @Transactional
+    public InventarioSalaOperaciones asegurarVinculoSala(Long clinicaId, Long parentMedicamentoId) {
+        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+        if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+        }
+
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoId(parentMedicamentoId)
+                .orElseGet(() -> {
+                    InventarioSalaOperaciones created = new InventarioSalaOperaciones();
+                    created.setNombre(parent.getNombre());
+                    created.setPresentacion(parent.getPresentacion());
+                    created.setStockActual(0);
+                    created.setStockMinimo(parent.getStockMinimo() != null ? parent.getStockMinimo() : 0);
+                    created.setCosto(parent.getCosto());
+                    created.setPrecioVenta(parent.getPrecioVenta());
+                    created.setPorcentajeGanancia(parent.getPorcentajeGanancia());
+                    created.setLote(parent.getLote());
+                    created.setFechaVencimiento(parent.getFechaVencimiento());
+                    created.setActivo(parent.isActivo());
+                    created.setProveedor(parent.getProveedor());
+                    created.setParentMedicamentoId(parentMedicamentoId);
+                    return created;
+                });
+
+        item.setParentMedicamentoId(parentMedicamentoId);
+        item.setNombre(parent.getNombre());
+        item.setPresentacion(parent.getPresentacion());
+        item.setStockMinimo(parent.getStockMinimo() != null ? parent.getStockMinimo() : 0);
+        item.setCosto(parent.getCosto());
+        item.setPrecioVenta(parent.getPrecioVenta());
+        item.setPorcentajeGanancia(parent.getPorcentajeGanancia());
+        item.setLote(parent.getLote());
+        item.setFechaVencimiento(parent.getFechaVencimiento());
+        item.setActivo(parent.isActivo());
+        item.setProveedor(parent.getProveedor());
+        if (item.getStockActual() == null) {
+            item.setStockActual(0);
+        }
+        return inventarioSalaOperacionesRepository.save(item);
+    }
+}

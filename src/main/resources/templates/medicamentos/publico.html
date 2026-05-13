@@ -204,6 +204,10 @@
             min-width:220px;
         }
 
+        .price-cell{
+            font-size:15px;
+        }
+
         .inv-empty{
             padding:18px;
             text-align:center;
@@ -271,12 +275,19 @@
 
         .btn-add-items{
             border:none;
-            background:#0f172a;
+            background:#0b2a6f;
             color:#fff;
             padding:10px 12px;
             border-radius:10px;
-            font-weight:800;
+            font-weight:400;
             cursor:pointer;
+        }
+
+        .btn-edit-item{
+            background:#fff !important;
+            color:#111 !important;
+            border:1px solid #166534 !important;
+            font-weight:400 !important;
         }
 
         .btn-cancel-dark{
@@ -538,7 +549,7 @@
                     <td class="col-sep">|</td>
                     <td th:text="${m.proveedor != null ? m.proveedor.nombre : '—'}">—</td>
                     <td class="col-sep">|</td>
-                    <td th:text="${m.precioVenta != null ? 'Q ' + #numbers.formatDecimal(m.precioVenta,1,2) : '—'}">Q 0.00</td>
+                    <td class="price-cell" th:text="${m.precioVenta != null ? 'Q ' + #numbers.formatDecimal(m.precioVenta,1,2) : '—'}">Q 0.00</td>
                     <td class="col-sep">|</td>
 
                     <td>
@@ -549,8 +560,7 @@
                                     onclick="Pub.openAddItems(this)">
                                 Agregar Items
                             </button>
-                            <a class="btn"
-                               style="border:1px solid var(--border); background:#fff; padding:8px 10px; border-radius:10px;"
+                            <a class="btn btn-edit-item"
                                th:href="@{/medicamentos/{id}/editar(id=${m.id}, tipoFarmacia=${tipoFarmacia})}">
                                 Editar
                             </a>

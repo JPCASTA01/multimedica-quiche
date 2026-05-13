@@ -24,6 +24,9 @@ public class InventarioEnfermeriaItem {
     @Column(nullable = false)
     private Integer stockEnfermeria = 0;
 
+    @Column(name = "parent_medicamento_id")
+    private Long parentMedicamentoId;
+
     @Column(nullable = false)
     private LocalDateTime fechaRegistro = LocalDateTime.now();
 
@@ -62,5 +65,13 @@ public class InventarioEnfermeriaItem {
 
     public void setFechaRegistro(LocalDateTime fechaRegistro) {
         this.fechaRegistro = fechaRegistro;
+    }
+
+    public Long getParentMedicamentoId() {
+        return parentMedicamentoId;
+    }
+
+    public void setParentMedicamentoId(Long parentMedicamentoId) {
+        this.parentMedicamentoId = parentMedicamentoId;
     }
 }

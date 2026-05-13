@@ -17,6 +17,8 @@ public class InventarioSalaOperaciones {
     private String presentacion;
     private Integer stockActual;
     private Integer stockMinimo;
+    @Column(name = "parent_medicamento_id")
+    private Long parentMedicamentoId;
 
     @Column(precision = 10, scale = 2)
     private BigDecimal costo;
@@ -90,6 +92,14 @@ public class InventarioSalaOperaciones {
 
     public void setStockMinimo(Integer stockMinimo) {
         this.stockMinimo = stockMinimo;
+    }
+
+    public Long getParentMedicamentoId() {
+        return parentMedicamentoId;
+    }
+
+    public void setParentMedicamentoId(Long parentMedicamentoId) {
+        this.parentMedicamentoId = parentMedicamentoId;
     }
 
     public BigDecimal getCosto() {

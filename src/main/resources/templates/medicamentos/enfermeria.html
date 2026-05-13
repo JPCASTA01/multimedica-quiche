@@ -141,6 +141,7 @@
 
         .price-cell{
             white-space:nowrap;
+            font-size:15px;
         }
 
         .actions-cell{
@@ -163,6 +164,23 @@
             border-radius:10px;
             font-weight:800;
             cursor:pointer;
+        }
+
+        .btn-add-items{
+            border:none;
+            background:#0b2a6f;
+            color:#fff;
+            padding:10px 12px;
+            border-radius:10px;
+            font-weight:400;
+            cursor:pointer;
+        }
+
+        .btn-edit-item{
+            background:#fff !important;
+            color:#111 !important;
+            border:1px solid #166534 !important;
+            font-weight:400 !important;
         }
 
         .btn-danger-soft:hover{
@@ -478,6 +496,7 @@
 
             <div class="inv-actions">
                 <a class="btn btn-back-custom" th:href="@{/medicamentos}">Volver</a>
+                <a class="btn btn-new-custom" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">Nuevo registro</a>
                 <a class="btn btn-template-custom" th:href="@{/medicamentos/enfermeria/template-excel}">Descargar plantilla</a>
                 <a class="btn btn-export-custom" th:href="@{/medicamentos/enfermeria/export-excel}">Exportar Excel</a>
                 <button type="button" class="btn btn-import-custom" onclick="Enf.openImport()">Importar plantilla</button>
@@ -537,7 +556,7 @@
                     <td class="actions-cell">
                         <div class="row-actions">
                             <button type="button"
-                                    class="btn btn-outline"
+                                    class="btn-add-items"
                                     th:attr="data-id=${it.id},
                                              data-nombre=${it.medicamento.nombre},
                                              data-stock-enfermeria=${it.stockEnfermeria}"
@@ -546,7 +565,7 @@
                             </button>
 
                             <button type="button"
-                                    class="btn btn-outline"
+                                    class="btn btn-outline btn-edit-item"
                                     th:attr="data-id=${it.id},
                                              data-nombre=${it.medicamento.nombre},
                                              data-stock-enfermeria=${it.stockEnfermeria}"

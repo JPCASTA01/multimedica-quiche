@@ -1,9 +1,30 @@
-﻿# BITACORA_ACTUAL
+# BITACORA_ACTUAL
 
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
 ## Formato
+
+### 2026-05-12 - Sala de Operaciones: plantilla entera, modal de importacion alineado y acciones UI
+- Objetivo: ajustar experiencia operativa en Sala de Operaciones (plantilla sin decimales, modal de importacion equivalente a Enfermeria, textos sin simbolos corruptos y acciones visuales consistentes).
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/resources/templates/medicamentos/interna.html`, `src/main/resources/templates/medicamentos/publico.html`, `src/main/resources/templates/medicamentos/enfermeria.html`.
+- Decisiones: `buildNumberStyle` en Sala pasa de `0.00` a `0` para que `Padre ID`, `Disponible` y `Cantidad` salgan como enteros en la plantilla; en Sala se alinea la linea de botones a la derecha y se reemplaza el bloque de importacion por un modal tipo Enfermeria (drag/drop + modos Agregar/Sustituir + acciones al pie); se normalizan textos visibles de Sala para evitar mojibake; el boton `Agregar Items/Agregar mas` se unifica a fondo azul marino con texto blanco en inventarios principales.
+- Verificacion: pendiente de recompilar con app detenida por bloqueo de archivo en `target/classes/templates/inventario-sala-operaciones/interna.html` (AccessDeniedException en Windows mientras el servicio local esta corriendo).
+- Pendientes: detener/reiniciar servicio local y ejecutar `./mvnw.cmd -q -DskipTests compile`; validar visual en `/inventario/sala-operaciones`, `/medicamentos`, `/medicamentos/publico` y `/medicamentos/enfermeria`.
+
+### 2026-05-12 - Inventario Enfermeria: hotfix de importacion, nombres de plantilla y alertas legibles
+- Objetivo: resolver importaciones con `Aplicadas: 0`, quitar discrepancia de nombre de archivo con tilde y eliminar mojibake en alertas de importacion.
+- Archivos tocados: `src/main/java/com/medident/medident/config/InventarioPadreHijoMigration.java`, `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`.
+- Decisiones: se ajusta migracion runtime para recrear `medicamentos_tipo_farmacia_check` permitiendo `INTERNA`, `PUBLICO`, `ENFERMERIA` (corrige error SQLState `23514` al crear/actualizar hijo); la descarga de plantilla/export/no-importados de enfermeria usa nombres sin tilde (`import_enfermeria.xlsx`); los flash messages de importacion se normalizan a texto ASCII para evitar simbolos corruptos en UI.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: reiniciar aplicacion para ejecutar migracion y reintentar importacion en `/medicamentos/enfermeria` con la plantilla nueva.
+
+### 2026-05-12 - Inventarios hijos: importación compatible y robusta para plantilla sin ID padre
+- Objetivo: corregir fallo de importación en inventarios hijos (Enfermería/Sala) cuando el Excel no trae `parentId` y todas las filas quedan como no importadas.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`.
+- Decisiones: en ambos importadores se agrega `resolveParentId(...)`; primero usa `parentId` si viene en columna, y si está vacío resuelve por `nombre + presentación` en `TipoFarmacia.INTERNA` de la clínica con un lookup normalizado (ignora tildes, mayúsculas/minúsculas y espacios repetidos), incluyendo validación de coincidencia ambigua; se conserva el comportamiento existente de modos `SUMAR/ADD` y `SUSTITUIR/REPLACE`.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI importando `import_enfermería.xlsx` en Enfermería y Sala con casos mixtos (con y sin `parentId`) para confirmar filas aplicadas y errores residuales reales.
 
 ### 2026-05-12 - Backup General: compatibilidad cross-platform de ejecución PowerShell en producción
 - Objetivo: corregir falla en `General/Backup` en producción Linux (`Cannot run program "powershell": error=2`) al ejecutar backup/restauración desde UI.
@@ -632,3 +653,26 @@ Historico mensual: `docs/bitacora-archivo/`.
 - 2026-05-12: Hardening integral post-seguridad para eliminar 500 por bloqueos/validaciones y lazy loading: se habilita open-in-view en prod (con override por env), se alinea acceso web de /pacientes/** con roles operativos (MOD_EMERGENCIA_247 y MOD_GASTOS_MEDICOS), y se agrega GlobalExceptionHandler para traducir excepciones de negocio/permisos a 400/401/403/404 en lugar de 500 (JSON en API y redirect con flash en MVC). Compilación: mvn -q -DskipTests compile OK.
 
 - 2026-05-12: Ajuste final de GlobalExceptionHandler para manejar NoResourceFoundException como 404 (sin convertir a 500), preservando pruebas de autorización API y evitando falsos positivos de seguridad.
+
+### 2026-05-12 - Inventario Enfermería: habilita alta directa con botón Nuevo registro
+- Objetivo: permitir crear un ítem nuevo directamente desde Inventario de Enfermería, ya que en la pantalla principal no existía acceso para alta individual.
+- Archivos tocados: src/main/resources/templates/medicamentos/enfermeria.html, src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java.
+- Decisiones: se agrega botón visible Nuevo registro en acciones de cabecera apuntando a @{/medicamentos/nuevo(tipoFarmacia=)}; la ruta legacy GET /medicamentos/enfermeria/nuevo se deja funcional redirigiendo al flujo estándar (/medicamentos/nuevo?tipoFarmacia=ENFERMERIA) para evitar vista faltante (medicamentos/enfermeria-nuevo).
+- Verificación: ./mvnw.cmd -q -DskipTests compile (OK).
+- Pendientes: validar en UI que el botón abra el formulario y que, al guardar, el nuevo ítem aparezca en el listado de enfermería.
+
+### 2026-05-12 - Inventarios padre-hijo: Enfermería y Sala operan desde Uso Interno con importación por plantilla padre
+- Objetivo: convertir Uso Interno en inventario padre operativo y que Enfermería + Sala de Operaciones reciban stock mediante movimientos que descuentan del padre.
+- Archivos tocados: src/main/java/com/medident/medident/model/InventarioEnfermeriaItem.java, src/main/java/com/medident/medident/model/InventarioSalaOperaciones.java, src/main/java/com/medident/medident/repositories/InventarioEnfermeriaItemRepository.java, src/main/java/com/medident/medident/repositories/InventarioSalaOperacionesRepository.java, src/main/java/com/medident/medident/config/InventarioPadreHijoMigration.java, src/main/java/com/medident/medident/services/InventarioPadreHijoService.java, src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java, src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java, src/main/resources/templates/inventario-sala-operaciones/interna.html.
+- Decisiones: se agrega vínculo fijo parent_medicamento_id en hijos (migración Java idempotente); gregar/sumar en Enfermería y gregar-stock en Sala descuentan stock desde padre; suggest de Enfermería busca en Uso Interno.
+- Plantillas/importación: 	emplate-excel en Enfermería y Sala ahora se basa en inventario padre con columnas Padre ID | Nombre | Presentación | Disponible en Uso Interno | Cantidad para hijo; importación procesa filas válidas y omite inválidas, con resumen de procesadas/aplicadas/error.
+- Errores: se habilita descarga de no importados en Sala (/inventario/sala-operaciones/no-importados-excel) y se conserva en Enfermería, incluyendo fila, nombre, presentación, cantidad y motivo.
+- Verificación: ./mvnw.cmd -q -DskipTests compile (OK).
+- Pendientes: validar flujo UI completo en ambos hijos (nuevo registro/manual + importar en modos Agregar/Sustituir) con casos de stock insuficiente y revisar textos UTF-8 visibles en modales.
+
+### 2026-05-12 - Backup General: ZIP estructurado nativo en Java (sin PowerShell) con restauración por manifest
+- Objetivo: eliminar dependencia de scripts PowerShell para el flujo web de `General/Backup` y habilitar backup/restauración end-to-end con `.zip` estructurado por módulos.
+- Archivos tocados: `src/main/java/com/medident/medident/services/GeneralBackupService.java`, `src/main/java/com/medident/medident/controllers/GeneralController.java`, `src/main/resources/templates/general/backup-general.html`.
+- Decisiones: se crea `GeneralBackupService` para generar `BackupGeneralddMMyyyyNoN.zip` en `backupRootLocal/archives`, con `manifest.json` versionado, resumen por módulos y checksum SHA-256 por archivo exportado; se exportan tablas existentes del pack clínico-operativo y, en `Pacientes`, subcarpetas por paciente (`Nombre_Apellido__ID`) con `paciente_bundle.json`; `GeneralController` cambia `POST /general/backup/run` a ejecución nativa Java y `POST /general/backup/restore-local`/`POST /general/backup/restore` a restauración desde ZIP validando manifest y rutas seguras anti path traversal; UI migra de `.7z` a `.zip` y corrige textos con mojibake.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: ejecutar prueba funcional en UI (generar, descargar y restaurar ZIP real) y correr gate `codex-security` en sesión con herramientas del plugin disponibles.

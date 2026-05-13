@@ -33,7 +33,7 @@
         <div class="backup-header">
             <div>
                 <h1>Backup General</h1>
-                <p>Flujo simple: ejecutas backup, lo descargas a tu computadora y lo guardas manualmente en tu carpeta segura. Para recuperar, selecciona los archivos locales y confirma dos veces.</p>
+                <p>Flujo simple: ejecutas backup, descargas el ZIP a tu computadora y lo guardas manualmente en tu carpeta segura. Para recuperar, selecciona el archivo local y confirma dos veces.</p>
             </div>
             <a class="btn btn-main" th:href="@{/general}">Volver a General</a>
         </div>
@@ -42,7 +42,7 @@
         <div th:if="${backupError}" class="flash-error" th:text="${backupError}"></div>
 
         <section class="panel" style="margin-bottom:14px;">
-            <h3>1) Generar y Descargar Backup</h3>
+            <h3>1) Generar y Descargar Backup ZIP</h3>
             <form th:action="@{/general/backup/run}" method="post">
                 <div class="btn-row">
                     <button class="btn btn-main" type="submit">Ejecutar Backup General Ahora</button>
@@ -56,8 +56,8 @@
             <form th:action="@{/general/backup/restore-local}" method="post" enctype="multipart/form-data">
                 <div class="form-grid">
                     <div class="full">
-                        <label style="display:block; font-weight:700; margin-bottom:4px;">Selecciona archivo `.7z` o carpeta con archivos del backup</label>
-                        <input type="file" name="archiveFile" accept=".7z">
+                        <label style="display:block; font-weight:700; margin-bottom:4px;">Selecciona archivo `.zip` o carpeta con archivos del backup</label>
+                        <input type="file" name="archiveFile" accept=".zip">
                     </div>
                     <div class="full">
                         <input type="file" name="restoreFiles" webkitdirectory directory multiple>

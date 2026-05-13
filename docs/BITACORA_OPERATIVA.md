@@ -1,8 +1,12 @@
-﻿# BITACORA_OPERATIVA
+# BITACORA_OPERATIVA
 
 Objetivo: lectura diaria de bajo costo de tokens.
+- 2026-05-12: General/Backup migra a ZIP nativo (`BackupGeneralddMMyyyyNoN.zip`) con manifest versionado, estructura por módulos/paciente y restauración web sin dependencia de PowerShell.
 
 - 2026-05-12: Backup General corrige ejecución en Linux/Render probando `pwsh`/`powershell` con fallback automático para scripts de backup/restauración.
+- 2026-05-12: Sala de Operaciones ajusta plantilla a enteros, adopta modal de importación estilo Enfermería, corrige textos con símbolos y unifica botón `Agregar` a azul marino en inventarios.
+- 2026-05-12: Inventario Enfermería corrige importación (`tipo_farmacia` check en BD), unifica nombre de plantilla sin tilde (`import_enfermeria.xlsx`) y normaliza alertas de importación sin mojibake.
+- 2026-05-12: Inventarios hijos (Enfermería/Sala) robustecen importación aceptando filas sin `parentId` y resolviendo padre por `nombre + presentación` normalizado (sin tildes/espacios extra) en Uso Interno.
 - 2026-05-11: General/Backup añade programación semanal desde UI (día/hora) con guardado en config y opción de aplicar tarea automáticamente en el sistema.
 - 2026-05-12: Login mejora diagnóstico visible de acceso (turno/horario/día) leyendo causas anidadas de autenticación y normaliza búsqueda de usuario (case-insensitive con trim) para evitar falsos mensajes de credenciales incorrectas.
 - 2026-05-12: Seguridad login reduce bloqueo temporal por intentos fallidos a 5 minutos y aclara mensaje visible como bloqueo de seguridad (no falla del sistema).
@@ -139,3 +143,7 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-05-12: Hotfix de 500 post-seguridad en Farmacia y Historial de Paciente (transacciones readOnly + EntityGraph de pagosDetalle).
 - 2026-05-12: Arreglo integral post-seguridad: manejo global de excepciones (evita 500), permisos web de pacientes alineados y open-in-view habilitado en prod para estabilizar vistas.
 - 2026-05-12: Handler global corrige rutas no mapeadas a 404 para no romper validaciones de autorización API.
+
+- 2026-05-12: Inventario Enfermería habilita botón Nuevo registro y corrige /medicamentos/enfermeria/nuevo para redirigir al alta estándar de medicamento ENFERMERIA.
+
+- 2026-05-12: Inventarios hijos (Enfermería/Sala) migran a modelo padre-hijo con descuento desde Uso Interno, plantilla padre para importación (Agregar/Sustituir) y descarga de Excel de errores por filas no importadas.

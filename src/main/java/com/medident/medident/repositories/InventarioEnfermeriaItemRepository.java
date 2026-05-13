@@ -42,4 +42,6 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
     boolean existsByMedicamento_Id(Long medicamentoId);
 
     Optional<InventarioEnfermeriaItem> findByMedicamento_Id(Long medicamentoId);
+
+    Optional<InventarioEnfermeriaItem> findByParentMedicamentoIdAndMedicamento_Clinica_Id(Long parentMedicamentoId, Long clinicaId);
 }

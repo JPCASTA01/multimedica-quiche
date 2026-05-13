@@ -2,13 +2,18 @@ package com.medident.medident.controllers;
 
 import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.InventarioSalaOperaciones;
+import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.Proveedor;
+import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
+import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.ProveedorRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.InventarioPadreHijoService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -26,11 +31,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Controller
@@ -39,6 +49,8 @@ public class InventarioSalaOperacionesController {
 
     private static final String SHEET_IMPORT = "medicamentos_import";
     private static final String FILE_SALA_OPERACIONES = "plantilla_sala_operaciones.xlsx";
+    private static final String FILE_NO_IMPORTADOS = "items_no_importados_sala_operaciones.xlsx";
+    private static final String SESSION_NO_IMPORTADOS = "sala_operaciones_no_importados";
 
     private static final int FILA_HEADER = 3;
     private static final int FILA_EJEMPLO = 4;
@@ -48,24 +60,31 @@ public class InventarioSalaOperacionesController {
     private final ProveedorRepository proveedorRepository;
     private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final MedicamentoRepository medicamentoRepository;
+    private final InventarioPadreHijoService inventarioPadreHijoService;
 
     public InventarioSalaOperacionesController(
             InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
             ProveedorRepository proveedorRepository,
             AlertaStockDescartadaRepository alertaStockDescartadaRepository,
-            UsuarioRepository usuarioRepository
+            UsuarioRepository usuarioRepository,
+            MedicamentoRepository medicamentoRepository,
+            InventarioPadreHijoService inventarioPadreHijoService
     ) {
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
         this.proveedorRepository = proveedorRepository;
         this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
         this.usuarioRepository = usuarioRepository;
+        this.medicamentoRepository = medicamentoRepository;
+        this.inventarioPadreHijoService = inventarioPadreHijoService;
     }
 
     public enum ImportMode { REPLACE, ADD }
 
     @GetMapping
     public String listar(@RequestParam(value = "q", required = false) String q,
-                         Model model) {
+                         Model model,
+                         HttpSession session) {
 
         List<InventarioSalaOperaciones> items;
 
@@ -81,6 +100,10 @@ public class InventarioSalaOperacionesController {
         model.addAttribute("items", items);
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("totalItems", items.size());
+        @SuppressWarnings("unchecked")
+        List<NoImportadoDto> noImportados = (List<NoImportadoDto>) session.getAttribute(SESSION_NO_IMPORTADOS);
+        model.addAttribute("hasNoImportados", noImportados != null && !noImportados.isEmpty());
+        model.addAttribute("noImportadosCount", noImportados != null ? noImportados.size() : 0);
 
         return "inventario-sala-operaciones/interna";
     }
@@ -133,7 +156,7 @@ public class InventarioSalaOperacionesController {
                     return "inventario-sala-operaciones/editar";
                 })
                 .orElseGet(() -> {
-                    ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
+                    ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
                     return "redirect:/inventario/sala-operaciones";
                 });
     }
@@ -173,7 +196,7 @@ public class InventarioSalaOperacionesController {
                     }
                 })
                 .orElseGet(() -> {
-                    ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
+                    ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
                     return "redirect:/inventario/sala-operaciones";
                 });
     }
@@ -182,7 +205,7 @@ public class InventarioSalaOperacionesController {
     public String eliminar(@PathVariable Long id, RedirectAttributes ra) {
         try {
             if (!inventarioSalaOperacionesRepository.existsById(id)) {
-                ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
+                ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
                 return "redirect:/inventario/sala-operaciones";
             }
 
@@ -199,11 +222,14 @@ public class InventarioSalaOperacionesController {
     @PostMapping("/agregar-stock/{id}")
     public String agregarStock(@PathVariable Long id,
                                @RequestParam Integer cantidadAgregar,
+                               @AuthenticationPrincipal UserDetails userDetails,
                                RedirectAttributes ra) {
         try {
+            Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+            Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
             InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
             if (item == null) {
-                ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
+                ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
                 return "redirect:/inventario/sala-operaciones";
             }
 
@@ -212,12 +238,13 @@ public class InventarioSalaOperacionesController {
                 ra.addFlashAttribute("error", "La cantidad a agregar debe ser mayor a 0.");
                 return "redirect:/inventario/sala-operaciones";
             }
+            if (item.getParentMedicamentoId() == null || clinicaId == null) {
+                ra.addFlashAttribute("error", "El item no tiene vÃ­nculo al inventario padre.");
+                return "redirect:/inventario/sala-operaciones";
+            }
 
-            int stockActual = item.getStockActual() != null ? item.getStockActual() : 0;
-            item.setStockActual(stockActual + cantidad);
-            inventarioSalaOperacionesRepository.save(item);
-            limpiarDescarteSalaSiYaNoHayAlerta(item);
-            ra.addFlashAttribute("ok", "Stock actualizado correctamente.");
+            inventarioPadreHijoService.moverHaciaSala(clinicaId, item.getParentMedicamentoId(), cantidad);
+            ra.addFlashAttribute("ok", "Stock actualizado correctamente desde Uso Interno.");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "No se pudo actualizar el stock: " + e.getMessage());
         }
@@ -225,106 +252,129 @@ public class InventarioSalaOperacionesController {
         return "redirect:/inventario/sala-operaciones";
     }
 
+
     @PostMapping("/import-excel")
     public String importarExcel(@RequestParam("modo") ImportMode modo,
                                 @RequestParam("file") MultipartFile file,
+                                @AuthenticationPrincipal UserDetails userDetails,
+                                HttpSession session,
                                 RedirectAttributes ra) {
 
         if (file == null || file.isEmpty()) {
-            ra.addFlashAttribute("error", "Selecciona un archivo Excel válido.");
+            ra.addFlashAttribute("error", "Selecciona un archivo Excel vÃ¡lido.");
             return "redirect:/inventario/sala-operaciones";
         }
 
-        String originalName = safe(file.getOriginalFilename());
-        if (!originalName.toLowerCase().endsWith(".xlsx")) {
-            ra.addFlashAttribute("error", "El archivo debe ser .xlsx");
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
+        if (clinicaId == null) {
+            ra.addFlashAttribute("error", "Usuario sin clÃ­nica asignada.");
             return "redirect:/inventario/sala-operaciones";
         }
 
-        if (!originalName.equalsIgnoreCase(FILE_SALA_OPERACIONES)) {
-            ra.addFlashAttribute("error",
-                    "Archivo incorrecto. Para Sala de Operaciones debes usar exactamente: " + FILE_SALA_OPERACIONES);
-            return "redirect:/inventario/sala-operaciones";
-        }
+        int procesadas = 0;
+        int aplicadas = 0;
+        List<NoImportadoDto> noImportados = new ArrayList<>();
 
         try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
-
-            List<InventarioSalaOperacionesImportDto> items = leerExcel(workbook);
-
-            int creados = 0;
-            int actualizados = 0;
-            int ignorados = 0;
-
-            for (InventarioSalaOperacionesImportDto dto : items) {
-                String nombreRaw = safe(dto.nombre);
-                if (nombreRaw.isBlank()) {
-                    ignorados++;
-                    continue;
-                }
-
-                String nombre = normalize(nombreRaw);
-                String presentacion = normalizeNullable(dto.presentacion);
-
-                Optional<InventarioSalaOperaciones> opt = inventarioSalaOperacionesRepository.findForImport(nombre, presentacion);
-
-                InventarioSalaOperaciones item;
-                if (opt.isPresent()) {
-                    item = opt.get();
-                    actualizados++;
-                } else {
-                    item = new InventarioSalaOperaciones();
-                    item.setNombre(nombreRaw.trim());
-                    item.setPresentacion(!safe(dto.presentacion).isBlank() ? dto.presentacion.trim() : null);
-                    creados++;
-                }
-
-                if (dto.stockActual != null) {
-                    Integer current = item.getStockActual() != null ? item.getStockActual() : 0;
-                    if (modo == ImportMode.ADD) {
-                        item.setStockActual(current + dto.stockActual);
-                    } else {
-                        item.setStockActual(dto.stockActual);
-                    }
-                }
-
-                if (dto.stockMinimo != null) item.setStockMinimo(dto.stockMinimo);
-                if (dto.costo != null) item.setCosto(dto.costo);
-                if (dto.precioVenta != null) item.setPrecioVenta(dto.precioVenta);
-                if (dto.porcentajeGanancia != null) item.setPorcentajeGanancia(dto.porcentajeGanancia);
-                if (dto.lote != null) item.setLote(dto.lote);
-
-                if (dto.fechaVencimiento != null && !dto.fechaVencimiento.isBlank()) {
-                    try {
-                        item.setFechaVencimiento(LocalDate.parse(dto.fechaVencimiento.trim()));
-                    } catch (DateTimeParseException e) {
-                        throw new RuntimeException("Fecha inválida para el producto '" + nombreRaw + "': " + dto.fechaVencimiento + ". Usa formato YYYY-MM-DD.");
-                    }
-                }
-
-                if (dto.activo != null) item.setActivo(dto.activo);
-
-                if (dto.proveedorId != null) {
-                    Proveedor proveedor = proveedorRepository.findById(dto.proveedorId).orElse(null);
-                    item.setProveedor(proveedor);
-                }
-
-                inventarioSalaOperacionesRepository.save(item);
-                limpiarDescarteSalaSiYaNoHayAlerta(item);
+            Sheet sheet = workbook.getSheet(SHEET_IMPORT);
+            if (sheet == null) {
+                sheet = workbook.getNumberOfSheets() > 0 ? workbook.getSheetAt(0) : null;
+            }
+            if (sheet == null) {
+                throw new RuntimeException("No se encontrÃ³ ninguna hoja en el archivo.");
             }
 
-            ra.addFlashAttribute(
-                    "ok",
-                    "Importación Excel completa. Modo: " + modo +
-                            " | Creados: " + creados +
-                            " | Actualizados: " + actualizados +
-                            " | Ignorados: " + ignorados
-            );
+            DataFormatter fmt = new DataFormatter();
+            Map<String, Long> parentLookup = buildParentLookup(clinicaId);
+            for (int rowIndex = 5; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+                Row row = sheet.getRow(rowIndex);
+                if (row == null) continue;
+                String parentIdRaw = getString(row, 0, fmt);
+                String nombre = getString(row, 1, fmt);
+                String presentacion = getString(row, 2, fmt);
+                String cantidadRaw = getString(row, 4, fmt);
+                if (safe(parentIdRaw).isBlank() && safe(cantidadRaw).isBlank()) continue;
+                procesadas++;
+                try {
+                    long parentId = resolveParentId(parentIdRaw, nombre, presentacion, parentLookup);
+                    int cantidad = safe(cantidadRaw).isBlank() ? 0 : new BigDecimal(cleanNumeric(cantidadRaw)).intValue();
+                    if (cantidad < 0) throw new IllegalArgumentException("Cantidad negativa no permitida.");
+                    if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, parentId)) {
+                        throw new IllegalArgumentException("Padre invÃ¡lido o fuera de clÃ­nica.");
+                    }
+                    if (modo == ImportMode.ADD) {
+                        if (cantidad == 0) {
+                            inventarioPadreHijoService.asegurarVinculoSala(clinicaId, parentId);
+                        } else {
+                            inventarioPadreHijoService.moverHaciaSala(clinicaId, parentId, cantidad);
+                        }
+                    } else {
+                        inventarioPadreHijoService.ajustarObjetivoSala(clinicaId, parentId, cantidad);
+                    }
+                    aplicadas++;
+                } catch (Exception ex) {
+                    noImportados.add(new NoImportadoDto(rowIndex + 1, nombre, presentacion, parseInteger(cantidadRaw), ex.getMessage()));
+                }
+            }
 
+            session.setAttribute(SESSION_NO_IMPORTADOS, noImportados);
+            ra.addFlashAttribute("ok", "Importacion completa. Procesadas: " + procesadas + " | Aplicadas: " + aplicadas + " | Con error: " + noImportados.size());
+            if (!noImportados.isEmpty()) {
+                ra.addFlashAttribute("error", "Algunas filas no se importaron. Descarga el Excel de errores.");
+            }
         } catch (Exception e) {
             ra.addFlashAttribute("error", "No se pudo importar el Excel: " + e.getMessage());
         }
 
         return "redirect:/inventario/sala-operaciones";
+    }
+
+    @GetMapping("/no-importados-excel")
+    public ResponseEntity<byte[]> descargarNoImportados(HttpSession session) {
+        @SuppressWarnings("unchecked")
+        List<NoImportadoDto> noImportados = (List<NoImportadoDto>) session.getAttribute(SESSION_NO_IMPORTADOS);
+        if (noImportados == null || noImportados.isEmpty()) {
+            throw new RuntimeException("No hay items no importados para descargar.");
+        }
+
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("errores_importaci\u00f3n");
+            CellStyle headerStyle = buildHeaderStyle(workbook);
+            CellStyle textStyle = buildTextStyle(workbook);
+            CellStyle numberStyle = buildNumberStyle(workbook);
+
+            Row header = sheet.createRow(0);
+            String[] headers = {"Fila", "Nombre", "Presentaci\u00f3n", "Cantidad solicitada", "Motivo"};
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = header.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowIndex = 1;
+            for (NoImportadoDto dto : noImportados) {
+                Row row = sheet.createRow(rowIndex++);
+                createCell(row, 0, dto.fila, numberStyle);
+                createCell(row, 1, safe(dto.nombre), textStyle);
+                createCell(row, 2, safe(dto.presentacion), textStyle);
+                createCell(row, 3, dto.cantidad != null ? dto.cantidad : 0, numberStyle);
+                createCell(row, 4, safe(dto.motivo), textStyle);
+            }
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+                sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 900, 18000));
+            }
+
+            workbook.write(baos);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + FILE_NO_IMPORTADOS)
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(baos.toByteArray());
+        } catch (Exception e) {
+            throw new RuntimeException("No se pudo generar el Excel de errores: " + e.getMessage(), e);
+        }
     }
 
     @PostMapping("/alertas/{id}/descartar")
@@ -420,89 +470,60 @@ public class InventarioSalaOperacionesController {
     }
 
     @GetMapping("/template-excel")
-    public ResponseEntity<byte[]> descargarPlantillaExcel() {
+    public ResponseEntity<byte[]> descargarPlantillaExcel(@AuthenticationPrincipal UserDetails userDetails) {
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
+        List<Medicamento> padres = clinicaId == null
+                ? Collections.emptyList()
+                : medicamentoRepository.findByClinica_IdAndTipoFarmacia(clinicaId, TipoFarmacia.INTERNA)
+                .stream().sorted((a, b) -> safe(a.getNombre()).compareToIgnoreCase(safe(b.getNombre()))).toList();
+
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet(SHEET_IMPORT);
-            CreationHelper creationHelper = workbook.getCreationHelper();
-
             CellStyle titleStyle = buildTitleStyle(workbook);
             CellStyle subtitleStyle = buildSubtitleStyle(workbook);
             CellStyle headerStyle = buildHeaderStyle(workbook);
             CellStyle textStyle = buildTextStyle(workbook);
             CellStyle numberStyle = buildNumberStyle(workbook);
-            CellStyle dateStyle = buildDateStyle(workbook, creationHelper);
 
             Row titleRow = sheet.createRow(0);
-            titleRow.setHeightInPoints(24);
-            titleRow.createCell(0).setCellValue("Plantilla de Importación - Sala de Operaciones");
+            titleRow.createCell(0).setCellValue("Plantilla Padre -> Sala de Operaciones");
             titleRow.getCell(0).setCellStyle(titleStyle);
-
             Row subtitleRow = sheet.createRow(1);
-            subtitleRow.setHeightInPoints(20);
-            subtitleRow.createCell(0).setCellValue("Usa exactamente este archivo y esta estructura para importar datos.");
+            subtitleRow.createCell(0).setCellValue("Edita solo la columna Cantidad para Sala de Operaciones.");
             subtitleRow.getCell(0).setCellStyle(subtitleStyle);
 
-            Row noteRow = sheet.createRow(2);
-            noteRow.setHeightInPoints(20);
-            noteRow.createCell(0).setCellValue("Las primeras 5 filas se ignoran en la importación. Ingresa los datos reales a partir de la fila 6.");
-            noteRow.getCell(0).setCellStyle(subtitleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 4));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 4));
 
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
-            sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 11));
-
-            Row header = sheet.createRow(FILA_HEADER);
-            String[] headers = {
-                    "Nombre",
-                    "Presentación",
-                    "Stock Actual",
-                    "Stock Mínimo",
-                    "Costo",
-                    "Precio Venta",
-                    "% Ganancia",
-                    "Lote",
-                    "Fecha Vencimiento",
-                    "Activo",
-                    "Proveedor ID",
-                    "Proveedor Nombre"
-            };
-
+            Row header = sheet.createRow(3);
+            String[] headers = {"Padre ID", "Nombre", "Presentaci\u00f3n", "Disponible en Uso Interno", "Cantidad para Sala de Operaciones"};
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = header.createCell(i);
                 cell.setCellValue(headers[i]);
                 cell.setCellStyle(headerStyle);
             }
 
-            Row sample = sheet.createRow(FILA_EJEMPLO);
-            createCell(sample, 0, "Ejemplo producto", textStyle);
-            createCell(sample, 1, "Unidad", textStyle);
-            createCell(sample, 2, 15, numberStyle);
-            createCell(sample, 3, 5, numberStyle);
-            createCell(sample, 4, 25.00, numberStyle);
-            createCell(sample, 5, 35.00, numberStyle);
-            createCell(sample, 6, 40.00, numberStyle);
-            createCell(sample, 7, "SO-2026-001", textStyle);
+            int rowIndex = 5;
+            for (Medicamento m : padres) {
+                Row row = sheet.createRow(rowIndex++);
+                createCell(row, 0, m.getId() != null ? m.getId() : 0L, numberStyle);
+                createCell(row, 1, safe(m.getNombre()), textStyle);
+                createCell(row, 2, safe(m.getPresentacion()), textStyle);
+                createCell(row, 3, m.getStockActual() != null ? m.getStockActual() : 0, numberStyle);
+                createCell(row, 4, 0, numberStyle);
+            }
 
-            Cell dateCell = sample.createCell(8);
-            dateCell.setCellValue(java.sql.Date.valueOf(LocalDate.now().plusMonths(12)));
-            dateCell.setCellStyle(dateStyle);
-
-            createCell(sample, 9, "SI", textStyle);
-            createCell(sample, 10, "", textStyle);
-            createCell(sample, 11, "", textStyle);
-
-            for (int i = 0; i <= 11; i++) {
+            for (int i = 0; i <= 4; i++) {
                 sheet.autoSizeColumn(i);
                 sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 900, 18000));
             }
 
             workbook.write(baos);
-
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + FILE_SALA_OPERACIONES)
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                     .body(baos.toByteArray());
-
         } catch (Exception e) {
             throw new RuntimeException("No se pudo generar la plantilla Excel: " + e.getMessage(), e);
         }
@@ -524,17 +545,17 @@ public class InventarioSalaOperacionesController {
 
             Row titleRow = sheet.createRow(0);
             titleRow.setHeightInPoints(24);
-            titleRow.createCell(0).setCellValue("Exportación de Inventario - Sala de Operaciones");
+            titleRow.createCell(0).setCellValue("Exportaci\u00f3n de Inventario - Sala de Operaciones");
             titleRow.getCell(0).setCellStyle(titleStyle);
 
             Row subtitleRow = sheet.createRow(1);
             subtitleRow.setHeightInPoints(20);
-            subtitleRow.createCell(0).setCellValue("Fecha de exportación: " + LocalDate.now());
+            subtitleRow.createCell(0).setCellValue("Fecha de exportaci\u00f3n: " + LocalDate.now());
             subtitleRow.getCell(0).setCellStyle(subtitleStyle);
 
             Row noteRow = sheet.createRow(2);
             noteRow.setHeightInPoints(20);
-            noteRow.createCell(0).setCellValue("Las primeras 5 filas se ignoran en la importación. Puedes dejar encabezados y ejemplo sin que se carguen.");
+            noteRow.createCell(0).setCellValue("Las primeras 5 filas se ignoran en la importaci\u00f3n.");
             noteRow.getCell(0).setCellStyle(subtitleStyle);
 
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
@@ -544,9 +565,9 @@ public class InventarioSalaOperacionesController {
             Row header = sheet.createRow(FILA_HEADER);
             String[] headers = {
                     "Nombre",
-                    "Presentación",
+                    "Presentaci\u00f3n",
                     "Stock Actual",
-                    "Stock Mínimo",
+                    "Stock M\u00ednimo",
                     "Costo",
                     "Precio Venta",
                     "% Ganancia",
@@ -695,7 +716,7 @@ public class InventarioSalaOperacionesController {
             sheet = workbook.getNumberOfSheets() > 0 ? workbook.getSheetAt(0) : null;
         }
         if (sheet == null) {
-            throw new RuntimeException("No se encontró ninguna hoja en el archivo Excel.");
+            throw new RuntimeException("No se encontrÃ³ ninguna hoja en el archivo Excel.");
         }
 
         DataFormatter formatter = new DataFormatter();
@@ -752,7 +773,7 @@ public class InventarioSalaOperacionesController {
         try {
             return new BigDecimal(cleanNumeric(value)).intValue();
         } catch (Exception e) {
-            throw new RuntimeException("Valor numérico inválido en columna " + (index + 1) + ": " + value);
+            throw new RuntimeException("Valor numÃ©rico invÃ¡lido en columna " + (index + 1) + ": " + value);
         }
     }
 
@@ -762,7 +783,7 @@ public class InventarioSalaOperacionesController {
         try {
             return new BigDecimal(cleanNumeric(value)).longValue();
         } catch (Exception e) {
-            throw new RuntimeException("Valor entero inválido en columna " + (index + 1) + ": " + value);
+            throw new RuntimeException("Valor entero invÃ¡lido en columna " + (index + 1) + ": " + value);
         }
     }
 
@@ -772,7 +793,7 @@ public class InventarioSalaOperacionesController {
         try {
             return new BigDecimal(cleanNumeric(value));
         } catch (Exception e) {
-            throw new RuntimeException("Valor decimal inválido en columna " + (index + 1) + ": " + value);
+            throw new RuntimeException("Valor decimal invÃ¡lido en columna " + (index + 1) + ": " + value);
         }
     }
 
@@ -781,10 +802,10 @@ public class InventarioSalaOperacionesController {
         if (safe(value).isBlank()) return null;
 
         String v = value.trim().toLowerCase();
-        if ("true".equals(v) || "1".equals(v) || "si".equals(v) || "sí".equals(v) || "activo".equals(v)) return true;
+        if ("true".equals(v) || "1".equals(v) || "sÃ­".equals(v) || "sÃ­".equals(v) || "activo".equals(v)) return true;
         if ("false".equals(v) || "0".equals(v) || "no".equals(v) || "inactivo".equals(v)) return false;
 
-        throw new RuntimeException("Valor inválido para activo: " + value);
+        throw new RuntimeException("Valor invÃ¡lido para activo: " + value);
     }
 
     private String getDateString(Row row, int index, DataFormatter formatter) {
@@ -889,7 +910,7 @@ public class InventarioSalaOperacionesController {
     private CellStyle buildNumberStyle(Workbook workbook) {
         CellStyle style = buildTextStyle(workbook);
         style.setAlignment(HorizontalAlignment.RIGHT);
-        style.setDataFormat(workbook.createDataFormat().getFormat("0.00"));
+        style.setDataFormat(workbook.createDataFormat().getFormat("0"));
         return style;
     }
 
@@ -964,6 +985,60 @@ public class InventarioSalaOperacionesController {
         return value.replace(",", "").trim();
     }
 
+    private Integer parseInteger(String value) {
+        if (safe(value).isBlank()) return null;
+        try {
+            return new BigDecimal(cleanNumeric(value)).intValue();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private long resolveParentId(String parentIdRaw, String nombre, String presentacion, Map<String, Long> parentLookup) {
+        String cleanParentId = cleanNumeric(parentIdRaw);
+        if (!safe(cleanParentId).isBlank()) {
+            return new BigDecimal(cleanParentId).longValue();
+        }
+        String nombreSafe = safe(nombre).trim();
+        if (nombreSafe.isBlank()) {
+            throw new IllegalArgumentException("Falta ID padre o nombre para localizar item padre.");
+        }
+        String lookupKey = buildParentLookupKey(nombreSafe, presentacion);
+        Long parentId = parentLookup.get(lookupKey);
+        if (parentId == null) {
+            throw new IllegalArgumentException("No se encontro item padre en Uso Interno para nombre/presentacion.");
+        }
+        if (parentId == -1L) {
+            throw new IllegalArgumentException("Coincidencia ambigua en Uso Interno para nombre/presentacion.");
+        }
+        return parentId;
+    }
+
+    private Map<String, Long> buildParentLookup(Long clinicaId) {
+        Map<String, Long> lookup = new HashMap<>();
+        List<Medicamento> padres = medicamentoRepository.findByClinica_IdAndTipoFarmacia(clinicaId, TipoFarmacia.INTERNA);
+        for (Medicamento padre : padres) {
+            if (padre == null || padre.getId() == null) continue;
+            String key = buildParentLookupKey(padre.getNombre(), padre.getPresentacion());
+            if (lookup.containsKey(key) && !Objects.equals(lookup.get(key), padre.getId())) {
+                lookup.put(key, -1L);
+            } else {
+                lookup.putIfAbsent(key, padre.getId());
+            }
+        }
+        return lookup;
+    }
+
+    private String buildParentLookupKey(String nombre, String presentacion) {
+        return normalizeForImport(nombre) + "|" + normalizeForImport(presentacion);
+    }
+
+    private String normalizeForImport(String value) {
+        if (value == null) return "";
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return normalized.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
     private static class InventarioSalaOperacionesImportDto {
         public String nombre;
         public String presentacion;
@@ -977,4 +1052,25 @@ public class InventarioSalaOperacionesController {
         public Boolean activo;
         public Long proveedorId;
     }
+
+    private static class NoImportadoDto {
+        private final int fila;
+        private final String nombre;
+        private final String presentacion;
+        private final Integer cantidad;
+        private final String motivo;
+
+        private NoImportadoDto(int fila, String nombre, String presentacion, Integer cantidad, String motivo) {
+            this.fila = fila;
+            this.nombre = nombre;
+            this.presentacion = presentacion;
+            this.cantidad = cantidad;
+            this.motivo = motivo;
+        }
+    }
 }
+
+
+
+
+

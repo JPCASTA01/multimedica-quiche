@@ -3,18 +3,19 @@ package com.medident.medident.controllers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import com.medident.medident.services.GeneralBackupService;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
@@ -36,10 +37,13 @@ public class GeneralController {
     private static final DateTimeFormatter TS_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final String REQUIRED_CONFIRMATION = "RESTAURAR";
     private static final List<String> ALLOWED_DAYS = List.of("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday");
-    private final ObjectMapper objectMapper;
 
-    public GeneralController(ObjectMapper objectMapper) {
+    private final ObjectMapper objectMapper;
+    private final GeneralBackupService generalBackupService;
+
+    public GeneralController(ObjectMapper objectMapper, GeneralBackupService generalBackupService) {
         this.objectMapper = objectMapper;
+        this.generalBackupService = generalBackupService;
     }
 
     @GetMapping
@@ -61,13 +65,9 @@ public class GeneralController {
     @PostMapping("/backup/run")
     public String runBackup(RedirectAttributes ra) {
         try {
-            Path scriptPath = Paths.get("ops", "backup", "backup.ps1").toAbsolutePath();
-            ProcessResult result = runPowerShellScript(scriptPath, List.of("-ForceFullBackup"));
-            if (result.exitCode() == 0) {
-                ra.addFlashAttribute("backupOk", "Backup general ejecutado correctamente.");
-            } else {
-                ra.addFlashAttribute("backupError", "El backup falló. Revisa logs: " + compact(result.stderr()));
-            }
+            BackupPaths backupPaths = resolveBackupPaths();
+            GeneralBackupService.BackupExecutionResult result = generalBackupService.createGeneralBackupZip(backupPaths.localArchivesPath());
+            ra.addFlashAttribute("backupOk", "Backup general ZIP generado: " + result.archiveName() + ". Resumen: " + compact(result.moduleSummaryJson()));
         } catch (Exception ex) {
             ra.addFlashAttribute("backupError", "No se pudo ejecutar backup: " + ex.getMessage());
         }
@@ -81,11 +81,11 @@ public class GeneralController {
                                        RedirectAttributes ra) {
         String normalizedDay = normalizeDay(dayOfWeek);
         if (normalizedDay == null) {
-            ra.addFlashAttribute("backupError", "Día inválido para programación.");
+            ra.addFlashAttribute("backupError", "Dia invalido para programacion.");
             return "redirect:/general/backup";
         }
         if (!isValidTime(time)) {
-            ra.addFlashAttribute("backupError", "Hora inválida. Usa formato HH:mm.");
+            ra.addFlashAttribute("backupError", "Hora invalida. Usa formato HH:mm.");
             return "redirect:/general/backup";
         }
 
@@ -95,15 +95,15 @@ public class GeneralController {
                 Path installScript = Paths.get("ops", "backup", "install-scheduled-task.ps1").toAbsolutePath();
                 ProcessResult result = runPowerShellScript(installScript, List.of());
                 if (result.exitCode() == 0) {
-                    ra.addFlashAttribute("backupOk", "Programación guardada y tarea semanal aplicada correctamente.");
+                    ra.addFlashAttribute("backupOk", "Programacion guardada y tarea semanal aplicada correctamente.");
                 } else {
-                    ra.addFlashAttribute("backupError", "Programación guardada, pero no se pudo aplicar la tarea en Windows: " + compact(result.stderr()));
+                    ra.addFlashAttribute("backupError", "Programacion guardada, pero no se pudo aplicar la tarea en Windows: " + compact(result.stderr()));
                 }
             } else {
-                ra.addFlashAttribute("backupOk", "Programación guardada en el sistema.");
+                ra.addFlashAttribute("backupOk", "Programacion guardada en el sistema.");
             }
         } catch (Exception ex) {
-            ra.addFlashAttribute("backupError", "No se pudo actualizar programación: " + ex.getMessage());
+            ra.addFlashAttribute("backupError", "No se pudo actualizar programacion: " + ex.getMessage());
         }
         return "redirect:/general/backup";
     }
@@ -114,7 +114,7 @@ public class GeneralController {
                                 @RequestParam("confirmText") String confirmText,
                                 RedirectAttributes ra) {
         if (!REQUIRED_CONFIRMATION.equalsIgnoreCase(confirmText == null ? "" : confirmText.trim())) {
-            ra.addFlashAttribute("backupError", "Confirmación inválida. Escribe RESTAURAR para continuar.");
+            ra.addFlashAttribute("backupError", "Confirmacion invalida. Escribe RESTAURAR para continuar.");
             return "redirect:/general/backup";
         }
 
@@ -122,26 +122,19 @@ public class GeneralController {
             BackupPaths backupPaths = resolveBackupPaths();
             Path archivePath = backupPaths.localArchivesPath().resolve(archiveName);
             if (!Files.exists(archivePath)) {
-                ra.addFlashAttribute("backupError", "No se encontró el punto de restauración seleccionado.");
+                ra.addFlashAttribute("backupError", "No se encontro el punto de restauracion seleccionado.");
                 return "redirect:/general/backup";
             }
 
-            List<String> args = new ArrayList<>();
-            args.add("-BackupArchivePath");
-            args.add(archivePath.toString());
-            if ("DOCUMENTOS".equalsIgnoreCase(restoreMode)) {
-                args.add("-SkipDatabaseRestore");
+            if (!isZipFile(archiveName)) {
+                ra.addFlashAttribute("backupError", "El backup seleccionado no es ZIP compatible.");
+                return "redirect:/general/backup";
             }
 
-            Path scriptPath = Paths.get("ops", "backup", "restore.ps1").toAbsolutePath();
-            ProcessResult result = runPowerShellScript(scriptPath, args);
-            if (result.exitCode() == 0) {
-                ra.addFlashAttribute("backupOk", "Restauración ejecutada correctamente.");
-            } else {
-                ra.addFlashAttribute("backupError", "La restauración falló. Revisa logs: " + compact(result.stderr()));
-            }
+            GeneralBackupService.RestoreResult restoreResult = generalBackupService.restoreFromZip(archivePath);
+            ra.addFlashAttribute("backupOk", "Restauracion ejecutada correctamente. Resultado por modulo: " + compact(restoreResult.moduleResultsJson()));
         } catch (Exception ex) {
-            ra.addFlashAttribute("backupError", "No se pudo ejecutar restauración: " + ex.getMessage());
+            ra.addFlashAttribute("backupError", "No se pudo ejecutar restauracion: " + ex.getMessage());
         }
         return "redirect:/general/backup";
     }
@@ -154,9 +147,10 @@ public class GeneralController {
             @RequestParam("confirmText") String confirmText,
             @RequestParam("confirmText2") String confirmText2,
             RedirectAttributes ra) {
+
         if (!REQUIRED_CONFIRMATION.equalsIgnoreCase(confirmText == null ? "" : confirmText.trim())
                 || !"SI RESTAURAR".equalsIgnoreCase(confirmText2 == null ? "" : confirmText2.trim())) {
-            ra.addFlashAttribute("backupError", "Confirmación inválida. Debes escribir RESTAURAR y SI RESTAURAR.");
+            ra.addFlashAttribute("backupError", "Confirmacion invalida. Debes escribir RESTAURAR y SI RESTAURAR.");
             return "redirect:/general/backup";
         }
 
@@ -164,30 +158,18 @@ public class GeneralController {
         try {
             MultipartFile selected = pickArchiveFile(archiveFile, restoreFiles);
             if (selected == null || selected.isEmpty()) {
-                ra.addFlashAttribute("backupError", "Debes seleccionar una carpeta/archivo local que contenga el backup (.7z).");
+                ra.addFlashAttribute("backupError", "Debes seleccionar una carpeta/archivo local que contenga el backup (.zip).");
                 return "redirect:/general/backup";
             }
 
-            String originalName = selected.getOriginalFilename() == null ? "backup.7z" : selected.getOriginalFilename();
+            String originalName = selected.getOriginalFilename() == null ? "backup.zip" : selected.getOriginalFilename();
             tempArchive = Files.createTempFile("backup-restore-", "-" + sanitizeFilename(originalName));
             Files.copy(selected.getInputStream(), tempArchive, StandardCopyOption.REPLACE_EXISTING);
 
-            List<String> args = new ArrayList<>();
-            args.add("-BackupArchivePath");
-            args.add(tempArchive.toString());
-            if ("DOCUMENTOS".equalsIgnoreCase(restoreMode)) {
-                args.add("-SkipDatabaseRestore");
-            }
-
-            Path scriptPath = Paths.get("ops", "backup", "restore.ps1").toAbsolutePath();
-            ProcessResult result = runPowerShellScript(scriptPath, args);
-            if (result.exitCode() == 0) {
-                ra.addFlashAttribute("backupOk", "Restauración local ejecutada correctamente.");
-            } else {
-                ra.addFlashAttribute("backupError", "La restauración falló. Revisa logs: " + compact(result.stderr()));
-            }
+            GeneralBackupService.RestoreResult restoreResult = generalBackupService.restoreFromZip(tempArchive);
+            ra.addFlashAttribute("backupOk", "Restauracion local ejecutada correctamente. Resultado por modulo: " + compact(restoreResult.moduleResultsJson()));
         } catch (Exception ex) {
-            ra.addFlashAttribute("backupError", "No se pudo ejecutar restauración local: " + ex.getMessage());
+            ra.addFlashAttribute("backupError", "No se pudo ejecutar restauracion local: " + ex.getMessage());
         } finally {
             if (tempArchive != null) {
                 try {
@@ -300,28 +282,21 @@ public class GeneralController {
             return points;
         }
 
-        Path manifestsDir = archivesPath.getParent() == null ? null : archivesPath.getParent().resolve("manifests");
-
         try (var stream = Files.list(archivesPath)) {
-            stream.filter(path -> path.getFileName().toString().startsWith("medident-backup-") && path.getFileName().toString().endsWith(".7z"))
-                .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
-                .limit(100)
-                .forEach(path -> {
-                    try {
-                        String fileName = path.getFileName().toString();
-                        long bytes = Files.size(path);
-                        Instant updated = Files.getLastModifiedTime(path).toInstant();
-                        String updatedText = TS_FORMAT.format(updated.atZone(ZoneId.systemDefault()));
-                        String baseName = fileName.substring(0, fileName.length() - 3);
-                        boolean checksumFound = Files.exists(path.getParent().resolve(baseName + "sha256"));
-                        boolean manifestFound = manifestsDir != null && Files.exists(manifestsDir.resolve(baseName + "manifest.json"));
-                        points.add(new BackupPointView(fileName, readableSize(bytes), updatedText, checksumFound, manifestFound));
-                    } catch (IOException ignored) {
-                        // Saltar archivos con metadata no legible sin romper listado.
-                    }
-                });
+            stream.filter(path -> path.getFileName().toString().startsWith("BackupGeneral") && path.getFileName().toString().endsWith(".zip"))
+                    .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
+                    .limit(100)
+                    .forEach(path -> {
+                        try {
+                            String fileName = path.getFileName().toString();
+                            long bytes = Files.size(path);
+                            Instant updated = Files.getLastModifiedTime(path).toInstant();
+                            String updatedText = TS_FORMAT.format(updated.atZone(ZoneId.systemDefault()));
+                            points.add(new BackupPointView(fileName, readableSize(bytes), updatedText, true, true));
+                        } catch (IOException ignored) {
+                        }
+                    });
         } catch (IOException ignored) {
-            // Si no se puede listar, la UI ya mostrara estado de disponibilidad.
         }
         return points;
     }
@@ -357,7 +332,7 @@ public class GeneralController {
 
         String shellList = String.join(", ", candidates);
         String detail = (lastStartError == null) ? "No se pudo iniciar el proceso." : lastStartError.getMessage();
-        throw new IOException("No se encontró un ejecutable de PowerShell compatible (" + shellList + "). " + detail, lastStartError);
+        throw new IOException("No se encontro un ejecutable de PowerShell compatible (" + shellList + "). " + detail, lastStartError);
     }
 
     private List<String> powerShellCandidates() {
@@ -376,13 +351,13 @@ public class GeneralController {
     }
 
     private MultipartFile pickArchiveFile(MultipartFile archiveFile, MultipartFile[] restoreFiles) {
-        if (archiveFile != null && !archiveFile.isEmpty() && is7zFile(archiveFile.getOriginalFilename())) {
+        if (archiveFile != null && !archiveFile.isEmpty() && isZipFile(archiveFile.getOriginalFilename())) {
             return archiveFile;
         }
 
         if (restoreFiles != null) {
             for (MultipartFile file : restoreFiles) {
-                if (file != null && !file.isEmpty() && is7zFile(file.getOriginalFilename())) {
+                if (file != null && !file.isEmpty() && isZipFile(file.getOriginalFilename())) {
                     return file;
                 }
             }
@@ -390,17 +365,17 @@ public class GeneralController {
         return null;
     }
 
-    private boolean is7zFile(String name) {
+    private boolean isZipFile(String name) {
         if (name == null) {
             return false;
         }
-        return name.toLowerCase().endsWith(".7z");
+        return name.toLowerCase().endsWith(".zip");
     }
 
     private String sanitizeFilename(String name) {
         String cleaned = name.replace("\\", "_").replace("/", "_").replace("..", "_");
         if (cleaned.isBlank()) {
-            return "backup.7z";
+            return "backup.zip";
         }
         return cleaned;
     }

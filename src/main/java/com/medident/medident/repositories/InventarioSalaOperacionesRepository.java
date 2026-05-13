@@ -43,4 +43,6 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
     List<InventarioSalaOperaciones> findByActivoTrueOrderByNombreAsc();
 
     List<InventarioSalaOperaciones> findTop10ByActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(String nombre);
+
+    Optional<InventarioSalaOperaciones> findByParentMedicamentoId(Long parentMedicamentoId);
 }

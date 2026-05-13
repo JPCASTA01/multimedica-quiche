@@ -150,6 +150,11 @@
             min-width:220px;
         }
 
+        .price-cell{
+            white-space:nowrap;
+            font-size:15px;
+        }
+
         .badge-off{
             display:inline-block;
             padding:3px 8px;
@@ -202,16 +207,23 @@
 
         .btn-add-items{
             border:none;
-            background:#0f172a;
+            background:#0b2a6f;
             color:#fff;
             padding:10px 12px;
             border-radius:10px;
-            font-weight:800;
+            font-weight:400;
             cursor:pointer;
         }
 
         .btn-add-items:hover{
             filter:brightness(1.05);
+        }
+
+        .btn-edit-item{
+            background:#fff !important;
+            color:#111 !important;
+            border:1px solid #166534 !important;
+            font-weight:400 !important;
         }
 
         .btn-cancel-dark{
@@ -476,7 +488,7 @@
                     <td><span th:text="${m.proveedor != null ? m.proveedor.nombre : '—'}">—</span></td>
                     <td class="col-sep">|</td>
 
-                    <td>
+                    <td class="price-cell">
                         <span th:text="${m.precioVenta != null ? 'Q ' + #numbers.formatDecimal(m.precioVenta,1,2) : '—'}">Q 0.00</span>
                     </td>
 
@@ -490,7 +502,7 @@
                                     onclick="Inv.openAddItems(this)">
                                 Agregar Items
                             </button>
-                            <a class="btn btn-outline"
+                            <a class="btn btn-outline btn-edit-item"
                                th:href="@{/medicamentos/{id}/editar(id=${m.id}, tipoFarmacia=${tipoFarmacia})}">
                                 Editar
                             </a>
