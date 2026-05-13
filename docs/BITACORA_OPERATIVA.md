@@ -1,6 +1,7 @@
 # BITACORA_OPERATIVA
 
 Objetivo: lectura diaria de bajo costo de tokens.
+- 2026-05-13: Inventarios Enfermeria/Sala hacen reemplazo total en modo Sustituir (limpia inventario destino por clinica y luego aplica solo lo del Excel).
 - 2026-05-13: Sala de Operaciones corrige eliminacion de registros agregando transaccion activa en endpoints web/API para evitar error de EntityManager al borrar.
 - 2026-05-13: Inventario Enfermeria corrige eliminacion de duplicados invirtiendo orden de borrado (hijo->padre) para evitar bloqueo por FK y error 500.
 - 2026-05-12: General/Backup migra a ZIP nativo (`BackupGeneralddMMyyyyNoN.zip`) con manifest versionado, estructura por módulos/paciente y restauración web sin dependencia de PowerShell.

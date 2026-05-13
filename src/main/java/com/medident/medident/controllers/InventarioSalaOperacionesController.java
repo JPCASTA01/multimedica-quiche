@@ -38,11 +38,13 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/inventario/sala-operaciones")
@@ -289,6 +291,9 @@ public class InventarioSalaOperacionesController {
 
             DataFormatter fmt = new DataFormatter();
             Map<String, Long> parentLookup = buildParentLookup(clinicaId);
+            if (modo == ImportMode.REPLACE) {
+                limpiarInventarioSalaParaSustitucion(clinicaId);
+            }
             for (int rowIndex = 5; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
                 Row row = sheet.getRow(rowIndex);
                 if (row == null) continue;
@@ -1033,6 +1038,22 @@ public class InventarioSalaOperacionesController {
 
     private String buildParentLookupKey(String nombre, String presentacion) {
         return normalizeForImport(nombre) + "|" + normalizeForImport(presentacion);
+    }
+
+    private void limpiarInventarioSalaParaSustitucion(Long clinicaId) {
+        Set<Long> parentIds = new HashSet<>();
+        for (InventarioSalaOperaciones item : inventarioSalaOperacionesRepository.findAll()) {
+            if (item == null || item.getParentMedicamentoId() == null) {
+                continue;
+            }
+            if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, item.getParentMedicamentoId())) {
+                continue;
+            }
+            parentIds.add(item.getParentMedicamentoId());
+        }
+        for (Long parentId : parentIds) {
+            inventarioPadreHijoService.ajustarObjetivoSala(clinicaId, parentId, 0);
+        }
     }
 
     private String normalizeForImport(String value) {

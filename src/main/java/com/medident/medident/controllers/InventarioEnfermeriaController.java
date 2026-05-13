@@ -373,6 +373,9 @@ public class InventarioEnfermeriaController {
 
             DataFormatter fmt = new DataFormatter();
             Map<String, Long> parentLookup = buildParentLookup(clinicaId);
+            if (modo == ModoImportacion.SUSTITUIR) {
+                limpiarInventarioEnfermeriaParaSustitucion(clinicaId);
+            }
             for (int rowIndex = 5; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
                 Row row = sheet.getRow(rowIndex);
                 if (row == null) continue;
@@ -689,6 +692,17 @@ public class InventarioEnfermeriaController {
                 .filter(item -> Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId))
                 .filter(item -> filtro.isBlank() || coincideBusqueda(item, filtro))
                 .collect(Collectors.toList());
+    }
+
+    private void limpiarInventarioEnfermeriaParaSustitucion(Long clinicaId) {
+        Set<Long> parentIds = filtrarItemsEnfermeria(clinicaId, null).stream()
+                .map(InventarioEnfermeriaItem::getParentMedicamentoId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        for (Long parentId : parentIds) {
+            inventarioPadreHijoService.ajustarObjetivoEnfermeria(clinicaId, parentId, 0);
+        }
     }
 
     private boolean coincideBusqueda(InventarioEnfermeriaItem item, String filtro) {

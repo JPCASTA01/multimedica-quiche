@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-13 - Inventarios (Enfermeria/Sala): `Sustituir` ahora reemplaza inventario completo
+- Objetivo: al importar Excel con modo `SUSTITUIR/REPLACE`, vaciar previamente el inventario destino y dejarlo exactamente con lo que viene en la importacion.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`.
+- Decisiones: en ambos importadores se agrega limpieza previa por clinica cuando el modo es sustitucion; la limpieza lleva cada item existente a objetivo `0` via `InventarioPadreHijoService` y luego aplica las filas del Excel.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI que una importacion en modo `Sustituir` elimine items no presentes en el archivo y deje cantidades iguales a las importadas.
+
 ### 2026-05-13 - Sala de Operaciones: fix de eliminacion con transaccion activa
 - Objetivo: corregir error al eliminar registros en inventario de Sala de Operaciones (`No EntityManager with actual transaction available for current thread`).
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesApiController.java`.
