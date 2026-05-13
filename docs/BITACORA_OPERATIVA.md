@@ -1,6 +1,7 @@
 # BITACORA_OPERATIVA
 
 Objetivo: lectura diaria de bajo costo de tokens.
+- 2026-05-13: Inventarios corrigen eliminacion masiva (duplicados + inventario completo) con confirmaciones internas del sistema y Habitacion/Emergencia corrigen limpieza con fallback forzado sin devolucion de stock.
 - 2026-05-13: Habitacion/Emergencia agregan segunda confirmacion de error y modo forzado para limpiar cuenta sin devolver stock cuando no se encuentra item en inventario.
 - 2026-05-13: Inventarios (Sala/Enfermeria) agregan revision de duplicados con seleccion multiple y borrado masivo, mas separador visual `|` centrado en listado de Enfermeria.
 - 2026-05-13: Inventarios Enfermeria/Sala hacen reemplazo total en modo Sustituir (limpia inventario destino por clinica y luego aplica solo lo del Excel).

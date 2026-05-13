@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-13 - Inventarios y limpieza de habitaciones: correcciones operativas finales
+- Objetivo: corregir tres incidencias de inventarios (eliminacion total, borrado de duplicados y confirmaciones) y asegurar que `Limpiar habitacion` funcione con fallback forzado cuando no se encuentre item de inventario.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
+- Decisiones: se agregan endpoints `eliminar-inventario` (Enfermeria/Sala) con doble confirmacion en modal del sistema; en duplicados se elimina confirmacion nativa del navegador y se usa modal interno de confirmacion; se robustece eliminacion masiva de duplicados en Enfermeria para continuar aunque algunos registros fallen; en limpieza de habitacion se agrega ruta `forzar=true` para limpiar sin devolver stock y se redirige a detalle de la misma habitacion para mostrar segunda confirmacion operativa.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI los cuatro flujos: `Eliminar inventario` (doble confirmacion), `Eliminar duplicados` (modal interno sin popup navegador), `Limpiar habitacion` normal, y `Forzar limpieza` cuando aparezca error por item no encontrado.
+
 ### 2026-05-13 - Limpieza forzada en Habitacion/Emergencia cuando falla devolucion de stock
 - Objetivo: evitar bloqueo de `Limpiar habitacion` cuando hay items de farmacia eliminados/duplicados y no se pueden devolver al inventario de origen.
 - Archivos tocados: `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.

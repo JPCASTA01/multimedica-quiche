@@ -249,6 +249,32 @@ public class InventarioSalaOperacionesController {
         return "redirect:/inventario/sala-operaciones";
     }
 
+    @Transactional
+    @PostMapping("/eliminar-inventario")
+    public String eliminarInventario(@AuthenticationPrincipal UserDetails userDetails,
+                                     RedirectAttributes ra) {
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
+        if (clinicaId == null) {
+            ra.addFlashAttribute("error", "Usuario sin clínica asignada.");
+            return "redirect:/inventario/sala-operaciones";
+        }
+        int eliminados = 0;
+        for (InventarioSalaOperaciones item : inventarioSalaOperacionesRepository.findAll()) {
+            if (item == null || item.getId() == null || item.getParentMedicamentoId() == null) {
+                continue;
+            }
+            if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, item.getParentMedicamentoId())) {
+                continue;
+            }
+            limpiarDescarteSala(item.getId());
+            inventarioSalaOperacionesRepository.deleteById(item.getId());
+            eliminados++;
+        }
+        ra.addFlashAttribute("ok", "Inventario eliminado: " + eliminados + " registros.");
+        return "redirect:/inventario/sala-operaciones";
+    }
+
     @PostMapping("/agregar-stock/{id}")
     public String agregarStock(@PathVariable Long id,
                                @RequestParam Integer cantidadAgregar,

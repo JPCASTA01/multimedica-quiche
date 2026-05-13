@@ -567,6 +567,7 @@ public class InventarioEnfermeriaController {
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = obtenerClinicaId(usuario);
         int eliminados = 0;
+        int errores = 0;
         for (Long id : new LinkedHashSet<>(ids)) {
             if (id == null) {
                 continue;
@@ -580,15 +581,55 @@ public class InventarioEnfermeriaController {
             }
             Medicamento medicamento = item.getMedicamento();
             boolean inventarioIndependiente = esInventarioEnfermeriaIndependiente(medicamento);
-            inventarioEnfermeriaItemRepository.delete(item);
-            if (inventarioIndependiente) {
-                medicamentoRepository.delete(medicamento);
+            try {
+                inventarioEnfermeriaItemRepository.delete(item);
+                if (inventarioIndependiente) {
+                    medicamentoRepository.delete(medicamento);
+                }
+                limpiarDescarteEnfermeria(medicamento.getId());
+                limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
+                eliminados++;
+            } catch (RuntimeException ex) {
+                errores++;
             }
-            limpiarDescarteEnfermeria(medicamento.getId());
-            limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
-            eliminados++;
         }
         ra.addFlashAttribute("msgOk", "Duplicados eliminados: " + eliminados + ".");
+        if (errores > 0) {
+            ra.addFlashAttribute("msgError", "No se pudieron eliminar " + errores + " registros.");
+        }
+        return redirectEnfermeria();
+    }
+
+    @PostMapping("/eliminar-inventario")
+    public String eliminarInventario(@AuthenticationPrincipal UserDetails userDetails,
+                                     RedirectAttributes ra) {
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = obtenerClinicaId(usuario);
+        List<InventarioEnfermeriaItem> items = filtrarItemsEnfermeria(clinicaId, null);
+        int eliminados = 0;
+        int errores = 0;
+        for (InventarioEnfermeriaItem item : items) {
+            if (item == null || item.getMedicamento() == null) {
+                continue;
+            }
+            Medicamento medicamento = item.getMedicamento();
+            boolean inventarioIndependiente = esInventarioEnfermeriaIndependiente(medicamento);
+            try {
+                inventarioEnfermeriaItemRepository.delete(item);
+                if (inventarioIndependiente) {
+                    medicamentoRepository.delete(medicamento);
+                }
+                limpiarDescarteEnfermeria(medicamento.getId());
+                limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
+                eliminados++;
+            } catch (RuntimeException ex) {
+                errores++;
+            }
+        }
+        ra.addFlashAttribute("msgOk", "Inventario eliminado: " + eliminados + " registros.");
+        if (errores > 0) {
+            ra.addFlashAttribute("msgError", "No se pudieron eliminar " + errores + " registros.");
+        }
         return redirectEnfermeria();
     }
 
