@@ -88,23 +88,17 @@ public class InventarioSalaOperacionesController {
     @GetMapping
     public String listar(@RequestParam(value = "q", required = false) String q,
                          Model model,
-                         HttpSession session) {
+                         HttpSession session,
+                         @AuthenticationPrincipal UserDetails userDetails) {
 
-        List<InventarioSalaOperaciones> items;
-
-        if (q != null && !q.trim().isEmpty()) {
-            items = inventarioSalaOperacionesRepository.buscarEnInventario(q.trim());
-        } else {
-            items = inventarioSalaOperacionesRepository.findAll()
-                    .stream()
-                    .sorted((a, b) -> safe(a.getNombre()).compareToIgnoreCase(safe(b.getNombre())))
-                    .toList();
-        }
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = usuario != null && usuario.getClinica() != null ? usuario.getClinica().getId() : null;
+        List<InventarioSalaOperaciones> items = filtrarItemsSala(clinicaId, q);
 
         model.addAttribute("items", items);
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("totalItems", items.size());
-        model.addAttribute("duplicados", construirDuplicadosSala(inventarioSalaOperacionesRepository.findAll()));
+        model.addAttribute("duplicados", construirDuplicadosSala(items));
         @SuppressWarnings("unchecked")
         List<NoImportadoDto> noImportados = (List<NoImportadoDto>) session.getAttribute(SESSION_NO_IMPORTADOS);
         model.addAttribute("hasNoImportados", noImportados != null && !noImportados.isEmpty());
@@ -652,6 +646,21 @@ public class InventarioSalaOperacionesController {
         }
         return usuarioRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("Usuario autenticado no encontrado."));
+    }
+
+    private List<InventarioSalaOperaciones> filtrarItemsSala(Long clinicaId, String q) {
+        if (clinicaId == null) {
+            return Collections.emptyList();
+        }
+        List<InventarioSalaOperaciones> source = (q != null && !q.trim().isEmpty())
+                ? inventarioSalaOperacionesRepository.buscarEnInventario(q.trim())
+                : inventarioSalaOperacionesRepository.findAll();
+        return source.stream()
+                .filter(Objects::nonNull)
+                .filter(item -> item.getParentMedicamentoId() != null)
+                .filter(item -> inventarioPadreHijoService.perteneceAClinica(clinicaId, item.getParentMedicamentoId()))
+                .sorted((a, b) -> safe(a.getNombre()).compareToIgnoreCase(safe(b.getNombre())))
+                .toList();
     }
 
     private boolean tieneAlertaSala(InventarioSalaOperaciones item) {

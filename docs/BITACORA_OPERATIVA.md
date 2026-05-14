@@ -157,3 +157,4 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-05-12: Inventario Enfermería habilita botón Nuevo registro y corrige /medicamentos/enfermeria/nuevo para redirigir al alta estándar de medicamento ENFERMERIA.
 
 - 2026-05-12: Inventarios hijos (Enfermería/Sala) migran a modelo padre-hijo con descuento desde Uso Interno, plantilla padre para importación (Agregar/Sustituir) y descarga de Excel de errores por filas no importadas.
+- 2026-05-14: Inventario Sala filtra listado por clinica (padre-hijo) para corregir total inflado y alinear conteo con Uso Interno/Enfermeria.

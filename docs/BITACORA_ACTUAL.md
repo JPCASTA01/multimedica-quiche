@@ -747,3 +747,5 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Decisiones: se incrementa `spring.datasource.hikari.maximum-pool-size` de `1` a `4` para dar margen de concurrencia al flujo de backup y evitar agotamiento de la unica conexion disponible durante ejecuciones web simultaneas.
 - Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: desplegar a produccion y validar ejecucion real de `Ejecutar Backup General Ahora` con generacion y descarga de ZIP.
+
+- 2026-05-14: Inventario Sala de Operaciones corrige listado por clinica en vista principal (filtra por parentMedicamentoId valido y pertenencia a clinica actual), alineando el total con el modelo padre-hijo de Uso Interno/Enfermeria y evitando conteos inflados por registros legacy/globales.
