@@ -1,6 +1,10 @@
 # BITACORA_OPERATIVA
 
+- 2026-05-13: Backup General estabiliza produccion aumentando pool JDBC Hikari (max 1 -> 4) para evitar `Failed to obtain JDBC Connection` al ejecutar respaldo web.
 Objetivo: lectura diaria de bajo costo de tokens.
+- 2026-05-13: Inventarios padre-hijo consolidan Uso Interno como maestro y restringen Enfermeria/Sala a editar/agregar cantidad, con sincronizacion inicial de faltantes y UI simplificada de 4 botones.
+- 2026-05-13: GM/Emergencia completan barrido UTF-8 de flujo limpieza/cobro corrigiendo mojibake residual en `GmHabitacionService` y validando templates/servicios objetivo sin nuevos hallazgos.
+- 2026-05-13: Se ejecuta barrido UTF-8 en templates HTML, se corrige mojibake en `pacientes/atencion.html` y se agregan scripts `check/fix` + guia operativa para prevenir recurrencia.
 - 2026-05-13: Inventarios corrigen eliminacion masiva (duplicados + inventario completo) con confirmaciones internas del sistema y Habitacion/Emergencia corrigen limpieza con fallback forzado sin devolucion de stock.
 - 2026-05-13: Habitacion/Emergencia agregan segunda confirmacion de error y modo forzado para limpiar cuenta sin devolver stock cuando no se encuentra item en inventario.
 - 2026-05-13: Inventarios (Sala/Enfermeria) agregan revision de duplicados con seleccion multiple y borrado masivo, mas separador visual `|` centrado en listado de Enfermeria.

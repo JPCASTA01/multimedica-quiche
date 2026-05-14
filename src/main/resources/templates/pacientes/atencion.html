@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es"
       xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page('Paciente - Multimedica Quiche', 'Pacientes', 'pacientes', ~{::content})}">
@@ -115,15 +115,15 @@
                                 <div class="atencion-paciente-meta">
                                     <div class="atencion-chip">
                                         <span>DPI:</span>
-                                        <span th:text="${#strings.isEmpty(paciente.dpi) ? 'â€”' : paciente.dpi}">â€”</span>
+                                        <span th:text="${#strings.isEmpty(paciente.dpi) ? '—' : paciente.dpi}">—</span>
                                     </div>
                                     <div class="atencion-chip">
                                         <span>Edad:</span>
-                                        <span th:text="${paciente.edadCalculada != null ? paciente.edadCalculada : (paciente.edad != null ? paciente.edad : 'â€”')}">â€”</span>
+                                        <span th:text="${paciente.edadCalculada != null ? paciente.edadCalculada : (paciente.edad != null ? paciente.edad : '—')}">—</span>
                                     </div>
                                     <div class="atencion-chip">
                                         <span>Telefono:</span>
-                                        <span th:text="${#strings.isEmpty(paciente.telefono) ? 'â€”' : paciente.telefono}">â€”</span>
+                                        <span th:text="${#strings.isEmpty(paciente.telefono) ? '—' : paciente.telefono}">—</span>
                                     </div>
                                 </div>
                             </div>
@@ -577,7 +577,7 @@
                                 dialog.showModal();
                                 doctorSelect.focus();
                             } else {
-                                const selected = window.prompt('Ingresa el ID del doctor de la atenciÃ³n:');
+                                const selected = window.prompt('Ingresa el ID del doctor de la atención:');
                                 if (selected == null || selected.trim() === '') return;
                                 pendingForm.querySelectorAll('.js-doctor-atencion-id').forEach((input) => {
                                     input.value = selected.trim();

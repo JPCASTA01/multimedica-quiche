@@ -3,6 +3,28 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-13 - Inventarios padre-hijo: Uso Interno maestro, hijos restringidos y sincronizacion inicial de faltantes
+- Objetivo: consolidar `Uso Interno` como inventario padre editable completo y restringir `Enfermeria`/`Sala de Operaciones` a manejo de cantidades (editar/agregar), con misma vista operativa en ambos hijos.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/java/com/medident/medident/services/InventarioPadreHijoService.java`, `src/main/java/com/medident/medident/config/InventarioPadreHijoBootstrapSync.java`, `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`.
+- Decisiones: en hijos se bloquea creacion/eliminacion manual (incluye duplicados y borrado completo) y se mantiene solo `Agregar mas` + edicion de cantidad; en Sala se agrega endpoint `POST /inventario/sala-operaciones/actualizar-stock/{id}` para editar solo stock; se agrega sincronizacion idempotente al arranque que recorre padres `TipoFarmacia.INTERNA` y crea vinculos faltantes en ambos hijos con stock hijo en `0` sin alterar stock existente.
+- UI: se dejan solo 4 botones superiores alineados a la derecha (`Volver`, `Descargar plantilla`, `Importar plantilla`, `Exportar a Excel`) con colores solicitados; se quitan columnas `Proveedor` y `Precio`; se elimina accion `Eliminar`; se ensancha columna `Nombre`; se centra contenido y encabezados.
+- Verificacion: `mvn -q -DskipTests compile` (OK). Nota: durante la implementacion se corrigio un BOM accidental en `InventarioSalaOperacionesController.java` para restablecer compilacion.
+- Pendientes: validar manualmente en UI que los botones visibles y restricciones de accion coincidan en ambos hijos y que la sincronizacion inicial no altere stock actual previo.
+
+### 2026-05-13 - GM/Emergencia flujo limpieza-cobro: normalizacion UTF-8 en servicios y verificacion de templates
+- Objetivo: cerrar el barrido end-to-end del flujo de limpieza/cobro (controllers, services y templates) eliminando mojibake residual.
+- Archivos tocados: `src/main/java/com/medident/medident/services/GmHabitacionService.java`.
+- Decisiones: se corrigieron literales y comentarios con codificacion rota en `GmHabitacionService` (habitacion/medicos/enfermeria/dias) para alinear mensajes operativos y excepciones con UTF-8; se verifico `EmergenciaHabitacionService` y templates `gastos-medicos/habitaciones/detalle.html` + `emergencia/habitacion.html` sin hallazgos adicionales.
+- Verificacion: `rg -n "Ã|Â|â|�" <services/templates objetivo>` (sin resultados), `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: mantener ejecucion del check de encoding antes de cerrar tareas que toquen flujo GM/Emergencia.
+
+### 2026-05-13 - Barrido UTF-8 en templates HTML + guardia preventiva anti-mojibake
+- Objetivo: corregir tildes/simbolos corruptos en templates y dejar un mecanismo operativo para evitar recurrencia.
+- Archivos tocados: `src/main/resources/templates/pacientes/atencion.html`, `scripts/encoding/check-html-mojibake.ps1`, `scripts/encoding/fix-html-mojibake.ps1`, `docs/GUIA_UTF8_HTML.md`.
+- Decisiones: se aplico barrido sobre `src/main/resources/templates/**/*.html` y se corrigio mojibake real detectado en `atencion.html` (guion largo `—` y texto `atención`); se estandarizo eliminacion de BOM en ese template; se agrego check automatizado que falla con patrones de codificacion rota y script de reparacion segura `Windows-1252 -> UTF-8`.
+- Verificacion: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\encoding\check-html-mojibake.ps1` (OK), `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: ejecutar el check de encoding como paso previo de cierre en cada tarea de UI/templates.
+
 ### 2026-05-13 - Inventarios y limpieza de habitaciones: correcciones operativas finales
 - Objetivo: corregir tres incidencias de inventarios (eliminacion total, borrado de duplicados y confirmaciones) y asegurar que `Limpiar habitacion` funcione con fallback forzado cuando no se encuentre item de inventario.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
@@ -718,3 +740,10 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Decisiones: se crea `GeneralBackupService` para generar `BackupGeneralddMMyyyyNoN.zip` en `backupRootLocal/archives`, con `manifest.json` versionado, resumen por módulos y checksum SHA-256 por archivo exportado; se exportan tablas existentes del pack clínico-operativo y, en `Pacientes`, subcarpetas por paciente (`Nombre_Apellido__ID`) con `paciente_bundle.json`; `GeneralController` cambia `POST /general/backup/run` a ejecución nativa Java y `POST /general/backup/restore-local`/`POST /general/backup/restore` a restauración desde ZIP validando manifest y rutas seguras anti path traversal; UI migra de `.7z` a `.zip` y corrige textos con mojibake.
 - Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: ejecutar prueba funcional en UI (generar, descargar y restaurar ZIP real) y correr gate `codex-security` en sesión con herramientas del plugin disponibles.
+
+### 2026-05-13 - Backup General: estabilizacion de pool JDBC en produccion
+- Objetivo: eliminar falla recurrente `Failed to obtain JDBC Connection` al ejecutar `General/Backup` en produccion.
+- Archivos tocados: `src/main/resources/application-prod.properties`.
+- Decisiones: se incrementa `spring.datasource.hikari.maximum-pool-size` de `1` a `4` para dar margen de concurrencia al flujo de backup y evitar agotamiento de la unica conexion disponible durante ejecuciones web simultaneas.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: desplegar a produccion y validar ejecucion real de `Ejecutar Backup General Ahora` con generacion y descarga de ZIP.

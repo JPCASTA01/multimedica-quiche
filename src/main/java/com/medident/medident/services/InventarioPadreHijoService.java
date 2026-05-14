@@ -10,6 +10,7 @@ import com.medident.medident.repositories.MedicamentoRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -300,5 +301,25 @@ public class InventarioPadreHijoService {
             item.setStockActual(0);
         }
         return inventarioSalaOperacionesRepository.save(item);
+    }
+
+    @Transactional
+    public int sincronizarFaltantesPadreHijos() {
+        int creadosOConfirmados = 0;
+        List<Medicamento> padres = medicamentoRepository.findAll().stream()
+                .filter(Objects::nonNull)
+                .filter(m -> m.getId() != null)
+                .filter(m -> m.getClinica() != null && m.getClinica().getId() != null)
+                .filter(m -> m.getTipoFarmacia() == TipoFarmacia.INTERNA)
+                .toList();
+
+        for (Medicamento parent : padres) {
+            Long clinicaId = parent.getClinica().getId();
+            Long parentId = parent.getId();
+            asegurarVinculoEnfermeria(clinicaId, parentId);
+            asegurarVinculoSala(clinicaId, parentId);
+            creadosOConfirmados++;
+        }
+        return creadosOConfirmados;
     }
 }

@@ -158,13 +158,13 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     creada != null ? creada.getId() : null,
                     AuditoriaHelper.labelEmHabitacion(creada),
-                    "Se creÃƒÆ’Ã‚Â³ un nuevo espacio de atenciÃƒÆ’Ã‚Â³n en Emergencia.",
+                    "Se creó un nuevo espacio de atención en Emergencia.",
                     auditTrailService.cambiosDeCreacion(
                             AuditoriaHelper.emBaseLabels(),
                             AuditoriaHelper.snapshotEmBase(creada)
                     )
             );
-            ra.addFlashAttribute("success", "HabitaciÃƒÆ’Ã‚Â³n creada.");
+            ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/emergencia";
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -212,14 +212,14 @@ public class EmergenciaHabitacionesController {
                         "EM_HABITACION",
                         id,
                         AuditoriaHelper.labelEmHabitacion(actual),
-                        "Se actualizÃƒÆ’Ã‚Â³ la configuraciÃƒÆ’Ã‚Â³n base del espacio de Emergencia.",
+                        "Se actualizó la configuración base del espacio de Emergencia.",
                         auditTrailService.diffCampos(
                                 AuditoriaHelper.emBaseLabels(),
                                 AuditoriaHelper.snapshotEmBase(anterior),
                                 AuditoriaHelper.snapshotEmBase(actual)
                         )
                 );
-                ra.addFlashAttribute("success", "HabitaciÃƒÆ’Ã‚Â³n actualizada.");
+                ra.addFlashAttribute("success", "Habitación actualizada.");
                 return "redirect:/emergencia";
             }
 
@@ -234,13 +234,13 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     creada != null ? creada.getId() : null,
                     AuditoriaHelper.labelEmHabitacion(creada),
-                    "Se creÃƒÆ’Ã‚Â³ un nuevo espacio de atenciÃƒÆ’Ã‚Â³n en Emergencia.",
+                    "Se creó un nuevo espacio de atención en Emergencia.",
                     auditTrailService.cambiosDeCreacion(
                             AuditoriaHelper.emBaseLabels(),
                             AuditoriaHelper.snapshotEmBase(creada)
                     )
             );
-            ra.addFlashAttribute("success", "HabitaciÃƒÆ’Ã‚Â³n creada.");
+            ra.addFlashAttribute("success", "Habitación creada.");
             return "redirect:/emergencia";
 
         } catch (Exception ex) {
@@ -365,9 +365,9 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(em),
-                    "Se encamÃƒÆ’Ã‚Â³ al paciente hacia Gastos MÃƒÆ’Ã‚Â©dicos.",
+                    "Se encamó al paciente hacia Gastos Médicos.",
                     List.of(
-                            auditTrailService.cambioSimple("habitacionDestino", "HabitaciÃƒÆ’Ã‚Â³n destino GM", null, gmHabitacionId, "TRASLADO"),
+                            auditTrailService.cambioSimple("habitacionDestino", "Habitación destino GM", null, gmHabitacionId, "TRASLADO"),
                             auditTrailService.cambioSimple("pacienteNombre", "Paciente trasladado", em.getPacienteNombre(), null, "TRASLADO")
                     )
             );
@@ -388,7 +388,7 @@ public class EmergenciaHabitacionesController {
                     )
             );
 
-            ra.addFlashAttribute("success", "Paciente encamado en Gastos MÃƒÆ’Ã‚Â©dicos correctamente.");
+            ra.addFlashAttribute("success", "Paciente encamado en Gastos Médicos correctamente.");
             return "redirect:/emergencia";
 
         } catch (Exception ex) {
@@ -399,7 +399,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     "Emergencia #" + id,
-                    "FallÃƒÆ’Ã‚Â³ el encamamiento: " + safe(ex.getMessage()),
+                    "Fall? el encamamiento: " + safe(ex.getMessage()),
                     null
             );
             ra.addFlashAttribute("error", ex.getMessage());
@@ -709,7 +709,7 @@ public class EmergenciaHabitacionesController {
                         "EM_HABITACION",
                         id,
                         AuditoriaHelper.labelEmHabitacion(actualizado),
-                        "Se asignÃƒÆ’Ã‚Â³ un paciente registrado al espacio de Emergencia.",
+                        "Se asign? un paciente registrado al espacio de Emergencia.",
                         auditTrailService.diffCampos(
                                 AuditoriaHelper.emPacienteLabels(),
                                 AuditoriaHelper.snapshotEmPaciente(actual),
@@ -738,7 +738,7 @@ public class EmergenciaHabitacionesController {
                 return redirectDetalle(id, "paciente");
             }
             if (edadParsed == null && edadMesesParsed == null) {
-                ra.addFlashAttribute("error", "Debes ingresar edad en aÃƒÆ’Ã‚Â±os o meses para el paciente.");
+                ra.addFlashAttribute("error", "Debes ingresar edad en años o meses para el paciente.");
                 return redirectDetalle(id, "paciente");
             }
 
@@ -783,7 +783,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(actualizado),
-                    "Se guardÃƒÆ’Ã‚Â³ un paciente nuevo en la cuenta de Emergencia.",
+                    "Se guard? un paciente nuevo en la cuenta de Emergencia.",
                     auditTrailService.diffCampos(
                             AuditoriaHelper.emPacienteLabels(),
                             AuditoriaHelper.snapshotEmPaciente(actual),
@@ -900,7 +900,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(actual),
-                    "Se agregÃƒÆ’Ã‚Â³ un cargo de farmacia en Emergencia.",
+                    "Se agregó un cargo de farmacia en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "farmaciaAgregada",
                             "Cargo farmacia agregado",
@@ -933,7 +933,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(anterior),
-                    "Se eliminÃƒÆ’Ã‚Â³ un cargo de farmacia en Emergencia.",
+                    "Se eliminó un cargo de farmacia en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "farmaciaEliminada",
                             "Cargo farmacia eliminado",
@@ -999,7 +999,7 @@ public class EmergenciaHabitacionesController {
                     throw new IllegalArgumentException(
                             "El nombre ingresado coincide con el doctor registrado "
                                     + (nombreCoincidente == null ? "en la base de datos." : "\"" + nombreCoincidente + "\". ")
-                                    + "Confirma si deseas guardarlo como externo o agrÃƒÆ’Ã‚Â©galo desde Doctores."
+                                    + "Confirma si deseas guardarlo como externo o agrégalo desde Doctores."
                     );
                 }
                 if (!confirmarHonorarioExterno && matchResult.type() == HonorarioDoctorMatcherService.MatchType.MULTIPLE) {
@@ -1026,7 +1026,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(actual),
-                    "Se agregÃƒÆ’Ã‚Â³ un honorario mÃƒÆ’Ã‚Â©dico en Emergencia.",
+                    "Se agregó un honorario médico en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "honorarioAgregado",
                             "Honorario agregado",
@@ -1061,7 +1061,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(actual),
-                    "Se actualizÃƒÆ’Ã‚Â³ el monto de un honorario mÃƒÆ’Ã‚Â©dico en Emergencia.",
+                    "Se actualizó el monto de un honorario médico en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "montoHonorario",
                             "Monto honorario",
@@ -1093,7 +1093,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(anterior),
-                    "Se eliminÃƒÆ’Ã‚Â³ un honorario mÃƒÆ’Ã‚Â©dico en Emergencia.",
+                    "Se eliminó un honorario médico en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "honorarioEliminado",
                             "Honorario eliminado",
@@ -1123,7 +1123,7 @@ public class EmergenciaHabitacionesController {
 
         try {
             if (insumoIds == null || insumoIds.isEmpty()) {
-                ra.addFlashAttribute("error", "Selecciona uno o mÃƒÆ’Ã‚Â¡s insumos antes de agregar.");
+                ra.addFlashAttribute("error", "Selecciona uno o más insumos antes de agregar.");
                 return redirectDetalle(id, "insumos");
             }
 
@@ -1186,7 +1186,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(anterior),
-                    "Se eliminÃƒÆ’Ã‚Â³ un insumo en Emergencia.",
+                    "Se eliminó un insumo en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "insumoEliminado",
                             "Insumo eliminado",
@@ -1216,7 +1216,7 @@ public class EmergenciaHabitacionesController {
 
         try {
             if (laboratorioIds == null || laboratorioIds.isEmpty()) {
-                ra.addFlashAttribute("error", "Selecciona uno o mÃƒÆ’Ã‚Â¡s laboratorios antes de agregar.");
+                ra.addFlashAttribute("error", "Selecciona uno o más laboratorios antes de agregar.");
                 return redirectDetalle(id, "laboratorios");
             }
 
@@ -1279,7 +1279,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(anterior),
-                    "Se eliminÃƒÆ’Ã‚Â³ un laboratorio en Emergencia.",
+                    "Se eliminó un laboratorio en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "laboratorioEliminado",
                             "Laboratorio eliminado",
@@ -1329,7 +1329,7 @@ public class EmergenciaHabitacionesController {
                 "EM_HABITACION",
                 id,
                 AuditoriaHelper.labelEmHabitacion(habitacionService.getOrThrow(id)),
-                "Se registrÃƒÆ’Ã‚Â³ un pago parcial en Emergencia.",
+                "Se registró un pago parcial en Emergencia.",
                 List.of(auditTrailService.cambioSimple(
                         "pagoParcial",
                         "Pago parcial",
@@ -1367,7 +1367,7 @@ public class EmergenciaHabitacionesController {
                 "EM_HABITACION",
                 id,
                 AuditoriaHelper.labelEmHabitacion(habitacionService.getOrThrow(id)),
-                "Se eliminÃƒÆ’Ã‚Â³ un pago parcial en Emergencia.",
+                "Se eliminó un pago parcial en Emergencia.",
                 List.of(auditTrailService.cambioSimple(
                         "pagoParcialEliminado",
                         "Pago parcial eliminado",
@@ -1405,7 +1405,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(h),
-                    "Se generÃƒÆ’Ã‚Â³ el resumen previo al cierre de Emergencia.",
+                    "Se generó el resumen previo al cierre de Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "totalCierre",
                             "Total de cierre",
@@ -1444,17 +1444,17 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(h),
-                    "Se generÃƒÆ’Ã‚Â³ el resumen para enviar la cuenta de Emergencia a crÃƒÆ’Ã‚Â©dito.",
+                    "Se generó el resumen para enviar la cuenta de Emergencia a crédito.",
                     List.of(auditTrailService.cambioSimple(
                             "totalCredito",
-                            "Total a crÃƒÆ’Ã‚Â©dito",
+                            "Total a crédito",
                             null,
                             "Q. " + AuditoriaHelper.money(resumen.totalIntervencion),
                             "CREDITO"
                     ))
             );
 
-            ra.addFlashAttribute("success", "Resumen generado. Falta realizar el cobro para enviar la cuenta a crÃƒÆ’Ã‚Â©dito.");
+            ra.addFlashAttribute("success", "Resumen generado. Falta realizar el cobro para enviar la cuenta a crédito.");
             return "redirect:/emergencia/" + id + "/resumen";
 
         } catch (Exception ex) {
@@ -1525,7 +1525,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(h),
-                    "Se registrÃƒÆ’Ã‚Â³ el cobro y cierre operativo de la cuenta de Emergencia.",
+                    "Se registró el cobro y cierre operativo de la cuenta de Emergencia.",
                     construirCambiosCobroEmergencia(resumen, metodoPago, numeroTransaccion, pagosAplicados)
             );
 
@@ -1543,7 +1543,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     "Emergencia #" + id,
-                    "FallÃƒÆ’Ã‚Â³ el cobro de Emergencia: " + safe(ex.getMessage()),
+                    "Fall? el cobro de Emergencia: " + safe(ex.getMessage()),
                     null
             );
             ra.addFlashAttribute("error", ex.getMessage());
@@ -1605,7 +1605,7 @@ public class EmergenciaHabitacionesController {
                                      RedirectAttributes ra,
                                      HttpSession session) {
         if (!usuarioActualEsAdmin()) {
-            ra.addFlashAttribute("error", "No es posible realizar esta acciÃƒÆ’Ã‚Â³n sin Administrador.");
+            ra.addFlashAttribute("error", "No es posible realizar esta acción sin Administrador.");
             return "redirect:/emergencia/" + id;
         }
 
@@ -1618,16 +1618,16 @@ public class EmergenciaHabitacionesController {
             session.removeAttribute(pagosSessionKey(id));
             session.removeAttribute(resumenSessionKey(id));
             if (forzar) {
-                ra.addFlashAttribute("success", "HabitaciÃƒÆ’Ã‚Â³n limpiada en modo forzado. No se devolviÃƒÆ’Ã‚Â³ stock al inventario.");
+                ra.addFlashAttribute("success", "Habitación limpiada en modo forzado. No se devolvió stock al inventario.");
             } else {
-                ra.addFlashAttribute("success", "HabitaciÃƒÆ’Ã‚Â³n limpiada. La cuenta se descartÃƒÆ’Ã‚Â³ y el stock regresÃƒÆ’Ã‚Â³ al inventario.");
+                ra.addFlashAttribute("success", "Habitación limpiada. La cuenta se descartó y el stock regresó al inventario.");
             }
         } catch (Exception ex) {
             if (!forzar) {
                 ra.addFlashAttribute("error", ex.getMessage());
                 ra.addFlashAttribute("forceCleanupDisponible", true);
                 ra.addFlashAttribute("forceCleanupHabitacionId", id);
-                ra.addFlashAttribute("forceCleanupMensaje", "No fue posible devolver uno o mÃƒÆ’Ã‚Â¡s items al inventario. Puedes forzar la limpieza sin devolver stock.");
+                ra.addFlashAttribute("forceCleanupMensaje", "No fue posible devolver uno o más items al inventario. Puedes forzar la limpieza sin devolver stock.");
             } else {
                 ra.addFlashAttribute("error", ex.getMessage());
             }
@@ -1803,12 +1803,12 @@ public class EmergenciaHabitacionesController {
         String dpi = trimOrNull(paciente.getDpi());
 
         if (dpi != null) {
-            return "Ya existe un paciente registrado con este DPI (" + dpi + "). Cambia a \"Paciente registrado\" y selecciÃƒÆ’Ã‚Â³nalo.";
+            return "Ya existe un paciente registrado con este DPI (" + dpi + "). Cambia a \"Paciente registrado\" y selecciónalo.";
         }
 
-        return "Ya existe un paciente muy similar en mÃƒÆ’Ã‚Â³dulo Pacientes"
+        return "Ya existe un paciente muy similar en módulo Pacientes"
                 + (nombre != null ? ": " + nombre : "")
-                + ". Cambia a \"Paciente registrado\" y selecciÃƒÆ’Ã‚Â³nalo para evitar duplicados.";
+                + ". Cambia a \"Paciente registrado\" y selecciónalo para evitar duplicados.";
     }
 
     private Paciente crearPacienteDesdeEmergencia(
@@ -2676,12 +2676,12 @@ public class EmergenciaHabitacionesController {
 
     private void actualizarMontoHonorarioEm(EmHabitacion habitacion, Long itemId, BigDecimal monto) {
         if (habitacion == null || itemId == null) {
-            throw new IllegalArgumentException("No se encontrÃƒÆ’Ã‚Â³ el honorario a actualizar.");
+            throw new IllegalArgumentException("No se encontr? el honorario a actualizar.");
         }
 
         List<EmHonorarioMedicoItem> honorarios = habitacion.getHonorariosMedicos();
         if (honorarios == null || honorarios.isEmpty()) {
-            throw new IllegalArgumentException("La habitaciÃƒÆ’Ã‚Â³n no tiene honorarios registrados.");
+            throw new IllegalArgumentException("La habitación no tiene honorarios registrados.");
         }
 
         EmHonorarioMedicoItem target = null;
@@ -2695,7 +2695,7 @@ public class EmergenciaHabitacionesController {
         }
 
         if (target == null) {
-            throw new IllegalArgumentException("No se encontrÃƒÆ’Ã‚Â³ el honorario seleccionado.");
+            throw new IllegalArgumentException("No se encontr? el honorario seleccionado.");
         }
 
         setBigDecimalField(target, "monto", nz(monto).setScale(2, RoundingMode.HALF_UP));
@@ -3175,7 +3175,7 @@ public class EmergenciaHabitacionesController {
             BigDecimal totalCobro
     ) {
         if (metodoPago == null) {
-            throw new IllegalArgumentException("Debes seleccionar un mÃƒÆ’Ã‚Â©todo de pago.");
+            throw new IllegalArgumentException("Debes seleccionar un método de pago.");
         }
 
         BigDecimal total = nz(totalCobro).setScale(2, java.math.RoundingMode.HALF_UP);
@@ -3191,7 +3191,7 @@ public class EmergenciaHabitacionesController {
             if (metodoPago == MetodoPagoHospitalario.TARJETA || metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
                 split.numeroTransaccion = trimOrNull(numeroTransaccion);
                 if (split.numeroTransaccion == null) {
-                    throw new IllegalArgumentException("Debes ingresar el nÃƒÆ’Ã‚Âºmero de transacciÃƒÆ’Ã‚Â³n.");
+                    throw new IllegalArgumentException("Debes ingresar el número de transacción.");
                 }
                 if (voucher != null && !voucher.isEmpty()) {
                     try {
@@ -3210,7 +3210,7 @@ public class EmergenciaHabitacionesController {
                 }
                 split.cuentaBancaria = cuentaBancariaFarmaciaRepository
                         .findByIdAndClinica_Id(cuentaBancariaId, clinicaId)
-                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es vÃƒÆ’Ã‚Â¡lida."));
+                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es válida."));
             }
             return List.of(split);
         }
@@ -3243,7 +3243,7 @@ public class EmergenciaHabitacionesController {
             split.numeroTransaccion = trimOrNull(firstText(row, "numeroTransaccion", "tx", "referencia"));
             if ((split.metodoPago == MetodoPagoHospitalario.TARJETA || split.metodoPago == MetodoPagoHospitalario.TRANSFERENCIA)
                     && split.numeroTransaccion == null) {
-                throw new IllegalArgumentException("Cada pago con tarjeta o transferencia en mixto requiere transacciÃƒÆ’Ã‚Â³n.");
+                throw new IllegalArgumentException("Cada pago con tarjeta o transferencia en mixto requiere transacción.");
             }
 
             if (split.metodoPago == MetodoPagoHospitalario.TRANSFERENCIA) {
@@ -3253,7 +3253,7 @@ public class EmergenciaHabitacionesController {
                 }
                 split.cuentaBancaria = cuentaBancariaFarmaciaRepository
                         .findByIdAndClinica_Id(cuentaId, clinicaId)
-                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es vÃƒÆ’Ã‚Â¡lida."));
+                        .orElseThrow(() -> new IllegalArgumentException("La cuenta bancaria seleccionada no es válida."));
             }
 
             out.add(split);
@@ -3261,7 +3261,7 @@ public class EmergenciaHabitacionesController {
         }
 
         if (out.size() < 2) {
-            throw new IllegalArgumentException("El cobro mixto requiere al menos dos mÃƒÆ’Ã‚Â©todos con monto.");
+            throw new IllegalArgumentException("El cobro mixto requiere al menos dos métodos con monto.");
         }
         if (acumulado.compareTo(total) != 0) {
             throw new IllegalArgumentException("La suma del cobro mixto debe coincidir con el total de la cuenta.");
@@ -3302,7 +3302,7 @@ public class EmergenciaHabitacionesController {
         try {
             return objectMapper.writeValueAsString(value == null ? List.of() : value);
         } catch (Exception ex) {
-            throw new IllegalStateException("No se pudo guardar el resumen histÃƒÆ’Ã‚Â³rico de emergencia.", ex);
+            throw new IllegalStateException("No se pudo guardar el resumen histórico de emergencia.", ex);
         }
     }
 

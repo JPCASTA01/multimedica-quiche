@@ -34,6 +34,8 @@
             gap:10px;
             align-items:center;
             flex-wrap:wrap;
+            margin-left:auto;
+            justify-content:flex-end;
         }
 
         .inv-actions .btn{
@@ -42,32 +44,22 @@
         }
 
         .btn-back-custom{
-            background:#2563eb !important;
+            background:#0b2a6f !important;
             color:#fff !important;
         }
 
         .btn-template-custom{
-            background:#166534 !important;
+            background:#4a2c1a !important;
             color:#fff !important;
         }
 
         .btn-import-custom{
-            background:#1e3a8a !important;
-            color:#fff !important;
-        }
-
-        .btn-export-custom{
             background:#7f1d1d !important;
             color:#fff !important;
         }
 
-        .btn-new-custom{
+        .btn-export-custom{
             background:#16a34a !important;
-            color:#fff !important;
-        }
-
-        .btn-warning-custom{
-            background:#b45309 !important;
             color:#fff !important;
         }
 
@@ -120,7 +112,7 @@
             padding:18px 16px;
             border-bottom:1px solid var(--border);
             vertical-align:middle;
-            text-align:left;
+            text-align:center;
         }
 
         .inv-table th{
@@ -201,7 +193,7 @@
             font-weight:800;
             font-size:16px;
             white-space:normal;
-            min-width:220px;
+            min-width:340px;
         }
 
         .price-cell{
@@ -555,28 +547,22 @@
 
         <div class="inv-header">
             <div class="inv-title">
-                <h1>Inventario de Enfermería</h1>
-                <div class="sub">Inventario propio de enfermería.</div>
+                <h1>Inventario de Enfermeria</h1>
+                <div class="sub">Inventario propio de enfermeria.</div>
             </div>
 
             <div class="inv-actions">
                 <a class="btn btn-back-custom" th:href="@{/medicamentos}">Volver</a>
-                <a class="btn btn-new-custom" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">Nuevo registro</a>
                 <a class="btn btn-template-custom" th:href="@{/medicamentos/enfermeria/template-excel}">Descargar plantilla</a>
-                <a class="btn btn-export-custom" th:href="@{/medicamentos/enfermeria/export-excel}">Exportar Excel</a>
                 <button type="button" class="btn btn-import-custom" onclick="Enf.openImport()">Importar plantilla</button>
-                <button type="button" class="btn btn-warning-custom" onclick="Enf.openDuplicates()">Revisar duplicados</button>
-                <button type="button" class="btn btn-danger-soft" onclick="Enf.openDeleteInventoryStep1()">Eliminar inventario</button>
-                <button th:if="${hasNoImportados}" type="button" class="btn btn-warning-custom" onclick="window.location.href='/medicamentos/enfermeria/no-importados-excel'">
-                    No importados (<span th:text="${noImportadosCount}">0</span>)
-                </button>
+                <a class="btn btn-export-custom" th:href="@{/medicamentos/enfermeria/export-excel}">Exportar a Excel</a>
             </div>
         </div>
 
         <form class="inv-search" method="get" th:action="@{/medicamentos/enfermeria}">
             <div class="inv-search-left">
                 <input class="input" type="text" name="buscar" th:value="${buscar}"
-                       placeholder="Buscar por nombre o presentación...">
+                       placeholder="Buscar por nombre o presentacion...">
                 <button type="submit" class="btn btn-primary">Buscar</button>
                 <a class="btn btn-outline" th:href="@{/medicamentos/enfermeria}">Limpiar</a>
             </div>
@@ -592,17 +578,15 @@
                 <thead>
                 <tr>
                     <th>Nombre</th>
-                    <th>Presentación</th>
-                    <th>Stock Enfermería</th>
-                    <th>Proveedor</th>
-                    <th>Precio</th>
+                    <th>Presentacion</th>
+                    <th>Stock Enfermeria</th>
                     <th class="actions-cell">Acciones</th>
                 </tr>
                 </thead>
 
                 <tbody>
                 <tr th:if="${#lists.isEmpty(items)}">
-                    <td colspan="6" class="empty-box">
+                    <td colspan="4" class="empty-box">
                         No hay items para mostrar.
                     </td>
                 </tr>
@@ -610,15 +594,9 @@
                 <tr th:each="it : ${items}">
                     <td class="td-name"><span th:text="${it.medicamento.nombre}">Nombre</span></td>
 
-                    <td><span th:text="${it.medicamento.presentacion != null && !#strings.isEmpty(it.medicamento.presentacion) ? it.medicamento.presentacion : '—'}">—</span></td>
+                    <td><span th:text="${it.medicamento.presentacion != null && !#strings.isEmpty(it.medicamento.presentacion) ? it.medicamento.presentacion : '-'}">-</span></td>
 
                     <td th:text="${it.stockEnfermeria != null ? it.stockEnfermeria : 0}">0</td>
-
-                    <td><span th:text="${it.medicamento.proveedor != null ? it.medicamento.proveedor.nombre : '—'}">—</span></td>
-
-                    <td class="price-cell">
-                        <span th:text="${it.medicamento.precioVenta != null ? 'Q ' + #numbers.formatDecimal(it.medicamento.precioVenta,1,2) : '—'}">Q 0.00</span>
-                    </td>
 
                     <td class="actions-cell">
                         <div class="row-actions">
@@ -628,7 +606,7 @@
                                              data-nombre=${it.medicamento.nombre},
                                              data-stock-enfermeria=${it.stockEnfermeria}"
                                     onclick="Enf.openMore(this)">
-                                Agregar más
+                                Agregar mas
                             </button>
 
                             <button type="button"
@@ -638,13 +616,6 @@
                                              data-stock-enfermeria=${it.stockEnfermeria}"
                                     onclick="Enf.openEdit(this)">
                                 Editar
-                            </button>
-
-                            <button type="button"
-                                    class="btn-danger-soft"
-                                    th:attr="data-id=${it.id},data-nombre=${it.medicamento.nombre}"
-                                    onclick="Enf.openDelete(this)">
-                                Eliminar
                             </button>
                         </div>
                     </td>
@@ -661,10 +632,10 @@
         <div class="m-dialog" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Importar plantilla de enfermería</h3>
+                    <h3 class="m-title">Importar plantilla de enfermeria</h3>
                     <div class="m-sub">
-                        Sube únicamente el archivo <b>import_enfermeria.xlsx</b>.
-                        El sistema comparará cada fila contra farmacia interna y podrás elegir si deseas <b>agregar stock</b> o <b>sustituir stock</b> en enfermería.
+                        Sube unicamente el archivo <b>import_enfermeria.xlsx</b>.
+                        El sistema comparara cada fila contra farmacia interna y podras elegir si deseas <b>agregar stock</b> o <b>sustituir stock</b> en enfermeria.
                     </div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Enf.closeImport()">Cerrar</button>
@@ -683,7 +654,7 @@
                 </div>
 
                 <div class="import-mode-box">
-                    <div class="import-mode-title">Modo de importación</div>
+                    <div class="import-mode-title">Modo de importacion</div>
 
                     <div class="import-mode-grid">
                         <div class="import-mode-option">
@@ -691,7 +662,7 @@
                                 <input type="radio" id="modoSumar" name="modoImportacion" value="SUMAR" checked>
                                 <div>
                                     <strong>Agregar stock</strong>
-                                    <span>Suma la cantidad del Excel al stock actual del inventario propio de enfermería.</span>
+                                    <span>Suma la cantidad del Excel al stock actual del inventario propio de enfermeria.</span>
                                 </div>
                             </label>
                         </div>
@@ -701,7 +672,7 @@
                                 <input type="radio" id="modoSustituir" name="modoImportacion" value="SUSTITUIR">
                                 <div>
                                     <strong>Sustituir stock</strong>
-                                    <span>Deja el stock de enfermería exactamente como viene en el Excel, sin depender de farmacia interna.</span>
+                                    <span>Deja el stock de enfermeria exactamente como viene en el Excel, sin depender de farmacia interna.</span>
                                 </div>
                             </label>
                         </div>
@@ -712,7 +683,7 @@
                     <b>Uso recomendado:</b><br>
                     Descarga la plantilla, edita la columna <b>Stock Actual</b> y luego elige el modo:
                     <b>Agregar stock</b> para sumar,
-                    o <b>Sustituir stock</b> para dejar enfermería exactamente igual al Excel.
+                    o <b>Sustituir stock</b> para dejar enfermeria exactamente igual al Excel.
                 </div>
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
@@ -728,8 +699,8 @@
         <div class="m-dialog" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Nuevo registro en enfermería</h3>
-                    <div class="m-sub">Este modal conserva el traslado desde farmacia interna para casos heredados. Para inventario independiente, usa la plantilla propia de enfermería.</div>
+                    <h3 class="m-title">Nuevo registro en enfermeria</h3>
+                    <div class="m-sub">Este modal conserva el traslado desde farmacia interna para casos heredados. Para inventario independiente, usa la plantilla propia de enfermeria.</div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Enf.closeAdd()">Cerrar</button>
             </div>
@@ -746,7 +717,7 @@
 
                 <div class="form-grid">
                     <div class="field">
-                        <label for="cantidadMover">Cantidad a trasladar a enfermería</label>
+                        <label for="cantidadMover">Cantidad a trasladar a enfermeria</label>
                         <input type="number" min="1" id="cantidadMover" name="cantidadMover" required>
                     </div>
                 </div>
@@ -764,8 +735,8 @@
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Agregar más stock</h3>
-                    <div class="m-sub" id="moreTitleSub">Aumenta el stock de enfermería para este item.</div>
+                    <h3 class="m-title">Agregar mas stock</h3>
+                    <div class="m-sub" id="moreTitleSub">Aumenta el stock de enfermeria para este item.</div>
                 </div>
             </div>
 
@@ -794,7 +765,7 @@
             <div class="m-head">
                 <div>
                     <h3 class="m-title">Editar item</h3>
-                    <div class="m-sub" id="editTitleSub">Actualizar cantidad de enfermería.</div>
+                    <div class="m-sub" id="editTitleSub">Actualizar cantidad de enfermeria.</div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Enf.closeEdit()">Cerrar</button>
             </div>
@@ -804,7 +775,7 @@
 
                 <div class="form-grid">
                     <div class="field">
-                        <label for="editStockEnfermeria">Stock en enfermería</label>
+                        <label for="editStockEnfermeria">Stock en enfermeria</label>
                         <input type="number" min="0" id="editStockEnfermeria" name="stockEnfermeria" required>
                     </div>
 
@@ -824,7 +795,7 @@
             <div class="m-head">
                 <div>
                     <h3 class="m-title">Eliminar item</h3>
-                    <div class="m-sub">Esta acción eliminará el registro de enfermería y devolverá el stock a interna.</div>
+                    <div class="m-sub">Esta accion eliminara el registro de enfermeria y devolver¡ el stock a interna.</div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Enf.closeDelete()">Cerrar</button>
             </div>
@@ -839,7 +810,7 @@
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
                     <button type="button" class="btn btn-outline" onclick="Enf.closeDelete()">Cancelar</button>
-                    <button type="submit" class="btn-danger-soft">Sí, eliminar</button>
+                    <button type="submit" class="btn-danger-soft">Si, eliminar</button>
                 </div>
             </form>
         </div>
@@ -905,13 +876,13 @@
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Confirmar eliminación</h3>
-                    <div class="m-sub">Se eliminarán los duplicados seleccionados.</div>
+                    <h3 class="m-title">Confirmar eliminaci³n</h3>
+                    <div class="m-sub">Se eliminaran los duplicados seleccionados.</div>
                 </div>
             </div>
             <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
                 <button type="button" class="btn btn-outline" onclick="Enf.closeDeleteDuplicatesConfirm()">Cancelar</button>
-                <button type="button" class="btn-danger-soft" onclick="Enf.submitDeleteDuplicates()">Sí, eliminar</button>
+                <button type="button" class="btn-danger-soft" onclick="Enf.submitDeleteDuplicates()">Si, eliminar</button>
             </div>
         </div>
     </div>
@@ -922,7 +893,7 @@
             <div class="m-head">
                 <div>
                     <h3 class="m-title">Eliminar inventario</h3>
-                    <div class="m-sub">Esto eliminará todos los registros del inventario de Enfermería.</div>
+                    <div class="m-sub">Esto eliminara todos los registros del inventario de Enfermeria.</div>
                 </div>
             </div>
             <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
@@ -937,15 +908,15 @@
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Segunda confirmación</h3>
-                    <div class="m-sub">Acción irreversible para este inventario.</div>
+                    <h3 class="m-title">Segunda confirmacion</h3>
+                    <div class="m-sub">Accion irreversible para este inventario.</div>
                 </div>
             </div>
             <form method="post" th:action="@{/medicamentos/enfermeria/eliminar-inventario}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
                     <button type="button" class="btn btn-outline" onclick="Enf.closeDeleteInventoryStep2()">Cancelar</button>
-                    <button type="submit" class="btn-danger-soft">Sí, eliminar inventario</button>
+                    <button type="submit" class="btn-danger-soft">Si, eliminar inventario</button>
                 </div>
             </form>
         </div>
@@ -995,7 +966,7 @@
                 const nombre = btn.dataset.nombre || '';
 
                 moreForm().action = `/medicamentos/enfermeria/${id}/sumar`;
-                moreTitleSub().innerHTML = `Ajustar stock de enfermería para: <strong>${nombre}</strong>`;
+                moreTitleSub().innerHTML = `Ajustar stock de enfermeria para: <strong>${nombre}</strong>`;
                 moreCantidad().value = '';
 
                 moreModal().classList.add('open');
@@ -1009,7 +980,7 @@
                 const stockEnfermeria = btn.dataset.stockEnfermeria || '';
 
                 editForm().action = `/medicamentos/enfermeria/${id}/actualizar`;
-                editTitleSub().textContent = `Actualizar cantidad de enfermería: ${nombre}`;
+                editTitleSub().textContent = `Actualizar cantidad de enfermeria: ${nombre}`;
                 editStockEnfermeria().value = stockEnfermeria;
 
                 editModal().classList.add('open');
@@ -1068,7 +1039,7 @@
                             data-stock="${it.stockActual ?? ''}">
                         <div class="result-name">${it.nombre || ''}</div>
                         <div class="result-sub">
-                            ${(it.presentacion || 'Sin presentación')} · Disponible en interna: ${it.stockActual ?? 0}
+                            ${(it.presentacion || 'Sin presentacion')} - Disponible en interna: ${it.stockActual ?? 0}
                         </div>
                     </button>
                 `).join('');
@@ -1082,7 +1053,7 @@
                         selectedBox().innerHTML = `
                             <div style="font-weight:900;">${btn.dataset.nombre}</div>
                             <div style="margin-top:4px; color:var(--muted);">
-                                ${btn.dataset.presentacion || 'Sin presentación'} · Disponible en interna: ${btn.dataset.stock || 0}
+                                ${btn.dataset.presentacion || 'Sin presentacion'} - Disponible en interna: ${btn.dataset.stock || 0}
                             </div>
                         `;
 
@@ -1156,3 +1127,4 @@
 
 </th:block>
 </html>
+

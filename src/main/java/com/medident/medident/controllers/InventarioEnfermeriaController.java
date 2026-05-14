@@ -427,7 +427,7 @@ public class InventarioEnfermeriaController {
     @GetMapping("/nuevo")
     public String nuevo(Model model,
                         @AuthenticationPrincipal UserDetails userDetails) {
-        return "redirect:/medicamentos/nuevo?tipoFarmacia=ENFERMERIA";
+        return redirectConError("La creacion manual esta deshabilitada en Enfermeria. Crea y elimina items solo desde Uso Interno.");
     }
 
     @PostMapping("/agregar")
@@ -435,16 +435,7 @@ public class InventarioEnfermeriaController {
                           @RequestParam Integer cantidadMover,
                           RedirectAttributes ra,
                           @AuthenticationPrincipal UserDetails userDetails) {
-        try {
-            Usuario usuario = obtenerUsuarioAutenticado(userDetails);
-            Long clinicaId = obtenerClinicaId(usuario);
-            int cantidad = cantidadMover != null ? cantidadMover : 0;
-            inventarioPadreHijoService.moverHaciaEnfermeria(clinicaId, medicamentoId, cantidad);
-            ra.addFlashAttribute("msgOk", "Registro creado/movido desde Uso Interno correctamente.");
-        } catch (Exception e) {
-            ra.addFlashAttribute("msgError", e.getMessage());
-        }
-        return redirectEnfermeria();
+        return redirectConError("La creacion manual esta deshabilitada en Enfermeria. Usa Uso Interno para crear items.");
     }
 
     @PostMapping("/{id}/sumar")
@@ -524,113 +515,20 @@ public class InventarioEnfermeriaController {
     public String eliminar(@PathVariable Long id,
                            RedirectAttributes ra,
                            @AuthenticationPrincipal UserDetails userDetails) {
-
-        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
-        Long clinicaId = obtenerClinicaId(usuario);
-
-        InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository.findByIdConMedicamento(id).orElse(null);
-
-        if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null ||
-                !Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
-            ra.addFlashAttribute("msgError", "No se encontro la hoja esperada en el Excel.");
-            return redirectEnfermeria();
-        }
-
-        Medicamento medicamento = item.getMedicamento();
-        boolean inventarioIndependiente = esInventarioEnfermeriaIndependiente(medicamento);
-        try {
-            // Primero se elimina el hijo para evitar violaciones FK al borrar el medicamento.
-            inventarioEnfermeriaItemRepository.delete(item);
-            if (inventarioIndependiente) {
-                medicamentoRepository.delete(medicamento);
-            }
-        } catch (RuntimeException ex) {
-            ra.addFlashAttribute("msgError", "No fue posible eliminar el item por restriccion de datos.");
-            return redirectEnfermeria();
-        }
-
-        limpiarDescarteEnfermeria(medicamento.getId());
-        limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
-
-        ra.addFlashAttribute("msgOk", "Item eliminado del inventario de enfermer\u00eda.");
-        return redirectEnfermeria();
+        return redirectConError("La eliminacion en Enfermeria esta deshabilitada. Elimina items unicamente desde Uso Interno.");
     }
 
     @PostMapping("/eliminar-duplicados")
     public String eliminarDuplicados(@RequestParam(name = "ids", required = false) List<Long> ids,
                                      RedirectAttributes ra,
                                      @AuthenticationPrincipal UserDetails userDetails) {
-        if (ids == null || ids.isEmpty()) {
-            ra.addFlashAttribute("msgError", "Selecciona al menos un registro duplicado.");
-            return redirectEnfermeria();
-        }
-        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
-        Long clinicaId = obtenerClinicaId(usuario);
-        int eliminados = 0;
-        int errores = 0;
-        for (Long id : new LinkedHashSet<>(ids)) {
-            if (id == null) {
-                continue;
-            }
-            InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository.findByIdConMedicamento(id).orElse(null);
-            if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null) {
-                continue;
-            }
-            if (!Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
-                continue;
-            }
-            Medicamento medicamento = item.getMedicamento();
-            boolean inventarioIndependiente = esInventarioEnfermeriaIndependiente(medicamento);
-            try {
-                inventarioEnfermeriaItemRepository.delete(item);
-                if (inventarioIndependiente) {
-                    medicamentoRepository.delete(medicamento);
-                }
-                limpiarDescarteEnfermeria(medicamento.getId());
-                limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
-                eliminados++;
-            } catch (RuntimeException ex) {
-                errores++;
-            }
-        }
-        ra.addFlashAttribute("msgOk", "Duplicados eliminados: " + eliminados + ".");
-        if (errores > 0) {
-            ra.addFlashAttribute("msgError", "No se pudieron eliminar " + errores + " registros.");
-        }
-        return redirectEnfermeria();
+        return redirectConError("La eliminacion en Enfermeria esta deshabilitada. Elimina items unicamente desde Uso Interno.");
     }
 
     @PostMapping("/eliminar-inventario")
     public String eliminarInventario(@AuthenticationPrincipal UserDetails userDetails,
                                      RedirectAttributes ra) {
-        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
-        Long clinicaId = obtenerClinicaId(usuario);
-        List<InventarioEnfermeriaItem> items = filtrarItemsEnfermeria(clinicaId, null);
-        int eliminados = 0;
-        int errores = 0;
-        for (InventarioEnfermeriaItem item : items) {
-            if (item == null || item.getMedicamento() == null) {
-                continue;
-            }
-            Medicamento medicamento = item.getMedicamento();
-            boolean inventarioIndependiente = esInventarioEnfermeriaIndependiente(medicamento);
-            try {
-                inventarioEnfermeriaItemRepository.delete(item);
-                if (inventarioIndependiente) {
-                    medicamentoRepository.delete(medicamento);
-                }
-                limpiarDescarteEnfermeria(medicamento.getId());
-                limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
-                eliminados++;
-            } catch (RuntimeException ex) {
-                errores++;
-            }
-        }
-        ra.addFlashAttribute("msgOk", "Inventario eliminado: " + eliminados + " registros.");
-        if (errores > 0) {
-            ra.addFlashAttribute("msgError", "No se pudieron eliminar " + errores + " registros.");
-        }
-        return redirectEnfermeria();
+        return redirectConError("La eliminacion en Enfermeria esta deshabilitada. Elimina items unicamente desde Uso Interno.");
     }
 
     @PostMapping("/alertas/{medicamentoId}/descartar")
@@ -927,6 +825,10 @@ public class InventarioEnfermeriaController {
 
     private String redirectEnfermeria() {
         return "redirect:/medicamentos/enfermeria";
+    }
+
+    private String redirectConError(String mensaje) {
+        return redirectEnfermeria();
     }
 
     private String redirectBackOrEnfermeria(HttpServletRequest request) {

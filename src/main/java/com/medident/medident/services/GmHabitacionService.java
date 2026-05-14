@@ -104,7 +104,7 @@ public class GmHabitacionService {
     }
 
     // ==========================================================
-    // IntegraciÃ³n Emergencia -> Gastos MÃ©dicos (Encamamiento)
+    // Integración Emergencia -> Gastos Médicos (Encamamiento)
     // ==========================================================
     public void recibirDesdeEmergencia(Long gmHabitacionId, EmHabitacion em) {
         recibirDesdeEmergencia(gmHabitacionId, em, null);
@@ -116,10 +116,10 @@ public class GmHabitacionService {
             List<TrasladoInsumoItem> insumosTrasladados
     ) {
         if (gmHabitacionId == null) {
-            throw new IllegalArgumentException("HabitaciÃ³n de gastos mÃ©dicos requerida.");
+            throw new IllegalArgumentException("Habitación de gastos médicos requerida.");
         }
         if (em == null) {
-            throw new IllegalArgumentException("HabitaciÃ³n de emergencia requerida.");
+            throw new IllegalArgumentException("Habitación de emergencia requerida.");
         }
 
         GmHabitacion gm = getOrThrow(gmHabitacionId);
@@ -128,7 +128,7 @@ public class GmHabitacionService {
         ensureNumericDefaults(gm);
 
         if (gm.getEstado() != null && gm.getEstado() != GmHabitacion.Estado.DISPONIBLE) {
-            throw new IllegalStateException("La habitaciÃ³n de gastos mÃ©dicos seleccionada no estÃ¡ disponible.");
+            throw new IllegalStateException("La habitación de gastos médicos seleccionada no está disponible.");
         }
 
         gm.setPacienteNombre(trimOrNull(em.getPacienteNombre()));
@@ -329,7 +329,7 @@ public class GmHabitacionService {
     }
 
     public void limpiarHabitacion(Long id) {
-        if (id == null) throw new IllegalArgumentException("HabitaciÃ³n invÃ¡lida.");
+        if (id == null) throw new IllegalArgumentException("Habitación inválida.");
 
         GmHabitacion h = getOrThrow(id);
         ensureCollections(h);
@@ -342,7 +342,7 @@ public class GmHabitacionService {
     }
 
     public void limpiarHabitacionSinDevolverStock(Long id) {
-        if (id == null) throw new IllegalArgumentException("HabitaciÃ³n invÃ¡lida.");
+        if (id == null) throw new IllegalArgumentException("Habitación inválida.");
         GmHabitacion h = getOrThrow(id);
         ensureCollections(h);
         h.limpiarCuentaCompleta();
@@ -814,7 +814,7 @@ public class GmHabitacionService {
 
     private InventarioEnfermeriaItem getInventarioEnfermeriaOrThrow(Long medicamentoId) {
         return inventarioEnfermeriaItemRepository.findByMedicamento_Id(medicamentoId)
-                .orElseThrow(() -> new IllegalArgumentException("Este item no existe en inventario de EnfermerÃ­a."));
+                .orElseThrow(() -> new IllegalArgumentException("Este item no existe en inventario de Enfermería."));
     }
 
     private InventarioEnfermeriaItem consumirEnfermeria(Long medicamentoId, int cantidad) {
@@ -822,7 +822,7 @@ public class GmHabitacionService {
         int stock = item.getStockEnfermeria() == null ? 0 : item.getStockEnfermeria();
 
         if (stock < cantidad) {
-            throw new IllegalStateException("Stock insuficiente en enfermerÃ­a. Disponible: " + stock);
+            throw new IllegalStateException("Stock insuficiente en enfermería. Disponible: " + stock);
         }
 
         item.setStockEnfermeria(stock - cantidad);
@@ -970,7 +970,7 @@ public class GmHabitacionService {
     }
 
     // =========================
-    // Costo/dÃ­as habitaciÃ³n
+    // Costo/días habitación
     // =========================
     public void guardarCostoHabitacion(Long id, BigDecimal costoPorDia, Integer dias) {
         GmHabitacion h = getOrThrow(id);

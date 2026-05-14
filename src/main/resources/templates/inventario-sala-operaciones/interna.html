@@ -44,26 +44,21 @@
         }
 
         .btn-back-custom{
-            background:#2563eb !important;
+            background:#0b2a6f !important;
             color:#fff !important;
         }
 
         .btn-template-custom{
-            background:#166534 !important;
+            background:#4a2c1a !important;
             color:#fff !important;
         }
 
         .btn-import-custom{
-            background:#1e3a8a !important;
-            color:#fff !important;
-        }
-
-        .btn-export-custom{
             background:#7f1d1d !important;
             color:#fff !important;
         }
 
-        .btn-new-custom{
+        .btn-export-custom{
             background:#16a34a !important;
             color:#fff !important;
         }
@@ -117,7 +112,7 @@
             padding:18px 16px;
             border-bottom:1px solid var(--border);
             vertical-align:middle;
-            text-align:left;
+            text-align:center;
         }
 
         .col-sep{
@@ -192,7 +187,7 @@
             font-weight:800;
             font-size:16px;
             white-space:normal;
-            min-width:220px;
+            min-width:340px;
         }
 
         .td-money{
@@ -517,14 +512,8 @@
             <div class="inv-actions">
                 <a class="btn btn-back-custom" th:href="@{/inventario}">Volver</a>
                 <a class="btn btn-template-custom" th:href="@{/inventario/sala-operaciones/template-excel}">Descargar plantilla</a>
-                <a class="btn btn-export-custom" th:href="@{/inventario/sala-operaciones/export-excel}">Exportar Excel</a>
-                <button th:if="${hasNoImportados}" type="button" class="btn btn-warning-custom" onclick="window.location.href='/inventario/sala-operaciones/no-importados-excel'">
-                    No importados (<span th:text="${noImportadosCount}">0</span>)
-                </button>
-                <button type="button" class="btn btn-import-custom" onclick="InvSO.openImport()">Importar Excel</button>
-                <button type="button" class="btn btn-warning-custom" onclick="InvSO.openDuplicates()">Revisar duplicados</button>
-                <button type="button" class="btn btn-danger-soft" onclick="InvSO.openDeleteInventoryStep1()">Eliminar inventario</button>
-                <a class="btn btn-new-custom" th:href="@{/inventario/sala-operaciones/nuevo}">Nuevo registro</a>
+                <button type="button" class="btn btn-import-custom" onclick="InvSO.openImport()">Importar Plantilla</button>
+                <a class="btn btn-export-custom" th:href="@{/inventario/sala-operaciones/export-excel}">Exportar a Excel</a>
             </div>
         </div>
 
@@ -553,10 +542,6 @@
                     <th class="col-sep">|</th>
                     <th>Minimo</th>
                     <th class="col-sep">|</th>
-                    <th>Proveedor</th>
-                    <th class="col-sep">|</th>
-                    <th>Precio</th>
-                    <th class="col-sep">|</th>
                     <th>Acciones</th>
                 </tr>
                 </thead>
@@ -582,15 +567,6 @@
                     <td th:text="${item.stockMinimo != null ? item.stockMinimo : '-'}">0</td>
                     <td class="col-sep">|</td>
 
-                    <td th:text="${item.proveedor != null ? item.proveedor.nombre : '-'}">-</td>
-                    <td class="col-sep">|</td>
-
-                    <td class="td-money"
-                        th:text="${item.precioVenta != null ? 'Q ' + #numbers.formatDecimal(item.precioVenta,1,2) : '-'}">
-                        Q 0.00
-                    </td>
-                    <td class="col-sep">|</td>
-
                     <td class="actions-cell">
                         <div class="row-actions">
                             <button type="button"
@@ -599,17 +575,7 @@
                                     onclick="InvSO.openAddItems(this)">
                                 Agregar Items
                             </button>
-                            <a class="btn btn-outline btn-edit-item"
-                               th:href="@{'/inventario/sala-operaciones/editar/' + ${item.id}}">
-                                Editar
-                            </a>
-
-                            <button type="button"
-                                    class="btn-danger-soft"
-                                    th:attr="data-id=${item.id},data-nombre=${item.nombre}"
-                                    onclick="InvSO.openDelete(this)">
-                                Eliminar
-                            </button>
+                            <button type="button" class="btn btn-outline btn-edit-item" th:attr="data-id=${item.id},data-nombre=${item.nombre},data-stock=${item.stockActual}" onclick="InvSO.openEditStock(this)">Editar</button>
                         </div>
                     </td>
                 </tr>
@@ -711,6 +677,29 @@
         </div>
     </div>
 
+    <div class="m-modal" id="editStockModalSO" aria-hidden="true">
+        <div class="m-backdrop" onclick="InvSO.closeEditStock()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title">Editar cantidad</h3>
+                    <div class="m-sub" id="editStockSubSO">Actualiza la cantidad de este item en Sala.</div>
+                </div>
+            </div>
+            <form id="editStockFormSO" method="post" style="margin-top:14px;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <div>
+                    <label for="stockActualSO">Stock actual</label>
+                    <input id="stockActualSO" class="input" type="number" min="0" name="stockActual" required>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
+                    <button type="button" class="btn btn-cancel-dark" onclick="InvSO.closeEditStock()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="m-modal" id="deleteModalSO" aria-hidden="true">
         <div class="m-backdrop" onclick="InvSO.closeDelete()"></div>
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
@@ -805,13 +794,13 @@
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Confirmar eliminación</h3>
-                    <div class="m-sub">Se eliminarán los duplicados seleccionados.</div>
+                    <h3 class="m-title">Confirmar eliminaci³n</h3>
+                    <div class="m-sub">Se eliminaran los duplicados seleccionados.</div>
                 </div>
             </div>
             <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
                 <button type="button" class="btn btn-outline" onclick="InvSO.closeDeleteDuplicatesConfirm()">Cancelar</button>
-                <button type="button" class="btn-danger-soft" onclick="InvSO.submitDeleteDuplicates()">Sí, eliminar</button>
+                <button type="button" class="btn-danger-soft" onclick="InvSO.submitDeleteDuplicates()">Si, eliminar</button>
             </div>
         </div>
     </div>
@@ -822,7 +811,7 @@
             <div class="m-head">
                 <div>
                     <h3 class="m-title">Eliminar inventario</h3>
-                    <div class="m-sub">Esto eliminará todos los registros del inventario de Sala.</div>
+                    <div class="m-sub">Esto eliminara todos los registros del inventario de Sala.</div>
                 </div>
             </div>
             <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
@@ -837,15 +826,15 @@
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Segunda confirmación</h3>
-                    <div class="m-sub">Acción irreversible para este inventario.</div>
+                    <h3 class="m-title">Segunda confirmacion</h3>
+                    <div class="m-sub">Accion irreversible para este inventario.</div>
                 </div>
             </div>
             <form method="post" th:action="@{/inventario/sala-operaciones/eliminar-inventario}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
                     <button type="button" class="btn btn-outline" onclick="InvSO.closeDeleteInventoryStep2()">Cancelar</button>
-                    <button type="submit" class="btn-danger-soft">Sí, eliminar inventario</button>
+                    <button type="submit" class="btn-danger-soft">Si, eliminar inventario</button>
                 </div>
             </form>
         </div>
@@ -868,6 +857,10 @@
             const addItemsModal = () => document.getElementById('addItemsModalSO');
             const addItemsForm = () => document.getElementById('addItemsFormSO');
             const addItemsSub = () => document.getElementById('addItemsSubSO');
+            const editStockModal = () => document.getElementById('editStockModalSO');
+            const editStockForm = () => document.getElementById('editStockFormSO');
+            const editStockSub = () => document.getElementById('editStockSubSO');
+            const stockActualInput = () => document.getElementById('stockActualSO');
 
             const openImport = () => modal().classList.add('open');
             const closeImport = () => modal().classList.remove('open');
@@ -912,13 +905,25 @@
             const openAddItems = (btn) => {
                 const id = btn.getAttribute('data-id');
                 const nombre = btn.getAttribute('data-nombre') || 'Registro';
-                addItemsSub().innerHTML = `Indica cuántos items deseas agregar al stock de: <strong>${nombre}</strong>`;
+                addItemsSub().innerHTML = `Indica cuantos items deseas agregar al stock de: <strong>${nombre}</strong>`;
                 addItemsForm().action = `/inventario/sala-operaciones/agregar-stock/${id}`;
                 document.getElementById('cantidadAgregarSO').value = '';
                 addItemsModal().classList.add('open');
             };
 
             const closeAddItems = () => addItemsModal().classList.remove('open');
+
+            const openEditStock = (btn) => {
+                const id = btn.getAttribute('data-id');
+                const nombre = btn.getAttribute('data-nombre') || 'Registro';
+                const stock = btn.getAttribute('data-stock') || 0;
+                editStockSub().innerHTML = `Actualiza la cantidad de Sala para: <strong>${nombre}</strong>`;
+                editStockForm().action = `/inventario/sala-operaciones/actualizar-stock/${id}`;
+                stockActualInput().value = stock;
+                editStockModal().classList.add('open');
+            };
+
+            const closeEditStock = () => editStockModal().classList.remove('open');
 
             const bind = () => {
                 const input = fi();
@@ -956,12 +961,13 @@
 
             window.addEventListener('load', bind);
 
-            return { openImport, closeImport, pickFile, openDelete, closeDelete, openDuplicates, closeDuplicates, openDeleteDuplicatesConfirm, closeDeleteDuplicatesConfirm, submitDeleteDuplicates, openDeleteInventoryStep1, closeDeleteInventoryStep1, openDeleteInventoryStep2, closeDeleteInventoryStep2, openAddItems, closeAddItems };
+            return { openImport, closeImport, pickFile, openDelete, closeDelete, openDuplicates, closeDuplicates, openDeleteDuplicatesConfirm, closeDeleteDuplicatesConfirm, submitDeleteDuplicates, openDeleteInventoryStep1, closeDeleteInventoryStep1, openDeleteInventoryStep2, closeDeleteInventoryStep2, openAddItems, closeAddItems, openEditStock, closeEditStock };
         })();
     </script>
 
 </th:block>
 </html>
+
 
 
 

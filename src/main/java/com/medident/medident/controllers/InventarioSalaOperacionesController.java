@@ -115,18 +115,7 @@ public class InventarioSalaOperacionesController {
 
     @GetMapping("/nuevo")
     public String nuevo(Model model) {
-        InventarioSalaOperaciones item = new InventarioSalaOperaciones();
-        item.setActivo(true);
-        item.setStockActual(0);
-        item.setStockMinimo(0);
-        item.setCosto(BigDecimal.ZERO);
-        item.setPorcentajeGanancia(BigDecimal.ZERO);
-        item.setPrecioVenta(BigDecimal.ZERO);
-
-        model.addAttribute("item", item);
-        model.addAttribute("proveedores", obtenerProveedoresSeguros());
-
-        return "inventario-sala-operaciones/nuevo";
+        return "redirect:/inventario/sala-operaciones";
     }
 
     @PostMapping("/guardar")
@@ -134,36 +123,14 @@ public class InventarioSalaOperacionesController {
                           @RequestParam(value = "proveedorId", required = false) Long proveedorId,
                           RedirectAttributes ra,
                           Model model) {
-
-        try {
-            normalizarItem(item);
-            item.setProveedor(obtenerProveedorSiExiste(proveedorId));
-
-            inventarioSalaOperacionesRepository.save(item);
-            limpiarDescarteSalaSiYaNoHayAlerta(item);
-
-            ra.addFlashAttribute("ok", "Producto de Sala de Operaciones guardado correctamente.");
-            return "redirect:/inventario/sala-operaciones";
-        } catch (Exception e) {
-            model.addAttribute("item", item);
-            model.addAttribute("proveedores", obtenerProveedoresSeguros());
-            model.addAttribute("error", "No se pudo guardar el registro: " + e.getMessage());
-            return "inventario-sala-operaciones/nuevo";
-        }
+        ra.addFlashAttribute("error", "La creacion manual esta deshabilitada en Sala. Crea items solo desde Uso Interno.");
+        return "redirect:/inventario/sala-operaciones";
     }
 
     @GetMapping("/editar/{id}")
     public String editar(@PathVariable Long id, Model model, RedirectAttributes ra) {
-        return inventarioSalaOperacionesRepository.findById(id)
-                .map(item -> {
-                    model.addAttribute("item", item);
-                    model.addAttribute("proveedores", obtenerProveedoresSeguros());
-                    return "inventario-sala-operaciones/editar";
-                })
-                .orElseGet(() -> {
-                    ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
-                    return "redirect:/inventario/sala-operaciones";
-                });
+        ra.addFlashAttribute("error", "La edicion completa esta deshabilitada en Sala. Solo se permite editar cantidad.");
+        return "redirect:/inventario/sala-operaciones";
     }
 
     @PostMapping("/actualizar/{id}")
@@ -172,56 +139,44 @@ public class InventarioSalaOperacionesController {
                              @RequestParam(value = "proveedorId", required = false) Long proveedorId,
                              RedirectAttributes ra,
                              Model model) {
+        ra.addFlashAttribute("error", "La edicion completa esta deshabilitada en Sala. Solo se permite editar cantidad.");
+        return "redirect:/inventario/sala-operaciones";
+    }
 
-        return inventarioSalaOperacionesRepository.findById(id)
-                .map(item -> {
-                    try {
-                        item.setNombre(trimOrNull(form.getNombre()));
-                        item.setPresentacion(trimOrNull(form.getPresentacion()));
-                        item.setLote(trimOrNull(form.getLote()));
-                        item.setFechaVencimiento(form.getFechaVencimiento());
-                        item.setCosto(nvl(form.getCosto()));
-                        item.setPorcentajeGanancia(nvl(form.getPorcentajeGanancia()));
-                        item.setPrecioVenta(nvl(form.getPrecioVenta()));
-                        item.setStockActual(form.getStockActual() == null ? 0 : form.getStockActual());
-                        item.setStockMinimo(form.getStockMinimo() == null ? 0 : form.getStockMinimo());
-                        item.setActivo(form.isActivo());
-                        item.setProveedor(obtenerProveedorSiExiste(proveedorId));
-
-                        inventarioSalaOperacionesRepository.save(item);
-                        limpiarDescarteSalaSiYaNoHayAlerta(item);
-
-                        ra.addFlashAttribute("ok", "Registro actualizado correctamente.");
-                        return "redirect:/inventario/sala-operaciones";
-                    } catch (Exception e) {
-                        model.addAttribute("item", form);
-                        model.addAttribute("proveedores", obtenerProveedoresSeguros());
-                        model.addAttribute("error", "No se pudo actualizar: " + e.getMessage());
-                        return "inventario-sala-operaciones/editar";
-                    }
-                })
-                .orElseGet(() -> {
-                    ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
-                    return "redirect:/inventario/sala-operaciones";
-                });
+    @PostMapping("/actualizar-stock/{id}")
+    public String actualizarStock(@PathVariable Long id,
+                                  @RequestParam Integer stockActual,
+                                  @AuthenticationPrincipal UserDetails userDetails,
+                                  RedirectAttributes ra) {
+        try {
+            Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+            Long clinicaId = usuario != null && usuario.getClinica() != null ? usuario.getClinica().getId() : null;
+            InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
+            if (item == null || item.getParentMedicamentoId() == null || clinicaId == null) {
+                ra.addFlashAttribute("error", "No se encontro el item de Sala solicitado.");
+                return "redirect:/inventario/sala-operaciones";
+            }
+            if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, item.getParentMedicamentoId())) {
+                ra.addFlashAttribute("error", "El item no pertenece a la clinica actual.");
+                return "redirect:/inventario/sala-operaciones";
+            }
+            int objetivo = stockActual != null ? stockActual : 0;
+            if (objetivo < 0) {
+                ra.addFlashAttribute("error", "La cantidad no puede ser negativa.");
+                return "redirect:/inventario/sala-operaciones";
+            }
+            inventarioPadreHijoService.ajustarObjetivoSala(clinicaId, item.getParentMedicamentoId(), objetivo);
+            ra.addFlashAttribute("ok", "Cantidad de Sala actualizada correctamente.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "No se pudo actualizar cantidad en Sala: " + e.getMessage());
+        }
+        return "redirect:/inventario/sala-operaciones";
     }
 
     @Transactional
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id, RedirectAttributes ra) {
-        try {
-            if (!inventarioSalaOperacionesRepository.existsById(id)) {
-                ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
-                return "redirect:/inventario/sala-operaciones";
-            }
-
-            limpiarDescarteSala(id);
-            inventarioSalaOperacionesRepository.deleteById(id);
-            ra.addFlashAttribute("ok", "Registro eliminado correctamente.");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "No se pudo eliminar el registro: " + e.getMessage());
-        }
-
+        ra.addFlashAttribute("error", "La eliminacion en Sala esta deshabilitada. Elimina items solo desde Uso Interno.");
         return "redirect:/inventario/sala-operaciones";
     }
 
@@ -229,23 +184,7 @@ public class InventarioSalaOperacionesController {
     @PostMapping("/eliminar-duplicados")
     public String eliminarDuplicados(@RequestParam(name = "ids", required = false) List<Long> ids,
                                      RedirectAttributes ra) {
-        if (ids == null || ids.isEmpty()) {
-            ra.addFlashAttribute("error", "Selecciona al menos un registro duplicado.");
-            return "redirect:/inventario/sala-operaciones";
-        }
-        int eliminados = 0;
-        for (Long id : new HashSet<>(ids)) {
-            if (id == null) {
-                continue;
-            }
-            if (!inventarioSalaOperacionesRepository.existsById(id)) {
-                continue;
-            }
-            limpiarDescarteSala(id);
-            inventarioSalaOperacionesRepository.deleteById(id);
-            eliminados++;
-        }
-        ra.addFlashAttribute("ok", "Duplicados eliminados: " + eliminados + ".");
+        ra.addFlashAttribute("error", "La eliminacion en Sala esta deshabilitada. Elimina items solo desde Uso Interno.");
         return "redirect:/inventario/sala-operaciones";
     }
 
@@ -253,27 +192,10 @@ public class InventarioSalaOperacionesController {
     @PostMapping("/eliminar-inventario")
     public String eliminarInventario(@AuthenticationPrincipal UserDetails userDetails,
                                      RedirectAttributes ra) {
-        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
-        Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
-        if (clinicaId == null) {
-            ra.addFlashAttribute("error", "Usuario sin clínica asignada.");
-            return "redirect:/inventario/sala-operaciones";
-        }
-        int eliminados = 0;
-        for (InventarioSalaOperaciones item : inventarioSalaOperacionesRepository.findAll()) {
-            if (item == null || item.getId() == null || item.getParentMedicamentoId() == null) {
-                continue;
-            }
-            if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, item.getParentMedicamentoId())) {
-                continue;
-            }
-            limpiarDescarteSala(item.getId());
-            inventarioSalaOperacionesRepository.deleteById(item.getId());
-            eliminados++;
-        }
-        ra.addFlashAttribute("ok", "Inventario eliminado: " + eliminados + " registros.");
+        ra.addFlashAttribute("error", "La eliminacion en Sala esta deshabilitada. Elimina items solo desde Uso Interno.");
         return "redirect:/inventario/sala-operaciones";
     }
+
 
     @PostMapping("/agregar-stock/{id}")
     public String agregarStock(@PathVariable Long id,
@@ -285,7 +207,7 @@ public class InventarioSalaOperacionesController {
             Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
             InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
             if (item == null) {
-                ra.addFlashAttribute("error", "No se encontrÃ³ el registro solicitado.");
+                ra.addFlashAttribute("error", "No se encontrÃƒÂ³ el registro solicitado.");
                 return "redirect:/inventario/sala-operaciones";
             }
 
@@ -295,7 +217,7 @@ public class InventarioSalaOperacionesController {
                 return "redirect:/inventario/sala-operaciones";
             }
             if (item.getParentMedicamentoId() == null || clinicaId == null) {
-                ra.addFlashAttribute("error", "El item no tiene vÃ­nculo al inventario padre.");
+                ra.addFlashAttribute("error", "El item no tiene vÃƒÂ­nculo al inventario padre.");
                 return "redirect:/inventario/sala-operaciones";
             }
 
@@ -317,14 +239,14 @@ public class InventarioSalaOperacionesController {
                                 RedirectAttributes ra) {
 
         if (file == null || file.isEmpty()) {
-            ra.addFlashAttribute("error", "Selecciona un archivo Excel vÃ¡lido.");
+            ra.addFlashAttribute("error", "Selecciona un archivo Excel vÃƒÂ¡lido.");
             return "redirect:/inventario/sala-operaciones";
         }
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
         if (clinicaId == null) {
-            ra.addFlashAttribute("error", "Usuario sin clÃ­nica asignada.");
+            ra.addFlashAttribute("error", "Usuario sin clÃƒÂ­nica asignada.");
             return "redirect:/inventario/sala-operaciones";
         }
 
@@ -338,7 +260,7 @@ public class InventarioSalaOperacionesController {
                 sheet = workbook.getNumberOfSheets() > 0 ? workbook.getSheetAt(0) : null;
             }
             if (sheet == null) {
-                throw new RuntimeException("No se encontrÃ³ ninguna hoja en el archivo.");
+                throw new RuntimeException("No se encontrÃƒÂ³ ninguna hoja en el archivo.");
             }
 
             DataFormatter fmt = new DataFormatter();
@@ -360,7 +282,7 @@ public class InventarioSalaOperacionesController {
                     int cantidad = safe(cantidadRaw).isBlank() ? 0 : new BigDecimal(cleanNumeric(cantidadRaw)).intValue();
                     if (cantidad < 0) throw new IllegalArgumentException("Cantidad negativa no permitida.");
                     if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, parentId)) {
-                        throw new IllegalArgumentException("Padre invÃ¡lido o fuera de clÃ­nica.");
+                        throw new IllegalArgumentException("Padre invÃƒÂ¡lido o fuera de clÃƒÂ­nica.");
                     }
                     if (modo == ImportMode.ADD) {
                         if (cantidad == 0) {
@@ -775,7 +697,7 @@ public class InventarioSalaOperacionesController {
             sheet = workbook.getNumberOfSheets() > 0 ? workbook.getSheetAt(0) : null;
         }
         if (sheet == null) {
-            throw new RuntimeException("No se encontrÃ³ ninguna hoja en el archivo Excel.");
+            throw new RuntimeException("No se encontrÃƒÂ³ ninguna hoja en el archivo Excel.");
         }
 
         DataFormatter formatter = new DataFormatter();
@@ -832,7 +754,7 @@ public class InventarioSalaOperacionesController {
         try {
             return new BigDecimal(cleanNumeric(value)).intValue();
         } catch (Exception e) {
-            throw new RuntimeException("Valor numÃ©rico invÃ¡lido en columna " + (index + 1) + ": " + value);
+            throw new RuntimeException("Valor numÃƒÂ©rico invÃƒÂ¡lido en columna " + (index + 1) + ": " + value);
         }
     }
 
@@ -842,7 +764,7 @@ public class InventarioSalaOperacionesController {
         try {
             return new BigDecimal(cleanNumeric(value)).longValue();
         } catch (Exception e) {
-            throw new RuntimeException("Valor entero invÃ¡lido en columna " + (index + 1) + ": " + value);
+            throw new RuntimeException("Valor entero invÃƒÂ¡lido en columna " + (index + 1) + ": " + value);
         }
     }
 
@@ -852,7 +774,7 @@ public class InventarioSalaOperacionesController {
         try {
             return new BigDecimal(cleanNumeric(value));
         } catch (Exception e) {
-            throw new RuntimeException("Valor decimal invÃ¡lido en columna " + (index + 1) + ": " + value);
+            throw new RuntimeException("Valor decimal invÃƒÂ¡lido en columna " + (index + 1) + ": " + value);
         }
     }
 
@@ -861,10 +783,10 @@ public class InventarioSalaOperacionesController {
         if (safe(value).isBlank()) return null;
 
         String v = value.trim().toLowerCase();
-        if ("true".equals(v) || "1".equals(v) || "sÃ­".equals(v) || "sÃ­".equals(v) || "activo".equals(v)) return true;
+        if ("true".equals(v) || "1".equals(v) || "sÃƒÂ­".equals(v) || "sÃƒÂ­".equals(v) || "activo".equals(v)) return true;
         if ("false".equals(v) || "0".equals(v) || "no".equals(v) || "inactivo".equals(v)) return false;
 
-        throw new RuntimeException("Valor invÃ¡lido para activo: " + value);
+        throw new RuntimeException("Valor invÃƒÂ¡lido para activo: " + value);
     }
 
     private String getDateString(Row row, int index, DataFormatter formatter) {
