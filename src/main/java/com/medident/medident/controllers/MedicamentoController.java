@@ -168,6 +168,33 @@ public class MedicamentoController {
         return redirectPorTipo(tipoFarmacia);
     }
 
+    @PostMapping("/actualizar-minimos")
+    public String actualizarMinimos(@RequestParam TipoFarmacia tipoFarmacia,
+                                    @RequestParam(name = "itemIds", required = false) List<Long> itemIds,
+                                    @RequestParam(name = "minimos", required = false) List<Integer> minimos,
+                                    @AuthenticationPrincipal UserDetails userDetails,
+                                    RedirectAttributes ra) {
+        if (tipoFarmacia != TipoFarmacia.INTERNA && tipoFarmacia != TipoFarmacia.PUBLICO) {
+            return redirectPorTipo(tipoFarmacia);
+        }
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        if (itemIds == null || minimos == null || itemIds.isEmpty() || minimos.isEmpty()) {
+            return redirectPorTipo(tipoFarmacia);
+        }
+        int total = Math.min(itemIds.size(), minimos.size());
+        for (int i = 0; i < total; i++) {
+            Long itemId = itemIds.get(i);
+            Integer minimo = minimos.get(i);
+            if (itemId == null) continue;
+            Medicamento m = medicamentoRepository.findByIdAndClinica_Id(itemId, clinicaId).orElse(null);
+            if (m == null || m.getTipoFarmacia() != tipoFarmacia) continue;
+            m.setStockMinimo(minimo != null ? Math.max(minimo, 0) : 0);
+            medicamentoRepository.save(m);
+        }
+        ra.addFlashAttribute("msgOk", "Minimos actualizados correctamente.");
+        return redirectPorTipo(tipoFarmacia);
+    }
+
     @PostMapping("/import-excel")
     public String importarExcel(@RequestParam("tipoFarmacia") TipoFarmacia tipoFarmacia,
                                 @RequestParam("modo") ImportMode modo,

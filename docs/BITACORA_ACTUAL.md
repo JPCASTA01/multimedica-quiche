@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-14 - Inventarios: alerta visual en Enfermeria y edicion masiva de minimos en Interna/Publico
+- Objetivo: replicar en Enfermeria el indicador visual de stock bajo y habilitar en Inventario de Uso Interno/Farmacia al Publico la edicion masiva de `Minimo` desde lapiz en encabezado.
+- Archivos tocados: `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/medicamentos/interna.html`, `src/main/resources/templates/medicamentos/publico.html`, `src/main/java/com/medident/medident/controllers/MedicamentoController.java`.
+- Decisiones: Enfermeria agrega `low-stock-row` + badge `Bajo` cuando `stockEnfermeria < stockMinimo`; Interna/Publico agregan lapiz en columna `Minimo`, inputs por fila y cierre de edicion por `Enter`, `Esc` o click fuera; se agrega endpoint `POST /medicamentos/actualizar-minimos` para guardar en lote por `tipoFarmacia` (`INTERNA`/`PUBLICO`).
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validacion manual UX en Interna/Publico para confirmar guardado en lote y refresco visual por stock bajo.
+
 ### 2026-05-14 - Inventarios hijos: columna Minimo y edicion masiva con lapiz
 - Objetivo: agregar columna `Minimo` en Enfermeria y habilitar edicion masiva de minimos en Enfermeria/Sala desde icono de lapiz en encabezado.
 - Archivos tocados: `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`.
@@ -763,5 +770,6 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes: desplegar a produccion y validar ejecucion real de `Ejecutar Backup General Ahora` con generacion y descarga de ZIP.
 
 - 2026-05-14: Inventario Sala de Operaciones corrige listado por clinica en vista principal (filtra por parentMedicamentoId valido y pertenencia a clinica actual), alineando el total con el modelo padre-hijo de Uso Interno/Enfermeria y evitando conteos inflados por registros legacy/globales.
+
 
 

@@ -119,14 +119,16 @@
 
         .inv-table th:nth-child(3),
         .inv-table td:nth-child(3){
-            width:10%;
+            width:9%;
             white-space:nowrap;
+            text-align:center;
         }
 
         .inv-table th:nth-child(4),
         .inv-table td:nth-child(4){
-            width:10%;
+            width:9%;
             white-space:nowrap;
+            text-align:center;
         }
 
         .inv-table th:nth-child(5),
@@ -221,6 +223,23 @@
             font-size:16px;
             white-space:normal;
             min-width:340px;
+        }
+
+        .low-stock-row{
+            background:rgba(255,193,7,0.08);
+        }
+
+        .badge-low{
+            display:inline-block;
+            margin-left:6px;
+            padding:3px 8px;
+            border-radius:999px;
+            font-size:11px;
+            border:1px solid rgba(245,158,11,.28);
+            background:#fff7ed;
+            color:#9a3412;
+            vertical-align:middle;
+            font-weight:800;
         }
 
         .price-cell{
@@ -686,20 +705,25 @@
                     </td>
                 </tr>
 
-                <tr th:each="it, itStat : ${items}">
+                <tr th:each="it, itStat : ${items}"
+                    th:classappend="${it.stockEnfermeria != null and it.medicamento.stockMinimo != null and it.stockEnfermeria < it.medicamento.stockMinimo} ? 'low-stock-row' : ''">
                     <td class="td-name"><span th:text="${it.medicamento.nombre}">Nombre</span></td>
 
                     <td><span th:text="${it.medicamento.presentacion != null && !#strings.isEmpty(it.medicamento.presentacion) ? it.medicamento.presentacion : '-'}">-</span></td>
 
-                    <td th:text="${it.stockEnfermeria != null ? it.stockEnfermeria : 0}">0</td>
+                    <td>
+                        <span th:text="${it.stockEnfermeria != null ? it.stockEnfermeria : 0}">0</span>
+                        <span th:if="${it.stockEnfermeria != null and it.medicamento.stockMinimo != null and it.stockEnfermeria < it.medicamento.stockMinimo}"
+                              class="badge-low">Bajo</span>
+                    </td>
 
                     <td>
                         <span class="min-cell-text" th:text="${it.medicamento.stockMinimo != null ? it.medicamento.stockMinimo : 0}">0</span>
                         <input class="min-cell-input min-input-enf" type="number" min="0"
-                               th:name="|minimos[${itStat.index}]|"
+                               name="minimos"
                                th:value="${it.medicamento.stockMinimo != null ? it.medicamento.stockMinimo : 0}">
                         <input type="hidden"
-                               th:name="|itemIds[${itStat.index}]|"
+                               name="itemIds"
                                th:value="${it.id}">
                     </td>
 

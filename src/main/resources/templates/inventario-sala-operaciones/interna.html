@@ -109,8 +109,16 @@
 
         .inv-table th:nth-child(5),
         .inv-table td:nth-child(5){
-            width:8%;
+            width:7%;
             white-space:nowrap;
+            text-align:center;
+        }
+
+        .inv-table th:nth-child(7),
+        .inv-table td:nth-child(7){
+            width:7%;
+            white-space:nowrap;
+            text-align:center;
         }
 
         .inv-table th:nth-child(9),
@@ -645,10 +653,10 @@
                     <td>
                         <span class="min-cell-text" th:text="${item.stockMinimo != null ? item.stockMinimo : 0}">0</span>
                         <input class="min-cell-input min-input-so" type="number" min="0"
-                               th:name="|minimos[${itStat.index}]|"
+                               name="minimos"
                                th:value="${item.stockMinimo != null ? item.stockMinimo : 0}">
                         <input type="hidden"
-                               th:name="|itemIds[${itStat.index}]|"
+                               name="itemIds"
                                th:value="${item.id}">
                     </td>
                     <td class="col-sep">|</td>

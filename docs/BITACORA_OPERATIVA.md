@@ -2,6 +2,7 @@
 
 - 2026-05-13: Backup General estabiliza produccion aumentando pool JDBC Hikari (max 1 -> 4) para evitar `Failed to obtain JDBC Connection` al ejecutar respaldo web.
 Objetivo: lectura diaria de bajo costo de tokens.
+- 2026-05-14: Enfermeria agrega indicador visual de stock bajo y Interna/Publico habilitan lapiz para edicion masiva de columna Minimo con guardado por Enter/Esc/click fuera.
 - 2026-05-14: Inventarios hijos agregan columna `Minimo` en Enfermeria y lapiz de edicion masiva de minimos (Enter/Esc/click fuera) con guardado en ambos modulos.
 - 2026-05-14: Inventarios hijos (Enfermeria/Sala) renombran botones a `Agregar desde Uso Interno`/`Editar Cantidad` y Editar ahora confirma con modal SI/NO si el ajuste tambien descuenta/devuelve en Uso Interno.
 - 2026-05-13: Inventarios padre-hijo consolidan Uso Interno como maestro y restringen Enfermeria/Sala a editar/agregar cantidad, con sincronizacion inicial de faltantes y UI simplificada de 4 botones.
@@ -160,5 +161,6 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 
 - 2026-05-12: Inventarios hijos (EnfermerÃ­a/Sala) migran a modelo padre-hijo con descuento desde Uso Interno, plantilla padre para importaciÃ³n (Agregar/Sustituir) y descarga de Excel de errores por filas no importadas.
 - 2026-05-14: Inventario Sala filtra listado por clinica (padre-hijo) para corregir total inflado y alinear conteo con Uso Interno/Enfermeria.
+
 
 
