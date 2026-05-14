@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: page(${tituloFarmacia} + ' - Multimedica Quiche', ${tituloFarmacia}, 'medicamentos', ~{::content})}">
 
@@ -107,6 +107,33 @@
             table-layout:fixed;
         }
 
+        .inv-table th:nth-child(1),
+        .inv-table td:nth-child(1){
+            width:30%;
+        }
+
+        .inv-table th:nth-child(2),
+        .inv-table td:nth-child(2){
+            width:20%;
+        }
+
+        .inv-table th:nth-child(3),
+        .inv-table td:nth-child(3){
+            width:10%;
+            white-space:nowrap;
+        }
+
+        .inv-table th:nth-child(4),
+        .inv-table td:nth-child(4){
+            width:10%;
+            white-space:nowrap;
+        }
+
+        .inv-table th:nth-child(5),
+        .inv-table td:nth-child(5){
+            width:30%;
+        }
+
         .inv-table th,
         .inv-table td{
             padding:18px 16px;
@@ -203,7 +230,47 @@
 
         .actions-cell{
             white-space:nowrap;
-            width:290px;
+            width:30%;
+        }
+
+        .min-header{
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+        }
+
+        .min-edit-trigger{
+            border:none;
+            background:transparent;
+            color:#64748b;
+            font-size:12px;
+            line-height:1;
+            cursor:pointer;
+            padding:2px 4px;
+            border-radius:6px;
+        }
+
+        .min-edit-trigger:hover{
+            background:#eef2ff;
+            color:#1e3a8a;
+        }
+
+        .min-cell-input{
+            display:none;
+            width:84px;
+            padding:6px 8px;
+            text-align:center;
+            border:1px solid var(--border);
+            border-radius:8px;
+            font-size:14px;
+        }
+
+        .min-editing .min-cell-text{
+            display:none;
+        }
+
+        .min-editing .min-cell-input{
+            display:inline-block;
         }
 
         .row-actions{
@@ -248,6 +315,26 @@
             border:none;
             background:#7f1d1d !important;
             color:#fff !important;
+        }
+
+        .btn-confirm-yes{
+            border:none;
+            border-radius:10px;
+            padding:10px 16px;
+            font-weight:800;
+            background:#7f1d1d;
+            color:#fff;
+            cursor:pointer;
+        }
+
+        .btn-confirm-no{
+            border:none;
+            border-radius:10px;
+            padding:10px 16px;
+            font-weight:800;
+            background:#0b2a6f;
+            color:#fff;
+            cursor:pointer;
         }
 
         .empty-box{
@@ -573,30 +660,48 @@
             </div>
         </form>
 
-        <div class="inv-table-wrap">
+        <div class="inv-table-wrap" id="minEditScopeEnf">
+            <form id="bulkMinFormEnf" method="post" th:action="@{/medicamentos/enfermeria/actualizar-minimos}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <table class="inv-table">
                 <thead>
                 <tr>
                     <th>Nombre</th>
                     <th>Presentacion</th>
-                    <th>Stock Enfermeria</th>
+                    <th>Stock</th>
+                    <th>
+                        <span class="min-header">
+                            Minimo
+                            <button type="button" class="min-edit-trigger" onclick="Enf.startMinimoBulkEdit(event)" title="Editar minimos">&#9998;</button>
+                        </span>
+                    </th>
                     <th class="actions-cell">Acciones</th>
                 </tr>
                 </thead>
 
                 <tbody>
                 <tr th:if="${#lists.isEmpty(items)}">
-                    <td colspan="4" class="empty-box">
+                    <td colspan="5" class="empty-box">
                         No hay items para mostrar.
                     </td>
                 </tr>
 
-                <tr th:each="it : ${items}">
+                <tr th:each="it, itStat : ${items}">
                     <td class="td-name"><span th:text="${it.medicamento.nombre}">Nombre</span></td>
 
                     <td><span th:text="${it.medicamento.presentacion != null && !#strings.isEmpty(it.medicamento.presentacion) ? it.medicamento.presentacion : '-'}">-</span></td>
 
                     <td th:text="${it.stockEnfermeria != null ? it.stockEnfermeria : 0}">0</td>
+
+                    <td>
+                        <span class="min-cell-text" th:text="${it.medicamento.stockMinimo != null ? it.medicamento.stockMinimo : 0}">0</span>
+                        <input class="min-cell-input min-input-enf" type="number" min="0"
+                               th:name="|minimos[${itStat.index}]|"
+                               th:value="${it.medicamento.stockMinimo != null ? it.medicamento.stockMinimo : 0}">
+                        <input type="hidden"
+                               th:name="|itemIds[${itStat.index}]|"
+                               th:value="${it.id}">
+                    </td>
 
                     <td class="actions-cell">
                         <div class="row-actions">
@@ -606,7 +711,7 @@
                                              data-nombre=${it.medicamento.nombre},
                                              data-stock-enfermeria=${it.stockEnfermeria}"
                                     onclick="Enf.openMore(this)">
-                                Agregar mas
+                                Agregar desde Uso Interno
                             </button>
 
                             <button type="button"
@@ -615,7 +720,7 @@
                                              data-nombre=${it.medicamento.nombre},
                                              data-stock-enfermeria=${it.stockEnfermeria}"
                                     onclick="Enf.openEdit(this)">
-                                Editar
+                                Editar Cantidad
                             </button>
                         </div>
                     </td>
@@ -623,6 +728,7 @@
                 </tbody>
 
             </table>
+            </form>
         </div>
 
     </div>
@@ -735,7 +841,7 @@
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Agregar mas stock</h3>
+                    <h3 class="m-title">Agregar desde Uso Interno</h3>
                     <div class="m-sub" id="moreTitleSub">Aumenta el stock de enfermeria para este item.</div>
                 </div>
             </div>
@@ -759,12 +865,12 @@
         </div>
     </div>
 
-    <div class="m-modal" id="editModal" aria-hidden="true">
+    <div class="m-modal is-centered" id="editModal" aria-hidden="true">
         <div class="m-backdrop" onclick="Enf.closeEdit()"></div>
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
             <div class="m-head">
                 <div>
-                    <h3 class="m-title">Editar item</h3>
+                    <h3 class="m-title">Editar Cantidad</h3>
                     <div class="m-sub" id="editTitleSub">Actualizar cantidad de enfermeria.</div>
                 </div>
                 <button type="button" class="btn btn-outline" onclick="Enf.closeEdit()">Cerrar</button>
@@ -772,6 +878,7 @@
 
             <form method="post" id="editForm" style="margin-top:14px;">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <input type="hidden" id="editAjustarUsoInterno" name="ajustarUsoInterno" value="false" />
 
                 <div class="form-grid">
                     <div class="field">
@@ -813,6 +920,22 @@
                     <button type="submit" class="btn-danger-soft">Si, eliminar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="m-modal is-centered" id="editConfirmModal" aria-hidden="true">
+        <div class="m-backdrop" onclick="Enf.closeEditConfirm()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title">Confirmar ajuste</h3>
+                    <div class="m-sub" id="editConfirmMessage">Deseas ajustar Uso Interno?</div>
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+                <button type="button" class="btn-confirm-yes" onclick="Enf.confirmEditWithParent()">SI</button>
+                <button type="button" class="btn-confirm-no" onclick="Enf.confirmEditWithoutParent()">NO</button>
+            </div>
         </div>
     </div>
 
@@ -944,9 +1067,15 @@
             const editForm = () => document.getElementById('editForm');
             const editTitleSub = () => document.getElementById('editTitleSub');
             const editStockEnfermeria = () => document.getElementById('editStockEnfermeria');
+            const editAjustarUsoInterno = () => document.getElementById('editAjustarUsoInterno');
+            const editConfirmModal = () => document.getElementById('editConfirmModal');
+            const editConfirmMessage = () => document.getElementById('editConfirmMessage');
 
             const deleteForm = () => document.getElementById('deleteForm');
             const deleteName = () => document.getElementById('deleteName');
+            const bulkMinForm = () => document.getElementById('bulkMinFormEnf');
+            const minEditScope = () => document.getElementById('minEditScopeEnf');
+            let minEditActive = false;
 
             const openImport = () => importModal().classList.add('open');
             const closeImport = () => importModal().classList.remove('open');
@@ -977,16 +1106,28 @@
             const openEdit = (btn) => {
                 const id = btn.dataset.id;
                 const nombre = btn.dataset.nombre || '';
-                const stockEnfermeria = btn.dataset.stockEnfermeria || '';
+                const stockEnfermeria = Number(btn.dataset.stockEnfermeria || 0);
 
                 editForm().action = `/medicamentos/enfermeria/${id}/actualizar`;
                 editTitleSub().textContent = `Actualizar cantidad de enfermeria: ${nombre}`;
                 editStockEnfermeria().value = stockEnfermeria;
+                editStockEnfermeria().setAttribute('data-original-stock', String(stockEnfermeria));
+                editAjustarUsoInterno().value = 'false';
 
                 editModal().classList.add('open');
             };
 
             const closeEdit = () => editModal().classList.remove('open');
+            const closeEditConfirm = () => editConfirmModal().classList.remove('open');
+            let editConfirmBypass = false;
+            const submitEdit = (ajustarUsoInterno) => {
+                editAjustarUsoInterno().value = ajustarUsoInterno ? 'true' : 'false';
+                closeEditConfirm();
+                editConfirmBypass = true;
+                editForm().requestSubmit();
+            };
+            const confirmEditWithParent = () => submitEdit(true);
+            const confirmEditWithoutParent = () => submitEdit(false);
             const openDuplicates = () => duplicatesModal().classList.add('open');
             const closeDuplicates = () => duplicatesModal().classList.remove('open');
             const openDeleteDuplicatesConfirm = () => deleteDuplicatesConfirmModal().classList.add('open');
@@ -1014,6 +1155,18 @@
             };
 
             const closeDelete = () => deleteModal().classList.remove('open');
+            const startMinimoBulkEdit = (ev) => {
+                if (ev) ev.stopPropagation();
+                minEditActive = true;
+                minEditScope().classList.add('min-editing');
+                const first = minEditScope().querySelector('.min-input-enf');
+                if (first) first.focus();
+            };
+            const finishMinimoBulkEdit = () => {
+                if (!minEditActive) return;
+                minEditActive = false;
+                bulkMinForm().requestSubmit();
+            };
 
             const renderResults = (items) => {
                 const unique = [];
@@ -1079,6 +1232,27 @@
             };
 
             const bind = () => {
+                editForm().addEventListener('submit', (e) => {
+                    if (editConfirmBypass) {
+                        editConfirmBypass = false;
+                        return;
+                    }
+                    e.preventDefault();
+                    const nuevo = Number(editStockEnfermeria().value || 0);
+                    const anterior = Number(editStockEnfermeria().getAttribute('data-original-stock') || 0);
+                    const delta = nuevo - anterior;
+                    if (delta === 0) {
+                        submitEdit(false);
+                        return;
+                    }
+                    if (delta > 0) {
+                        editConfirmMessage().textContent = `Tienes +${delta} unidades. Quieres descontar esas unidades del Inventario de Uso Interno?`;
+                    } else {
+                        editConfirmMessage().textContent = `Tienes ${delta} unidades. Quieres devolver estas unidades al Inventario de Uso Interno?`;
+                    }
+                    editConfirmModal().classList.add('open');
+                });
+
                 fileInput().addEventListener('change', () => setFileName(fileInput().files?.[0]));
 
                 ['dragenter','dragover'].forEach(ev => dropzone().addEventListener(ev, (e) => {
@@ -1109,6 +1283,20 @@
                     });
                 }
 
+                minEditScope().addEventListener('keydown', (e) => {
+                    if (!minEditActive) return;
+                    if (e.key === 'Enter' || e.key === 'Escape') {
+                        e.preventDefault();
+                        finishMinimoBulkEdit();
+                    }
+                });
+                document.addEventListener('click', (e) => {
+                    if (!minEditActive) return;
+                    if (!minEditScope().contains(e.target)) {
+                        finishMinimoBulkEdit();
+                    }
+                });
+
             };
 
             window.addEventListener('load', bind);
@@ -1116,8 +1304,9 @@
             return {
                 openImport, closeImport, pickFile,
                 openMore, closeMore,
-                openEdit, closeEdit,
+                openEdit, closeEdit, closeEditConfirm, confirmEditWithParent, confirmEditWithoutParent,
                 openDelete, closeDelete,
+                startMinimoBulkEdit,
                 openDuplicates, closeDuplicates,
                 openDeleteDuplicatesConfirm, closeDeleteDuplicatesConfirm, submitDeleteDuplicates,
                 openDeleteInventoryStep1, closeDeleteInventoryStep1, openDeleteInventoryStep2, closeDeleteInventoryStep2

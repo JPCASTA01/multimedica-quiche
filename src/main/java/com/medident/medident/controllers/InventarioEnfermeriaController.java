@@ -474,6 +474,7 @@ public class InventarioEnfermeriaController {
     @PostMapping("/{id}/actualizar")
     public String actualizar(@PathVariable Long id,
                              @RequestParam Integer stockEnfermeria,
+                             @RequestParam(value = "ajustarUsoInterno", defaultValue = "false") boolean ajustarUsoInterno,
                              RedirectAttributes ra,
                              @AuthenticationPrincipal UserDetails userDetails) {
 
@@ -494,20 +495,58 @@ public class InventarioEnfermeriaController {
             return redirectEnfermeria();
         }
 
-        Medicamento medicamento = item.getMedicamento();
-        item.setStockEnfermeria(nuevoStockEnfermeria);
-
-        if (esInventarioEnfermeriaIndependiente(medicamento)) {
-            medicamento.setStockActual(nuevoStockEnfermeria);
+        int stockAnterior = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+        if (ajustarUsoInterno && item.getParentMedicamentoId() != null) {
+            int delta = nuevoStockEnfermeria - stockAnterior;
+            if (delta > 0) {
+                inventarioPadreHijoService.moverHaciaEnfermeria(clinicaId, item.getParentMedicamentoId(), delta);
+            } else if (delta < 0) {
+                inventarioPadreHijoService.devolverDesdeEnfermeria(clinicaId, item.getParentMedicamentoId(), Math.abs(delta));
+            }
+            item = inventarioEnfermeriaItemRepository.findByIdConMedicamento(id).orElse(item);
+        } else {
+            Medicamento medicamento = item.getMedicamento();
+            item.setStockEnfermeria(nuevoStockEnfermeria);
+            if (esInventarioEnfermeriaIndependiente(medicamento)) {
+                medicamento.setStockActual(nuevoStockEnfermeria);
+            }
+            medicamentoRepository.save(medicamento);
+            inventarioEnfermeriaItemRepository.save(item);
         }
-
-        medicamentoRepository.save(medicamento);
-        inventarioEnfermeriaItemRepository.save(item);
+        Medicamento medicamento = item.getMedicamento();
 
         limpiarDescarteEnfermeriaSiYaNoHayAlerta(medicamento, item);
         limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
 
         ra.addFlashAttribute("msgOk", "Inventario de enfermer\u00edamente.");
+        return redirectEnfermeria();
+    }
+
+    @PostMapping("/actualizar-minimos")
+    public String actualizarMinimos(@RequestParam(name = "itemIds", required = false) List<Long> itemIds,
+                                    @RequestParam(name = "minimos", required = false) List<Integer> minimos,
+                                    RedirectAttributes ra,
+                                    @AuthenticationPrincipal UserDetails userDetails) {
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = obtenerClinicaId(usuario);
+        if (itemIds == null || minimos == null || itemIds.isEmpty() || minimos.isEmpty()) {
+            return redirectEnfermeria();
+        }
+        int total = Math.min(itemIds.size(), minimos.size());
+        for (int i = 0; i < total; i++) {
+            Long itemId = itemIds.get(i);
+            Integer minimo = minimos.get(i);
+            if (itemId == null) continue;
+            int valor = minimo != null ? Math.max(minimo, 0) : 0;
+            InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository.findByIdConMedicamento(itemId).orElse(null);
+            if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null ||
+                    !Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
+                continue;
+            }
+            item.getMedicamento().setStockMinimo(valor);
+            medicamentoRepository.save(item.getMedicamento());
+        }
+        ra.addFlashAttribute("msgOk", "Minimos actualizados correctamente.");
         return redirectEnfermeria();
     }
 

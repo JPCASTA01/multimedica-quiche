@@ -140,6 +140,7 @@ public class InventarioSalaOperacionesController {
     @PostMapping("/actualizar-stock/{id}")
     public String actualizarStock(@PathVariable Long id,
                                   @RequestParam Integer stockActual,
+                                  @RequestParam(value = "ajustarUsoInterno", defaultValue = "false") boolean ajustarUsoInterno,
                                   @AuthenticationPrincipal UserDetails userDetails,
                                   RedirectAttributes ra) {
         try {
@@ -159,11 +160,41 @@ public class InventarioSalaOperacionesController {
                 ra.addFlashAttribute("error", "La cantidad no puede ser negativa.");
                 return "redirect:/inventario/sala-operaciones";
             }
-            inventarioPadreHijoService.ajustarObjetivoSala(clinicaId, item.getParentMedicamentoId(), objetivo);
+            if (ajustarUsoInterno) {
+                inventarioPadreHijoService.ajustarObjetivoSala(clinicaId, item.getParentMedicamentoId(), objetivo);
+            } else {
+                item.setStockActual(objetivo);
+                inventarioSalaOperacionesRepository.save(item);
+            }
             ra.addFlashAttribute("ok", "Cantidad de Sala actualizada correctamente.");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "No se pudo actualizar cantidad en Sala: " + e.getMessage());
         }
+        return "redirect:/inventario/sala-operaciones";
+    }
+
+    @PostMapping("/actualizar-minimos")
+    public String actualizarMinimos(@RequestParam(name = "itemIds", required = false) List<Long> itemIds,
+                                    @RequestParam(name = "minimos", required = false) List<Integer> minimos,
+                                    @AuthenticationPrincipal UserDetails userDetails,
+                                    RedirectAttributes ra) {
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        Long clinicaId = usuario != null && usuario.getClinica() != null ? usuario.getClinica().getId() : null;
+        if (clinicaId == null || itemIds == null || minimos == null || itemIds.isEmpty() || minimos.isEmpty()) {
+            return "redirect:/inventario/sala-operaciones";
+        }
+        int total = Math.min(itemIds.size(), minimos.size());
+        for (int i = 0; i < total; i++) {
+            Long itemId = itemIds.get(i);
+            Integer minimo = minimos.get(i);
+            if (itemId == null) continue;
+            InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(itemId).orElse(null);
+            if (item == null || item.getParentMedicamentoId() == null) continue;
+            if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, item.getParentMedicamentoId())) continue;
+            item.setStockMinimo(minimo != null ? Math.max(minimo, 0) : 0);
+            inventarioSalaOperacionesRepository.save(item);
+        }
+        ra.addFlashAttribute("ok", "Minimos actualizados correctamente.");
         return "redirect:/inventario/sala-operaciones";
     }
 

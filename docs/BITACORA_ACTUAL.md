@@ -1,7 +1,21 @@
-# BITACORA_ACTUAL
+﻿# BITACORA_ACTUAL
 
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
+
+### 2026-05-14 - Inventarios hijos: columna Minimo y edicion masiva con lapiz
+- Objetivo: agregar columna `Minimo` en Enfermeria y habilitar edicion masiva de minimos en Enfermeria/Sala desde icono de lapiz en encabezado.
+- Archivos tocados: `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`.
+- Decisiones: en ambos listados se agrega lapiz junto a `Minimo` que activa inputs en todas las filas; al presionar `Enter`, `Esc` o click fuera se finaliza y se envian cambios por formulario a nuevos endpoints `POST /medicamentos/enfermeria/actualizar-minimos` y `POST /inventario/sala-operaciones/actualizar-minimos`; valores negativos se normalizan a `0`.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validacion manual de UX (foco inicial, cierre por eventos y persistencia de minimos) en ambos inventarios.
+
+### 2026-05-14 - Inventarios hijos: Editar Cantidad con confirmacion opcional hacia Uso Interno
+- Objetivo: mantener `Agregar desde Uso Interno` sin cambios y agregar en `Editar Cantidad` una confirmacion `SI/NO` para decidir si el ajuste tambien afecta el inventario padre (Uso Interno).
+- Archivos tocados: `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`.
+- Decisiones: se renombran acciones a `Agregar desde Uso Interno` y `Editar Cantidad`; al editar, si el nuevo stock sube o baja se abre modal centrado con blur y pregunta contextual (`+N descontar` / `-N devolver`) con botones rectangulares `SI` (rojo oscuro) y `NO` (azul marino); `SI` envia `ajustarUsoInterno=true` y ejecuta movimiento/devolucion contra padre, `NO` guarda solo el inventario hijo.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validacion manual en UI de ambos flujos (`SI` y `NO`) en Enfermeria y Sala para confirmar mensajes y saldo final esperado.
 
 ### 2026-05-13 - Inventarios padre-hijo: Uso Interno maestro, hijos restringidos y sincronizacion inicial de faltantes
 - Objetivo: consolidar `Uso Interno` como inventario padre editable completo y restringir `Enfermeria`/`Sala de Operaciones` a manejo de cantidades (editar/agregar), con misma vista operativa en ambos hijos.
@@ -15,13 +29,13 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Objetivo: cerrar el barrido end-to-end del flujo de limpieza/cobro (controllers, services y templates) eliminando mojibake residual.
 - Archivos tocados: `src/main/java/com/medident/medident/services/GmHabitacionService.java`.
 - Decisiones: se corrigieron literales y comentarios con codificacion rota en `GmHabitacionService` (habitacion/medicos/enfermeria/dias) para alinear mensajes operativos y excepciones con UTF-8; se verifico `EmergenciaHabitacionService` y templates `gastos-medicos/habitaciones/detalle.html` + `emergencia/habitacion.html` sin hallazgos adicionales.
-- Verificacion: `rg -n "Ã|Â|â|�" <services/templates objetivo>` (sin resultados), `./mvnw.cmd -q -DskipTests compile` (OK).
+- Verificacion: `rg -n "Ãƒ|Ã‚|Ã¢|ï¿½" <services/templates objetivo>` (sin resultados), `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: mantener ejecucion del check de encoding antes de cerrar tareas que toquen flujo GM/Emergencia.
 
 ### 2026-05-13 - Barrido UTF-8 en templates HTML + guardia preventiva anti-mojibake
 - Objetivo: corregir tildes/simbolos corruptos en templates y dejar un mecanismo operativo para evitar recurrencia.
 - Archivos tocados: `src/main/resources/templates/pacientes/atencion.html`, `scripts/encoding/check-html-mojibake.ps1`, `scripts/encoding/fix-html-mojibake.ps1`, `docs/GUIA_UTF8_HTML.md`.
-- Decisiones: se aplico barrido sobre `src/main/resources/templates/**/*.html` y se corrigio mojibake real detectado en `atencion.html` (guion largo `—` y texto `atención`); se estandarizo eliminacion de BOM en ese template; se agrego check automatizado que falla con patrones de codificacion rota y script de reparacion segura `Windows-1252 -> UTF-8`.
+- Decisiones: se aplico barrido sobre `src/main/resources/templates/**/*.html` y se corrigio mojibake real detectado en `atencion.html` (guion largo `â€”` y texto `atenciÃ³n`); se estandarizo eliminacion de BOM en ese template; se agrego check automatizado que falla con patrones de codificacion rota y script de reparacion segura `Windows-1252 -> UTF-8`.
 - Verificacion: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\encoding\check-html-mojibake.ps1` (OK), `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: ejecutar el check de encoding como paso previo de cierre en cada tarea de UI/templates.
 
@@ -83,65 +97,65 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: reiniciar aplicacion para ejecutar migracion y reintentar importacion en `/medicamentos/enfermeria` con la plantilla nueva.
 
-### 2026-05-12 - Inventarios hijos: importación compatible y robusta para plantilla sin ID padre
-- Objetivo: corregir fallo de importación en inventarios hijos (Enfermería/Sala) cuando el Excel no trae `parentId` y todas las filas quedan como no importadas.
+### 2026-05-12 - Inventarios hijos: importaciÃ³n compatible y robusta para plantilla sin ID padre
+- Objetivo: corregir fallo de importaciÃ³n en inventarios hijos (EnfermerÃ­a/Sala) cuando el Excel no trae `parentId` y todas las filas quedan como no importadas.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`.
-- Decisiones: en ambos importadores se agrega `resolveParentId(...)`; primero usa `parentId` si viene en columna, y si está vacío resuelve por `nombre + presentación` en `TipoFarmacia.INTERNA` de la clínica con un lookup normalizado (ignora tildes, mayúsculas/minúsculas y espacios repetidos), incluyendo validación de coincidencia ambigua; se conserva el comportamiento existente de modos `SUMAR/ADD` y `SUSTITUIR/REPLACE`.
-- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
-- Pendientes: validar en UI importando `import_enfermería.xlsx` en Enfermería y Sala con casos mixtos (con y sin `parentId`) para confirmar filas aplicadas y errores residuales reales.
+- Decisiones: en ambos importadores se agrega `resolveParentId(...)`; primero usa `parentId` si viene en columna, y si estÃ¡ vacÃ­o resuelve por `nombre + presentaciÃ³n` en `TipoFarmacia.INTERNA` de la clÃ­nica con un lookup normalizado (ignora tildes, mayÃºsculas/minÃºsculas y espacios repetidos), incluyendo validaciÃ³n de coincidencia ambigua; se conserva el comportamiento existente de modos `SUMAR/ADD` y `SUSTITUIR/REPLACE`.
+- VerificaciÃ³n: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en UI importando `import_enfermerÃ­a.xlsx` en EnfermerÃ­a y Sala con casos mixtos (con y sin `parentId`) para confirmar filas aplicadas y errores residuales reales.
 
-### 2026-05-12 - Backup General: compatibilidad cross-platform de ejecución PowerShell en producción
-- Objetivo: corregir falla en `General/Backup` en producción Linux (`Cannot run program "powershell": error=2`) al ejecutar backup/restauración desde UI.
+### 2026-05-12 - Backup General: compatibilidad cross-platform de ejecuciÃ³n PowerShell en producciÃ³n
+- Objetivo: corregir falla en `General/Backup` en producciÃ³n Linux (`Cannot run program "powershell": error=2`) al ejecutar backup/restauraciÃ³n desde UI.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GeneralController.java`.
-- Decisiones: `runPowerShellScript` ahora prueba ejecutables por entorno (`Windows: powershell -> pwsh`, `Linux: pwsh -> powershell`) con fallback automático; si no existe ninguno, lanza error claro con lista de binarios intentados.
-- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
-- Pendientes: validar en producción que el host tenga `pwsh` instalado y que `General/Backup` ejecute `backup.ps1` correctamente desde UI.
+- Decisiones: `runPowerShellScript` ahora prueba ejecutables por entorno (`Windows: powershell -> pwsh`, `Linux: pwsh -> powershell`) con fallback automÃ¡tico; si no existe ninguno, lanza error claro con lista de binarios intentados.
+- VerificaciÃ³n: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en producciÃ³n que el host tenga `pwsh` instalado y que `General/Backup` ejecute `backup.ps1` correctamente desde UI.
 
-### 2026-05-12 - Login: mensajes de restricción más confiables (turno/horario/día) y usuario case-insensitive
-- Objetivo: evitar que usuarios sin turno/horario permitido vean mensaje genérico de credenciales y reduzcan reintentos innecesarios.
+### 2026-05-12 - Login: mensajes de restricciÃ³n mÃ¡s confiables (turno/horario/dÃ­a) y usuario case-insensitive
+- Objetivo: evitar que usuarios sin turno/horario permitido vean mensaje genÃ©rico de credenciales y reduzcan reintentos innecesarios.
 - Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/java/com/medident/medident/services/UserDetailsServiceImpl.java`, `src/main/java/com/medident/medident/repositories/UsuarioRepository.java`.
-- Decisiones: el resolver de mensaje de fallo ahora inspecciona la cadena de causas (`Throwable.getCause`) para detectar restricciones de turno/horario/día incluso cuando la excepción viene envuelta; además la búsqueda de usuario en autenticación pasa a comparación normalizada (`lower(trim(username))`) para evitar falsos `Usuario o contraseña incorrectos` por mayúsculas/minúsculas o espacios.
-- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
-- Pendientes: validación en UI de login con casos reales (`sin turno activo`, `fuera de horario`, `día no permitido`) para confirmar texto mostrado en modal/alerta.
+- Decisiones: el resolver de mensaje de fallo ahora inspecciona la cadena de causas (`Throwable.getCause`) para detectar restricciones de turno/horario/dÃ­a incluso cuando la excepciÃ³n viene envuelta; ademÃ¡s la bÃºsqueda de usuario en autenticaciÃ³n pasa a comparaciÃ³n normalizada (`lower(trim(username))`) para evitar falsos `Usuario o contraseÃ±a incorrectos` por mayÃºsculas/minÃºsculas o espacios.
+- VerificaciÃ³n: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validaciÃ³n en UI de login con casos reales (`sin turno activo`, `fuera de horario`, `dÃ­a no permitido`) para confirmar texto mostrado en modal/alerta.
 
 ### 2026-05-12 - Seguridad login: mensaje operativo claro y bloqueo temporal reducido a 5 minutos
-- Objetivo: aclarar para operación que el evento es un bloqueo temporal de seguridad (no falla del sistema) y reducir fricción bajando la duración del bloqueo por intentos fallidos.
+- Objetivo: aclarar para operaciÃ³n que el evento es un bloqueo temporal de seguridad (no falla del sistema) y reducir fricciÃ³n bajando la duraciÃ³n del bloqueo por intentos fallidos.
 - Archivos tocados: `src/main/java/com/medident/medident/services/LoginRateLimitService.java`, `src/main/java/com/medident/medident/config/SecurityConfig.java`.
-- Decisiones: `BLOQUEO_MINUTOS` pasa de `15` a `5`; mensajes visibles/fallback de `LockedException` se unifican a `Bloqueo temporal de seguridad por intentos fallidos...` para evitar confusión en pantalla y bitácora.
-- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado).
-- Pendientes: validar en producción que el banner/modal de login muestre el nuevo texto y que desbloquee automáticamente a los 5 minutos en intentos reales.
+- Decisiones: `BLOQUEO_MINUTOS` pasa de `15` a `5`; mensajes visibles/fallback de `LockedException` se unifican a `Bloqueo temporal de seguridad por intentos fallidos...` para evitar confusiÃ³n en pantalla y bitÃ¡cora.
+- VerificaciÃ³n: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado).
+- Pendientes: validar en producciÃ³n que el banner/modal de login muestre el nuevo texto y que desbloquee automÃ¡ticamente a los 5 minutos en intentos reales.
 
-### 2026-05-12 - Historial financiero por habitación: corrección integral UTF-8 + acciones + método de pago
-- Objetivo: corregir regresión visual/funcional en `Historial Habitación` donde reapareció mojibake, no se mostraban acciones de restaurar/eliminar y la vista de `Método de Pago` quedaba vacía/incompleta.
+### 2026-05-12 - Historial financiero por habitaciÃ³n: correcciÃ³n integral UTF-8 + acciones + mÃ©todo de pago
+- Objetivo: corregir regresiÃ³n visual/funcional en `Historial HabitaciÃ³n` donde reapareciÃ³ mojibake, no se mostraban acciones de restaurar/eliminar y la vista de `MÃ©todo de Pago` quedaba vacÃ­a/incompleta.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`, `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/java/com/medident/medident/repositories/CobroCuentaHospitalariaRepository.java`.
-- Decisiones: se recodifica plantilla `lista.html` a UTF-8 correcto (tildes/símbolos institucionales); en historial se consulta cobros con `pagosDetalle` vía `LEFT JOIN FETCH` para evitar vacíos por lazy-loading con `open-in-view=false`; `applyCobroToFila` ahora hereda `resumenUuid` desde cobro si la fila no lo trae, recuperando visibilidad de acciones cuando el identificador estaba ausente en el resumen; detección de admin acepta `ROLE_ADMIN` y `ADMIN` para no ocultar `Eliminar` por diferencia de authorities.
-- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado).
-- Pendientes: validación funcional en navegador de producción en ambas vistas (`Historial General` y `Historial Habitación`) sobre una cuenta finalizada real para confirmar restaurar/eliminar y detalles de pago (transacción, cuenta, desglose mixto).
+- Decisiones: se recodifica plantilla `lista.html` a UTF-8 correcto (tildes/sÃ­mbolos institucionales); en historial se consulta cobros con `pagosDetalle` vÃ­a `LEFT JOIN FETCH` para evitar vacÃ­os por lazy-loading con `open-in-view=false`; `applyCobroToFila` ahora hereda `resumenUuid` desde cobro si la fila no lo trae, recuperando visibilidad de acciones cuando el identificador estaba ausente en el resumen; detecciÃ³n de admin acepta `ROLE_ADMIN` y `ADMIN` para no ocultar `Eliminar` por diferencia de authorities.
+- VerificaciÃ³n: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado).
+- Pendientes: validaciÃ³n funcional en navegador de producciÃ³n en ambas vistas (`Historial General` y `Historial HabitaciÃ³n`) sobre una cuenta finalizada real para confirmar restaurar/eliminar y detalles de pago (transacciÃ³n, cuenta, desglose mixto).
 
 ### 2026-05-12 - Usuarios: fix de render parcial en `/usuarios` por carga perezosa con `open-in-view=false`
-- Objetivo: restaurar listado completo y acciones de Administración de usuarios en producción, donde la vista quedaba parcial (solo primer registro) y fallaba durante render.
+- Objetivo: restaurar listado completo y acciones de AdministraciÃ³n de usuarios en producciÃ³n, donde la vista quedaba parcial (solo primer registro) y fallaba durante render.
 - Archivos tocados: `src/main/java/com/medident/medident/repositories/UsuarioRepository.java`.
 - Decisiones: `findAllOrderedForView()` pasa a `LEFT JOIN FETCH u.clinica` para evitar acceso lazy de `u.clinica.nombre` durante Thymeleaf cuando `spring.jpa.open-in-view=false`; se mantiene orden funcional por rol/nombre sin cambios de seguridad.
-- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado en host local).
-- Pendientes: desplegar y validar en `app.multimedicaquiche.com/usuarios` con `Ctrl+F5`; si persistiera, revisar que la instancia productiva activa corresponda al último build.
+- VerificaciÃ³n: `./mvnw.cmd -q -DskipTests compile` (OK, tras limpiar `target` bloqueado en host local).
+- Pendientes: desplegar y validar en `app.multimedicaquiche.com/usuarios` con `Ctrl+F5`; si persistiera, revisar que la instancia productiva activa corresponda al Ãºltimo build.
 
-### 2026-05-12 - Usuarios: restauración visual de acciones en Administración de usuarios
-- Objetivo: recuperar visibilidad operativa de botones de gestión en `/usuarios` (Editar, Horarios, Sesiones y eliminar) y evitar recorte horizontal de la columna `Acciones`.
+### 2026-05-12 - Usuarios: restauraciÃ³n visual de acciones en AdministraciÃ³n de usuarios
+- Objetivo: recuperar visibilidad operativa de botones de gestiÃ³n en `/usuarios` (Editar, Horarios, Sesiones y eliminar) y evitar recorte horizontal de la columna `Acciones`.
 - Archivos tocados: `src/main/resources/templates/usuarios/lista.html`.
-- Decisiones: se añadió clase específica `usuarios-table` con `min-width` para conservar columnas completas en contenedores con scroll; se reforzó `td-acciones-usuarios` para evitar clipping por reglas globales y se forzó visibilidad (`display/visibility/opacity`) de botones de acción para prevenir ocultamiento por colisión de estilos.
-- Pendientes: validar en producción con hard refresh (`Ctrl+F5`) que la fila de cada usuario muestre todas las acciones y confirmar si la reducción de usuarios visibles responde a datos (altas/bajas) y no a render.
+- Decisiones: se aÃ±adiÃ³ clase especÃ­fica `usuarios-table` con `min-width` para conservar columnas completas en contenedores con scroll; se reforzÃ³ `td-acciones-usuarios` para evitar clipping por reglas globales y se forzÃ³ visibilidad (`display/visibility/opacity`) de botones de acciÃ³n para prevenir ocultamiento por colisiÃ³n de estilos.
+- Pendientes: validar en producciÃ³n con hard refresh (`Ctrl+F5`) que la fila de cada usuario muestre todas las acciones y confirmar si la reducciÃ³n de usuarios visibles responde a datos (altas/bajas) y no a render.
 
-### 2026-05-12 - General/Backup: migración de OneDrive a respaldo local descargable
-- Objetivo: quitar la dependencia de OneDrive/rclone en la operación diaria de Backup General y dejar el flujo orientado a artefactos locales descargables en la computadora.
+### 2026-05-12 - General/Backup: migraciÃ³n de OneDrive a respaldo local descargable
+- Objetivo: quitar la dependencia de OneDrive/rclone en la operaciÃ³n diaria de Backup General y dejar el flujo orientado a artefactos locales descargables en la computadora.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GeneralController.java`, `src/main/resources/templates/general/backup-general.html`, `src/main/resources/templates/general/index.html`, `ops/backup/backup.ps1`, `ops/backup/backup.config.json`.
-- Decisiones: `GeneralController` deja de listar/restaurar desde `backupRootOneDrive` y pasa a `backupRootLocal`; se agrega endpoint `GET /general/backup/download` para descargar `.7z` desde UI; la pantalla elimina referencias/estado de OneDrive-rclone y muestra ruta local con botón `Descargar`; `backup.ps1` se vuelve tolerante a `backupRootOneDrive` vacío (sin espejado ni retención OneDrive) y `backup.config.json` desactiva `cloudCopy` por defecto.
-- Pendientes: validar en producción permisos de escritura/lectura en `backupRootLocal` del host y confirmar descarga manual de un punto reciente desde la UI.
+- Decisiones: `GeneralController` deja de listar/restaurar desde `backupRootOneDrive` y pasa a `backupRootLocal`; se agrega endpoint `GET /general/backup/download` para descargar `.7z` desde UI; la pantalla elimina referencias/estado de OneDrive-rclone y muestra ruta local con botÃ³n `Descargar`; `backup.ps1` se vuelve tolerante a `backupRootOneDrive` vacÃ­o (sin espejado ni retenciÃ³n OneDrive) y `backup.config.json` desactiva `cloudCopy` por defecto.
+- Pendientes: validar en producciÃ³n permisos de escritura/lectura en `backupRootLocal` del host y confirmar descarga manual de un punto reciente desde la UI.
 
-### 2026-05-12 - Contabilidad/Historial/UI: ajuste final de reporte insumos, robustez historial habitación y botones de acción paciente
-- Objetivo: cerrar ajustes funcionales/visuales solicitados en reporte de insumos-farmacia, eliminar 500 intermitente en historial por habitación y mejorar ergonomía de acciones críticas en detalle de Habitación/Emergencia.
+### 2026-05-12 - Contabilidad/Historial/UI: ajuste final de reporte insumos, robustez historial habitaciÃ³n y botones de acciÃ³n paciente
+- Objetivo: cerrar ajustes funcionales/visuales solicitados en reporte de insumos-farmacia, eliminar 500 intermitente en historial por habitaciÃ³n y mejorar ergonomÃ­a de acciones crÃ­ticas en detalle de HabitaciÃ³n/Emergencia.
 - Archivos tocados: `src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html`, `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: en reporte de insumos-farmacia se renombra columna `Tipo` a `Inventario viene`, subtotal del paciente pasa a primera línea de cada bloque (único texto en negrita), se elimina resaltado verde del subtotal, cantidades quedan en enteros sin decimales (UI/Excel/PDF) y se compacta tabla para reducir espacios; en historial por habitación se cambia comportamiento por defecto para mostrar `todas las habitaciones` al abrir (sin obligar selección inicial) y se endurece procesamiento de filas/cobros con tolerancia a registros problemáticos para evitar error 500; en detalle de Habitación/Emergencia los botones `Agendar procedimiento` y `Actualizar paciente` pasan a formato rectangular alto, uno al lado del otro.
-- Pendientes: validar en producción el caso reportado de `Habitación No.3` con datos reales para confirmar desaparición total del 500 en navegación por habitación específica.
+- Decisiones: en reporte de insumos-farmacia se renombra columna `Tipo` a `Inventario viene`, subtotal del paciente pasa a primera lÃ­nea de cada bloque (Ãºnico texto en negrita), se elimina resaltado verde del subtotal, cantidades quedan en enteros sin decimales (UI/Excel/PDF) y se compacta tabla para reducir espacios; en historial por habitaciÃ³n se cambia comportamiento por defecto para mostrar `todas las habitaciones` al abrir (sin obligar selecciÃ³n inicial) y se endurece procesamiento de filas/cobros con tolerancia a registros problemÃ¡ticos para evitar error 500; en detalle de HabitaciÃ³n/Emergencia los botones `Agendar procedimiento` y `Actualizar paciente` pasan a formato rectangular alto, uno al lado del otro.
+- Pendientes: validar en producciÃ³n el caso reportado de `HabitaciÃ³n No.3` con datos reales para confirmar desapariciÃ³n total del 500 en navegaciÃ³n por habitaciÃ³n especÃ­fica.
 
 ### 2026-05-12 - Contabilidad: nuevo submodulo `Reporte de Insumos y Farmacia` + ajuste visual de acceso a Honorarios
 - Objetivo: agregar trazabilidad operativa de salida de inventario clinico por paciente (Farmacia Global, Farmacia Publico e Insumos), con filtros tipo Excel, exportacion institucional y lectura agrupada sin repeticion visual de contexto.
@@ -150,16 +164,16 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes: validar en datos productivos si existen variantes adicionales de llaves JSON para nombre/cantidad en historicos antiguos y, si aparecen, ampliar parser sin romper el formato de salida actual.
 
 ### 2026-05-11 - Hardening prod JPA: `ddl-auto=validate` y `open-in-view` controlado por entorno
-- Objetivo: reducir riesgo de cambios de esquema accidentales y cerrar superficie de carga perezosa en vista por defecto en producción.
+- Objetivo: reducir riesgo de cambios de esquema accidentales y cerrar superficie de carga perezosa en vista por defecto en producciÃ³n.
 - Archivos tocados: `src/main/resources/application-prod.properties`.
 - Decisiones: `spring.jpa.hibernate.ddl-auto` pasa a default `validate` (`${JPA_DDL_AUTO:validate}`); `spring.jpa.open-in-view` queda controlado por variable de entorno con default endurecido (`${JPA_OPEN_IN_VIEW:false}`).
-- Pendientes: validación funcional en entorno productivo sobre vistas que dependan de lazy-loading; rollback operativo inmediato disponible definiendo `JPA_OPEN_IN_VIEW=true` si se detecta regresión puntual.
+- Pendientes: validaciÃ³n funcional en entorno productivo sobre vistas que dependan de lazy-loading; rollback operativo inmediato disponible definiendo `JPA_OPEN_IN_VIEW=true` si se detecta regresiÃ³n puntual.
 
 ### 2026-05-11 - Seguridad API: incremento moderado de umbrales por volumen operativo (15 usuarios)
-- Objetivo: reducir falsos bloqueos `429` en operación normal sin perder protección por abuso.
+- Objetivo: reducir falsos bloqueos `429` en operaciÃ³n normal sin perder protecciÃ³n por abuso.
 - Archivos tocados: `src/main/resources/application-prod.properties`.
-- Decisiones: se ajustan límites por `IP+endpoint` a `DEFAULT=120`, `PACIENTES=100`, `DOCTORES=130`, `HONORARIOS=90`, `FARMACIA_EXTERNA=130`; alertas del tablero a `HIGH_24H=60` y `CRITICAL_24H=140`; no se modifica ninguna regla de horario/turno por usuario.
-- Pendientes: monitorear 3-7 días en `General/Actividad` (24h, top endpoints, top IPs) y recalibrar por endpoint si persisten falsos positivos o aparece abuso sostenido.
+- Decisiones: se ajustan lÃ­mites por `IP+endpoint` a `DEFAULT=120`, `PACIENTES=100`, `DOCTORES=130`, `HONORARIOS=90`, `FARMACIA_EXTERNA=130`; alertas del tablero a `HIGH_24H=60` y `CRITICAL_24H=140`; no se modifica ninguna regla de horario/turno por usuario.
+- Pendientes: monitorear 3-7 dÃ­as en `General/Actividad` (24h, top endpoints, top IPs) y recalibrar por endpoint si persisten falsos positivos o aparece abuso sostenido.
 
 ### 2026-05-11 - Seguridad API: activacion de perfil conservador unico de umbrales (sin automatizacion horaria)
 - Objetivo: aplicar un baseline operativo seguro para rate-limit API sin introducir cambios por franja horaria que puedan confundirse con reglas de acceso por usuario.
@@ -174,58 +188,58 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes: si se decide automatizar perfiles por franja horaria, definir estrategia de cambio seguro de variables (scheduler/plataforma) y ventana de rollback.
 
 ### 2026-05-11 - Seguridad monitoreo: umbrales configurables y severidad visual para bloqueos API (24h)
-- Objetivo: facilitar afinación operativa de rate limits con señales claras de riesgo sin modificar código.
+- Objetivo: facilitar afinaciÃ³n operativa de rate limits con seÃ±ales claras de riesgo sin modificar cÃ³digo.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/RegistroActividadController.java`, `src/main/resources/templates/general/actividad.html`, `src/main/resources/application-prod.properties`.
-- Decisiones: se agregan umbrales configurables (`security.api-rate-limit.alert.high-24h` y `security.api-rate-limit.alert.critical-24h`) para clasificar severidad (`normal/high/critical`) del conteo de `API_RATE_LIMIT` en últimas 24h; la vista muestra color de alerta y referencia explícita de ambos umbrales para facilitar ajustes en operación.
-- Pendientes: después de 3-7 días, recalibrar valores con tráfico real y fijar baseline por horario laboral/no laboral.
+- Decisiones: se agregan umbrales configurables (`security.api-rate-limit.alert.high-24h` y `security.api-rate-limit.alert.critical-24h`) para clasificar severidad (`normal/high/critical`) del conteo de `API_RATE_LIMIT` en Ãºltimas 24h; la vista muestra color de alerta y referencia explÃ­cita de ambos umbrales para facilitar ajustes en operaciÃ³n.
+- Pendientes: despuÃ©s de 3-7 dÃ­as, recalibrar valores con trÃ¡fico real y fijar baseline por horario laboral/no laboral.
 
 ### 2026-05-11 - Seguridad monitoreo: tablero operativo `API_RATE_LIMIT` en General/Actividad
-- Objetivo: dar visibilidad rápida de abuso API sin revisar fila por fila la bitácora.
+- Objetivo: dar visibilidad rÃ¡pida de abuso API sin revisar fila por fila la bitÃ¡cora.
 - Archivos tocados: `src/main/java/com/medident/medident/repositories/RegistroActividadRepository.java`, `src/main/java/com/medident/medident/services/RegistroActividadService.java`, `src/main/java/com/medident/medident/controllers/RegistroActividadController.java`, `src/main/resources/templates/general/actividad.html`.
-- Decisiones: se agrega conteo real de bloqueos `429` en últimas 24h (`countByAccionAndFechaHoraGreaterThanEqual`), ranking top de endpoints e IPs bloqueadas en la vista `General/Actividad`, y badge visual dedicado para evento `API_RATE_LIMIT` en la tabla; la lógica se integra con datos ya filtrados de actividad para mantener costo operativo bajo.
-- Pendientes: agregar exportación opcional de este resumen (Excel/PDF) y evaluar alertado visual cuando el conteo 24h supere umbral operativo.
+- Decisiones: se agrega conteo real de bloqueos `429` en Ãºltimas 24h (`countByAccionAndFechaHoraGreaterThanEqual`), ranking top de endpoints e IPs bloqueadas en la vista `General/Actividad`, y badge visual dedicado para evento `API_RATE_LIMIT` en la tabla; la lÃ³gica se integra con datos ya filtrados de actividad para mantener costo operativo bajo.
+- Pendientes: agregar exportaciÃ³n opcional de este resumen (Excel/PDF) y evaluar alertado visual cuando el conteo 24h supere umbral operativo.
 
-### 2026-05-11 - Seguridad auditoría: throttling de eventos `API_RATE_LIMIT` para evitar ruido en bitácora
-- Objetivo: evitar crecimiento excesivo de entradas repetidas por bloqueos `429` manteniendo trazabilidad útil de abuso.
+### 2026-05-11 - Seguridad auditorÃ­a: throttling de eventos `API_RATE_LIMIT` para evitar ruido en bitÃ¡cora
+- Objetivo: evitar crecimiento excesivo de entradas repetidas por bloqueos `429` manteniendo trazabilidad Ãºtil de abuso.
 - Archivos tocados: `src/main/java/com/medident/medident/services/RegistroActividadService.java`, `src/main/resources/application-prod.properties`.
-- Decisiones: `registrarApiRateLimitBloqueo` incorpora ventana de auditoría por `IP+endpoint` para registrar solo una entrada por intervalo configurable (`security.api-rate-limit.audit.window-minutes`, default 10 min); se añade limpieza interna del cache de control para evitar acumulación en memoria.
-- Pendientes: si se requiere precisión multi-instancia para este throttling de auditoría, migrar la deduplicación de logs a persistencia central (DB/Redis) en una fase posterior.
+- Decisiones: `registrarApiRateLimitBloqueo` incorpora ventana de auditorÃ­a por `IP+endpoint` para registrar solo una entrada por intervalo configurable (`security.api-rate-limit.audit.window-minutes`, default 10 min); se aÃ±ade limpieza interna del cache de control para evitar acumulaciÃ³n en memoria.
+- Pendientes: si se requiere precisiÃ³n multi-instancia para este throttling de auditorÃ­a, migrar la deduplicaciÃ³n de logs a persistencia central (DB/Redis) en una fase posterior.
 
 ### 2026-05-11 - Seguridad Fase 1: trazabilidad de bloqueos `429` y limpieza global de login rate-limit
-- Objetivo: mejorar observabilidad de bloqueos por abuso API y formalizar retención automática de registros `login_rate_limit` (API/USUARIO/IP).
+- Objetivo: mejorar observabilidad de bloqueos por abuso API y formalizar retenciÃ³n automÃ¡tica de registros `login_rate_limit` (API/USUARIO/IP).
 - Archivos tocados: `src/main/java/com/medident/medident/services/RegistroActividadService.java`, `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/java/com/medident/medident/services/LoginRateLimitCleanupService.java`, `src/main/resources/application-prod.properties`.
-- Decisiones: se agrega acción de auditoría `API_RATE_LIMIT` en `RegistroActividadService` para registrar cada denegación `429` con ruta/IP desde el filtro de seguridad; se incorpora `LoginRateLimitCleanupService` con `@Scheduled` para limpieza global por `updated_at` usando retención/cron configurables en propiedades; se mantiene la limpieza específica de `API` para control fino adicional.
+- Decisiones: se agrega acciÃ³n de auditorÃ­a `API_RATE_LIMIT` en `RegistroActividadService` para registrar cada denegaciÃ³n `429` con ruta/IP desde el filtro de seguridad; se incorpora `LoginRateLimitCleanupService` con `@Scheduled` para limpieza global por `updated_at` usando retenciÃ³n/cron configurables en propiedades; se mantiene la limpieza especÃ­fica de `API` para control fino adicional.
 - Pendientes: exponer conteo de eventos `API_RATE_LIMIT` en tablero operativo y definir umbrales de alerta (por endpoint e IP) para respuesta temprana ante abuso sostenido.
 
-### 2026-05-11 - Seguridad API: límites configurables por endpoint y limpieza automática de rate-limit persistente
+### 2026-05-11 - Seguridad API: lÃ­mites configurables por endpoint y limpieza automÃ¡tica de rate-limit persistente
 - Objetivo: habilitar control fino del rate limit por tipo de endpoint y evitar crecimiento indefinido de registros `API` en base de datos.
 - Archivos tocados: `src/main/java/com/medident/medident/services/ApiRateLimitService.java`, `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/java/com/medident/medident/services/ApiRateLimitCleanupService.java`, `src/main/java/com/medident/medident/repositories/LoginRateLimitRepository.java`, `src/main/resources/application-prod.properties`, `src/test/java/com/medident/medident/config/SecurityConfigApiAuthorizationTest.java`.
-- Decisiones: `ApiRateLimitService` ahora evalúa `permitido(ip, path)` con límites diferenciados por endpoint (`pacientes`, `doctores`, `honorarios/coincidencia-doctor`, `farmacia-externa`) y fallback default configurable por propiedades; se agrega `ApiRateLimitCleanupService` con `@Scheduled` para borrar registros `API` antiguos según retención/cron configurables; `SecurityConfig` integra el nuevo contrato y las pruebas se ajustan al método actualizado.
-- Pendientes: definir umbrales finales operativos con datos reales de tráfico y agregar métrica/auditoría de cuántos `429` se generan por endpoint para tuning continuo.
+- Decisiones: `ApiRateLimitService` ahora evalÃºa `permitido(ip, path)` con lÃ­mites diferenciados por endpoint (`pacientes`, `doctores`, `honorarios/coincidencia-doctor`, `farmacia-externa`) y fallback default configurable por propiedades; se agrega `ApiRateLimitCleanupService` con `@Scheduled` para borrar registros `API` antiguos segÃºn retenciÃ³n/cron configurables; `SecurityConfig` integra el nuevo contrato y las pruebas se ajustan al mÃ©todo actualizado.
+- Pendientes: definir umbrales finales operativos con datos reales de trÃ¡fico y agregar mÃ©trica/auditorÃ­a de cuÃ¡ntos `429` se generan por endpoint para tuning continuo.
 
 ### 2026-05-11 - Seguridad runtime: guard de secretos en prod y rate limit API persistente en BD
-- Objetivo: evitar arranques inseguros en producción por configuración crítica faltante y asegurar que el rate limit de API no dependa de memoria local del proceso.
+- Objetivo: evitar arranques inseguros en producciÃ³n por configuraciÃ³n crÃ­tica faltante y asegurar que el rate limit de API no dependa de memoria local del proceso.
 - Archivos tocados: `src/main/java/com/medident/medident/config/ProdSecurityGuard.java`, `src/main/java/com/medident/medident/services/ApiRateLimitService.java`, `src/main/java/com/medident/medident/model/LoginRateLimit.java`.
 - Decisiones: se agrega `ProdSecurityGuard` para fallar temprano en perfil `prod` si faltan valores obligatorios de datasource y, cuando aplica, credenciales de Supabase Storage/seed admin; `ApiRateLimitService` migra de mapa en memoria a persistencia sobre tabla `login_rate_limit` (tipo `API`) con ventana temporal y bloqueo (`429`) compartidos por instancia; se normaliza la clave con prefijo `API|` y hash SHA-256 cuando excede longitud.
-- Pendientes: agregar tarea periódica de limpieza específica para registros `API` antiguos y definir umbrales por endpoint vía propiedades externas para ajuste fino operativo.
+- Pendientes: agregar tarea periÃ³dica de limpieza especÃ­fica para registros `API` antiguos y definir umbrales por endpoint vÃ­a propiedades externas para ajuste fino operativo.
 
-### 2026-05-11 - Seguridad DB/API: whitelist fija de roles, constraints de login_rate_limit y cobertura ampliada de autorización
+### 2026-05-11 - Seguridad DB/API: whitelist fija de roles, constraints de login_rate_limit y cobertura ampliada de autorizaciÃ³n
 - Objetivo: reforzar seguridad de base de datos y control de acceso API para evitar permissive drift en roles y reducir riesgo de datos inconsistentes en controles de rate limit.
 - Archivos tocados: `src/main/java/com/medident/medident/config/UsuarioRolConstraintMigration.java`, `src/main/java/com/medident/medident/config/LoginRateLimitConstraintMigration.java`, `src/test/java/com/medident/medident/config/SecurityConfigApiAuthorizationTest.java`.
-- Decisiones: `usuarios_rol_check` deja de depender de roles presentes en datos y pasa a whitelist fija (`ADMIN, SECRETARIA, JEFE_ENFERMERIA, ENFERMERA, DOCTOR, FARMACIA, RECEPCION`); se agrega migración idempotente para `login_rate_limit` con checks `intentos_fallidos >= 0` y `clave` no vacía; se amplía suite `SecurityConfig*` para cubrir permisos de `/api/doctores` y `/api/farmacia-externa/medicamentos` además de fallback denegado y rate limit `429`.
+- Decisiones: `usuarios_rol_check` deja de depender de roles presentes en datos y pasa a whitelist fija (`ADMIN, SECRETARIA, JEFE_ENFERMERIA, ENFERMERA, DOCTOR, FARMACIA, RECEPCION`); se agrega migraciÃ³n idempotente para `login_rate_limit` con checks `intentos_fallidos >= 0` y `clave` no vacÃ­a; se amplÃ­a suite `SecurityConfig*` para cubrir permisos de `/api/doctores` y `/api/farmacia-externa/medicamentos` ademÃ¡s de fallback denegado y rate limit `429`.
 - Pendientes: evaluar constraints adicionales para integridad multi-tenant por `clinica_id` en tablas sensibles y planificar rate limit distribuido (persistente) para escenarios multi-instancia.
 
-### 2026-05-11 - Seguridad UI: acceso denegado centrado con blur y mensaje a administración
-- Objetivo: reforzar la claridad visual del bloqueo por permisos cuando un usuario intenta entrar a un módulo no autorizado, manteniendo una experiencia consistente y explícita.
+### 2026-05-11 - Seguridad UI: acceso denegado centrado con blur y mensaje a administraciÃ³n
+- Objetivo: reforzar la claridad visual del bloqueo por permisos cuando un usuario intenta entrar a un mÃ³dulo no autorizado, manteniendo una experiencia consistente y explÃ­cita.
 - Archivos tocados: `src/main/resources/templates/acceso-denegado.html`.
-- Decisiones: se regraba plantilla en UTF-8 corrigiendo mojibake; la tarjeta de `acceso-denegado` queda centrada en pantalla con backdrop blur activo, texto principal orientado a permisos y mensaje explícito de “contacta a administración”; se conserva acción de cierre con retorno seguro (`history.back()` o `/inicio`).
-- Pendientes: validación visual manual en escritorio/móvil con un usuario sin permisos para confirmar lectura y contraste final en entorno productivo.
+- Decisiones: se regraba plantilla en UTF-8 corrigiendo mojibake; la tarjeta de `acceso-denegado` queda centrada en pantalla con backdrop blur activo, texto principal orientado a permisos y mensaje explÃ­cito de â€œcontacta a administraciÃ³nâ€; se conserva acciÃ³n de cierre con retorno seguro (`history.back()` o `/inicio`).
+- Pendientes: validaciÃ³n visual manual en escritorio/mÃ³vil con un usuario sin permisos para confirmar lectura y contraste final en entorno productivo.
 
 ### 2026-05-11 - Seguridad: hardening de APIs con autorizacion explicita y rate limit por IP
-- Objetivo: reducir riesgo de exposicion de endpoints API no cubiertos y abuso por ráfagas de consultas, manteniendo mensajes detallados de login para administración.
+- Objetivo: reducir riesgo de exposicion de endpoints API no cubiertos y abuso por rÃ¡fagas de consultas, manteniendo mensajes detallados de login para administraciÃ³n.
 - Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/java/com/medident/medident/services/ApiRateLimitService.java`, `src/test/java/com/medident/medident/config/SecurityConfigApiAuthorizationTest.java`, `src/test/java/com/medident/medident/config/SecurityConfigSessionReplacementTest.java`, `pom.xml`.
-- Decisiones: se agregan reglas de acceso explicitas para `/api/pacientes`, `/api/doctores`, `/api/doctores/roles`, `/api/honorarios/coincidencia-doctor` y `/api/farmacia-externa/medicamentos`; se cierra fallback con `requestMatchers("/api/**").denyAll()` para bloquear cualquier API nueva no autorizada explícitamente; se agrega filtro de rate limit por IP+ruta (120 req/min) en endpoints API de búsqueda sensible; se incorporan pruebas `MockMvc` para validar denegación por defecto en `/api/**`, control por permisos en `/api/pacientes` y respuesta `429` por rate limit.
-- Pendientes: incorporar pruebas automáticas de autorización por endpoint y evaluar rate limit distribuido/persistente si se opera con múltiples instancias.
+- Decisiones: se agregan reglas de acceso explicitas para `/api/pacientes`, `/api/doctores`, `/api/doctores/roles`, `/api/honorarios/coincidencia-doctor` y `/api/farmacia-externa/medicamentos`; se cierra fallback con `requestMatchers("/api/**").denyAll()` para bloquear cualquier API nueva no autorizada explÃ­citamente; se agrega filtro de rate limit por IP+ruta (120 req/min) en endpoints API de bÃºsqueda sensible; se incorporan pruebas `MockMvc` para validar denegaciÃ³n por defecto en `/api/**`, control por permisos en `/api/pacientes` y respuesta `429` por rate limit.
+- Pendientes: incorporar pruebas automÃ¡ticas de autorizaciÃ³n por endpoint y evaluar rate limit distribuido/persistente si se opera con mÃºltiples instancias.
 
 ### 2026-05-11 - Seguridad: auditoria DB/accesos y alineacion operativa de skills reales
 - Objetivo: ejecutar revision integral de seguridad enfocada en BD, rate limits, roles/permisos, riesgo de SQL injection y exposicion de informacion sensible; ademas alinear el proceso operativo de skills/plugins a capacidades reales disponibles.
@@ -249,26 +263,26 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Objetivo: habilitar una operacion centralizada en `General` para ejecutar respaldo integral y gestionar restauracion por punto usando el modulo operativo existente `ops/backup`.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GeneralController.java`, `src/main/resources/templates/general/index.html`, `src/main/resources/templates/general/backup-general.html`.
 - Decisiones: se agrega ruta `GET /general/backup` con panel de estado (OneDrive/rclone), listado de puntos de restauracion desde la carpeta `archives` de OneDrive y acciones `POST` para ejecutar `backup.ps1` y `restore.ps1`; la restauracion exige confirmacion explicita (`RESTAURAR`) y permite modo completo o solo documentos (`-SkipDatabaseRestore`); se corrige mojibake en `general/index.html` al regrabar en UTF-8 y se incorpora tarjeta de acceso rapido `Backup General`.
-- Pendientes: cambiar `ops/backup/backup.config.json` de `storageOnly=true` a modo de backup completo cuando se valide ventana operativa y secretos DB en entorno objetivo; ajustar permisos del host para evitar `AccessDenied` en `backupRootLocal` durante ejecuciones automáticas.
+- Pendientes: cambiar `ops/backup/backup.config.json` de `storageOnly=true` a modo de backup completo cuando se valide ventana operativa y secretos DB en entorno objetivo; ajustar permisos del host para evitar `AccessDenied` en `backupRootLocal` durante ejecuciones automÃ¡ticas.
 ### YYYY-MM-DD - Titulo corto
 - Objetivo:
 
-### 2026-05-05 - Historial financiero por habitaciÃ³n: restauraciÃ³n de cuenta finalizada con confirmaciÃ³n blur
-- Objetivo: permitir reabrir una cuenta cerrada por error desde el historial financiero por habitaciÃ³n, restaurando la habitaciÃ³n Ãºnicamente cuando siga disponible y sin volver a descontar inventario.
+### 2026-05-05 - Historial financiero por habitaciÃƒÂ³n: restauraciÃƒÂ³n de cuenta finalizada con confirmaciÃƒÂ³n blur
+- Objetivo: permitir reabrir una cuenta cerrada por error desde el historial financiero por habitaciÃƒÂ³n, restaurando la habitaciÃƒÂ³n ÃƒÂºnicamente cuando siga disponible y sin volver a descontar inventario.
 - Archivos tocados: `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`, `src/test/java/com/medident/medident/services/GmHabitacionServiceRestaurarCuentaTest.java`.
-- Decisiones: el historial por habitaciÃ³n agrega un botÃ³n circular de restauraciÃ³n con icono de reciclaje y modal centrado con blur; el backend expone `POST /gastos-medicos/historial/cuentas/{resumenUuid}/restaurar`, valida que la habitaciÃ³n siga `DISPONIBLE`, restaura preferentemente desde el snapshot exacto tomado al finalizar (para recuperar UUID y fechas originales) y, como respaldo, reconstruye la cuenta desde el `GmResumenHistorico` sin tocar stock; al restaurar se eliminan cobro, movimientos y resumen histÃ³rico del cierre para que la cuenta vuelva a quedar activa en la habitaciÃ³n correspondiente.
-- Pendientes: validaciÃ³n manual en navegador del flujo completo desde `Historial HabitaciÃ³n` para confirmar mensajes flash cuando la habitaciÃ³n ya no estÃ¡ disponible y revisar que la cuenta restaurada se vea correctamente en detalle.
+- Decisiones: el historial por habitaciÃƒÂ³n agrega un botÃƒÂ³n circular de restauraciÃƒÂ³n con icono de reciclaje y modal centrado con blur; el backend expone `POST /gastos-medicos/historial/cuentas/{resumenUuid}/restaurar`, valida que la habitaciÃƒÂ³n siga `DISPONIBLE`, restaura preferentemente desde el snapshot exacto tomado al finalizar (para recuperar UUID y fechas originales) y, como respaldo, reconstruye la cuenta desde el `GmResumenHistorico` sin tocar stock; al restaurar se eliminan cobro, movimientos y resumen histÃƒÂ³rico del cierre para que la cuenta vuelva a quedar activa en la habitaciÃƒÂ³n correspondiente.
+- Pendientes: validaciÃƒÂ³n manual en navegador del flujo completo desde `Historial HabitaciÃƒÂ³n` para confirmar mensajes flash cuando la habitaciÃƒÂ³n ya no estÃƒÂ¡ disponible y revisar que la cuenta restaurada se vea correctamente en detalle.
 
-### 2026-05-05 - Historial financiero por habitaciÃ³n: acciones compactas en una sola fila
-- Objetivo: reducir el ancho visual de las acciones del historial por habitaciÃ³n para que PDF, restaurar y eliminar queden en una sola fila y ocupen menos espacio.
+### 2026-05-05 - Historial financiero por habitaciÃƒÂ³n: acciones compactas en una sola fila
+- Objetivo: reducir el ancho visual de las acciones del historial por habitaciÃƒÂ³n para que PDF, restaurar y eliminar queden en una sola fila y ocupen menos espacio.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`.
-- Decisiones: se compacta `row-actions` quitando el wrap y reduciendo gap; el botÃ³n `PDF` pasa a variante pill compacta (`.gmh-action-pdf`) y los botones circulares de restaurar/eliminar bajan a `26px` con iconografÃ­a mÃ¡s pequeÃ±a para conservar legibilidad sin romper la jerarquÃ­a visual.
-- Pendientes: validaciÃ³n visual rÃ¡pida en navegador con nombres de paciente largos para confirmar que la columna de acciones mantiene una sola lÃ­nea en resoluciones operativas habituales.
+- Decisiones: se compacta `row-actions` quitando el wrap y reduciendo gap; el botÃƒÂ³n `PDF` pasa a variante pill compacta (`.gmh-action-pdf`) y los botones circulares de restaurar/eliminar bajan a `26px` con iconografÃƒÂ­a mÃƒÂ¡s pequeÃƒÂ±a para conservar legibilidad sin romper la jerarquÃƒÂ­a visual.
+- Pendientes: validaciÃƒÂ³n visual rÃƒÂ¡pida en navegador con nombres de paciente largos para confirmar que la columna de acciones mantiene una sola lÃƒÂ­nea en resoluciones operativas habituales.
 
-### 2026-05-05 - Pacientes: bÃºsqueda normalizada sale de JPQL pesado para evitar OOM al arrancar en producciÃ³n
-- Objetivo: corregir la caÃ­da de arranque en `prod` causada por `PacienteRepository` cuando Hibernate intentaba parsear consultas JPQL muy largas de bÃºsqueda normalizada y agotaba el heap durante la creaciÃ³n del bean.
+### 2026-05-05 - Pacientes: bÃƒÂºsqueda normalizada sale de JPQL pesado para evitar OOM al arrancar en producciÃƒÂ³n
+- Objetivo: corregir la caÃƒÂ­da de arranque en `prod` causada por `PacienteRepository` cuando Hibernate intentaba parsear consultas JPQL muy largas de bÃƒÂºsqueda normalizada y agotaba el heap durante la creaciÃƒÂ³n del bean.
 - Archivos tocados: `src/main/java/com/medident/medident/repositories/PacienteRepository.java`, `src/test/java/com/medident/medident/repositories/PacienteRepositorySearchByClinicaTest.java`.
-- Decisiones: las consultas `searchNormalized` y `searchByClinica` pasan a SQL nativo para que Hibernate no las procese con el parser HQL de ANTLR; ademÃ¡s se centralizan los fragmentos de normalizaciÃ³n en constantes con Unicode seguro para evitar mojibake en literales de acentos y se alinea la prueba al contrato real del flujo, donde `PacienteController` ya envÃ­a `qNormalizada` sin espacios ni acentos.
+- Decisiones: las consultas `searchNormalized` y `searchByClinica` pasan a SQL nativo para que Hibernate no las procese con el parser HQL de ANTLR; ademÃƒÂ¡s se centralizan los fragmentos de normalizaciÃƒÂ³n en constantes con Unicode seguro para evitar mojibake en literales de acentos y se alinea la prueba al contrato real del flujo, donde `PacienteController` ya envÃƒÂ­a `qNormalizada` sin espacios ni acentos.
 - Pendientes: redeploy en Render para confirmar que `PacienteRepository` ya no dispara `BeanCreationException`/`Java heap space` en el arranque del perfil `prod`.
 - Archivos tocados:
 - Decisiones:
@@ -278,48 +292,48 @@ Historico mensual: `docs/bitacora-archivo/`.
 ### 2026-05-05 - Pacientes: busqueda por Enter tolerante a acentos, mayusculas y espacios en nombre completo
 - Objetivo: hacer que la busqueda de `\/pacientes` encuentre correctamente expedientes al presionar `Enter` aunque el usuario escriba nombre+apellido con mayusculas/minusculas mezcladas, con acentos omitidos o con espacios intermedios variables.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/PacienteController.java`, `src/main/java/com/medident/medident/repositories/PacienteRepository.java`, `src/test/java/com/medident/medident/repositories/PacienteRepositorySearchByClinicaTest.java`.
-- Decisiones: el controlador normaliza el texto de busqueda y agrega una ruta rapida para coincidencias exactas numericas (`DPI`/`ID`) antes del filtro amplio; el repositorio deja de depender de coincidencias literales por campo y ahora compara `nombres`, `apellidos`, `nombre+apellido`, `dpi`, `telefono` y `email` ignorando acentos, mayusculas/minusculas y espacios, tanto en listado paginado como en exportacion; se agregan pruebas JPA que congelan los casos `Juan cac` contra `Juan` + `Cac` y `JosÃ© Ãngel PÃ©rez NÃºÃ±ez` contra `jose angel perez nunez`.
+- Decisiones: el controlador normaliza el texto de busqueda y agrega una ruta rapida para coincidencias exactas numericas (`DPI`/`ID`) antes del filtro amplio; el repositorio deja de depender de coincidencias literales por campo y ahora compara `nombres`, `apellidos`, `nombre+apellido`, `dpi`, `telefono` y `email` ignorando acentos, mayusculas/minusculas y espacios, tanto en listado paginado como en exportacion; se agregan pruebas JPA que congelan los casos `Juan cac` contra `Juan` + `Cac` y `JosÃƒÂ© ÃƒÂngel PÃƒÂ©rez NÃƒÂºÃƒÂ±ez` contra `jose angel perez nunez`.
 - Pendientes: validacion manual en navegador con combinaciones reales como `Juan cac`, `juancac`, `JUAN   CAC`, `Jose Perez` y busquedas exactas por `ID`/`DPI` sobre el modulo `\/pacientes`.
 
 ---
 ### 2026-05-05 - Contabilidad: detalle honorarios agrupa filas por paciente con ID visual
 - Objetivo: reducir la sobrecarga visual de la hoja `Detalle honorarios` manteniendo el detalle de honorarios por profesional.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/test/java/com/medident/medident/controllers/ContabilidadControllerReporteMensualExcelTest.java`.
-- Decisiones: la hoja agrega columna `ID` correlativa por paciente/caso; `Fecha`, `Paciente`, `Procedimiento` y `HabitaciÃ³n` solo se muestran en la primera fila de cada grupo y las siguientes quedan en blanco con el mismo estilo para facilitar lectura; el total final se recorre a las nuevas columnas y la prueba unitaria valida explÃ­citamente el agrupado visual.
-- Pendientes: validaciÃ³n manual exportando abril 2026 para confirmar que el espaciado visual del grupo se perciba bien con casos de muchos honorarios.
+- Decisiones: la hoja agrega columna `ID` correlativa por paciente/caso; `Fecha`, `Paciente`, `Procedimiento` y `HabitaciÃƒÂ³n` solo se muestran en la primera fila de cada grupo y las siguientes quedan en blanco con el mismo estilo para facilitar lectura; el total final se recorre a las nuevas columnas y la prueba unitaria valida explÃƒÂ­citamente el agrupado visual.
+- Pendientes: validaciÃƒÂ³n manual exportando abril 2026 para confirmar que el espaciado visual del grupo se perciba bien con casos de muchos honorarios.
 
 ---
-### 2026-05-05 - Inventario EnfermerÃ­a: recuperaciÃ³n visual y carga propia independiente
-- Objetivo: recuperar en la vista de enfermerÃ­a los items que seguÃ­an existiendo en `inventario_enfermeria_items` aunque ya no aparecÃ­an en el listado, y completar la separaciÃ³n para que la carga por plantilla deje de depender de farmacia interna.
+### 2026-05-05 - Inventario EnfermerÃƒÂ­a: recuperaciÃƒÂ³n visual y carga propia independiente
+- Objetivo: recuperar en la vista de enfermerÃƒÂ­a los items que seguÃƒÂ­an existiendo en `inventario_enfermeria_items` aunque ya no aparecÃƒÂ­an en el listado, y completar la separaciÃƒÂ³n para que la carga por plantilla deje de depender de farmacia interna.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/resources/templates/medicamentos/enfermeria.html`.
-- Decisiones: el listado vuelve a leer directamente `InventarioEnfermeriaItem` y usa la vista especÃ­fica `medicamentos/enfermeria`, con lo que se recuperan los stocks que habitaciones seguÃ­a consumiendo; la plantilla Excel ahora se genera desde el inventario real de enfermerÃ­a y la importaciÃ³n crea/actualiza `Medicamento` con `TipoFarmacia.ENFERMERIA` sincronizando su stock con `stockEnfermeria`, sin descuentos sobre farmacia interna; se retira el traslado desde interna en UI/backend y las operaciones restantes de enfermerÃ­a (`sumar/actualizar/eliminar`) ya no devuelven ni descuentan stock de farmacia interna.
-- Pendientes: validaciÃ³n manual en navegador del listado recuperado, una importaciÃ³n real con la nueva plantilla propia de enfermerÃ­a y confirmaciÃ³n de que ya no aparece ni funciona el traslado desde interna.
+- Decisiones: el listado vuelve a leer directamente `InventarioEnfermeriaItem` y usa la vista especÃƒÂ­fica `medicamentos/enfermeria`, con lo que se recuperan los stocks que habitaciones seguÃƒÂ­a consumiendo; la plantilla Excel ahora se genera desde el inventario real de enfermerÃƒÂ­a y la importaciÃƒÂ³n crea/actualiza `Medicamento` con `TipoFarmacia.ENFERMERIA` sincronizando su stock con `stockEnfermeria`, sin descuentos sobre farmacia interna; se retira el traslado desde interna en UI/backend y las operaciones restantes de enfermerÃƒÂ­a (`sumar/actualizar/eliminar`) ya no devuelven ni descuentan stock de farmacia interna.
+- Pendientes: validaciÃƒÂ³n manual en navegador del listado recuperado, una importaciÃƒÂ³n real con la nueva plantilla propia de enfermerÃƒÂ­a y confirmaciÃƒÂ³n de que ya no aparece ni funciona el traslado desde interna.
 
 ---
-### 2026-05-04 - Contabilidad: reporte mensual Excel ejecutivo con dashboard, subtotales y neto clÃ­nica
-- Objetivo: transformar la exportaciÃ³n Excel del reporte mensual en un libro ejecutivo-contable con identidad visual institucional, separaciÃ³n entre ingresos cobrados, honorarios por pagar y neto real para clÃ­nica.
+### 2026-05-04 - Contabilidad: reporte mensual Excel ejecutivo con dashboard, subtotales y neto clÃƒÂ­nica
+- Objetivo: transformar la exportaciÃƒÂ³n Excel del reporte mensual en un libro ejecutivo-contable con identidad visual institucional, separaciÃƒÂ³n entre ingresos cobrados, honorarios por pagar y neto real para clÃƒÂ­nica.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/test/java/com/medident/medident/controllers/ContabilidadControllerReporteMensualExcelTest.java`.
-- Decisiones: la exportaciÃ³n pasa de 3 a 5 hojas (`Dashboard`, `Ingresos por origen`, `Honorarios por pagar`, `Detalle pacientes`, `Detalle honorarios`); el dashboard incorpora logo institucional, encabezados oscuros, KPIs visuales y bloque por mÃ©todo de pago; los detalles ahora resaltan celdas con bordes suaves, zebra striping, filtros reales y totales marcados; `Detalle pacientes` agrega `Tipo atenciÃ³n`, `Honorarios por pagar` y `Neto clÃ­nica`; los honorarios se resumen por doctor/rol/origen/mÃ©todo de pago y mantienen hoja auditable separada; se agrega prueba unitaria que congela la nueva estructura del workbook exportado.
-- Pendientes: validaciÃ³n manual con un Excel real de abril 2026 para revisar logo, anchos, legibilidad de encabezados oscuros y lectura ejecutiva en escritorio.
+- Decisiones: la exportaciÃƒÂ³n pasa de 3 a 5 hojas (`Dashboard`, `Ingresos por origen`, `Honorarios por pagar`, `Detalle pacientes`, `Detalle honorarios`); el dashboard incorpora logo institucional, encabezados oscuros, KPIs visuales y bloque por mÃƒÂ©todo de pago; los detalles ahora resaltan celdas con bordes suaves, zebra striping, filtros reales y totales marcados; `Detalle pacientes` agrega `Tipo atenciÃƒÂ³n`, `Honorarios por pagar` y `Neto clÃƒÂ­nica`; los honorarios se resumen por doctor/rol/origen/mÃƒÂ©todo de pago y mantienen hoja auditable separada; se agrega prueba unitaria que congela la nueva estructura del workbook exportado.
+- Pendientes: validaciÃƒÂ³n manual con un Excel real de abril 2026 para revisar logo, anchos, legibilidad de encabezados oscuros y lectura ejecutiva en escritorio.
 
 ---
 ### 2026-05-04 - Date picker global: tipografia compacta e icono de Farmacia
 - Objetivo: compactar el texto de los date picker para que la fecha completa se vea mejor y reutilizar en general el estilo de Farmacia.
 - Archivos tocados: `src/main/resources/static/css/app.css`, `src/main/resources/static/js/app.js`, `src/main/resources/templates/layout/page.html`, `src/main/resources/templates/farmacia/atencion.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: el trigger global reduce fuente, padding e iconografia para mejorar legibilidad; `app.js` completa icono/calendario y caret en cualquier `md-date-picker` que todavia no lo traiga; Farmacia amplÃ­a el ancho util del filtro de fecha y baja un poco mÃ¡s su tipografia local; GM detalle y Emergencia dejan `-` como placeholder explicito en ingreso/egreso.
+- Decisiones: el trigger global reduce fuente, padding e iconografia para mejorar legibilidad; `app.js` completa icono/calendario y caret en cualquier `md-date-picker` que todavia no lo traiga; Farmacia amplÃƒÂ­a el ancho util del filtro de fecha y baja un poco mÃƒÂ¡s su tipografia local; GM detalle y Emergencia dejan `-` como placeholder explicito en ingreso/egreso.
 - Pendientes: validacion visual/manual en Farmacia, GM detalle y Emergencia para confirmar que no quede fecha truncada y que ingreso/egreso mantengan `-` cuando falta fecha completa.
 
 ### 2026-05-04 - Inventarios: enfermeria independiente y listas fisicas con agregar items
-- Objetivo: desacoplar el inventario de enfermerÃ­a de farmacia interna y unificar el patrÃ³n visual/operativo de los inventarios fÃ­sicos.
+- Objetivo: desacoplar el inventario de enfermerÃƒÂ­a de farmacia interna y unificar el patrÃƒÂ³n visual/operativo de los inventarios fÃƒÂ­sicos.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/MedicamentoController.java`, `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java`, `src/main/resources/templates/medicamentos/selector.html`, `src/main/resources/templates/medicamentos/interna.html`, `src/main/resources/templates/medicamentos/publico.html`, `src/main/resources/templates/medicamentos/nuevo.html`, `src/main/resources/templates/medicamentos/editar.html`, `src/main/resources/templates/medicamentos/insumos.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/test/java/com/medident/medident/controllers/MedicamentoControllerEnfermeriaSupportTest.java`.
-- Decisiones: enfermerÃ­a ahora lista y opera sobre `Medicamento` con `TipoFarmacia.ENFERMERIA`, reutilizando el formato de farmacia interna sin depender de traslados desde interna; `MedicamentoController` incorpora tÃ­tulos, rutas, nombre de plantilla y PDF propios para enfermerÃ­a; el index general renombra tarjetas a `Farmacia de Uso Interno` y `Farmacia al PÃºblico`; los listados fÃ­sicos eliminan la columna `Activo`, agregan columna visual separada con `|` y suman acciÃ³n `Agregar Items` con modal centrado + blur para aumentar stock en interna, enfermerÃ­a, pÃºblico y sala de operaciones.
-- Pendientes: validaciÃ³n visual/manual en navegador de los modales de `Agregar Items`, revisiÃ³n puntual de inventarios no fÃ­sicos si se desea extender el separador `|` a mÃ¡s catÃ¡logos secundarios.
+- Decisiones: enfermerÃƒÂ­a ahora lista y opera sobre `Medicamento` con `TipoFarmacia.ENFERMERIA`, reutilizando el formato de farmacia interna sin depender de traslados desde interna; `MedicamentoController` incorpora tÃƒÂ­tulos, rutas, nombre de plantilla y PDF propios para enfermerÃƒÂ­a; el index general renombra tarjetas a `Farmacia de Uso Interno` y `Farmacia al PÃƒÂºblico`; los listados fÃƒÂ­sicos eliminan la columna `Activo`, agregan columna visual separada con `|` y suman acciÃƒÂ³n `Agregar Items` con modal centrado + blur para aumentar stock en interna, enfermerÃƒÂ­a, pÃƒÂºblico y sala de operaciones.
+- Pendientes: validaciÃƒÂ³n visual/manual en navegador de los modales de `Agregar Items`, revisiÃƒÂ³n puntual de inventarios no fÃƒÂ­sicos si se desea extender el separador `|` a mÃƒÂ¡s catÃƒÂ¡logos secundarios.
 
 ### 2026-04-30 - Login: correccion de mojibake en mensajes y etiquetas
-- Objetivo: eliminar nuevamente los problemas de tildes, signos y `Ã±` en el flujo de login, especialmente en mensajes de error y textos del modal.
+- Objetivo: eliminar nuevamente los problemas de tildes, signos y `ÃƒÂ±` en el flujo de login, especialmente en mensajes de error y textos del modal.
 - Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/resources/templates/login.html`, `src/test/java/com/medident/medident/config/SecurityConfigEncodingTest.java`.
-- Decisiones: `SecurityConfig` normaliza mensajes crÃ­ticos con escapes Unicode seguros para evitar que futuras regrabaciones rompan `contraseÃ±a`, `dÃ­a` y el mensaje CSRF; `login.html` queda persistido en UTF-8 correcto para tÃ­tulo, modal, labels y cadenas de detecciÃ³n; se agrega prueba unitaria de encoding para congelar esos textos.
-- Pendientes: validaciÃ³n visual en producciÃ³n del modal de login y revisiÃ³n futura de otros archivos con historial de mojibake fuera de este flujo.
+- Decisiones: `SecurityConfig` normaliza mensajes crÃƒÂ­ticos con escapes Unicode seguros para evitar que futuras regrabaciones rompan `contraseÃƒÂ±a`, `dÃƒÂ­a` y el mensaje CSRF; `login.html` queda persistido en UTF-8 correcto para tÃƒÂ­tulo, modal, labels y cadenas de detecciÃƒÂ³n; se agrega prueba unitaria de encoding para congelar esos textos.
+- Pendientes: validaciÃƒÂ³n visual en producciÃƒÂ³n del modal de login y revisiÃƒÂ³n futura de otros archivos con historial de mojibake fuera de este flujo.
 
 ### 2026-04-30 - Login/Sesiones: reemplazo automatico de la sesion mas antigua
 - Objetivo: evitar bloqueos por limite de sesiones dejando pasar el nuevo login y cerrando la sesion mas antigua del mismo usuario.
@@ -337,37 +351,37 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Objetivo: combinar el dashboard rapido con la operativa tradicional del modulo de pacientes, y simplificar el flujo de atencion eliminando guardados manuales repetitivos.
 - Archivos tocados: `src/main/resources/templates/pacientes/lista.html`, `src/main/resources/templates/pacientes/atencion.html`.
 - Decisiones: `\/pacientes` conserva tarjeta de vista rapida en la parte superior y recupera buscador+tabla clasica en bloque inferior; la seleccion de paciente para vista rapida se dispara desde boton por fila `Ver rapido`; en atencion se habilita autoguardado por debounce en formularios clinicos (`datos`, `historia`, `plan`) y se retiran botones `Guardar`, dejando `Finalizar Atencion`; el modal de finalizar se ajusta a mensaje explicito (Atencion/Laboratorio/Imagenes) con backdrop blur; en tab `Imagenes / Plan` se agrega acceso rapido `Crear Receta`.
-- Pendientes: validacion UX manual de autoguardado (tiempos y concurrencia por pestaÃƒÂ±a) y confirmacion con equipo clinico de redaccion final del modal.
+- Pendientes: validacion UX manual de autoguardado (tiempos y concurrencia por pestaÃƒÆ’Ã‚Â±a) y confirmacion con equipo clinico de redaccion final del modal.
 
 ### 2026-04-30 - Pacientes dashboard: refinamiento visual y vista general por defecto
-- Objetivo: mejorar legibilidad y percepciÃƒÂ³n de estado activo en el dashboard de pacientes, evitando autoselecciÃƒÂ³n de expediente al abrir el mÃƒÂ³dulo.
+- Objetivo: mejorar legibilidad y percepciÃƒÆ’Ã‚Â³n de estado activo en el dashboard de pacientes, evitando autoselecciÃƒÆ’Ã‚Â³n de expediente al abrir el mÃƒÆ’Ã‚Â³dulo.
 - Archivos tocados: `src/main/resources/templates/pacientes/lista.html`, `src/main/java/com/medident/medident/controllers/PacienteController.java`.
-- Decisiones: se ordena `Ficha rÃƒÂ¡pida` en pares limpios `campo | valor`; los estados activos de tarjeta paciente y tabs (`Resumen/Timeline`) pasan a azul marino con texto blanco; `Revisar duplicados` pasa a azul marino; se agrega botÃƒÂ³n `Info` en cabecera central con enlace a `\/pacientes/{id}/info`; se quita fallback a paciente inicial en controller para mostrar una vista general del mÃƒÂ³dulo con mini grÃƒÂ¡fica base cuando no hay selecciÃƒÂ³n.
-- Pendientes: validar en navegador mÃƒÂ³vil que el bloque de barras del resumen general mantenga proporciones y que el botÃƒÂ³n `Info` no se superponga en anchos reducidos.
+- Decisiones: se ordena `Ficha rÃƒÆ’Ã‚Â¡pida` en pares limpios `campo | valor`; los estados activos de tarjeta paciente y tabs (`Resumen/Timeline`) pasan a azul marino con texto blanco; `Revisar duplicados` pasa a azul marino; se agrega botÃƒÆ’Ã‚Â³n `Info` en cabecera central con enlace a `\/pacientes/{id}/info`; se quita fallback a paciente inicial en controller para mostrar una vista general del mÃƒÆ’Ã‚Â³dulo con mini grÃƒÆ’Ã‚Â¡fica base cuando no hay selecciÃƒÆ’Ã‚Â³n.
+- Pendientes: validar en navegador mÃƒÆ’Ã‚Â³vil que el bloque de barras del resumen general mantenga proporciones y que el botÃƒÆ’Ã‚Â³n `Info` no se superponga en anchos reducidos.
 
 ### 2026-04-29 - Pacientes: dashboard operativo con resumen clinico, timeline y acciones rapidas
 - Objetivo: reemplazar `\/pacientes` como listado tradicional por una vista dashboard que permita buscar paciente, ver contexto clinico inmediato y ejecutar acciones clave sin navegar entre modulos.
 - Archivos tocados: `src/main/resources/templates/pacientes/lista.html`, `src/main/java/com/medident/medident/controllers/PacienteController.java`, `src/main/java/com/medident/medident/controllers/CitaController.java`.
-- Decisiones: `\/pacientes` ahora renderiza layout de 3 paneles (busqueda/lista, resumen+timeline, acciones rapidas); se agregan endpoints de solo lectura `GET /pacientes/{id}/dashboard-resumen` y `GET /pacientes/{id}/dashboard-timeline`; `Agendar Consulta` redirige a `\/citas/nueva-consulta` con paciente registrado precargado mediante `tipoPaciente=REGISTRADO&pacienteId=...`; se conservan rutas existentes de atenciÃƒÂ³n/historial/receta sin romper contratos.
-- Pendientes: validar UX final en navegador (desktop/movil), ajustar copy clÃƒÂ­nico segÃƒÂºn feedback de mÃƒÂ©dicos y decidir si timeline debe incluir mÃƒÂ¡s tipos de eventos en V1.1.
+- Decisiones: `\/pacientes` ahora renderiza layout de 3 paneles (busqueda/lista, resumen+timeline, acciones rapidas); se agregan endpoints de solo lectura `GET /pacientes/{id}/dashboard-resumen` y `GET /pacientes/{id}/dashboard-timeline`; `Agendar Consulta` redirige a `\/citas/nueva-consulta` con paciente registrado precargado mediante `tipoPaciente=REGISTRADO&pacienteId=...`; se conservan rutas existentes de atenciÃƒÆ’Ã‚Â³n/historial/receta sin romper contratos.
+- Pendientes: validar UX final en navegador (desktop/movil), ajustar copy clÃƒÆ’Ã‚Â­nico segÃƒÆ’Ã‚Âºn feedback de mÃƒÆ’Ã‚Â©dicos y decidir si timeline debe incluir mÃƒÆ’Ã‚Â¡s tipos de eventos en V1.1.
 
 ### 2026-04-29 - Calendario: vista predeterminada cambia a Semana
-- Objetivo: hacer que el mÃƒÂ³dulo `Calendario` abra por defecto en la vista semanal al entrar desde `/citas` o cuando no se envÃƒÂ­a un parÃƒÂ¡metro `view` vÃƒÂ¡lido.
+- Objetivo: hacer que el mÃƒÆ’Ã‚Â³dulo `Calendario` abra por defecto en la vista semanal al entrar desde `/citas` o cuando no se envÃƒÆ’Ã‚Â­a un parÃƒÆ’Ã‚Â¡metro `view` vÃƒÆ’Ã‚Â¡lido.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/CitaController.java`.
-- Decisiones: se cambia la redirecciÃƒÂ³n base de `/citas` a `view=semana`; `normalizeView` ahora cae a `semana` cuando `view` viene nulo o invÃƒÂ¡lido, manteniendo intactas las vistas existentes `dÃƒÂ­a`, `semana` y `mes`.
-- Pendientes: validaciÃƒÂ³n manual en navegador confirmando que la sidebar abra `Semana` como pestaÃƒÂ±a activa y que `DÃƒÂ­a`/`Mes` sigan navegando normal.
+- Decisiones: se cambia la redirecciÃƒÆ’Ã‚Â³n base de `/citas` a `view=semana`; `normalizeView` ahora cae a `semana` cuando `view` viene nulo o invÃƒÆ’Ã‚Â¡lido, manteniendo intactas las vistas existentes `dÃƒÆ’Ã‚Â­a`, `semana` y `mes`.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n manual en navegador confirmando que la sidebar abra `Semana` como pestaÃƒÆ’Ã‚Â±a activa y que `DÃƒÆ’Ã‚Â­a`/`Mes` sigan navegando normal.
 
 ### 2026-04-27 - GM/Emergencia: bloque Paciente recupera matriz de 4 filas bajo tipo de paciente
-- Objetivo: corregir la regresiÃƒÂ³n de layout que dejÃƒÂ³ campos arrancando a la derecha de `Tipo de paciente` y mezclÃƒÂ³ `DiagnÃƒÂ³stico`/`MÃƒÂ©dico Tratante` con `TelÃƒÂ©fono`/`DPI`/`Correo`.
+- Objetivo: corregir la regresiÃƒÆ’Ã‚Â³n de layout que dejÃƒÆ’Ã‚Â³ campos arrancando a la derecha de `Tipo de paciente` y mezclÃƒÆ’Ã‚Â³ `DiagnÃƒÆ’Ã‚Â³stico`/`MÃƒÆ’Ã‚Â©dico Tratante` con `TelÃƒÆ’Ã‚Â©fono`/`DPI`/`Correo`.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: se toma como base el bloque previo sano; se elimina el contenedor extra que envolvÃƒÂ­a `Tipo de paciente` y `Buscar paciente`; se reconstruye la matriz con 4 filas fijas: `Nombres | Apellidos | Edad | SelecciÃƒÂ³n`, `TelÃƒÂ©fono | DPI | Correo ElectrÃƒÂ³nico`, `DiagnÃƒÂ³stico | MÃƒÂ©dico Tratante`, `Plan de Tratamiento | botones`.
-- Pendientes: validaciÃƒÂ³n visual manual en navegador local tras reiniciar el servidor para confirmar que ambos templates rendericen la matriz correcta.
+- Decisiones: se toma como base el bloque previo sano; se elimina el contenedor extra que envolvÃƒÆ’Ã‚Â­a `Tipo de paciente` y `Buscar paciente`; se reconstruye la matriz con 4 filas fijas: `Nombres | Apellidos | Edad | SelecciÃƒÆ’Ã‚Â³n`, `TelÃƒÆ’Ã‚Â©fono | DPI | Correo ElectrÃƒÆ’Ã‚Â³nico`, `DiagnÃƒÆ’Ã‚Â³stico | MÃƒÆ’Ã‚Â©dico Tratante`, `Plan de Tratamiento | botones`.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual manual en navegador local tras reiniciar el servidor para confirmar que ambos templates rendericen la matriz correcta.
 
 ### 2026-04-27 - GM/Emergencia: paciente conserva nombres/apellidos y edad por unidad
 - Objetivo: evitar que al actualizar datos del paciente se unan nombres y apellidos en el campo de nombres, y reemplazar el campo de meses por selector de unidad.
 - Archivos tocados: `src/main/java/com/medident/medident/model/GmHabitacion.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/test/java/com/medident/medident/model/GmHabitacionPacienteCamposTest.java`.
-- Decisiones: GM agrega snapshot separado `pacienteNombres`/`pacienteApellidos` compatible con `pacienteNombre`; el autoguardado de GM conserva ambos campos; en GM y Emergencia la UI muestra `Edad` como numero positivo y `Unidad` como selector (`AÃƒÂ±os`, `Meses`, `DÃƒÂ­as`) mapeando meses al campo existente.
-- Pendientes: validacion manual en navegador de ambas vistas confirmando actualizar paciente existente y guardar paciente nuevo con unidad `AÃƒÂ±os`/`Meses`.
+- Decisiones: GM agrega snapshot separado `pacienteNombres`/`pacienteApellidos` compatible con `pacienteNombre`; el autoguardado de GM conserva ambos campos; en GM y Emergencia la UI muestra `Edad` como numero positivo y `Unidad` como selector (`AÃƒÆ’Ã‚Â±os`, `Meses`, `DÃƒÆ’Ã‚Â­as`) mapeando meses al campo existente.
+- Pendientes: validacion manual en navegador de ambas vistas confirmando actualizar paciente existente y guardar paciente nuevo con unidad `AÃƒÆ’Ã‚Â±os`/`Meses`.
 
 ### 2026-04-21 - Guia de migracion para nueva empresa (clon por empresa)
 - Objetivo: documentar una ruta unica, ejecutable y reversible para adaptar el sistema a una nueva empresa y habilitar pruebas locales + preparacion de produccion.
@@ -376,16 +390,16 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes: completar datos reales de la nueva empresa (branding, dominio, correo, buckets y secretos) y ejecutar smoke test en entorno clonado.
 
 ### 2026-04-21 - GM/Emergencia: encabezado vuelve a flujo normal (sin sticky) y tarjeta centrada en contenedor propio
-- Objetivo: retirar el comportamiento sticky del encabezado para evitar traslapes y dejar la tarjeta de encabezado centrada con separaciÃƒÂ³n uniforme dentro de su propio contenedor.
+- Objetivo: retirar el comportamiento sticky del encabezado para evitar traslapes y dejar la tarjeta de encabezado centrada con separaciÃƒÆ’Ã‚Â³n uniforme dentro de su propio contenedor.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: se agrega `gm-head-container` (centrado con padding simÃƒÂ©trico de 4 lados), se mantiene la tarjeta de encabezado como bloque normal de la pÃƒÂ¡gina, `setupStickyHeadBehavior()` pasa a modo no-op (solo limpia clases/placeholders), y la navegaciÃƒÂ³n activa por scroll se recalibra usando offset del `topbar` sin lÃƒÂ³gica `fixed`.
-- Pendientes: validaciÃƒÂ³n visual en ambas vistas (desktop + sidebar abierta) confirmando centrado del encabezado y que los hipervÃƒÂ­nculos sigan cambiando de estado al bajar por secciones.
+- Decisiones: se agrega `gm-head-container` (centrado con padding simÃƒÆ’Ã‚Â©trico de 4 lados), se mantiene la tarjeta de encabezado como bloque normal de la pÃƒÆ’Ã‚Â¡gina, `setupStickyHeadBehavior()` pasa a modo no-op (solo limpia clases/placeholders), y la navegaciÃƒÆ’Ã‚Â³n activa por scroll se recalibra usando offset del `topbar` sin lÃƒÆ’Ã‚Â³gica `fixed`.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual en ambas vistas (desktop + sidebar abierta) confirmando centrado del encabezado y que los hipervÃƒÆ’Ã‚Â­nculos sigan cambiando de estado al bajar por secciones.
 
 ### 2026-04-21 - GM/Emergencia: encabezado sin tarjeta visual y altura compacta
-- Objetivo: quitar el aspecto de tarjeta del encabezado superior y compactar su altura para aprovechar mÃƒÂ¡s espacio vertical.
+- Objetivo: quitar el aspecto de tarjeta del encabezado superior y compactar su altura para aprovechar mÃƒÆ’Ã‚Â¡s espacio vertical.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: el bloque superior deja de renderizarse como `card`; se conserva el contenedor dedicado (`gm-head-container`) y se imprimen tÃƒÂ­tulo/acciones/tabs directamente en ÃƒÂ©l con estilos planos (`background/border/shadow: none`) y paddings/mÃƒÂ¡rgenes reducidos en desktop y mÃƒÂ³vil.
-- Pendientes: validaciÃƒÂ³n visual rÃƒÂ¡pida con sidebar abierta/cerrada para confirmar alineaciÃƒÂ³n y densidad vertical esperada.
+- Decisiones: el bloque superior deja de renderizarse como `card`; se conserva el contenedor dedicado (`gm-head-container`) y se imprimen tÃƒÆ’Ã‚Â­tulo/acciones/tabs directamente en ÃƒÆ’Ã‚Â©l con estilos planos (`background/border/shadow: none`) y paddings/mÃƒÆ’Ã‚Â¡rgenes reducidos en desktop y mÃƒÆ’Ã‚Â³vil.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual rÃƒÆ’Ã‚Â¡pida con sidebar abierta/cerrada para confirmar alineaciÃƒÆ’Ã‚Â³n y densidad vertical esperada.
 
 ### 2026-04-21 - Pacientes: busqueda en vivo server-side global y simplificacion de acciones
 - Objetivo: hacer que la busqueda en vivo consulte toda la base de pacientes (no solo filas visibles en pagina) y simplificar acciones de filtro.
@@ -394,22 +408,22 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes: validacion manual en navegador confirmando que al escribir se refresca listado desde servidor y que `Limpiar`/`Exportar Excel` mantienen el flujo esperado.
 
 ### 2026-04-20 - Cache busting global: `staticVersion` a `medident-static-v15`
-- Objetivo: forzar recarga de estÃƒÂ¡ticos (`app.js`/`app.css`) tras ajustes de comportamiento en vistas de GM/Emergencia.
+- Objetivo: forzar recarga de estÃƒÆ’Ã‚Â¡ticos (`app.js`/`app.css`) tras ajustes de comportamiento en vistas de GM/Emergencia.
 - Archivos tocados: `src/main/resources/templates/layout/page.html`.
 - Decisiones: se incrementa `staticVersion` de `medident-static-v14` a `medident-static-v15`.
-- Pendientes: validaciÃƒÂ³n rÃƒÂ¡pida en navegador con hard refresh para confirmar entrega de assets versionados.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n rÃƒÆ’Ã‚Â¡pida en navegador con hard refresh para confirmar entrega de assets versionados.
 
 ### 2026-04-20 - GM/Emergencia: autoguardado inmediato de fecha/hora ingreso-egreso
 - Objetivo: persistir en servidor `fechaHoraIngreso` y `fechaHoraEgreso` en el momento de seleccionar fecha/hora, sin esperar submit manual.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`.
-- Decisiones: se amplÃƒÂ­a `POST /{id}/paciente/autoguardar` para aceptar `fechaHoraIngreso` y `fechaHoraEgreso`; `setupCanonicoFechaHora()` ahora sincroniza hidden + dispara autoguardado con debounce corto (250ms) al cambiar fecha/hora, enviando CSRF y mostrando estado en `gmAutoSaveStatus`.
-- Pendientes: validaciÃƒÂ³n manual en ambas vistas confirmando persistencia inmediata al recargar y que no se rompa el autoguardado existente de diagnÃƒÂ³stico/plan.
+- Decisiones: se amplÃƒÆ’Ã‚Â­a `POST /{id}/paciente/autoguardar` para aceptar `fechaHoraIngreso` y `fechaHoraEgreso`; `setupCanonicoFechaHora()` ahora sincroniza hidden + dispara autoguardado con debounce corto (250ms) al cambiar fecha/hora, enviando CSRF y mostrando estado en `gmAutoSaveStatus`.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n manual en ambas vistas confirmando persistencia inmediata al recargar y que no se rompa el autoguardado existente de diagnÃƒÆ’Ã‚Â³stico/plan.
 
 ### 2026-04-20 - GM detalle: script fuera de fragmento por cierre `</div>` extra
-- Objetivo: restaurar la ejecuciÃƒÂ³n completa de JS en `gastos-medicos/habitaciones/detalle` para reactivar botones, modales y cargas de farmacia/insumos/laboratorios.
+- Objetivo: restaurar la ejecuciÃƒÆ’Ã‚Â³n completa de JS en `gastos-medicos/habitaciones/detalle` para reactivar botones, modales y cargas de farmacia/insumos/laboratorios.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
 - Decisiones: se elimina un `</div>` sobrante inmediatamente antes del bloque `<script>`; ese cierre adelantaba el fin de `th:fragment="content"` y dejaba el script fuera del DOM renderizado, causando `window.__gmTotalInterv = undefined`, ausencia de `fetch` a `/api/...` y botones sin respuesta.
-- Pendientes: validaciÃƒÂ³n manual en navegador de GM detalle (hard refresh) confirmando que `window.__gmTotalInterv` ya tenga valor numÃƒÂ©rico y que los listados salgan de Ã¢â‚¬Å“Cargando...Ã¢â‚¬Â.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n manual en navegador de GM detalle (hard refresh) confirmando que `window.__gmTotalInterv` ya tenga valor numÃƒÆ’Ã‚Â©rico y que los listados salgan de ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œCargando...ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â.
 
 ### 2026-04-20 - GM farmacia: carga robusta para evitar bloqueo en "Cargando items..."
 - Objetivo: evitar que los listados de farmacia queden pegados cuando falla alguna inicializacion JS o cuando un endpoint demora/falla.
@@ -427,31 +441,31 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Objetivo: reemplazar el texto por defecto "Seleccionar fecha" por `-` en date pickers.
 - Archivos tocados: `src/main/resources/static/js/app.js`, `src/main/resources/templates/layout/page.html`.
 - Decisiones: se normaliza placeholder base en JS (`/^seleccionar fecha/i -> '-'`) y se incrementa `staticVersion` a `medident-static-v14`.
-- Pendientes: validaciÃƒÂ³n visual rÃƒÂ¡pida en formularios con date picker para confirmar consistencia del placeholder.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual rÃƒÆ’Ã‚Â¡pida en formularios con date picker para confirmar consistencia del placeholder.
 
 ### 2026-04-20 - GM modal de ingreso: correccion de anidado HTML
-- Objetivo: restaurar visibilidad del modal centrado+blur de ingreso requerido en Gastos MÃƒÂ©dicos.
+- Objetivo: restaurar visibilidad del modal centrado+blur de ingreso requerido en Gastos MÃƒÆ’Ã‚Â©dicos.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`.
 - Decisiones: se corrige cierre faltante de `</div>` en `gmModalPacienteRequerido` para evitar que `gmModalIngresoRequerido` quedara anidado dentro de un modal oculto.
-- Pendientes: validaciÃƒÂ³n visual en GM repitiendo intento de agregar ÃƒÂ­tem sin ingreso.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual en GM repitiendo intento de agregar ÃƒÆ’Ã‚Â­tem sin ingreso.
 
 ### 2026-04-20 - Modal requerido: apertura server-side sin depender de JS
-- Objetivo: garantizar visualizaciÃƒÂ³n del modal centrado+blur de ingreso/egreso requerido aunque el script del navegador falle.
+- Objetivo: garantizar visualizaciÃƒÆ’Ã‚Â³n del modal centrado+blur de ingreso/egreso requerido aunque el script del navegador falle.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
 - Decisiones: `gmModalIngresoRequerido` y `gmModalEgresoRequerido` ahora agregan `is-open` desde Thymeleaf con `th:classappend` cuando vienen flashes `showIngresoRequeridoModal`/`showEgresoRequeridoModal`.
-- Pendientes: validar flujo final en navegador en ambos mÃƒÂ³dulos con cuenta sin ingreso y sin egreso.
+- Pendientes: validar flujo final en navegador en ambos mÃƒÆ’Ã‚Â³dulos con cuenta sin ingreso y sin egreso.
 
 ### 2026-04-20 - GM/Emergencia: guard-rail server para ingreso/egreso con apertura modal por flash
-- Objetivo: asegurar que el mensaje centrado+blur aparezca aunque falle cualquier validaciÃƒÂ³n JS en cliente.
+- Objetivo: asegurar que el mensaje centrado+blur aparezca aunque falle cualquier validaciÃƒÆ’Ã‚Â³n JS en cliente.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: los endpoints de agregar ÃƒÂ­tems/honorarios y finalizar ahora validan en backend `fechaHoraIngreso`/`fechaHoraEgreso`; cuando falta dato se redirige con flash (`showIngresoRequeridoModal` / `showEgresoRequeridoModal`) y la vista abre automÃƒÂ¡ticamente el modal requerido al cargar.
+- Decisiones: los endpoints de agregar ÃƒÆ’Ã‚Â­tems/honorarios y finalizar ahora validan en backend `fechaHoraIngreso`/`fechaHoraEgreso`; cuando falta dato se redirige con flash (`showIngresoRequeridoModal` / `showEgresoRequeridoModal`) y la vista abre automÃƒÆ’Ã‚Â¡ticamente el modal requerido al cargar.
 - Pendientes: validar en QA ambos escenarios (agregar sin ingreso / finalizar sin egreso) en GM y Emergencia, incluyendo intento desde honorarios manuales.
 
 ### 2026-04-20 - GM/Emergencia: bloqueo por ingreso/egreso reforzado y cache busting global
-- Objetivo: restaurar aviso de bloqueo al agregar ÃƒÂ­tems sin ingreso y al finalizar cuenta sin egreso en paciente ya asignado/registrado.
+- Objetivo: restaurar aviso de bloqueo al agregar ÃƒÆ’Ã‚Â­tems sin ingreso y al finalizar cuenta sin egreso en paciente ya asignado/registrado.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/layout/page.html`.
-- Decisiones: validaciones de ingreso/egreso ahora priorizan el campo canÃƒÂ³nico oculto (`gmFechaHoraIngreso`/`gmFechaHoraEgreso`) para evitar falsos positivos en controles separados; en alta de honorarios se reemplaza `form.submit()` por `requestSubmit()` (con fallback) para no saltar bloqueos; se incrementa `staticVersion` a `medident-static-v13`.
-- Pendientes: validaciÃƒÂ³n manual en navegador con hard refresh (Ctrl+F5) en GM y Emergencia para confirmar modales en casos sin ingreso/sin egreso.
+- Decisiones: validaciones de ingreso/egreso ahora priorizan el campo canÃƒÆ’Ã‚Â³nico oculto (`gmFechaHoraIngreso`/`gmFechaHoraEgreso`) para evitar falsos positivos en controles separados; en alta de honorarios se reemplaza `form.submit()` por `requestSubmit()` (con fallback) para no saltar bloqueos; se incrementa `staticVersion` a `medident-static-v13`.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n manual en navegador con hard refresh (Ctrl+F5) en GM y Emergencia para confirmar modales en casos sin ingreso/sin egreso.
 
 ### 2026-04-20 - Notas operatorias PDF: confirmacion de adjuntos restaurada y exporte coherente
 - Objetivo: restaurar la pregunta al exportar PDF desde Notas Operatorias cuando existen adjuntos, y asegurar que la opcion elegida tenga efecto real.
@@ -492,20 +506,20 @@ Historico mensual: `docs/bitacora-archivo/`.
 ### 2026-04-19 - Notas operatorias: equipo quirurgico dinamico y PDF alineado por encabezado
 - Objetivo: ampliar captura operativa de equipo quirurgico y corregir consistencia de impresion PDF por seccion.
 - Archivos tocados: `CirugiasController`, `HabitacionNotasOperatoriasController`, `NotaOperatoriaCuentaService`, entidades `CalProcedimiento` y `NotaOperatoriaCuenta`, templates `cirugias/ver.html` y `gastos-medicos/habitaciones/notas-cuenta.html`, migracion `NotaOperatoriaEquipoQuirurgicoMigration`.
-- Decisiones: se agregan campos dinamicos para Cirujano/Ayudante/AnestesiÃƒÂ³logo/Instrumentista/Circulante con controles `+`/`x` pequenos apilados a la derecha (verde oscuro y rojo); se persisten como texto multilinea en `equipo_*`; PDF incorpora bloque de equipo, corrige etiquetas con acentos (`aÃƒÂ±os`, `EvoluciÃƒÂ³n`, `QuirÃƒÂºrgico`, `TÃƒÂ­tulo`) y omite secciones de entradas guardadas sin datos.
+- Decisiones: se agregan campos dinamicos para Cirujano/Ayudante/AnestesiÃƒÆ’Ã‚Â³logo/Instrumentista/Circulante con controles `+`/`x` pequenos apilados a la derecha (verde oscuro y rojo); se persisten como texto multilinea en `equipo_*`; PDF incorpora bloque de equipo, corrige etiquetas con acentos (`aÃƒÆ’Ã‚Â±os`, `EvoluciÃƒÆ’Ã‚Â³n`, `QuirÃƒÆ’Ã‚Âºrgico`, `TÃƒÆ’Ã‚Â­tulo`) y omite secciones de entradas guardadas sin datos.
 - Pendientes: validacion funcional en UI para multiples filas por rol y revision visual de PDF con casos reales de hospitalizacion y cirugia directa.
 
-### 2026-04-19 - Notas de evoluciÃƒÂ³n: exportaciÃƒÂ³n PDF solo con entradas guardadas y opciÃƒÂ³n de imÃƒÂ¡genes
-- Objetivo: al exportar desde Notas de EvoluciÃƒÂ³n, imprimir solo entradas guardadas de evoluciÃƒÂ³n y permitir incluir imÃƒÂ¡genes adjuntas solo cuando existan.
+### 2026-04-19 - Notas de evoluciÃƒÆ’Ã‚Â³n: exportaciÃƒÆ’Ã‚Â³n PDF solo con entradas guardadas y opciÃƒÆ’Ã‚Â³n de imÃƒÆ’Ã‚Â¡genes
+- Objetivo: al exportar desde Notas de EvoluciÃƒÆ’Ã‚Â³n, imprimir solo entradas guardadas de evoluciÃƒÆ’Ã‚Â³n y permitir incluir imÃƒÆ’Ã‚Â¡genes adjuntas solo cuando existan.
 - Archivos tocados: `CirugiasController`, `HabitacionNotasOperatoriasController`, `templates/gastos-medicos/habitaciones/notas-evolucion-cuenta.html`.
-- Decisiones: en PDF general de notas operatorias se elimina la secciÃƒÂ³n duplicada `EvoluciÃƒÂ³n (Nota actual)` y queda solo `EvoluciÃƒÂ³n (Entradas guardadas)`; en Notas de EvoluciÃƒÂ³n se agregan dos botones: `Exportar Notas a PDF` (todo) y `Exportar Notas de EvoluciÃƒÂ³n` (solo evoluciÃƒÂ³n, morado), ambos con modal centrado+blur para incluir imÃƒÂ¡genes ÃƒÂºnicamente cuando existen.
-- Pendientes: validar en QA PDF de evoluciÃƒÂ³n con 0/1/N imÃƒÂ¡genes y confirmar paginaciÃƒÂ³n visual cuando hay muchas imÃƒÂ¡genes.
+- Decisiones: en PDF general de notas operatorias se elimina la secciÃƒÆ’Ã‚Â³n duplicada `EvoluciÃƒÆ’Ã‚Â³n (Nota actual)` y queda solo `EvoluciÃƒÆ’Ã‚Â³n (Entradas guardadas)`; en Notas de EvoluciÃƒÆ’Ã‚Â³n se agregan dos botones: `Exportar Notas a PDF` (todo) y `Exportar Notas de EvoluciÃƒÆ’Ã‚Â³n` (solo evoluciÃƒÆ’Ã‚Â³n, morado), ambos con modal centrado+blur para incluir imÃƒÆ’Ã‚Â¡genes ÃƒÆ’Ã‚Âºnicamente cuando existen.
+- Pendientes: validar en QA PDF de evoluciÃƒÆ’Ã‚Â³n con 0/1/N imÃƒÆ’Ã‚Â¡genes y confirmar paginaciÃƒÆ’Ã‚Â³n visual cuando hay muchas imÃƒÆ’Ã‚Â¡genes.
 
-### 2026-04-19 - PDF notas: normalizaciÃƒÂ³n de tildes y sÃƒÂ­mbolos
-- Objetivo: eliminar mojibake en textos exportados a PDF (acentos, ÃƒÂ± y viÃƒÂ±etas).
+### 2026-04-19 - PDF notas: normalizaciÃƒÆ’Ã‚Â³n de tildes y sÃƒÆ’Ã‚Â­mbolos
+- Objetivo: eliminar mojibake en textos exportados a PDF (acentos, ÃƒÆ’Ã‚Â± y viÃƒÆ’Ã‚Â±etas).
 - Archivos tocados: `CirugiasController`.
-- Decisiones: se normalizan literales del generador PDF usando escapes Unicode (`\u00..`) para evitar dependencia de codificaciÃƒÂ³n del archivo fuente.
-- Pendientes: validaciÃƒÂ³n visual con muestra real de PDF descargado en navegador.
+- Decisiones: se normalizan literales del generador PDF usando escapes Unicode (`\u00..`) para evitar dependencia de codificaciÃƒÆ’Ã‚Â³n del archivo fuente.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual con muestra real de PDF descargado en navegador.
 
 ### 2026-04-18 - Contabilidad: nuevo submodulo Reporte de Gastos Internos
 - Objetivo: incorporar tracker mensual de gastos internos del hospital, con registro de items y exportaciones institucionales.
@@ -593,7 +607,7 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 
 ### 2026-04-19 - Notas Operatorias/Evolucion: correccion de mojibake en exportes PDF
-- Objetivo: corregir definitivamente acentos, tildes, ÃƒÂ± y simbolos corruptos que estaban saliendo peor en PDF/Excel de notas.
+- Objetivo: corregir definitivamente acentos, tildes, ÃƒÆ’Ã‚Â± y simbolos corruptos que estaban saliendo peor en PDF/Excel de notas.
 - Archivos tocados: src/main/java/com/medident/medident/controllers/CirugiasController.java.
 - Decisiones: se normalizaron literales criticos con escapes Unicode Java (\u00ed, \u00f3, \u00f1, \u2022) y se guardo el archivo en UTF-8 sin BOM para evitar regresiones por codificacion.
 - Pendientes: validacion visual final con casos reales en ambos botones de exportacion (completo y solo evolucion).
@@ -619,72 +633,72 @@ Historico mensual: `docs/bitacora-archivo/`.
 ### 2026-04-21 - Auditoria (General): ajuste de columnas y legibilidad en tabla
 - Objetivo: optimizar lectura operativa en la grilla de auditoria priorizando espacio para Resumen y alineacion visual consistente.
 - Archivos tocados: `src/main/resources/templates/general/auditoria.html`.
-- Decisiones: en "Registro afectado" se normaliza etiqueta para mostrar solo nombre de habitacion (removiendo duplicado "HabitaciÃƒÂ³n HabitaciÃƒÂ³n" y sufijo de id `(#...)`); se recentran encabezados/datos de "Fecha y hora" y "Detalle"; boton "Ver detalle" queda centrado; se redistribuyen anchos de columnas para hacer mas estrechas Fecha/Estado y ampliar Resumen.
+- Decisiones: en "Registro afectado" se normaliza etiqueta para mostrar solo nombre de habitacion (removiendo duplicado "HabitaciÃƒÆ’Ã‚Â³n HabitaciÃƒÆ’Ã‚Â³n" y sufijo de id `(#...)`); se recentran encabezados/datos de "Fecha y hora" y "Detalle"; boton "Ver detalle" queda centrado; se redistribuyen anchos de columnas para hacer mas estrechas Fecha/Estado y ampliar Resumen.
 - Pendientes: validacion visual en navegador con distintos largos de texto para confirmar que no haya truncamientos no deseados.
 
-### 2026-04-21 - GM/Emergencia: navegaciÃƒÂ³n lateral por secciones y ampliaciÃƒÂ³n de listados a 15
-- Objetivo: reducir scroll manual en cuentas largas con acceso rÃƒÂ¡pido por secciones y mejorar visibilidad/selecciÃƒÂ³n de items frecuentes en farmacia e insumos.
+### 2026-04-21 - GM/Emergencia: navegaciÃƒÆ’Ã‚Â³n lateral por secciones y ampliaciÃƒÆ’Ã‚Â³n de listados a 15
+- Objetivo: reducir scroll manual en cuentas largas con acceso rÃƒÆ’Ã‚Â¡pido por secciones y mejorar visibilidad/selecciÃƒÆ’Ã‚Â³n de items frecuentes en farmacia e insumos.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: se agrega sidebar derecho fijo con botones por secciÃƒÂ³n (estado activo dinÃƒÂ¡mico por scroll + click), se mantiene compatibilidad con tabs superiores existentes, se amplÃƒÂ­a a 15 el despliegue inicial en Farmacia Global/Farmacia al PÃƒÂºblico/HospitalizaciÃƒÂ³n e insumos, y se agrega contenedor con scroll vertical visible para la tabla de items agregados en Farmacia Global.
-- Pendientes: validaciÃƒÂ³n visual en navegador desktop/mÃƒÂ³vil para confirmar superposiciÃƒÂ³n nula del sidebar y fluidez del resaltado activo en scroll prolongado.
+- Decisiones: se agrega sidebar derecho fijo con botones por secciÃƒÆ’Ã‚Â³n (estado activo dinÃƒÆ’Ã‚Â¡mico por scroll + click), se mantiene compatibilidad con tabs superiores existentes, se amplÃƒÆ’Ã‚Â­a a 15 el despliegue inicial en Farmacia Global/Farmacia al PÃƒÆ’Ã‚Âºblico/HospitalizaciÃƒÆ’Ã‚Â³n e insumos, y se agrega contenedor con scroll vertical visible para la tabla de items agregados en Farmacia Global.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual en navegador desktop/mÃƒÆ’Ã‚Â³vil para confirmar superposiciÃƒÆ’Ã‚Â³n nula del sidebar y fluidez del resaltado activo en scroll prolongado.
 
 ### 2026-04-21 - GM/Emergencia: criterio server-side deterministico por frecuencia real para top de farmacia/insumos
-- Objetivo: mover al backend el criterio de priorizacion para que los listados iniciales de Farmacia Global/Farmacia al PÃƒÂºblico/HospitalizaciÃƒÂ³n e insumos sean estables y basados en uso real.
+- Objetivo: mover al backend el criterio de priorizacion para que los listados iniciales de Farmacia Global/Farmacia al PÃƒÆ’Ã‚Âºblico/HospitalizaciÃƒÆ’Ã‚Â³n e insumos sean estables y basados en uso real.
 - Archivos tocados: `src/main/java/com/medident/medident/repositories/MedicamentoRepository.java`, `src/main/java/com/medident/medident/services/GmFarmaciaInternaService.java`, `src/main/java/com/medident/medident/controllers/GmFarmaciaInternaApiController.java`, `src/main/java/com/medident/medident/controllers/EmFarmaciaExternaApiController.java`, `src/main/java/com/medident/medident/repositories/InsumoRepository.java`, `src/main/java/com/medident/medident/services/InsumoService.java`, `src/main/java/com/medident/medident/controllers/InsumoApiController.java`.
 - Decisiones: farmacia interna/publica ahora se ordena por suma historica de cantidad consumida/vendida (subquery sobre `VentaFarmaciaDetalle`) con desempate por nombre; insumos se ordenan por frecuencia acumulada de historico GM (`insumosDetalleJson`) + cuentas activas GM/EM (`cargosExtras` tipo `INSUMO`) y desempate deterministico por titulo/id; los endpoints API de insumos y farmacia elevan limite a 15.
 - Pendientes: validacion funcional en navegador con datos reales para confirmar que el top refleja patron operativo esperado por clinica y ajustar ventana temporal si se requiere (actual 18 meses en insumos).
 
-### 2026-04-21 - GM/Emergencia: navegaciÃƒÂ³n superior sticky (sin sidebar) y botÃƒÂ³n limpiar con icono
-- Objetivo: recuperar espacio horizontal eliminando sidebar, mantener navegaciÃƒÂ³n rÃƒÂ¡pida desde hipervÃƒÂ­nculos superiores y mejorar acciÃƒÂ³n de limpieza con iconografÃƒÂ­a compacta.
+### 2026-04-21 - GM/Emergencia: navegaciÃƒÆ’Ã‚Â³n superior sticky (sin sidebar) y botÃƒÆ’Ã‚Â³n limpiar con icono
+- Objetivo: recuperar espacio horizontal eliminando sidebar, mantener navegaciÃƒÆ’Ã‚Â³n rÃƒÆ’Ã‚Â¡pida desde hipervÃƒÆ’Ã‚Â­nculos superiores y mejorar acciÃƒÆ’Ã‚Â³n de limpieza con iconografÃƒÆ’Ã‚Â­a compacta.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: se retira sidebar lateral; la barra de hipervÃƒÂ­nculos superior pasa a contenedor `sticky` con estilo activo/inactivo institucional (activo verde oscuro con texto blanco, inactivo blanco con contorno verde grueso), animaciÃƒÂ³n hover y estado activo sincronizado por scroll + click con offset por altura sticky para evitar secciones tapadas; botÃƒÂ³n superior `Limpiar habitaciÃƒÂ³n` cambia a versiÃƒÂ³n circular rojo oscuro con icono de escoba y `aria-label`/`title` de accesibilidad.
-- Pendientes: validaciÃƒÂ³n visual final en navegador con distintas resoluciones para calibrar con precisiÃƒÂ³n la distancia `top` del sticky respecto al header global.
+- Decisiones: se retira sidebar lateral; la barra de hipervÃƒÆ’Ã‚Â­nculos superior pasa a contenedor `sticky` con estilo activo/inactivo institucional (activo verde oscuro con texto blanco, inactivo blanco con contorno verde grueso), animaciÃƒÆ’Ã‚Â³n hover y estado activo sincronizado por scroll + click con offset por altura sticky para evitar secciones tapadas; botÃƒÆ’Ã‚Â³n superior `Limpiar habitaciÃƒÆ’Ã‚Â³n` cambia a versiÃƒÆ’Ã‚Â³n circular rojo oscuro con icono de escoba y `aria-label`/`title` de accesibilidad.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual final en navegador con distintas resoluciones para calibrar con precisiÃƒÆ’Ã‚Â³n la distancia `top` del sticky respecto al header global.
 
-### 2026-04-21 - GM/Emergencia: encabezado sticky completo y correcciÃƒÂ³n de hipervÃƒÂ­nculos por scroll/click
-- Objetivo: fijar el bloque superior completo (tÃƒÂ­tulo + acciones + navegaciÃƒÂ³n), recuperar navegaciÃƒÂ³n funcional por anclas y depurar espacio en Emergencia.
+### 2026-04-21 - GM/Emergencia: encabezado sticky completo y correcciÃƒÆ’Ã‚Â³n de hipervÃƒÆ’Ã‚Â­nculos por scroll/click
+- Objetivo: fijar el bloque superior completo (tÃƒÆ’Ã‚Â­tulo + acciones + navegaciÃƒÆ’Ã‚Â³n), recuperar navegaciÃƒÆ’Ã‚Â³n funcional por anclas y depurar espacio en Emergencia.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: se convierte en sticky el encabezado completo solicitado; los hipervÃƒÂ­nculos superiores vuelven a navegaciÃƒÂ³n nativa por ancla (sin bloqueo de click) y el estado activo se sincroniza con `scroll/hash`; se agrega `scroll-margin-top` en secciones para compensar el sticky; en Emergencia se elimina el hipervÃƒÂ­nculo `Encamamiento` de la barra superior.
-- Pendientes: validaciÃƒÂ³n visual en navegador con scroll largo para confirmar offsets exactos del sticky segÃƒÂºn resoluciÃƒÂ³n.
+- Decisiones: se convierte en sticky el encabezado completo solicitado; los hipervÃƒÆ’Ã‚Â­nculos superiores vuelven a navegaciÃƒÆ’Ã‚Â³n nativa por ancla (sin bloqueo de click) y el estado activo se sincroniza con `scroll/hash`; se agrega `scroll-margin-top` en secciones para compensar el sticky; en Emergencia se elimina el hipervÃƒÆ’Ã‚Â­nculo `Encamamiento` de la barra superior.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual en navegador con scroll largo para confirmar offsets exactos del sticky segÃƒÆ’Ã‚Âºn resoluciÃƒÆ’Ã‚Â³n.
 
-### 2026-04-23 - GM/Emergencia/Laboratorios/Pacientes: ajuste de encabezado, top de laboratorios y bÃƒÂºsqueda por Enter
-- Objetivo: eliminar duplicaciÃƒÂ³n de texto en encabezado de habitaciÃƒÂ³n, actualizar laboratorios a top 10 por uso y quitar la bÃƒÂºsqueda en vivo del listado de pacientes para evitar recargas por cada tecla.
+### 2026-04-23 - GM/Emergencia/Laboratorios/Pacientes: ajuste de encabezado, top de laboratorios y bÃƒÆ’Ã‚Âºsqueda por Enter
+- Objetivo: eliminar duplicaciÃƒÆ’Ã‚Â³n de texto en encabezado de habitaciÃƒÆ’Ã‚Â³n, actualizar laboratorios a top 10 por uso y quitar la bÃƒÆ’Ã‚Âºsqueda en vivo del listado de pacientes para evitar recargas por cada tecla.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/pacientes/lista.html`, `src/main/java/com/medident/medident/controllers/LaboratorioApiController.java`, `src/main/java/com/medident/medident/services/LaboratorioService.java`.
-- Decisiones: el tÃƒÂ­tulo ahora muestra solo el nombre limpio de habitaciÃƒÂ³n (sin prefijo duplicado `Habitacion`); en GM/Emergencia se sube de 5 a 10 el despliegue inicial/render de laboratorios; se implementa `LaboratorioService` con orden determinÃƒÂ­stico por uso real (histÃƒÂ³rico + cuentas activas GM/EM) y lÃƒÂ­mite 10 en API; en Pacientes se elimina el debounce/input listener para mantener bÃƒÂºsqueda solo con Enter (submit del formulario).
-- Pendientes: validaciÃƒÂ³n manual en UI de GM/Emergencia para confirmar que el top inicial de laboratorios refleja prioridades operativas esperadas por clÃƒÂ­nica.
+- Decisiones: el tÃƒÆ’Ã‚Â­tulo ahora muestra solo el nombre limpio de habitaciÃƒÆ’Ã‚Â³n (sin prefijo duplicado `Habitacion`); en GM/Emergencia se sube de 5 a 10 el despliegue inicial/render de laboratorios; se implementa `LaboratorioService` con orden determinÃƒÆ’Ã‚Â­stico por uso real (histÃƒÆ’Ã‚Â³rico + cuentas activas GM/EM) y lÃƒÆ’Ã‚Â­mite 10 en API; en Pacientes se elimina el debounce/input listener para mantener bÃƒÆ’Ã‚Âºsqueda solo con Enter (submit del formulario).
+- Pendientes: validaciÃƒÆ’Ã‚Â³n manual en UI de GM/Emergencia para confirmar que el top inicial de laboratorios refleja prioridades operativas esperadas por clÃƒÆ’Ã‚Â­nica.
 
 ### 2026-04-23 - Dev local: Supabase queda desactivado por perfil aunque existan variables globales
-- Objetivo: evitar caÃƒÂ­da de arranque en entorno `dev` por variables `SUPABASE_*` globales del sistema, manteniendo Supabase exclusivo de producciÃƒÂ³n.
+- Objetivo: evitar caÃƒÆ’Ã‚Â­da de arranque en entorno `dev` por variables `SUPABASE_*` globales del sistema, manteniendo Supabase exclusivo de producciÃƒÆ’Ã‚Â³n.
 - Archivos tocados: `src/main/java/com/medident/medident/config/SupabaseConfig.java`.
-- Decisiones: en `supabaseRestClient(...)` se fuerza `supabase.storage.enabled=false` cuando el perfil activo es `dev`; ademÃƒÂ¡s, el `RestClient` en modo storage desactivado se construye sin headers de Supabase y con base URL segura por defecto (`http://localhost`) para evitar NPE por `supabase.url` ausente.
+- Decisiones: en `supabaseRestClient(...)` se fuerza `supabase.storage.enabled=false` cuando el perfil activo es `dev`; ademÃƒÆ’Ã‚Â¡s, el `RestClient` en modo storage desactivado se construye sin headers de Supabase y con base URL segura por defecto (`http://localhost`) para evitar NPE por `supabase.url` ausente.
 - Pendientes: validar en IntelliJ (perfil `dev`) que el arranque ya no falle por `supabase.storage.bucket.*` aunque haya variables `SUPABASE_*` en el entorno de usuario.
 
 ### 2026-04-24 - Paciente registrado: scroll invisible en listas de coincidencias (GM, Emergencia, Nueva Consulta, Nuevo Procedimiento)
-- Objetivo: habilitar desplazamiento cuando hay muchas coincidencias al buscar paciente registrado, manteniendo la barra de scroll oculta para preservar el diseÃƒÂ±o.
+- Objetivo: habilitar desplazamiento cuando hay muchas coincidencias al buscar paciente registrado, manteniendo la barra de scroll oculta para preservar el diseÃƒÆ’Ã‚Â±o.
 - Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/citas/nueva-consulta.html`, `src/main/resources/templates/citas/nuevo-procedimiento.html`.
 - Decisiones: en los paneles de sugerencias de paciente (`.gm-ac-panel`, `.ac-list`, `.suggest-list`) se reemplaza `overflow` bloqueante por `overflow-y:auto` + `overflow-x:hidden` y se aplica ocultamiento cross-browser de barra (`scrollbar-width:none`, `-ms-overflow-style:none`, `::-webkit-scrollbar{width:0;height:0}`) para mantener scroll funcional sin barra visible.
-- Pendientes: validaciÃƒÂ³n manual en UI con bÃƒÂºsquedas de 6+ coincidencias (ej. "Sebastian") en los cuatro flujos para confirmar comportamiento consistente con mouse wheel/touchpad/tÃƒÂ¡ctil.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n manual en UI con bÃƒÆ’Ã‚Âºsquedas de 6+ coincidencias (ej. "Sebastian") en los cuatro flujos para confirmar comportamiento consistente con mouse wheel/touchpad/tÃƒÆ’Ã‚Â¡ctil.
 
-### 2026-04-24 - Consultas: acciÃƒÂ³n "Paciente" renombrada a "Atencion" con estilo azul marino
-- Objetivo: ajustar la acciÃƒÂ³n por fila en el mÃƒÂ³dulo de Consultas para que el acceso al expediente/atenciÃƒÂ³n del paciente use la etiqueta "Atencion" con identidad visual solicitada (azul marino + texto blanco).
+### 2026-04-24 - Consultas: acciÃƒÆ’Ã‚Â³n "Paciente" renombrada a "Atencion" con estilo azul marino
+- Objetivo: ajustar la acciÃƒÆ’Ã‚Â³n por fila en el mÃƒÆ’Ã‚Â³dulo de Consultas para que el acceso al expediente/atenciÃƒÆ’Ã‚Â³n del paciente use la etiqueta "Atencion" con identidad visual solicitada (azul marino + texto blanco).
 - Archivos tocados: `src/main/resources/templates/citas/consultas.html`.
-- Decisiones: se renombra el texto del enlace de acciÃƒÂ³n de `Paciente` a `Atencion`; se agrega clase dedicada `.action-link-atencion` con fondo/borde `#0b1f3f`, texto blanco y hover `#0a1830`, manteniendo `Editar` y eliminar sin cambios.
-- Pendientes: validaciÃƒÂ³n visual en lista de consultas para confirmar contraste/legibilidad en escritorio y mÃƒÂ³vil.
+- Decisiones: se renombra el texto del enlace de acciÃƒÆ’Ã‚Â³n de `Paciente` a `Atencion`; se agrega clase dedicada `.action-link-atencion` con fondo/borde `#0b1f3f`, texto blanco y hover `#0a1830`, manteniendo `Editar` y eliminar sin cambios.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual en lista de consultas para confirmar contraste/legibilidad en escritorio y mÃƒÆ’Ã‚Â³vil.
 
 ### 2026-04-27 - GM/Emergencia: campo manual de Dr. asignado y ajuste compacto en tarjetas
-- Objetivo: agregar `Dr. asignado` en el bloque de paciente de Gastos MÃƒÂ©dicos y Emergencia, hacerlo visible en tarjetas de habitaciones y subir un poco la altura de `Plan de Tratamiento`.
+- Objetivo: agregar `Dr. asignado` en el bloque de paciente de Gastos MÃƒÆ’Ã‚Â©dicos y Emergencia, hacerlo visible en tarjetas de habitaciones y subir un poco la altura de `Plan de Tratamiento`.
 - Archivos tocados: `src/main/java/com/medident/medident/model/GmHabitacion.java`, `src/main/java/com/medident/medident/model/EmHabitacion.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`, `src/main/resources/templates/gastos-medicos/habitaciones/lista.html`, `src/main/resources/templates/emergencia/lista.html`.
-- Decisiones: `doctorAsignado` se persiste como texto manual en ambas entidades, viaja por submit normal y autoguardado junto con diagnÃƒÂ³stico/plan; en detalle se ubica debajo de DiagnÃƒÂ³stico y `Plan de Tratamiento` sube a `rows=3` con altura mÃƒÂ­nima; en las tarjetas se compacta la primera fila para mostrar `Estado | Dr.` sin aumentar tamaÃƒÂ±o del card, usando truncado para nombres largos.
-- Pendientes: validaciÃƒÂ³n visual/manual en navegador de ambos mÃƒÂ³dulos para confirmar que la fila `Estado | Dr.` mantiene orden y no desborda con nombres extensos.
-### 2026-04-27 - PDF institucional: verde y azul mÃƒÂ¡s pÃƒÂ¡lidos para impresiÃƒÂ³n
-- Objetivo: suavizar los tonos principales de exportaciÃƒÂ³n PDF para mejorar legibilidad y resultado en impresora sin romper la identidad institucional.
+- Decisiones: `doctorAsignado` se persiste como texto manual en ambas entidades, viaja por submit normal y autoguardado junto con diagnÃƒÆ’Ã‚Â³stico/plan; en detalle se ubica debajo de DiagnÃƒÆ’Ã‚Â³stico y `Plan de Tratamiento` sube a `rows=3` con altura mÃƒÆ’Ã‚Â­nima; en las tarjetas se compacta la primera fila para mostrar `Estado | Dr.` sin aumentar tamaÃƒÆ’Ã‚Â±o del card, usando truncado para nombres largos.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual/manual en navegador de ambos mÃƒÆ’Ã‚Â³dulos para confirmar que la fila `Estado | Dr.` mantiene orden y no desborda con nombres extensos.
+### 2026-04-27 - PDF institucional: verde y azul mÃƒÆ’Ã‚Â¡s pÃƒÆ’Ã‚Â¡lidos para impresiÃƒÆ’Ã‚Â³n
+- Objetivo: suavizar los tonos principales de exportaciÃƒÆ’Ã‚Â³n PDF para mejorar legibilidad y resultado en impresora sin romper la identidad institucional.
 - Archivos tocados: `src/main/java/com/medident/medident/services/pdf/PdfEstiloInstitucional.java`, `src/main/java/com/medident/medident/controllers/ContabilidadController.java`, `src/main/java/com/medident/medident/controllers/CirugiasController.java`.
-- Decisiones: se aclaran los colores base `COLOR_BANNER` y `COLOR_HEADER_TABLA` junto con su borde institucional; ademÃƒÂ¡s, Contabilidad y CirugÃƒÂ­as dejan de usar valores RGB duros para reutilizar la paleta centralizada y mantener consistencia entre exportables.
-- Pendientes: validaciÃƒÂ³n visual con 1-2 PDFs reales impresos o en vista previa para confirmar que el contraste siga siendo cÃƒÂ³modo con texto blanco.
-### 2026-05-04 - GM/Emergencia: listas unificadas con dÃ­a/hora real por item y botones verdes de agregado
-- Objetivo: unificar el patrÃ³n visual de listas agregadas en GM y Emergencia para Farmacia Global, Farmacia al PÃºblico, HospitalizaciÃ³n/Insumos, Laboratorios y Honorarios, mostrando `dÃ­a | hora | detalle` por fila y mejorando la legibilidad operativa.
+- Decisiones: se aclaran los colores base `COLOR_BANNER` y `COLOR_HEADER_TABLA` junto con su borde institucional; ademÃƒÆ’Ã‚Â¡s, Contabilidad y CirugÃƒÆ’Ã‚Â­as dejan de usar valores RGB duros para reutilizar la paleta centralizada y mantener consistencia entre exportables.
+- Pendientes: validaciÃƒÆ’Ã‚Â³n visual con 1-2 PDFs reales impresos o en vista previa para confirmar que el contraste siga siendo cÃƒÆ’Ã‚Â³modo con texto blanco.
+### 2026-05-04 - GM/Emergencia: listas unificadas con dÃƒÂ­a/hora real por item y botones verdes de agregado
+- Objetivo: unificar el patrÃƒÂ³n visual de listas agregadas en GM y Emergencia para Farmacia Global, Farmacia al PÃƒÂºblico, HospitalizaciÃƒÂ³n/Insumos, Laboratorios y Honorarios, mostrando `dÃƒÂ­a | hora | detalle` por fila y mejorando la legibilidad operativa.
 - Archivos tocados: `src/main/java/com/medident/medident/model/GmHabitacion.java`, `src/main/java/com/medident/medident/model/EmHabitacion.java`, `src/main/java/com/medident/medident/model/GmHonorarioMedicoItem.java`, `src/main/java/com/medident/medident/model/EmHonorarioMedicoItem.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
-- Decisiones: `CargoExtra` y `HonorarioMedicoItem` ahora guardan `fechaAgregado` real al crear registros nuevos; Farmacia reutiliza su timestamp existente; controllers exponen mapas de `dia/hora` con fallback legacy uniforme (`Sin fecha`, `--:--`) sin inventar fechas histÃ³ricas; las tablas mantienen compatibilidad pero convierten la primera columna en un bloque visual consistente con mini-tÃ­tulo del dÃ­a, hora y separador `|`; los botones de agregar/seleccionar adoptan clase dedicada verde claro con borde verde oscuro para no contaminar otros `btn-primary`.
-- Pendientes: validaciÃ³n manual en navegador de ambas pantallas para confirmar alineaciÃ³n vertical del separador, lectura de filas antiguas sin timestamp y consistencia visual de botones verdes en escritorio/mÃ³vil.
+- Decisiones: `CargoExtra` y `HonorarioMedicoItem` ahora guardan `fechaAgregado` real al crear registros nuevos; Farmacia reutiliza su timestamp existente; controllers exponen mapas de `dia/hora` con fallback legacy uniforme (`Sin fecha`, `--:--`) sin inventar fechas histÃƒÂ³ricas; las tablas mantienen compatibilidad pero convierten la primera columna en un bloque visual consistente con mini-tÃƒÂ­tulo del dÃƒÂ­a, hora y separador `|`; los botones de agregar/seleccionar adoptan clase dedicada verde claro con borde verde oscuro para no contaminar otros `btn-primary`.
+- Pendientes: validaciÃƒÂ³n manual en navegador de ambas pantallas para confirmar alineaciÃƒÂ³n vertical del separador, lectura de filas antiguas sin timestamp y consistencia visual de botones verdes en escritorio/mÃƒÂ³vil.
 
 
 
@@ -695,51 +709,51 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: validacion visual de UX en la tabla cuando se activa "Categoria (Subtotal activo)" para confirmar preferencia operativa del equipo contable.
 
-### 2026-05-12 - Historial financiero por habitación: recuperación de acciones, método de pago y agrupación correcta por habitación
-- Objetivo: corregir regresión visual/funcional donde no aparecían acciones (restaurar/eliminar), el método de pago y los encabezados por habitación quedaban separados de sus pacientes.
+### 2026-05-12 - Historial financiero por habitaciÃ³n: recuperaciÃ³n de acciones, mÃ©todo de pago y agrupaciÃ³n correcta por habitaciÃ³n
+- Objetivo: corregir regresiÃ³n visual/funcional donde no aparecÃ­an acciones (restaurar/eliminar), el mÃ©todo de pago y los encabezados por habitaciÃ³n quedaban separados de sus pacientes.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/historial/lista.html`.
-- Decisiones: se repone `esAdmin` en el `Model` para habilitar render de acciones de eliminación en UI; el filtro por habitación ahora consulta cobros/resúmenes con IDs de fallback (caso mapeo de habitación de emergencia) para evitar vacíos al seleccionar una habitación específica; `formatMetodoPagoLabel` normaliza etiquetas (`Efectivo`, `Tarjeta`, `Transferencia`, `Mixto`) para que la tabla de pagos pinte correctamente; en la vista, el encabezado de habitación y sus pacientes/cobros se renderizan dentro del mismo ciclo para evitar que los títulos aparezcan agrupados arriba y las filas aparte.
-- Pendientes: validación visual en producción en ambos modos (`todas` y habitación específica) para confirmar que cuentas históricas antiguas sin `resumenUuid` mantengan al menos acción PDF y método de pago cuando exista cobro asociado.
+- Decisiones: se repone `esAdmin` en el `Model` para habilitar render de acciones de eliminaciÃ³n en UI; el filtro por habitaciÃ³n ahora consulta cobros/resÃºmenes con IDs de fallback (caso mapeo de habitaciÃ³n de emergencia) para evitar vacÃ­os al seleccionar una habitaciÃ³n especÃ­fica; `formatMetodoPagoLabel` normaliza etiquetas (`Efectivo`, `Tarjeta`, `Transferencia`, `Mixto`) para que la tabla de pagos pinte correctamente; en la vista, el encabezado de habitaciÃ³n y sus pacientes/cobros se renderizan dentro del mismo ciclo para evitar que los tÃ­tulos aparezcan agrupados arriba y las filas aparte.
+- Pendientes: validaciÃ³n visual en producciÃ³n en ambos modos (`todas` y habitaciÃ³n especÃ­fica) para confirmar que cuentas histÃ³ricas antiguas sin `resumenUuid` mantengan al menos acciÃ³n PDF y mÃ©todo de pago cuando exista cobro asociado.
 
-### 2026-05-12 - Backup General: flujo simplificado local con restauración desde carpeta y doble confirmación
-- Objetivo: reducir complejidad operativa del submódulo dejando un flujo directo: generar backup, descargar a computadora local y restaurar desde archivos locales cuando sea necesario.
+### 2026-05-12 - Backup General: flujo simplificado local con restauraciÃ³n desde carpeta y doble confirmaciÃ³n
+- Objetivo: reducir complejidad operativa del submÃ³dulo dejando un flujo directo: generar backup, descargar a computadora local y restaurar desde archivos locales cuando sea necesario.
 - Archivos tocados: `src/main/resources/templates/general/backup-general.html`, `src/main/java/com/medident/medident/controllers/GeneralController.java`.
-- Decisiones: se elimina el bloque visual `Estado de conexión`; se conserva generación y descarga de backups por punto; se agrega endpoint `POST /general/backup/restore-local` que acepta archivo `.7z` directo o carpeta de archivos (detectando el `.7z`), ejecuta `restore.ps1` con archivo temporal y exige doble confirmación (`RESTAURAR` y `SI RESTAURAR`); se mantiene opción de restauración completa o solo documentos.
-- Pendientes: validación manual en navegador objetivo de soporte para selección de carpeta (`webkitdirectory`) y confirmación funcional con un backup real reciente.
+- Decisiones: se elimina el bloque visual `Estado de conexiÃ³n`; se conserva generaciÃ³n y descarga de backups por punto; se agrega endpoint `POST /general/backup/restore-local` que acepta archivo `.7z` directo o carpeta de archivos (detectando el `.7z`), ejecuta `restore.ps1` con archivo temporal y exige doble confirmaciÃ³n (`RESTAURAR` y `SI RESTAURAR`); se mantiene opciÃ³n de restauraciÃ³n completa o solo documentos.
+- Pendientes: validaciÃ³n manual en navegador objetivo de soporte para selecciÃ³n de carpeta (`webkitdirectory`) y confirmaciÃ³n funcional con un backup real reciente.
 
 
 - 2026-05-12: Calendario (/citas/calendario) corrige error 500 por LazyInitializationException de Doctor al mapear citas. CitaRepository ahora usa EntityGraph con paciente, doctorAgenda y doctor en findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc para cargar relaciones dentro de la sesion activa. Validado con mvn -q -DskipTests compile OK.
 
-- 2026-05-12: Calendario refuerza fix de LazyInitializationException agregando @Transactional(readOnly=true) en GET /citas/calendario para mantener sesión activa durante el mapeo de Doctor/DoctorAgenda. Compilación: mvn -q -DskipTests compile OK.
+- 2026-05-12: Calendario refuerza fix de LazyInitializationException agregando @Transactional(readOnly=true) en GET /citas/calendario para mantener sesiÃ³n activa durante el mapeo de Doctor/DoctorAgenda. CompilaciÃ³n: mvn -q -DskipTests compile OK.
 
-- 2026-05-12: Hotfix estabilidad post-hardening seguridad para errores 500 por LazyInitializationException en producción: FarmaciaAtencionController /farmacia/atencion se ejecuta en transacción de lectura; PacienteController /pacientes/{id}/historial se ejecuta en transacción readOnly; VentaFarmaciaRepository carga pagosDetalle con EntityGraph en consulta diaria. Compilación: mvn -q -DskipTests compile OK.
+- 2026-05-12: Hotfix estabilidad post-hardening seguridad para errores 500 por LazyInitializationException en producciÃ³n: FarmaciaAtencionController /farmacia/atencion se ejecuta en transacciÃ³n de lectura; PacienteController /pacientes/{id}/historial se ejecuta en transacciÃ³n readOnly; VentaFarmaciaRepository carga pagosDetalle con EntityGraph en consulta diaria. CompilaciÃ³n: mvn -q -DskipTests compile OK.
 
-- 2026-05-12: Hardening integral post-seguridad para eliminar 500 por bloqueos/validaciones y lazy loading: se habilita open-in-view en prod (con override por env), se alinea acceso web de /pacientes/** con roles operativos (MOD_EMERGENCIA_247 y MOD_GASTOS_MEDICOS), y se agrega GlobalExceptionHandler para traducir excepciones de negocio/permisos a 400/401/403/404 en lugar de 500 (JSON en API y redirect con flash en MVC). Compilación: mvn -q -DskipTests compile OK.
+- 2026-05-12: Hardening integral post-seguridad para eliminar 500 por bloqueos/validaciones y lazy loading: se habilita open-in-view en prod (con override por env), se alinea acceso web de /pacientes/** con roles operativos (MOD_EMERGENCIA_247 y MOD_GASTOS_MEDICOS), y se agrega GlobalExceptionHandler para traducir excepciones de negocio/permisos a 400/401/403/404 en lugar de 500 (JSON en API y redirect con flash en MVC). CompilaciÃ³n: mvn -q -DskipTests compile OK.
 
-- 2026-05-12: Ajuste final de GlobalExceptionHandler para manejar NoResourceFoundException como 404 (sin convertir a 500), preservando pruebas de autorización API y evitando falsos positivos de seguridad.
+- 2026-05-12: Ajuste final de GlobalExceptionHandler para manejar NoResourceFoundException como 404 (sin convertir a 500), preservando pruebas de autorizaciÃ³n API y evitando falsos positivos de seguridad.
 
-### 2026-05-12 - Inventario Enfermería: habilita alta directa con botón Nuevo registro
-- Objetivo: permitir crear un ítem nuevo directamente desde Inventario de Enfermería, ya que en la pantalla principal no existía acceso para alta individual.
+### 2026-05-12 - Inventario EnfermerÃ­a: habilita alta directa con botÃ³n Nuevo registro
+- Objetivo: permitir crear un Ã­tem nuevo directamente desde Inventario de EnfermerÃ­a, ya que en la pantalla principal no existÃ­a acceso para alta individual.
 - Archivos tocados: src/main/resources/templates/medicamentos/enfermeria.html, src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java.
-- Decisiones: se agrega botón visible Nuevo registro en acciones de cabecera apuntando a @{/medicamentos/nuevo(tipoFarmacia=)}; la ruta legacy GET /medicamentos/enfermeria/nuevo se deja funcional redirigiendo al flujo estándar (/medicamentos/nuevo?tipoFarmacia=ENFERMERIA) para evitar vista faltante (medicamentos/enfermeria-nuevo).
-- Verificación: ./mvnw.cmd -q -DskipTests compile (OK).
-- Pendientes: validar en UI que el botón abra el formulario y que, al guardar, el nuevo ítem aparezca en el listado de enfermería.
+- Decisiones: se agrega botÃ³n visible Nuevo registro en acciones de cabecera apuntando a @{/medicamentos/nuevo(tipoFarmacia=)}; la ruta legacy GET /medicamentos/enfermeria/nuevo se deja funcional redirigiendo al flujo estÃ¡ndar (/medicamentos/nuevo?tipoFarmacia=ENFERMERIA) para evitar vista faltante (medicamentos/enfermeria-nuevo).
+- VerificaciÃ³n: ./mvnw.cmd -q -DskipTests compile (OK).
+- Pendientes: validar en UI que el botÃ³n abra el formulario y que, al guardar, el nuevo Ã­tem aparezca en el listado de enfermerÃ­a.
 
-### 2026-05-12 - Inventarios padre-hijo: Enfermería y Sala operan desde Uso Interno con importación por plantilla padre
-- Objetivo: convertir Uso Interno en inventario padre operativo y que Enfermería + Sala de Operaciones reciban stock mediante movimientos que descuentan del padre.
+### 2026-05-12 - Inventarios padre-hijo: EnfermerÃ­a y Sala operan desde Uso Interno con importaciÃ³n por plantilla padre
+- Objetivo: convertir Uso Interno en inventario padre operativo y que EnfermerÃ­a + Sala de Operaciones reciban stock mediante movimientos que descuentan del padre.
 - Archivos tocados: src/main/java/com/medident/medident/model/InventarioEnfermeriaItem.java, src/main/java/com/medident/medident/model/InventarioSalaOperaciones.java, src/main/java/com/medident/medident/repositories/InventarioEnfermeriaItemRepository.java, src/main/java/com/medident/medident/repositories/InventarioSalaOperacionesRepository.java, src/main/java/com/medident/medident/config/InventarioPadreHijoMigration.java, src/main/java/com/medident/medident/services/InventarioPadreHijoService.java, src/main/java/com/medident/medident/controllers/InventarioEnfermeriaController.java, src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesController.java, src/main/resources/templates/inventario-sala-operaciones/interna.html.
-- Decisiones: se agrega vínculo fijo parent_medicamento_id en hijos (migración Java idempotente); gregar/sumar en Enfermería y gregar-stock en Sala descuentan stock desde padre; suggest de Enfermería busca en Uso Interno.
-- Plantillas/importación: 	emplate-excel en Enfermería y Sala ahora se basa en inventario padre con columnas Padre ID | Nombre | Presentación | Disponible en Uso Interno | Cantidad para hijo; importación procesa filas válidas y omite inválidas, con resumen de procesadas/aplicadas/error.
-- Errores: se habilita descarga de no importados en Sala (/inventario/sala-operaciones/no-importados-excel) y se conserva en Enfermería, incluyendo fila, nombre, presentación, cantidad y motivo.
-- Verificación: ./mvnw.cmd -q -DskipTests compile (OK).
+- Decisiones: se agrega vÃ­nculo fijo parent_medicamento_id en hijos (migraciÃ³n Java idempotente); gregar/sumar en EnfermerÃ­a y gregar-stock en Sala descuentan stock desde padre; suggest de EnfermerÃ­a busca en Uso Interno.
+- Plantillas/importaciÃ³n: 	emplate-excel en EnfermerÃ­a y Sala ahora se basa en inventario padre con columnas Padre ID | Nombre | PresentaciÃ³n | Disponible en Uso Interno | Cantidad para hijo; importaciÃ³n procesa filas vÃ¡lidas y omite invÃ¡lidas, con resumen de procesadas/aplicadas/error.
+- Errores: se habilita descarga de no importados en Sala (/inventario/sala-operaciones/no-importados-excel) y se conserva en EnfermerÃ­a, incluyendo fila, nombre, presentaciÃ³n, cantidad y motivo.
+- VerificaciÃ³n: ./mvnw.cmd -q -DskipTests compile (OK).
 - Pendientes: validar flujo UI completo en ambos hijos (nuevo registro/manual + importar en modos Agregar/Sustituir) con casos de stock insuficiente y revisar textos UTF-8 visibles en modales.
 
-### 2026-05-12 - Backup General: ZIP estructurado nativo en Java (sin PowerShell) con restauración por manifest
-- Objetivo: eliminar dependencia de scripts PowerShell para el flujo web de `General/Backup` y habilitar backup/restauración end-to-end con `.zip` estructurado por módulos.
+### 2026-05-12 - Backup General: ZIP estructurado nativo en Java (sin PowerShell) con restauraciÃ³n por manifest
+- Objetivo: eliminar dependencia de scripts PowerShell para el flujo web de `General/Backup` y habilitar backup/restauraciÃ³n end-to-end con `.zip` estructurado por mÃ³dulos.
 - Archivos tocados: `src/main/java/com/medident/medident/services/GeneralBackupService.java`, `src/main/java/com/medident/medident/controllers/GeneralController.java`, `src/main/resources/templates/general/backup-general.html`.
-- Decisiones: se crea `GeneralBackupService` para generar `BackupGeneralddMMyyyyNoN.zip` en `backupRootLocal/archives`, con `manifest.json` versionado, resumen por módulos y checksum SHA-256 por archivo exportado; se exportan tablas existentes del pack clínico-operativo y, en `Pacientes`, subcarpetas por paciente (`Nombre_Apellido__ID`) con `paciente_bundle.json`; `GeneralController` cambia `POST /general/backup/run` a ejecución nativa Java y `POST /general/backup/restore-local`/`POST /general/backup/restore` a restauración desde ZIP validando manifest y rutas seguras anti path traversal; UI migra de `.7z` a `.zip` y corrige textos con mojibake.
-- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
-- Pendientes: ejecutar prueba funcional en UI (generar, descargar y restaurar ZIP real) y correr gate `codex-security` en sesión con herramientas del plugin disponibles.
+- Decisiones: se crea `GeneralBackupService` para generar `BackupGeneralddMMyyyyNoN.zip` en `backupRootLocal/archives`, con `manifest.json` versionado, resumen por mÃ³dulos y checksum SHA-256 por archivo exportado; se exportan tablas existentes del pack clÃ­nico-operativo y, en `Pacientes`, subcarpetas por paciente (`Nombre_Apellido__ID`) con `paciente_bundle.json`; `GeneralController` cambia `POST /general/backup/run` a ejecuciÃ³n nativa Java y `POST /general/backup/restore-local`/`POST /general/backup/restore` a restauraciÃ³n desde ZIP validando manifest y rutas seguras anti path traversal; UI migra de `.7z` a `.zip` y corrige textos con mojibake.
+- VerificaciÃ³n: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: ejecutar prueba funcional en UI (generar, descargar y restaurar ZIP real) y correr gate `codex-security` en sesiÃ³n con herramientas del plugin disponibles.
 
 ### 2026-05-13 - Backup General: estabilizacion de pool JDBC en produccion
 - Objetivo: eliminar falla recurrente `Failed to obtain JDBC Connection` al ejecutar `General/Backup` en produccion.
@@ -749,3 +763,5 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes: desplegar a produccion y validar ejecucion real de `Ejecutar Backup General Ahora` con generacion y descarga de ZIP.
 
 - 2026-05-14: Inventario Sala de Operaciones corrige listado por clinica en vista principal (filtra por parentMedicamentoId valido y pertenencia a clinica actual), alineando el total con el modelo padre-hijo de Uso Interno/Enfermeria y evitando conteos inflados por registros legacy/globales.
+
+
