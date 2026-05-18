@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-18 - Usuarios: limite de creacion sube de 15 a 20
+- Objetivo: permitir crear usuarios adicionales sin bloquear el alta al alcanzar 15 registros.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/UsuarioController.java`.
+- Decisiones: se actualiza `MAX_USUARIOS` de `15L` a `20L` y se alinea el mensaje de validacion en formulario para mostrar el nuevo limite.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar manualmente en `/usuarios/nuevo` que el bloqueo ocurra al intentar crear el usuario 21.
+
 ### 2026-05-14 - Inventarios: alerta visual en Enfermeria y edicion masiva de minimos en Interna/Publico
 - Objetivo: replicar en Enfermeria el indicador visual de stock bajo y habilitar en Inventario de Uso Interno/Farmacia al Publico la edicion masiva de `Minimo` desde lapiz en encabezado.
 - Archivos tocados: `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/medicamentos/interna.html`, `src/main/resources/templates/medicamentos/publico.html`, `src/main/java/com/medident/medident/controllers/MedicamentoController.java`.
