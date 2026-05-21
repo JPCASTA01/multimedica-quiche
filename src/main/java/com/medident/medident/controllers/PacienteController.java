@@ -1443,7 +1443,7 @@ public class PacienteController {
             List<CobroCuentaHospitalaria> cobrosSinPacienteId = cobroCuentaHospitalariaRepository
                     .findByClinica_IdOrderByFechaHoraDesc(clinicaId)
                     .stream()
-                    .filter(c -> c != null && c.getPacienteId() == null)
+                    .filter(c -> c != null && !Objects.equals(c.getPacienteId(), id))
                     .filter(c -> coincideCobroSinPacienteIdConPaciente(c, paciente))
                     .toList();
 

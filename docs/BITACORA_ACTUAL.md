@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-20 - Pacientes/Historial clinico: incluir cobros cerrados con pacienteId inconsistente
+- Objetivo: corregir el caso donde una cuenta cerrada aparece en historial financiero, pero no en historial clinico del paciente.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/PacienteController.java`.
+- Decisiones: en `/pacientes/{id}/historial`, el fallback de `CobroCuentaHospitalaria` deja de limitarse a `pacienteId == null` y ahora acepta cobros cuyo `pacienteId` no coincide con el paciente actual, siempre que el match por DPI/nombre sea positivo; se mantiene deduplicacion por `id` de cobro.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar manualmente con el expediente de Juan Barrera Zarat que el cierre visible en historial financiero ya aparezca en historial clinico.
+
 ### 2026-05-18 - Usuarios: limite de creacion sube de 15 a 20
 - Objetivo: permitir crear usuarios adicionales sin bloquear el alta al alcanzar 15 registros.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/UsuarioController.java`.
