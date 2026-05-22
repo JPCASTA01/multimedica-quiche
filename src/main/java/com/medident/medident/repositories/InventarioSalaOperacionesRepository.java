@@ -45,4 +45,37 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
     List<InventarioSalaOperaciones> findTop10ByActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(String nombre);
 
     Optional<InventarioSalaOperaciones> findByParentMedicamentoId(Long parentMedicamentoId);
+
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+            order by i.nombre asc
+            """)
+    List<InventarioSalaOperaciones> findAllByClinicaId(@Param("clinicaId") Long clinicaId);
+
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+              and (
+                    lower(i.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.presentacion, '')) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.lote, '')) like lower(concat('%', :q, '%'))
+              )
+            order by i.nombre asc
+            """)
+    List<InventarioSalaOperaciones> buscarEnInventarioPorClinica(@Param("clinicaId") Long clinicaId, @Param("q") String q);
+
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId = :parentMedicamentoId
+              and i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+              )
+            """)
+    Optional<InventarioSalaOperaciones> findByParentMedicamentoIdAndClinicaId(@Param("parentMedicamentoId") Long parentMedicamentoId,
+                                                                               @Param("clinicaId") Long clinicaId);
 }

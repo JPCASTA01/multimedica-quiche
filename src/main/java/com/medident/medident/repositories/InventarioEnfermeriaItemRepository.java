@@ -24,6 +24,16 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
             left join fetch m.proveedor p
+            where m.clinica.id = :clinicaId
+            order by m.nombre asc
+            """)
+    List<InventarioEnfermeriaItem> findAllConMedicamento(@Param("clinicaId") Long clinicaId);
+
+    @Query("""
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            left join fetch m.proveedor p
             where ie.id = :id
             """)
     Optional<InventarioEnfermeriaItem> findByIdConMedicamento(@Param("id") Long id);
@@ -39,7 +49,19 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             """)
     List<InventarioEnfermeriaItem> buscar(@Param("q") String q);
 
-    boolean existsByMedicamento_Id(Long medicamentoId);
+    @Query("""
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            left join fetch m.proveedor p
+            where m.clinica.id = :clinicaId
+              and (lower(m.nombre) like lower(concat('%', :q, '%'))
+               or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%')))
+            order by m.nombre asc
+            """)
+    List<InventarioEnfermeriaItem> buscar(@Param("clinicaId") Long clinicaId, @Param("q") String q);
+
+    boolean existsByMedicamento_IdAndMedicamento_Clinica_Id(Long medicamentoId, Long clinicaId);
 
     Optional<InventarioEnfermeriaItem> findByMedicamento_Id(Long medicamentoId);
 

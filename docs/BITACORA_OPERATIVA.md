@@ -1,5 +1,6 @@
 ﻿# BITACORA_OPERATIVA
 
+- 2026-05-22: Inventarios hijos (Enfermería/Sala) filtran APIs por clínica y sincronizan en tiempo real altas/ediciones/bajas del maestro en Uso Interno sin depender del bootstrap.
 - 2026-05-13: Backup General estabiliza produccion aumentando pool JDBC Hikari (max 1 -> 4) para evitar `Failed to obtain JDBC Connection` al ejecutar respaldo web.
 Objetivo: lectura diaria de bajo costo de tokens.
 - 2026-05-20: Pacientes/Historial clinico recupera cobros cerrados con `pacienteId` inconsistente aplicando fallback por DPI/nombre para alinear con historial financiero.

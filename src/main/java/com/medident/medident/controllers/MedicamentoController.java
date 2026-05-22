@@ -10,6 +10,7 @@ import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.ProveedorRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.services.InventarioPadreHijoService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -56,15 +57,18 @@ public class MedicamentoController {
     private final ProveedorRepository proveedorRepository;
     private final UsuarioRepository usuarioRepository;
     private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
+    private final InventarioPadreHijoService inventarioPadreHijoService;
 
     public MedicamentoController(MedicamentoRepository medicamentoRepository,
                                  ProveedorRepository proveedorRepository,
                                  UsuarioRepository usuarioRepository,
-                                 AlertaStockDescartadaRepository alertaStockDescartadaRepository) {
+                                 AlertaStockDescartadaRepository alertaStockDescartadaRepository,
+                                 InventarioPadreHijoService inventarioPadreHijoService) {
         this.medicamentoRepository = medicamentoRepository;
         this.proveedorRepository = proveedorRepository;
         this.usuarioRepository = usuarioRepository;
         this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
+        this.inventarioPadreHijoService = inventarioPadreHijoService;
     }
 
     @GetMapping
@@ -306,6 +310,7 @@ public class MedicamentoController {
                 }
 
                 medicamentoRepository.save(m);
+                sincronizarEspejosSiInterna(m);
                 limpiarDescarteSiYaNoHayAlerta(m);
             }
 
@@ -352,6 +357,9 @@ public class MedicamentoController {
 
         try {
             limpiarTodasLasAlertasDelMedicamento(medicamento);
+            if (medicamento.getTipoFarmacia() == TipoFarmacia.INTERNA && clinicaId != null) {
+                inventarioPadreHijoService.eliminarEspejosDeMaestroInterno(clinicaId, medicamento.getId());
+            }
             medicamentoRepository.delete(medicamento);
             ra.addFlashAttribute("msgOk", "Medicamento eliminado correctamente.");
         } catch (Exception e) {
@@ -737,6 +745,7 @@ public class MedicamentoController {
         }
 
         medicamentoRepository.save(medicamento);
+        sincronizarEspejosSiInterna(medicamento);
         limpiarTodasLasAlertasDelMedicamento(medicamento);
 
         return redirectPorTipo(tipoFarmacia);
@@ -798,6 +807,11 @@ public class MedicamentoController {
         }
 
         medicamentoRepository.save(actual);
+        if (tipoFarmacia == TipoFarmacia.INTERNA) {
+            sincronizarEspejosSiInterna(actual);
+        } else if (tipoAnterior == TipoFarmacia.INTERNA) {
+            inventarioPadreHijoService.eliminarEspejosDeMaestroInterno(clinicaId, actual.getId());
+        }
 
         if (tipoAnterior != tipoFarmacia) {
             limpiarDescarte(convertirOrigen(tipoAnterior), actual.getId());
@@ -1003,6 +1017,14 @@ public class MedicamentoController {
             case PUBLICO -> "Farmacia al Público";
             case ENFERMERIA -> "Inventario de Enfermería";
         };
+    }
+
+    private void sincronizarEspejosSiInterna(Medicamento medicamento) {
+        if (medicamento == null || medicamento.getId() == null || medicamento.getTipoFarmacia() != TipoFarmacia.INTERNA) {
+            return;
+        }
+        Long clinicaId = medicamento.getClinica() != null ? medicamento.getClinica().getId() : null;
+        inventarioPadreHijoService.sincronizarDesdeMaestroInterno(clinicaId, medicamento.getId());
     }
 
     private String redirectPorTipo(TipoFarmacia tipoFarmacia) {

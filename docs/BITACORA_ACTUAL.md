@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-05-22 - Inventarios hijos: filtros por clínica + sincronización en tiempo real desde Uso Interno
+- Objetivo: eliminar duplicados/arrastre de ítems fuera del inventario actual en APIs de hijos y asegurar espejo inmediato cuando se crea/edita/elimina un maestro en `Uso Interno` sin depender del arranque.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaApiController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesApiController.java`, `src/main/java/com/medident/medident/controllers/MedicamentoController.java`, `src/main/java/com/medident/medident/services/InventarioPadreHijoService.java`, `src/main/java/com/medident/medident/repositories/InventarioEnfermeriaItemRepository.java`, `src/main/java/com/medident/medident/repositories/InventarioSalaOperacionesRepository.java`.
+- Decisiones: APIs de Enfermería/Sala ahora resuelven `clinicaId` del usuario autenticado y listan/buscan solo registros vinculados a la clínica; el servicio padre-hijo deja de buscar por `parentMedicamentoId` global en Sala y usa lookup por clínica; se agregan métodos `sincronizarDesdeMaestroInterno` y `eliminarEspejosDeMaestroInterno`; `MedicamentoController` invoca sincronización en altas/ediciones/importaciones de `INTERNA` y limpieza de espejos al eliminar o mover fuera de `INTERNA`.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar manualmente en UI/API de Habitaciones y Emergencia que ya no aparecen items fuera de clínica y que crear/editar/eliminar en `Uso Interno` refleja de inmediato en Enfermería/Sala.
+
 ### 2026-05-20 - Pacientes/Historial clinico: incluir cobros cerrados con pacienteId inconsistente
 - Objetivo: corregir el caso donde una cuenta cerrada aparece en historial financiero, pero no en historial clinico del paciente.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/PacienteController.java`.

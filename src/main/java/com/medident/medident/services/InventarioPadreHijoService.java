@@ -90,7 +90,7 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("Stock insuficiente en Uso Interno. Disponible: " + disponible);
         }
 
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoId(parentMedicamentoId)
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseGet(() -> {
                     InventarioSalaOperaciones created = new InventarioSalaOperaciones();
                     created.setNombre(parent.getNombre());
@@ -187,7 +187,7 @@ public class InventarioPadreHijoService {
     @Transactional
     public void devolverDesdeSala(Long clinicaId, Long parentMedicamentoId, int cantidad) {
         if (cantidad <= 0) return;
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoId(parentMedicamentoId)
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseThrow(() -> new IllegalArgumentException("No existe vínculo de sala con ese padre."));
         int actual = item.getStockActual() != null ? item.getStockActual() : 0;
         if (actual < cantidad) {
@@ -268,7 +268,7 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
         }
 
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoId(parentMedicamentoId)
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseGet(() -> {
                     InventarioSalaOperaciones created = new InventarioSalaOperaciones();
                     created.setNombre(parent.getNombre());
@@ -321,5 +321,34 @@ public class InventarioPadreHijoService {
             creadosOConfirmados++;
         }
         return creadosOConfirmados;
+    }
+
+    @Transactional
+    public void sincronizarDesdeMaestroInterno(Long clinicaId, Long parentMedicamentoId) {
+        if (clinicaId == null || parentMedicamentoId == null) {
+            return;
+        }
+        asegurarVinculoEnfermeria(clinicaId, parentMedicamentoId);
+        asegurarVinculoSala(clinicaId, parentMedicamentoId);
+    }
+
+    @Transactional
+    public void eliminarEspejosDeMaestroInterno(Long clinicaId, Long parentMedicamentoId) {
+        if (clinicaId == null || parentMedicamentoId == null) {
+            return;
+        }
+
+        inventarioEnfermeriaItemRepository
+                .findByParentMedicamentoIdAndMedicamento_Clinica_Id(parentMedicamentoId, clinicaId)
+                .ifPresent(item -> {
+                    inventarioEnfermeriaItemRepository.delete(item);
+                    if (item.getMedicamento() != null && item.getMedicamento().getId() != null) {
+                        medicamentoRepository.deleteById(item.getMedicamento().getId());
+                    }
+                });
+
+        inventarioSalaOperacionesRepository
+                .findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
+                .ifPresent(inventarioSalaOperacionesRepository::delete);
     }
 }

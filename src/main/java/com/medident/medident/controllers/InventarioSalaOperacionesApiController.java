@@ -2,10 +2,14 @@ package com.medident.medident.controllers.api;
 
 import com.medident.medident.model.InventarioSalaOperaciones;
 import com.medident.medident.model.Proveedor;
+import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.ProveedorRepository;
+import com.medident.medident.repositories.UsuarioRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,27 +23,29 @@ public class InventarioSalaOperacionesApiController {
 
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
     private final ProveedorRepository proveedorRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public InventarioSalaOperacionesApiController(
             InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
-            ProveedorRepository proveedorRepository
+            ProveedorRepository proveedorRepository,
+            UsuarioRepository usuarioRepository
     ) {
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
         this.proveedorRepository = proveedorRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @GetMapping
     public List<InventarioSalaOperaciones> listar(
-            @RequestParam(value = "q", required = false) String q
+            @RequestParam(value = "q", required = false) String q,
+            @AuthenticationPrincipal UserDetails userDetails
     ) {
+        Long clinicaId = obtenerClinicaId(userDetails);
         if (q != null && !q.trim().isEmpty()) {
-            return inventarioSalaOperacionesRepository.buscarEnInventario(q.trim());
+            return inventarioSalaOperacionesRepository.buscarEnInventarioPorClinica(clinicaId, q.trim());
         }
 
-        return inventarioSalaOperacionesRepository.findAll()
-                .stream()
-                .sorted((a, b) -> safe(a.getNombre()).compareToIgnoreCase(safe(b.getNombre())))
-                .toList();
+        return inventarioSalaOperacionesRepository.findAllByClinicaId(clinicaId);
     }
 
     @GetMapping("/{id}")
@@ -157,5 +163,17 @@ public class InventarioSalaOperacionesApiController {
 
     private String safe(String value) {
         return value == null ? "" : value;
+    }
+
+    private Long obtenerClinicaId(UserDetails userDetails) {
+        if (userDetails == null) {
+            throw new RuntimeException("No hay usuario autenticado.");
+        }
+        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("Usuario autenticado no encontrado."));
+        if (usuario.getClinica() == null || usuario.getClinica().getId() == null) {
+            throw new RuntimeException("El usuario autenticado no tiene clínica asignada.");
+        }
+        return usuario.getClinica().getId();
     }
 }
