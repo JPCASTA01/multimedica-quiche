@@ -13,3 +13,10 @@ ALTER TABLE IF EXISTS public.medicamentos
 ALTER TABLE IF EXISTS public.medicamentos
     ADD CONSTRAINT medicamentos_tipo_farmacia_check
     CHECK (tipo_farmacia IN ('INTERNA', 'PUBLICO', 'ENFERMERIA'));
+
+ALTER TABLE IF EXISTS public.venta_farmacia
+    ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(80) NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_venta_farmacia_clinica_idempotency_key
+    ON public.venta_farmacia (clinica_id, idempotency_key)
+    WHERE idempotency_key IS NOT NULL;

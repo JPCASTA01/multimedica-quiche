@@ -1020,7 +1020,7 @@
 
             <div class="fx-dialog-actions">
                 <button type="button" class="btn btn-secondary" onclick="Fx.closeModal('modalConfirmCobro')">Cancelar</button>
-                <button type="button" class="btn btn-primary" onclick="Fx.confirmarCobro()">Confirmar</button>
+                <button type="button" class="btn btn-primary" id="fxBtnConfirmarCobro" onclick="Fx.confirmarCobro()">Confirmar</button>
             </div>
         </div>
     </div>
@@ -1045,7 +1045,7 @@
         </div>
     </div>
 
-    <!-- MODAL CERRAR CUENTA (2 pasos: captura -> confirmación + PIN) -->
+    <!-- MODAL CERRAR CUENTA (2 pasos: captura -> confirmación + contraseña) -->
     <div class="fx-modal" id="modalCerrar" aria-hidden="true">
         <div class="fx-backdrop" onclick="Fx.closeModal('modalCerrar')"></div>
 
@@ -1154,7 +1154,7 @@
 
             <div class="fx-dialog-actions">
                 <button type="button" class="btn btn-secondary" onclick="Fx.closeModal('modalTransferencia')">Cancelar</button>
-                <button type="button" class="btn btn-primary" onclick="Fx.confirmarTransferencia()">Confirmar</button>
+                <button type="button" class="btn btn-primary" id="fxBtnConfirmarTransferencia" onclick="Fx.confirmarTransferencia()">Confirmar</button>
             </div>
         </div>
     </div>
@@ -1224,7 +1224,7 @@
         <div class="fx-dialog" role="dialog" aria-modal="true" style="max-width:560px;">
             <div class="fx-dialog-head">
                 <div>
-                    <h2 class="fx-dialog-title" id="fxPinTitle">PIN</h2>
+                    <h2 class="fx-dialog-title" id="fxPinTitle">Contraseña de administrador</h2>
                     <div class="fx-help">Ingresa la contraseña del administrador para autorizar esta acción.</div>
                 </div>
             </div>
@@ -1234,7 +1234,7 @@
                 <input type="password" id="fxPinInput" placeholder="Ingresa la contraseña del admin">
             </div>
 
-            <div class="fx-error" id="fxErrPin">PIN inválido.</div>
+            <div class="fx-error" id="fxErrPin">Contraseña inválida.</div>
 
             <div class="fx-dialog-actions">
                 <button type="button" class="btn btn-secondary" onclick="Fx.pinCancel()">Cancelar</button>
@@ -1257,7 +1257,8 @@
                 initialTableHtml: '',
                 caja: null,
                 selectedCuentaId: null,
-                cuentasTransferencia: []
+                cuentasTransferencia: [],
+                cobroEnCurso: false
             };
 
             const fmt = (n) => (Number(n || 0)).toFixed(2);
@@ -1305,6 +1306,23 @@
                 if (t) t.textContent = title || 'Mensaje';
                 if (b) b.textContent = msg || '';
                 openModal('modalMsg');
+            };
+
+            const nuevaLlaveIdempotencia = () => {
+                if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                    return window.crypto.randomUUID();
+                }
+                return 'farmacia-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+            };
+
+            const setCobroEnCurso = (activo, botonId) => {
+                state.cobroEnCurso = activo;
+                ['fxBtnConfirmarCobro', 'fxBtnConfirmarTransferencia'].forEach(id => {
+                    const btn = document.getElementById(id);
+                    if (!btn) return;
+                    btn.disabled = activo;
+                    btn.textContent = activo && id === botonId ? 'Procesando...' : 'Confirmar';
+                });
             };
 
             const exportarTotales = () => {
@@ -1579,6 +1597,7 @@
             };
 
             const confirmarCobro = async () => {
+                if (state.cobroEnCurso) return;
                 const metodo = document.querySelector('input[name="metodoPago"]:checked')?.value || 'EFECTIVO';
 
                 if (metodo === 'TRANSFERENCIA') {
@@ -1601,7 +1620,7 @@
                     .filter(i => Number(i.id) < 0 && i.tipo === 'INSUMO')
                     .map(i => ({ insumoId: i.sourceId, titulo: i.nombre, costo: i.precio, cantidad: i.cant }));
 
-                const payload = { cliente, nit, metodoPago: metodo, items: meds };
+                const payload = { idempotencyKey: nuevaLlaveIdempotencia(), cliente, nit, metodoPago: metodo, items: meds };
                 if (insumos && insumos.length > 0) payload.insumos = insumos;
 
                 if (metodo === 'TARJETA') {
@@ -1622,6 +1641,7 @@
                 }
 
                 try {
+                    setCobroEnCurso(true, 'fxBtnConfirmarCobro');
                     const res = await fetch('/farmacia/venta/cobrar', {
                         method: 'POST',
                         headers: {
@@ -1653,6 +1673,8 @@
                 } catch (e) {
                     const msg = String(e?.message || '');
                     showErr('fxErrCobro', msg.length > 0 ? msg : 'No se pudo cobrar.');
+                } finally {
+                    setCobroEnCurso(false, 'fxBtnConfirmarCobro');
                 }
             };
 
@@ -1826,7 +1848,7 @@
                 const html = `
       <div class="${badgeClass}">
         <div>${titulo}</div>
-        <div class="fx-mini">Revisa antes de cerrar el día. Si todo está bien, ingresa tu PIN.</div>
+        <div class="fx-mini">Revisa antes de cerrar el día. Si todo está bien, ingresa tu contraseña de administrador.</div>
       </div>
 
       <h4 style="margin-top:10px;">Cuadre</h4>
@@ -1859,7 +1881,7 @@
                 document.getElementById('fxBtnCerrarDia').style.display = '';
 
                 const help = document.getElementById('fxCierreHelp');
-                if (help) help.textContent = 'Paso 2: Confirma el cuadre y luego ingresa el PIN para cerrar el día.';
+                if (help) help.textContent = 'Paso 2: Confirma el cuadre y luego ingresa la contraseña de administrador para cerrar el día.';
 
                 setTimeout(() => document.getElementById('fxPin')?.focus(), 50);
             };
@@ -2075,7 +2097,7 @@
                 const input = document.getElementById('fxPinInput');
                 const err = document.getElementById('fxErrPin');
 
-                if (title) title.textContent = titulo || 'PIN';
+                if (title) title.textContent = titulo || 'Contraseña de administrador';
                 if (input) input.value = '';
                 if (err) err.classList.remove('is-show');
 
@@ -2203,13 +2225,13 @@
                     btnEdit.addEventListener('click', async () => {
                         const pin = await pedirPin('Editar cuenta');
                         if (!pin) return;
-                        uiMessage('Editar cuenta', 'PIN OK. Editar cuenta se integra después (backend PUT).');
+                        uiMessage('Editar cuenta', 'Contraseña validada. Editar cuenta se integra después (backend PUT).');
                     });
 
                     btnDel.addEventListener('click', async () => {
                         const pin = await pedirPin('Eliminar cuenta');
                         if (!pin) return;
-                        uiMessage('Eliminar cuenta', 'PIN OK. Eliminar cuenta se integra después (backend DELETE).');
+                        uiMessage('Eliminar cuenta', 'Contraseña validada. Eliminar cuenta se integra después (backend DELETE).');
                     });
 
                     body.appendChild(tr);
@@ -2217,6 +2239,7 @@
             };
 
             const confirmarTransferencia = async () => {
+                if (state.cobroEnCurso) return;
                 if (!state.selectedCuentaId) {
                     showErr('fxErrTransferencia', 'Debes seleccionar una cuenta para continuar.');
                     return;
@@ -2242,6 +2265,7 @@
                     .map(i => ({ insumoId: i.sourceId, titulo: i.nombre, costo: i.precio, cantidad: i.cant }));
 
                 const payload = {
+                    idempotencyKey: nuevaLlaveIdempotencia(),
                     cliente,
                     nit,
                     metodoPago: 'TRANSFERENCIA',
@@ -2259,6 +2283,7 @@
                 }
 
                 try {
+                    setCobroEnCurso(true, 'fxBtnConfirmarTransferencia');
                     const res = await fetch('/farmacia/venta/cobrar', {
                         method: 'POST',
                         headers: {
@@ -2292,6 +2317,8 @@
                 } catch (e) {
                     const msg = (e && e.message) ? e.message : 'Error desconocido';
                     showErr('fxErrTransferencia', msg);
+                } finally {
+                    setCobroEnCurso(false, 'fxBtnConfirmarTransferencia');
                 }
             };
 

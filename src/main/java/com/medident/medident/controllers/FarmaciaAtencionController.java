@@ -8,6 +8,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -188,8 +189,8 @@ public class FarmaciaAtencionController {
         @PostMapping("/venta/cobrar")
     @ResponseBody
     @Transactional
-    public Map<String, Object> cobrar(@RequestBody CobroRequest req,
-                                      @AuthenticationPrincipal UserDetails userDetails) {
+    public synchronized Map<String, Object> cobrar(@RequestBody CobroRequest req,
+                                                   @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuarioActual = usuario(userDetails);
 
         CajaFarmacia caja = findCajaHoy(clinicaId(usuarioActual));
@@ -204,6 +205,15 @@ public class FarmaciaAtencionController {
         boolean hayMeds = (req != null && req.items != null && !req.items.isEmpty());
         boolean hayInsumos = (req != null && req.insumos != null && !req.insumos.isEmpty());
         if (!hayMeds && !hayInsumos) throw new RuntimeException("Carrito vacio.");
+
+        String idempotencyKey = normalizeIdempotencyKey(req == null ? null : req.idempotencyKey);
+        if (idempotencyKey != null) {
+            Optional<VentaFarmacia> existente = ventaFarmaciaRepository
+                    .findByClinica_IdAndIdempotencyKey(clinicaId(usuarioActual), idempotencyKey);
+            if (existente.isPresent()) {
+                return ventaResponse(existente.get(), caja);
+            }
+        }
 
         MetodoPagoFarmacia metodoSolicitado = (req == null || req.metodoPago == null)
                 ? MetodoPagoFarmacia.EFECTIVO
@@ -229,6 +239,7 @@ public class FarmaciaAtencionController {
         venta.setFechaHora(LocalDateTime.now());
         venta.setCliente(safe(req.cliente));
         venta.setNit(safe(req.nit));
+        venta.setIdempotencyKey(idempotencyKey);
 
         if (venta.getDetalles() == null) venta.setDetalles(new ArrayList<>());
         if (venta.getPagosDetalle() == null) venta.setPagosDetalle(new ArrayList<>());
@@ -355,7 +366,18 @@ public class FarmaciaAtencionController {
         }
 
         venta.setTotal(total);
-        VentaFarmacia saved = ventaFarmaciaRepository.save(venta);
+        VentaFarmacia saved;
+        try {
+            saved = ventaFarmaciaRepository.save(venta);
+        } catch (DataIntegrityViolationException ex) {
+            if (idempotencyKey == null) {
+                throw ex;
+            }
+            return ventaFarmaciaRepository
+                    .findByClinica_IdAndIdempotencyKey(clinica.getId(), idempotencyKey)
+                    .map(v -> ventaResponse(v, caja))
+                    .orElseThrow(() -> ex);
+        }
 
         for (PagoSplitFarmacia split : pagosAplicados) {
             if (split.metodoPago == MetodoPagoFarmacia.EFECTIVO) {
@@ -368,18 +390,8 @@ public class FarmaciaAtencionController {
         }
         cajaFarmaciaRepository.save(caja);
 
-        Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("ventaId", saved.getId());
-        resp.put("fechaHora", saved.getFechaHora().toString());
-        resp.put("cliente", saved.getCliente());
-        resp.put("nit", saved.getNit());
-        resp.put("metodoPago", pagosAplicados.size() > 1 ? MetodoPagoFarmacia.MIXTO.name() : saved.getMetodoPago().name());
-        resp.put("numeroTransaccion", saved.getNumeroTransaccion());
-        resp.put("total", saved.getTotal());
-        resp.put("items", resumenItems);
-        resp.put("caja", cajaToResponse(caja));
-        resp.put("pdfUrl", "/farmacia/venta/" + saved.getId() + "/pdf");
-        resp.put("pagosDetalle", pagosAplicados.stream().map(this::toPagoDetalleResponse).toList());
+        Map<String, Object> resp = ventaResponse(saved, caja, resumenItems,
+                pagosAplicados.stream().map(this::toPagoDetalleResponse).toList());
 
         auditTrailService.registrarCambio(
                 "FARMACIA",
@@ -428,8 +440,8 @@ public class FarmaciaAtencionController {
                                 @RequestParam("pin") String pin,
                                 @AuthenticationPrincipal UserDetails userDetails,
                                 RedirectAttributes ra) {
-        usuario(userDetails);
-        validarPinAdmin(pin);
+        Usuario usuarioActual = usuario(userDetails);
+        validarPasswordAdminActual(usuarioActual.getUsername(), pin);
 
         VentaFarmacia v = ventaFarmaciaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Venta no encontrada."));
@@ -533,7 +545,7 @@ public class FarmaciaAtencionController {
         if (!caja.isAbierta()) throw new RuntimeException("La caja ya está cerrada.");
 
         Map<String, Object> snapshotAnterior = AuditoriaHelper.snapshotCaja(caja);
-        validarPinAdmin(req == null ? null : req.pin);
+        validarPasswordAdminActual(usuarioActual.getUsername(), req == null ? null : req.pin);
 
         BigDecimal efectivoContado = nz(req == null ? null : req.efectivoContado);
         BigDecimal tarjetaContado = nz(req == null ? null : req.tarjetaContado);
@@ -862,7 +874,7 @@ public class FarmaciaAtencionController {
     public Map<String, Object> crearCuenta(@RequestBody CuentaBancariaReq req,
                                            @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuarioActual = usuario(userDetails);
-        validarPinAdmin(req == null ? null : req.pin);
+        validarPasswordAdminActual(usuarioActual.getUsername(), req == null ? null : req.pin);
 
         CuentaBancariaFarmacia c = new CuentaBancariaFarmacia();
         c.setBanco(safe(req.banco));
@@ -915,7 +927,7 @@ public class FarmaciaAtencionController {
                                             @RequestBody CuentaBancariaReq req,
                                             @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuarioActual = usuario(userDetails);
-        validarPinAdmin(req == null ? null : req.pin);
+        validarPasswordAdminActual(usuarioActual.getUsername(), req == null ? null : req.pin);
 
         Long clinicaId = clinicaId(usuarioActual);
 
@@ -966,7 +978,7 @@ public class FarmaciaAtencionController {
                                               @RequestParam("pin") String pin,
                                               @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuarioActual = usuario(userDetails);
-        validarPinAdmin(pin);
+        validarPasswordAdminActual(usuarioActual.getUsername(), pin);
 
         Long clinicaId = clinicaId(usuarioActual);
 
@@ -1152,6 +1164,7 @@ public class FarmaciaAtencionController {
     }
 
     public static class CobroRequest {
+        public String idempotencyKey;
         public String cliente;
         public String nit;
         public MetodoPagoFarmacia metodoPago;
@@ -1410,6 +1423,76 @@ public class FarmaciaAtencionController {
         return m;
     }
 
+    private Map<String, Object> toPagoDetalleResponse(VentaFarmaciaPagoDetalle split) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("metodoPago", split == null || split.getMetodoPago() == null ? null : split.getMetodoPago().name());
+        m.put("monto", split == null ? BigDecimal.ZERO : split.getMonto());
+        m.put("numeroTransaccion", split == null ? null : split.getNumeroTransaccion());
+        if (split != null && (split.getCuentaBancaria() != null || trimOrNull(split.getCuentaBanco()) != null)) {
+            Map<String, Object> c = new LinkedHashMap<>();
+            if (split.getCuentaBancaria() != null) {
+                c.put("id", split.getCuentaBancaria().getId());
+                c.put("banco", split.getCuentaBancaria().getBanco());
+                c.put("tipo", split.getCuentaBancaria().getTipo());
+                c.put("nombre", split.getCuentaBancaria().getNombre());
+                c.put("numeroCuenta", split.getCuentaBancaria().getNumeroCuenta());
+            } else {
+                c.put("id", null);
+                c.put("banco", split.getCuentaBanco());
+                c.put("tipo", split.getCuentaTipo());
+                c.put("nombre", split.getCuentaNombre());
+                c.put("numeroCuenta", split.getCuentaNumero());
+            }
+            m.put("cuentaBancaria", c);
+        } else {
+            m.put("cuentaBancaria", null);
+        }
+        m.put("tieneVoucher", split != null && split.getVoucherImagen() != null && split.getVoucherImagen().length > 0);
+        return m;
+    }
+
+    private Map<String, Object> ventaResponse(VentaFarmacia venta, CajaFarmacia caja) {
+        List<Map<String, Object>> items = new ArrayList<>();
+        if (venta != null && venta.getDetalles() != null) {
+            for (VentaFarmaciaDetalle d : venta.getDetalles()) {
+                if (d == null) continue;
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("nombre", d.getNombreSnapshot());
+                item.put("presentacion", d.getPresentacionSnapshot());
+                item.put("cantidad", d.getCantidad());
+                item.put("precioUnitario", d.getPrecioUnitario());
+                item.put("subtotal", d.getSubtotal());
+                items.add(item);
+            }
+        }
+
+        List<Map<String, Object>> pagos = List.of();
+        if (venta != null && venta.getPagosDetalle() != null) {
+            pagos = venta.getPagosDetalle().stream().map(this::toPagoDetalleResponse).toList();
+        }
+
+        return ventaResponse(venta, caja, items, pagos);
+    }
+
+    private Map<String, Object> ventaResponse(VentaFarmacia venta,
+                                             CajaFarmacia caja,
+                                             List<Map<String, Object>> items,
+                                             List<Map<String, Object>> pagosDetalle) {
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("ventaId", venta.getId());
+        resp.put("fechaHora", venta.getFechaHora() == null ? null : venta.getFechaHora().toString());
+        resp.put("cliente", venta.getCliente());
+        resp.put("nit", venta.getNit());
+        resp.put("metodoPago", venta.getMetodoPago() == null ? null : venta.getMetodoPago().name());
+        resp.put("numeroTransaccion", venta.getNumeroTransaccion());
+        resp.put("total", venta.getTotal());
+        resp.put("items", items == null ? List.of() : items);
+        resp.put("caja", cajaToResponse(caja));
+        resp.put("pdfUrl", "/farmacia/venta/" + venta.getId() + "/pdf");
+        resp.put("pagosDetalle", pagosDetalle == null ? List.of() : pagosDetalle);
+        return resp;
+    }
+
     private static String trimOrNull(String value) {
         if (value == null) return null;
         String out = value.trim();
@@ -1466,7 +1549,70 @@ public class FarmaciaAtencionController {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado."));
     }
 
+    private String normalizeIdempotencyKey(String raw) {
+        String key = trimOrNull(raw);
+        if (key == null) return null;
+        if (key.length() > 80) {
+            throw new RuntimeException("La llave de idempotencia de farmacia no puede exceder 80 caracteres.");
+        }
+        return key;
+    }
+
+    private void validarPasswordAdminActual(String username, String password) {
+        String p = safe(password).trim();
+        if (p.isEmpty()) {
+            throw new RuntimeException("La contraseÃ±a del administrador es obligatoria.");
+        }
+
+        Usuario admin = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado."));
+
+        if (!admin.isActivo() || !isAdminRole(admin)) {
+            throw new RuntimeException("Solo un usuario ADMIN activo puede autorizar esta acciÃ³n.");
+        }
+
+        String stored = admin.getPassword();
+        if (stored == null || stored.isBlank()) {
+            throw new RuntimeException("El administrador activo no tiene una contraseÃ±a vÃ¡lida configurada.");
+        }
+
+        if (matchesStoredPassword(p, stored)) {
+            return;
+        }
+
+        throw new RuntimeException("La contraseÃ±a del administrador no es correcta.");
+    }
+
+    private boolean isAdminRole(Usuario usuario) {
+        String rol = safe(usuario == null ? null : usuario.getRol()).trim();
+        return "ADMIN".equalsIgnoreCase(rol) || "ROLE_ADMIN".equalsIgnoreCase(rol);
+    }
+
+    private boolean matchesStoredPassword(String plain, String stored) {
+        try {
+            if (passwordEncoder.matches(plain, stored)) {
+                return true;
+            }
+        } catch (Exception ignored) {
+        }
+
+        String stripped = stripEncoderPrefix(stored);
+        if (!stripped.equals(stored)) {
+            try {
+                if (passwordEncoder.matches(plain, stripped)) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        return plain.equals(stored) || plain.equals(stripped);
+    }
+
     private void validarPinAdmin(String pin) {
+        if (UUID.randomUUID() != null) {
+            throw new UnsupportedOperationException("Usar validarPasswordAdminActual para autorizaciones de farmacia.");
+        }
         String p = safe(pin).trim();
         if (p.isEmpty()) {
             throw new RuntimeException("La contraseña del administrador es obligatoria.");

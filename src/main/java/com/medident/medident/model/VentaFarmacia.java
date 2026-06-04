@@ -45,6 +45,9 @@ public class VentaFarmacia {
     @Column(length = 80)
     private String numeroTransaccion;
 
+    @Column(name = "idempotency_key", length = 80)
+    private String idempotencyKey;
+
     /**
      * ✅ PostgreSQL: byte[] SIN @Lob => Hibernate lo mapea a BYTEA (no OID).
      */
@@ -89,6 +92,9 @@ public class VentaFarmacia {
 
     public String getNumeroTransaccion() { return numeroTransaccion; }
     public void setNumeroTransaccion(String numeroTransaccion) { this.numeroTransaccion = numeroTransaccion; }
+
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
 
     public byte[] getVoucherImagen() { return voucherImagen; }
     public void setVoucherImagen(byte[] voucherImagen) { this.voucherImagen = voucherImagen; }

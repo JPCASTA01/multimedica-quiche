@@ -820,6 +820,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
 
+            picker.querySelectorAll('[data-md-nav-year]').forEach((navBtn) => {
+                navBtn.addEventListener('click', () => {
+                    const delta = Number(navBtn.getAttribute('data-md-nav-year') || '0');
+                    viewDate = new Date(viewDate.getFullYear() + delta, viewDate.getMonth(), 1, 12, 0, 0);
+                    render();
+
+                    if (picker.classList.contains('is-open')) {
+                        requestAnimationFrame(() => {
+                            positionPopover();
+                        });
+                    }
+                });
+            });
+
             if (todayBtn) {
                 todayBtn.addEventListener('click', () => {
                     const now = new Date();

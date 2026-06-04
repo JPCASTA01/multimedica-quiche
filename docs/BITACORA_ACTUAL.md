@@ -3,6 +3,20 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-06-04 - Farmacia: idempotencia de cobros y contraseña ADMIN
+- Objetivo: prevenir nuevas ventas duplicadas en historial financiero de Farmacia y permitir que cualquier usuario con rol ADMIN autorice acciones sensibles con su propia contraseña.
+- Archivos tocados: `FarmaciaAtencionController`, `VentaFarmacia`, `VentaFarmaciaRepository`, `schema-prod.sql`, templates de Farmacia e Historial financiero, y prueba focalizada de controlador.
+- Decisiones: `/farmacia/venta/cobrar` acepta `idempotencyKey`, guarda la llave en `venta_farmacia`, consulta ventas existentes por clínica+llave antes de descontar stock/caja y serializa cobros por instancia; producción agrega columna nullable e índice único parcial; eliminación/cierre/cuentas bancarias validan rol ADMIN activo y contraseña del usuario autenticado, manteniendo el parámetro interno `pin` para compatibilidad.
+- Verificación: `./mvnw.cmd -q -Dtest=FarmaciaAtencionControllerIdempotenciaAdminTest test` (OK) y `./mvnw.cmd -q -DskipTests compile` (OK; reintento fuera de sandbox por `AccessDeniedException` al copiar recursos en `target/classes`).
+- Pendientes: validar manualmente doble click/reintento de cobro, eliminación con distintos usuarios ADMIN y rechazo de usuario no ADMIN en ambiente con datos reales.
+
+### 2026-05-22 - Pacientes/Nuevo: date picker con salto por año en Fecha de nacimiento
+- Objetivo: mejorar la usabilidad de selección de fecha de nacimiento para evitar avanzar mes por mes cuando se requiere cambiar años lejanos.
+- Archivos tocados: `src/main/resources/templates/pacientes/nuevo.html`, `src/main/resources/static/js/app.js`, `src/main/resources/templates/layout/page.html`.
+- Decisiones: en el calendario de `Fecha nacimiento` se agregan botones `«` y `»` para navegar por año (además de `<` y `>` por mes); `app.js` incorpora soporte genérico para `data-md-nav-year`; se sube `staticVersion` a `medident-static-v19` para forzar recarga de JS en cliente.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validación manual en `/pacientes/nuevo` confirmando navegación rápida por año y selección final de fecha.
+
 ### 2026-05-22 - Inventarios hijos: filtros por clínica + sincronización en tiempo real desde Uso Interno
 - Objetivo: eliminar duplicados/arrastre de ítems fuera del inventario actual en APIs de hijos y asegurar espejo inmediato cuando se crea/edita/elimina un maestro en `Uso Interno` sin depender del arranque.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/InventarioEnfermeriaApiController.java`, `src/main/java/com/medident/medident/controllers/InventarioSalaOperacionesApiController.java`, `src/main/java/com/medident/medident/controllers/MedicamentoController.java`, `src/main/java/com/medident/medident/services/InventarioPadreHijoService.java`, `src/main/java/com/medident/medident/repositories/InventarioEnfermeriaItemRepository.java`, `src/main/java/com/medident/medident/repositories/InventarioSalaOperacionesRepository.java`.

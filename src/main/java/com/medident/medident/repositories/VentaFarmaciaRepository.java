@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface VentaFarmaciaRepository extends JpaRepository<VentaFarmacia, Long> {
 
@@ -17,4 +18,7 @@ public interface VentaFarmaciaRepository extends JpaRepository<VentaFarmacia, Lo
     List<VentaFarmacia> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
             Long clinicaId, LocalDateTime desde, LocalDateTime hasta
     );
+
+    @EntityGraph(attributePaths = {"pagosDetalle"})
+    Optional<VentaFarmacia> findByClinica_IdAndIdempotencyKey(Long clinicaId, String idempotencyKey);
 }

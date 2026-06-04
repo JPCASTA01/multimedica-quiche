@@ -1,5 +1,6 @@
 ﻿# BITACORA_OPERATIVA
 
+- 2026-05-22: Pacientes/Nuevo agrega salto por año (`«`/`»`) en date picker de Fecha de nacimiento y sube estáticos a `medident-static-v19`.
 - 2026-05-22: Inventarios hijos (Enfermería/Sala) filtran APIs por clínica y sincronizan en tiempo real altas/ediciones/bajas del maestro en Uso Interno sin depender del bootstrap.
 - 2026-05-13: Backup General estabiliza produccion aumentando pool JDBC Hikari (max 1 -> 4) para evitar `Failed to obtain JDBC Connection` al ejecutar respaldo web.
 Objetivo: lectura diaria de bajo costo de tokens.
@@ -107,6 +108,8 @@ Objetivo: lectura diaria de bajo costo de tokens.
 - 2026-04-18: Gastos Internos agrega edicion y eliminacion de items desde tabla con confirmacion centrada y blur.
 - 2026-04-18: Gastos Internos mueve nueva categoria a modal dedicado desde combo y agrega importacion por plantilla Excel con droplists.
 Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-archivo/` (mensual).
+
+- 2026-06-04: Farmacia agrega idempotencia por `idempotencyKey` en cobros y cambia autorizaciones sensibles para validar contraseña del ADMIN autenticado.
 
 - 2026-04-18: Estandar PDF institucional aplicado transversalmente con base reusable para nuevos reportes.
 - 2026-04-18: Habitaciones GM elimina registro base desde lista con ruta dedicada.

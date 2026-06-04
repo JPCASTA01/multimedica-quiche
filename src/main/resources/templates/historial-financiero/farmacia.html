@@ -180,7 +180,7 @@
       font-weight: 900;
     }
 
-    /* Modal blur PIN */
+    /* Modal blur contraseña admin */
     .pin-backdrop{
       position:fixed; inset:0;
       background: rgba(15,23,42,.35);
@@ -486,21 +486,21 @@
     </div>
   </div>
 
-  <!-- Modal PIN -->
+  <!-- Modal contraseña admin -->
   <div class="pin-backdrop no-print" id="pinBackdrop">
     <div class="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
       <div class="pin-head">
-        <div class="pin-title" id="pinTitle">Eliminar venta (Requiere Contrase-a del Administrador)</div>
+        <div class="pin-title" id="pinTitle">Eliminar venta (requiere contraseña de administrador)</div>
         <button type="button" class="btn btn-secondary" id="pinClose">Cerrar</button>
       </div>
       <div class="pin-body">
         <div class="pin-row">
           <div class="muted" style="font-size:13px;">
-            Esta acción actualizar- la caja y devolver- el stock. Por seguridad solo elimina ventas del día.
+            Esta acción actualizará la caja y devolverá el stock. Por seguridad solo elimina ventas del día.
           </div>
           <div>
-            <label>PIN</label>
-            <input class="input" type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="Ingresa PIN">
+            <label>Contraseña de administrador</label>
+            <input class="input" type="password" id="pinInput" autocomplete="current-password" placeholder="Ingresa tu contraseña de administrador">
           </div>
         </div>
         <div class="pin-actions">
@@ -624,7 +624,7 @@
 
       btnConfirm && btnConfirm.addEventListener('click', () => {
         const pin = (pinInput && pinInput.value) ? pinInput.value.trim() : '';
-        if (!pin) { alert('Ingresa el PIN.'); pinInput && pinInput.focus(); return; }
+        if (!pin) { alert('Ingresa tu contraseña de administrador.'); pinInput && pinInput.focus(); return; }
         if (!currentVentaId) return;
 
         // set action /farmacia/venta/{id}/eliminar
