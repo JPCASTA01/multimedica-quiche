@@ -1,6 +1,7 @@
 ﻿# BITACORA_OPERATIVA
 
 - 2026-05-22: Pacientes/Nuevo agrega salto por año (`«`/`»`) en date picker de Fecha de nacimiento y sube estáticos a `medident-static-v19`.
+- 2026-06-09: GM/Emergencia cambia farmacia para que `Agregar` siempre cree una nueva linea con su propia fecha/hora; los ajustes posteriores quedan en los controles `+/-` por fila.
 - 2026-05-22: Inventarios hijos (Enfermería/Sala) filtran APIs por clínica y sincronizan en tiempo real altas/ediciones/bajas del maestro en Uso Interno sin depender del bootstrap.
 - 2026-05-13: Backup General estabiliza produccion aumentando pool JDBC Hikari (max 1 -> 4) para evitar `Failed to obtain JDBC Connection` al ejecutar respaldo web.
 Objetivo: lectura diaria de bajo costo de tokens.

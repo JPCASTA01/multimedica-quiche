@@ -813,5 +813,11 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: validar en navegador el comportamiento visual del debounce `+/-` y el modal de eliminacion parcial con stock real en ambos modulos.
 
+### 2026-06-09 - GM/Emergencia: farmacia agrega siempre una nueva linea por administracion
+- Objetivo: permitir que cada uso del boton `Agregar` en farmacia cree una fila nueva con su propia fecha/hora, aunque sea el mismo medicamento.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`.
+- Decisiones: se elimina la fusion automatica por medicamento/origen en farmacia para GM y Emergencia; el boton `Agregar` siempre crea una nueva linea y los controles `+/-` quedan como mecanismo para ajustar esa linea especifica; auditoria vuelve a registrar `ADICION` en este flujo.
+- Pendientes: validar en UI que dos altas consecutivas del mismo medicamento generen dos filas separadas con timestamps distintos y que `+/-` siga operando sobre la fila correcta.
+
 
 

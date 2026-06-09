@@ -773,16 +773,6 @@ public class GmHabitacionService {
         GmHabitacion h = getOrThrow(habitacionId);
         ensureCollections(h);
 
-        GmGastoFarmaciaItem existente = buscarFarmaciaExistente(h, origenNormalizado, itemId);
-        if (existente != null) {
-            consumirFarmaciaPorOrigen(origenNormalizado, itemId, cantidad);
-            existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + cantidad);
-            existente.setFechaAgregado(java.time.LocalDateTime.now());
-            safeRecalcular(h, "agregarGastoFarmacia");
-            persist(h);
-            return;
-        }
-
         GmGastoFarmaciaItem item = new GmGastoFarmaciaItem();
         item.setId(farmaciaItemSeq.getAndIncrement());
         item.setCantidad(cantidad);

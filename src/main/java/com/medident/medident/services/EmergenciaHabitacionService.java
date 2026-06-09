@@ -182,16 +182,6 @@ public class EmergenciaHabitacionService {
 
         String origenNormalizado = normalizarOrigen(origen, ORIGEN_ENFERMERIA);
 
-        EmGastoFarmaciaItem existente = buscarFarmaciaExistente(h, origenNormalizado, itemId);
-        if (existente != null) {
-            consumirFarmaciaPorOrigen(origenNormalizado, itemId, qty);
-            existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + qty);
-            existente.setFechaAgregado(LocalDateTime.now());
-            safeRecalcular(h, "agregarFarmacia");
-            persist(h);
-            return;
-        }
-
         EmGastoFarmaciaItem it = new EmGastoFarmaciaItem();
         it.setId(nextItemId());
         it.setCantidad(qty);

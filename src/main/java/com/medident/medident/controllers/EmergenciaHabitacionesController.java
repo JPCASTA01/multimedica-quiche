@@ -898,15 +898,10 @@ public class EmergenciaHabitacionesController {
             return redirectDetalle(id, "farmacia");
         }
 
-        EmHabitacion anterior = habitacionService.getOrThrow(id);
-        EmGastoFarmaciaItem existente = findExistingFarmaciaItem(anterior, inventarioOrigen, medId);
-
         try {
             habitacionService.agregarFarmacia(id, inventarioOrigen, medId, realQty);
             EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
-            EmGastoFarmaciaItem agregado = existente != null
-                    ? findExistingFarmaciaItem(actual, inventarioOrigen, medId)
-                    : findLastEmFarmaciaItem(actual);
+            EmGastoFarmaciaItem agregado = findLastEmFarmaciaItem(actual);
             auditTrailService.registrarCambio(
                     "EMERGENCIA",
                     "HABITACIONES",
@@ -917,10 +912,10 @@ public class EmergenciaHabitacionesController {
                     "Se agregÃ³ un cargo de farmacia en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "farmaciaAgregada",
-                            existente != null ? "Cargo farmacia incrementado" : "Cargo farmacia agregado",
+                            "Cargo farmacia agregado",
                             null,
                             AuditoriaHelper.describeEmFarmacia(agregado),
-                            existente != null ? "INCREMENTO" : "ADICION"
+                            "ADICION"
                     ))
             );
             rememberSubmission(session, id, "farmacia", normalizedKey);

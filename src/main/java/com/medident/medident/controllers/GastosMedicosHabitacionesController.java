@@ -1036,15 +1036,10 @@ public class GastosMedicosHabitacionesController {
             return redirectDetalle(id, "farmacia");
         }
 
-        GmHabitacion anterior = habitacionService.getOrThrow(id);
-        GmGastoFarmaciaItem existente = findExistingFarmaciaItem(anterior, inventarioOrigen, medId);
-
         try {
             habitacionService.agregarGastoFarmacia(id, inventarioOrigen, medId, realQty);
             GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
-            GmGastoFarmaciaItem agregado = existente != null
-                    ? findExistingFarmaciaItem(actual, inventarioOrigen, medId)
-                    : findLastGmFarmaciaItem(actual);
+            GmGastoFarmaciaItem agregado = findLastGmFarmaciaItem(actual);
             auditTrailService.registrarCambio(
                     "GASTOS MEDICOS",
                     "HABITACIONES",
@@ -1052,13 +1047,13 @@ public class GastosMedicosHabitacionesController {
                     "GM_HABITACION",
                     id,
                     AuditoriaHelper.labelGmHabitacion(actual),
-                    existente != null ? "Se increment\u00f3 cantidad de un cargo de farmacia existente." : "Se agrego un cargo de farmacia a la cuenta.",
+                    "Se agrego un cargo de farmacia a la cuenta.",
                     List.of(auditTrailService.cambioSimple(
                             "farmaciaAgregada",
-                            existente != null ? "Cargo farmacia incrementado" : "Cargo farmacia agregado",
+                            "Cargo farmacia agregado",
                             null,
                             AuditoriaHelper.describeGmFarmacia(agregado),
-                            existente != null ? "INCREMENTO" : "ADICION"
+                            "ADICION"
                     ))
             );
             rememberSubmission(session, id, "farmacia", normalizedKey);
