@@ -87,7 +87,7 @@ public class UsuarioController {
 
         cargarUsuarioTopbar(model, authentication);
 
-        if (usuarioRepository.count() >= MAX_USUARIOS) {
+        if (usuarioRepository.countByActivoTrue() >= MAX_USUARIOS) {
             model.addAttribute("error", "Se alcanzó el límite máximo de 20 usuarios. Para crear uno nuevo, elimina o desactiva otro usuario antes de continuar.");
             cargarCatalogos(model);
             model.addAttribute("modo", "nuevo");
@@ -425,8 +425,8 @@ public class UsuarioController {
         String nombre = valorSeguro(usuario.getNombreCompleto());
         String username = valorSeguro(usuario.getUsername());
 
-        usuarioTurno24HorasRepository.deleteByUsuarioId(id);
-        usuarioRepository.deleteById(id);
+        usuario.setActivo(false);
+        usuarioRepository.save(usuario);
 
         Usuario actor = obtenerUsuarioActual(authentication);
         registroActividadService.registrar(
@@ -440,7 +440,7 @@ public class UsuarioController {
                 null
         );
 
-        ra.addFlashAttribute("ok", "Usuario eliminado correctamente.");
+        ra.addFlashAttribute("ok", "Usuario desactivado correctamente.");
         return "redirect:/usuarios";
     }
 

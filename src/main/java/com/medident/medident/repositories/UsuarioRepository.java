@@ -22,10 +22,13 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByIdAndClinica_Id(Long id, Long clinicaId);
 
+    long countByActivoTrue();
+
     @Query("""
         SELECT u
         FROM Usuario u
         LEFT JOIN FETCH u.clinica c
+        WHERE u.activo = true
         ORDER BY
             CASE
                 WHEN UPPER(u.rol) = 'ADMIN' THEN 1

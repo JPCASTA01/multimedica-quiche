@@ -599,6 +599,21 @@ public class GmHabitacionService {
         persist(h);
     }
 
+    public void guardarNotaImportante(Long id, String notaImportante) {
+        GmHabitacion h = getOrThrow(id);
+        String nota = trimOrNull(notaImportante);
+        h.setNotaImportante(nota);
+        h.setNotaImportanteFecha(nota == null ? null : java.time.LocalDateTime.now());
+        persist(h);
+    }
+
+    public void eliminarNotaImportante(Long id) {
+        GmHabitacion h = getOrThrow(id);
+        h.setNotaImportante(null);
+        h.setNotaImportanteFecha(null);
+        persist(h);
+    }
+
     // =========================
     // CARGOS EXTRA PERSISTIDOS
     // =========================
@@ -700,6 +715,16 @@ public class GmHabitacionService {
         GmHabitacion h = getOrThrow(habitacionId);
         ensureCollections(h);
 
+        GmGastoFarmaciaItem existente = buscarFarmaciaExistente(h, origenNormalizado, itemId);
+        if (existente != null) {
+            consumirFarmaciaPorOrigen(origenNormalizado, itemId, cantidad);
+            existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + cantidad);
+            existente.setFechaAgregado(java.time.LocalDateTime.now());
+            safeRecalcular(h, "agregarGastoFarmacia");
+            persist(h);
+            return;
+        }
+
         GmGastoFarmaciaItem item = new GmGastoFarmaciaItem();
         item.setId(farmaciaItemSeq.getAndIncrement());
         item.setCantidad(cantidad);
@@ -754,6 +779,29 @@ public class GmHabitacionService {
 
         safeRecalcular(h, "agregarGastoFarmacia");
         persist(h);
+    }
+
+    private GmGastoFarmaciaItem buscarFarmaciaExistente(GmHabitacion h, String origen, Long itemId) {
+        if (h == null || h.getGastosFarmacia() == null || itemId == null) {
+            return null;
+        }
+        for (GmGastoFarmaciaItem item : h.getGastosFarmacia()) {
+            if (item == null) continue;
+            if (!Objects.equals(normalizarOrigen(item.getOrigen(), ORIGEN_INTERNA), origen)) continue;
+            if (!Objects.equals(item.getMedicamentoId(), itemId)) continue;
+            return item;
+        }
+        return null;
+    }
+
+    private void consumirFarmaciaPorOrigen(String origenNormalizado, Long itemId, int cantidad) {
+        switch (origenNormalizado) {
+            case ORIGEN_ENFERMERIA -> consumirEnfermeria(itemId, cantidad);
+            case ORIGEN_EXTERNA -> consumirFarmaciaExterna(itemId, cantidad);
+            case ORIGEN_SALA_OPERACIONES -> consumirSalaOperaciones(itemId, cantidad);
+            case ORIGEN_INTERNA -> farmaciaInternaService.consumir(itemId, cantidad);
+            default -> throw new IllegalArgumentException("Inventario origen no valido.");
+        }
     }
 
     public void eliminarGastoFarmacia(Long habitacionId, Long itemId) {

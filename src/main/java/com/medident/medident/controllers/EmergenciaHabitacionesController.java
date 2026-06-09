@@ -83,6 +83,7 @@ public class EmergenciaHabitacionesController {
     private static final String VIEWS_BASE = "emergencia";
     private static final String PAGOS_SESSION_KEY_PREFIX = "em_pagos_";
     private static final String RESUMEN_SESSION_KEY_PREFIX = "em_resumen_";
+    private static final String IDEMPOTENCY_SESSION_KEY_PREFIX = "em_idem_";
 
     public EmergenciaHabitacionesController(
             EmergenciaHabitacionService habitacionService,
@@ -874,6 +875,9 @@ public class EmergenciaHabitacionesController {
             @RequestParam(required = false, name = "medicamento_id") Long medicamento_id,
             @RequestParam(required = false) Integer cantidad,
             @RequestParam(required = false) Integer qty,
+            @RequestParam(value = "idempotencyKey", required = false) String idempotencyKey,
+            @RequestParam(value = "confirmarDuplicado", defaultValue = "false") boolean confirmarDuplicado,
+            HttpSession session,
             RedirectAttributes ra
     ) {
         if (!ensureIngresoCompleto(id, ra)) {
@@ -889,10 +893,32 @@ public class EmergenciaHabitacionesController {
             return redirectDetalle(id, "farmacia");
         }
 
+        String normalizedKey = normalizeIdempotencyKey(idempotencyKey);
+        if (isDuplicateSubmission(session, id, "farmacia", normalizedKey)) {
+            return redirectDetalle(id, "farmacia");
+        }
+
+        EmHabitacion anterior = habitacionService.getOrThrow(id);
+        EmGastoFarmaciaItem existente = findExistingFarmaciaItem(anterior, inventarioOrigen, medId);
+        if (existente != null && !confirmarDuplicado) {
+            ra.addFlashAttribute("showDuplicateItemModal", true);
+            ra.addFlashAttribute("duplicateItemTitle", "Este item ya esta en la cuenta");
+            ra.addFlashAttribute("duplicateItemMessage", "Si continuas, se sumara cantidad sobre " + safe(existente.getNombre()) + ".");
+            ra.addFlashAttribute("duplicateItemAction", "/emergencia/" + id + "/gastos-farmacia/agregar");
+            ra.addFlashAttribute("duplicateItemSection", "#farmacia");
+            ra.addFlashAttribute("duplicateItemIdempotencyKey", normalizedKey);
+            ra.addFlashAttribute("duplicateItemInventarioOrigen", inventarioOrigen);
+            ra.addFlashAttribute("duplicateItemMedicamentoId", medId);
+            ra.addFlashAttribute("duplicateItemCantidad", realQty);
+            return redirectDetalle(id, "farmacia");
+        }
+
         try {
             habitacionService.agregarFarmacia(id, inventarioOrigen, medId, realQty);
             EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
-            EmGastoFarmaciaItem agregado = findLastEmFarmaciaItem(actual);
+            EmGastoFarmaciaItem agregado = existente != null
+                    ? findExistingFarmaciaItem(actual, inventarioOrigen, medId)
+                    : findLastEmFarmaciaItem(actual);
             auditTrailService.registrarCambio(
                     "EMERGENCIA",
                     "HABITACIONES",
@@ -903,12 +929,13 @@ public class EmergenciaHabitacionesController {
                     "Se agregó un cargo de farmacia en Emergencia.",
                     List.of(auditTrailService.cambioSimple(
                             "farmaciaAgregada",
-                            "Cargo farmacia agregado",
+                            existente != null ? "Cargo farmacia incrementado" : "Cargo farmacia agregado",
                             null,
                             AuditoriaHelper.describeEmFarmacia(agregado),
-                            "ADICION"
+                            existente != null ? "INCREMENTO" : "ADICION"
                     ))
             );
+            rememberSubmission(session, id, "farmacia", normalizedKey);
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -1115,6 +1142,9 @@ public class EmergenciaHabitacionesController {
     public String agregarInsumos(
             @PathVariable Long id,
             @RequestParam(value = "insumoIds", required = false) List<Long> insumoIds,
+            @RequestParam(value = "idempotencyKey", required = false) String idempotencyKey,
+            @RequestParam(value = "confirmarDuplicado", defaultValue = "false") boolean confirmarDuplicado,
+            HttpSession session,
             RedirectAttributes ra
     ) {
         if (!ensureIngresoCompleto(id, ra)) {
@@ -1127,13 +1157,35 @@ public class EmergenciaHabitacionesController {
                 return redirectDetalle(id, "insumos");
             }
 
+            String normalizedKey = normalizeIdempotencyKey(idempotencyKey);
+            if (isDuplicateSubmission(session, id, "insumos", normalizedKey)) {
+                return redirectDetalle(id, "insumos");
+            }
+
+            EmHabitacion actual = habitacionService.getOrThrow(id);
+            List<String> duplicados = findExistingInsumoNames(actual, insumoIds);
+            if (!confirmarDuplicado && !duplicados.isEmpty()) {
+                ra.addFlashAttribute("showDuplicateItemModal", true);
+                ra.addFlashAttribute("duplicateItemTitle", "Este insumo ya esta en la cuenta");
+                ra.addFlashAttribute("duplicateItemMessage", "Si continuas, se sumara cantidad sobre el item existente: " + String.join(" | ", duplicados));
+                ra.addFlashAttribute("duplicateItemAction", "/emergencia/" + id + "/insumos/agregar");
+                ra.addFlashAttribute("duplicateItemSection", "#insumos");
+                ra.addFlashAttribute("duplicateItemIdempotencyKey", normalizedKey);
+                ra.addFlashAttribute("duplicateItemInsumoIds", insumoIds);
+                return redirectDetalle(id, "insumos");
+            }
+
             List<String> agregados = new ArrayList<>();
+            List<String> incrementados = new ArrayList<>();
             for (Long insumoId : insumoIds) {
                 if (insumoId == null) continue;
 
                 Insumo insumo = insumoRepository.findById(insumoId)
                         .orElseThrow(() -> new RuntimeException("Insumo no encontrado."));
                 agregados.add(safe(insumo.getTitulo()));
+                if (findExistingInsumoCargo(habitacionService.getOrThrow(id), safe(insumo.getTitulo()), safe(insumo.getDescripcion()), nz(insumo.getCosto())) != null) {
+                    incrementados.add(safe(insumo.getTitulo()));
+                }
 
                 habitacionService.agregarCargoExtraInsumo(
                         id,
@@ -1153,14 +1205,9 @@ public class EmergenciaHabitacionesController {
                     id,
                     AuditoriaHelper.labelEmHabitacion(habitacionService.getOrThrow(id)),
                     "Se agregaron insumos en Emergencia.",
-                    List.of(auditTrailService.cambioSimple(
-                            "insumosAgregados",
-                            "Insumos agregados",
-                            null,
-                            String.join(" | ", agregados),
-                            "ADICION"
-                    ))
+                    buildInsumoAuditCambios(agregados, incrementados)
             );
+            rememberSubmission(session, id, "insumos", normalizedKey);
 
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -1635,6 +1682,53 @@ public class EmergenciaHabitacionesController {
         return "redirect:/emergencia/" + id;
     }
 
+    @PostMapping("/{id}/nota-importante")
+    public String guardarNotaImportante(@PathVariable Long id,
+                                        @RequestParam(value = "notaImportante", required = false) String notaImportante,
+                                        RedirectAttributes ra) {
+        try {
+            EmHabitacion anterior = copyHabitacionEm(habitacionService.getOrThrow(id));
+            habitacionService.guardarNotaImportante(id, notaImportante);
+            EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
+            auditTrailService.registrarCambio(
+                    "EMERGENCIA",
+                    "HABITACIONES",
+                    "GUARDAR_NOTA_IMPORTANTE",
+                    "EM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelEmHabitacion(actual),
+                    "Se actualizo la nota importante del espacio de Emergencia.",
+                    List.of(auditTrailService.cambioSimple("notaImportante", "Nota importante", anterior.getNotaImportante(), actual.getNotaImportante(), "EDICION"))
+            );
+            ra.addFlashAttribute("success", "Nota importante actualizada.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/emergencia";
+    }
+
+    @PostMapping("/{id}/nota-importante/eliminar")
+    public String eliminarNotaImportante(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            EmHabitacion anterior = copyHabitacionEm(habitacionService.getOrThrow(id));
+            habitacionService.eliminarNotaImportante(id);
+            auditTrailService.registrarEliminacion(
+                    "EMERGENCIA",
+                    "HABITACIONES",
+                    "ELIMINAR_NOTA_IMPORTANTE",
+                    "EM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelEmHabitacion(anterior),
+                    "Se elimino la nota importante del espacio de Emergencia.",
+                    List.of(auditTrailService.cambioSimple("notaImportante", "Nota importante", anterior.getNotaImportante(), null, "ELIMINACION"))
+            );
+            ra.addFlashAttribute("success", "Nota importante eliminada.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/emergencia";
+    }
+
     // =========================
     // HELPERS
     // =========================
@@ -1670,6 +1764,20 @@ public class EmergenciaHabitacionesController {
         return null;
     }
 
+    private EmGastoFarmaciaItem findExistingFarmaciaItem(EmHabitacion habitacion, String origen, Long medicamentoId) {
+        if (habitacion == null || habitacion.getGastosFarmacia() == null || medicamentoId == null) {
+            return null;
+        }
+        String normalizedOrigen = normalizeFarmaciaOrigen(origen, "ENFERMERIA");
+        for (EmGastoFarmaciaItem item : habitacion.getGastosFarmacia()) {
+            if (item == null) continue;
+            if (!Objects.equals(item.getMedicamentoId(), medicamentoId)) continue;
+            if (!Objects.equals(normalizeFarmaciaOrigen(item.getOrigen(), "ENFERMERIA"), normalizedOrigen)) continue;
+            return item;
+        }
+        return null;
+    }
+
     private EmGastoFarmaciaItem findLastEmFarmaciaItem(EmHabitacion habitacion) {
         if (habitacion == null || habitacion.getGastosFarmacia() == null || habitacion.getGastosFarmacia().isEmpty()) {
             return null;
@@ -1700,6 +1808,101 @@ public class EmergenciaHabitacionesController {
                 .filter(Objects::nonNull)
                 .max(Comparator.comparing(EmHonorarioMedicoItem::getId))
                 .orElse(null);
+    }
+
+    private List<com.medident.medident.dto.AuditoriaCambioItem> buildInsumoAuditCambios(List<String> agregados, List<String> incrementados) {
+        List<com.medident.medident.dto.AuditoriaCambioItem> cambios = new ArrayList<>();
+        if (agregados != null && !agregados.isEmpty()) {
+            cambios.add(auditTrailService.cambioSimple("insumosAgregados", "Insumos agregados", null, String.join(" | ", agregados), "ADICION"));
+        }
+        if (incrementados != null && !incrementados.isEmpty()) {
+            cambios.add(auditTrailService.cambioSimple("insumosIncrementados", "Insumos incrementados", null, String.join(" | ", incrementados), "INCREMENTO"));
+        }
+        return cambios;
+    }
+
+    private List<String> findExistingInsumoNames(EmHabitacion habitacion, List<Long> insumoIds) {
+        List<String> duplicados = new ArrayList<>();
+        if (habitacion == null || insumoIds == null) {
+            return duplicados;
+        }
+        for (Long insumoId : insumoIds) {
+            if (insumoId == null) continue;
+            Insumo insumo = insumoRepository.findById(insumoId).orElse(null);
+            if (insumo == null) continue;
+            if (findExistingInsumoCargo(habitacion, safe(insumo.getTitulo()), safe(insumo.getDescripcion()), nz(insumo.getCosto())) != null) {
+                duplicados.add(safe(insumo.getTitulo()));
+            }
+        }
+        return duplicados;
+    }
+
+    private EmHabitacion.CargoExtra findExistingInsumoCargo(EmHabitacion habitacion, String nombre, String descripcion, BigDecimal precioUnitario) {
+        if (habitacion == null || habitacion.getCargosExtras() == null) {
+            return null;
+        }
+        for (EmHabitacion.CargoExtra cargo : habitacion.getCargosExtras()) {
+            if (cargo == null || cargo.getTipo() != EmHabitacion.TipoCargoExtra.INSUMO) continue;
+            if (!Objects.equals(trimOrNull(cargo.getNombre()), trimOrNull(nombre))) continue;
+            if (!Objects.equals(trimOrNull(cargo.getDescripcion()), trimOrNull(descripcion))) continue;
+            if (nz(cargo.getPrecioUnitario()).compareTo(nz(precioUnitario)) != 0) continue;
+            return cargo;
+        }
+        return null;
+    }
+
+    private String normalizeFarmaciaOrigen(String raw, String defaultValue) {
+        String limpio = trimOrNull(raw);
+        if (limpio == null) {
+            return defaultValue;
+        }
+        String normalized = limpio.trim().toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
+        return switch (normalized) {
+            case "INTERNA", "FARMACIA_INTERNA" -> "INTERNA";
+            case "ENFERMERIA", "INVENTARIO_ENFERMERIA" -> "ENFERMERIA";
+            case "EXTERNA", "FARMACIA_EXTERNA", "PUBLICO" -> "EXTERNA";
+            case "SALA_OPERACIONES", "SALA_DE_OPERACIONES", "QUIROFANO" -> "SALA_OPERACIONES";
+            default -> defaultValue;
+        };
+    }
+
+    private String normalizeIdempotencyKey(String raw) {
+        String value = trimOrNull(raw);
+        return value == null ? null : value;
+    }
+
+    private boolean isDuplicateSubmission(HttpSession session, Long roomId, String section, String key) {
+        if (session == null || roomId == null || trimOrNull(section) == null || key == null) {
+            return false;
+        }
+        Object raw = session.getAttribute(IDEMPOTENCY_SESSION_KEY_PREFIX + roomId + "_" + section);
+        if (!(raw instanceof List<?> keys)) {
+            return false;
+        }
+        return keys.contains(key);
+    }
+
+    private void rememberSubmission(HttpSession session, Long roomId, String section, String key) {
+        if (session == null || roomId == null || trimOrNull(section) == null || key == null) {
+            return;
+        }
+        String sessionKey = IDEMPOTENCY_SESSION_KEY_PREFIX + roomId + "_" + section;
+        Object raw = session.getAttribute(sessionKey);
+        List<String> keys = new ArrayList<>();
+        if (raw instanceof List<?> stored) {
+            for (Object value : stored) {
+                if (value instanceof String text) {
+                    keys.add(text);
+                }
+            }
+        }
+        if (!keys.contains(key)) {
+            keys.add(key);
+        }
+        while (keys.size() > 25) {
+            keys.remove(0);
+        }
+        session.setAttribute(sessionKey, keys);
     }
 
     private List<com.medident.medident.dto.AuditoriaCambioItem> construirCambiosCobroEmergencia(ResumenCuenta resumen,

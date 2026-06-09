@@ -1300,6 +1300,7 @@
 
                     <input type="hidden" name="inventarioOrigen" id="gmInventarioOrigen" value="INTERNA">
                     <input type="hidden" name="medicamentoId" id="gmMedicamentoId" value="">
+                    <input type="hidden" name="idempotencyKey" class="js-idempotency-key" value="">
 
                     <div class="gm-farma-wrap">
                         <div class="gm-farma-list">
@@ -1430,6 +1431,7 @@
 
                     <input type="hidden" name="inventarioOrigen" id="gmInventarioOrigenPublico" value="EXTERNA">
                     <input type="hidden" name="medicamentoId" id="gmMedicamentoIdPublico" value="">
+                    <input type="hidden" name="idempotencyKey" class="js-idempotency-key" value="">
 
                     <div class="gm-farma-wrap">
                         <div class="gm-farma-list">
@@ -1537,6 +1539,7 @@
                     <form id="gmInsumosAgregarForm"
                           th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/hospitalizacion-insumos/agregar|}"
                           method="post" data-keep-hash="#insumos">
+                        <input type="hidden" name="idempotencyKey" class="js-idempotency-key" value="">
 
                         <div class="gm-insumos-list">
                             <div class="gm-insumos-head">
@@ -2025,6 +2028,35 @@
                     Aceptar
                 </button>
             </div>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="gmModalItemDuplicado" th:classappend="${showDuplicateItemModal} ? ' is-open' : ''">
+        <div class="gm-backdrop" data-item-duplicate-close></div>
+        <div class="gm-dialog">
+            <h3 th:text="${duplicateItemTitle != null ? duplicateItemTitle : 'Item ya agregado'}">Item ya agregado</h3>
+            <p id="gmItemDuplicadoTexto" th:text="${duplicateItemMessage != null ? duplicateItemMessage : 'Este item ya existe en la cuenta.'}">
+                Este item ya existe en la cuenta.
+            </p>
+            <form method="post"
+                  th:if="${showDuplicateItemModal}"
+                  th:attr="action=${duplicateItemAction},data-keep-hash=${duplicateItemSection}">
+                <input type="hidden" name="confirmarDuplicado" value="true">
+                <input type="hidden" name="idempotencyKey" th:value="${duplicateItemIdempotencyKey}">
+                <input type="hidden" name="inventarioOrigen" th:if="${duplicateItemInventarioOrigen != null}" th:value="${duplicateItemInventarioOrigen}">
+                <input type="hidden" name="medicamentoId" th:if="${duplicateItemMedicamentoId != null}" th:value="${duplicateItemMedicamentoId}">
+                <input type="hidden" name="cantidad" th:if="${duplicateItemCantidad != null}" th:value="${duplicateItemCantidad}">
+                <th:block th:if="${duplicateItemInsumoIds != null}" th:each="dupId : ${duplicateItemInsumoIds}">
+                    <input type="hidden" name="insumoIds" th:value="${dupId}">
+                </th:block>
+                <th:block th:if="${duplicateItemMedicamentoIds != null}" th:each="dupId : ${duplicateItemMedicamentoIds}">
+                    <input type="hidden" name="medicamentoIds" th:value="${dupId}">
+                </th:block>
+                <div class="gm-dialog-actions">
+                    <button class="btn btn-outline" type="button" data-item-duplicate-close>Cancelar</button>
+                    <button class="btn btn-primary" type="submit">Si, sumar cantidad</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -3913,6 +3945,39 @@
             } else {
                 initGmPage();
             }
+        })();
+    </script>
+
+    <script>
+        (function () {
+            function nuevaLlaveIdempotencia() {
+                if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                    return window.crypto.randomUUID();
+                }
+                return 'gm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+            }
+
+            document.querySelectorAll('#gmFarmaciaForm, #gmFarmaciaPublicoForm, #gmInsumosAgregarForm').forEach((form) => {
+                form.addEventListener('submit', () => {
+                    const input = form.querySelector('.js-idempotency-key');
+                    if (input && !input.value) {
+                        input.value = nuevaLlaveIdempotencia();
+                    }
+                });
+            });
+
+            const modal = document.getElementById('gmModalItemDuplicado');
+            if (!modal) return;
+
+            const closeModal = () => modal.classList.remove('is-open');
+            modal.querySelectorAll('[data-item-duplicate-close]').forEach((el) => {
+                el.addEventListener('click', closeModal);
+            });
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape' && modal.classList.contains('is-open')) {
+                    closeModal();
+                }
+            });
         })();
     </script>
 

@@ -225,6 +225,62 @@
             font-size:13px;
         }
 
+        .gm-note-circle{
+            background:#fef3c7;
+            border-color:#fde68a;
+            color:#92400e;
+            font-size:13px;
+        }
+
+        .gm-note-sticky{
+            position:absolute;
+            top:10px;
+            right:10px;
+            width:164px;
+            min-height:108px;
+            padding:14px 14px 12px;
+            background:linear-gradient(180deg, #fff7c2 0%, #fde68a 100%);
+            border:1px solid rgba(146,64,14,.18);
+            border-radius:14px 14px 16px 14px;
+            box-shadow:0 14px 30px rgba(146,64,14,.18);
+            transform:rotate(3deg);
+            z-index:3;
+        }
+
+        .gm-note-text{
+            font-size:12px;
+            line-height:1.35;
+            color:#78350f;
+            font-weight:700;
+            display:-webkit-box;
+            -webkit-line-clamp:4;
+            -webkit-box-orient:vertical;
+            overflow:hidden;
+            white-space:normal;
+            margin-right:18px;
+        }
+
+        .gm-note-date{
+            margin-top:8px;
+            font-size:11px;
+            color:#92400e;
+            font-weight:800;
+        }
+
+        .gm-note-remove{
+            position:absolute;
+            top:8px;
+            right:8px;
+            width:20px;
+            height:20px;
+            border:none;
+            border-radius:999px;
+            background:rgba(120,53,15,.12);
+            color:#78350f;
+            font-weight:900;
+            cursor:pointer;
+        }
+
         .gm-bed-circle:hover,
         .gm-bed-circle:focus-visible{
             box-shadow:0 0 0 3px rgba(22,101,52,.24);
@@ -509,6 +565,11 @@
                                     <h2 class="gm-room-title" th:text="${h.nombre}">EMERGENCIA 001</h2>
                                 </div>
                                 <div class="gm-room-head-right">
+                                    <button type="button"
+                                            class="gm-circle-icon gm-note-circle js-em-note-edit"
+                                            th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante}">
+                                        &#128221;
+                                    </button>
                                     <a class="gm-circle-icon gm-bed-circle"
                                        th:if="${h.estado != null and h.estado.name() == 'OCUPADA'}"
                                        th:href="@{|/emergencia/${h.id}#encamamiento|}"
@@ -573,6 +634,17 @@
                                     Diagnóstico:
                                     <b class="gm-ellipsis" th:text="${h.diagnostico}">Diagnóstico</b>
                                 </div>
+                            </div>
+
+                            <div class="gm-note-sticky"
+                                 th:if="${h.notaImportante != null and !#strings.isEmpty(h.notaImportante)}">
+                                <button type="button"
+                                        class="gm-note-remove js-em-note-delete"
+                                        th:attr="data-room-id=${h.id},data-room=${h.nombre}"
+                                        aria-label="Eliminar nota importante">x</button>
+                                <div class="gm-note-text" th:text="${h.notaImportante}">Nota importante</div>
+                                <div class="gm-note-date"
+                                     th:text="${h.notaImportanteFecha != null ? #temporals.format(h.notaImportanteFecha, 'dd/MM HH:mm') : ''}">08/06 10:30</div>
                             </div>
 
                             <div class="gm-room-total">
@@ -763,6 +835,39 @@
         </div>
     </div>
 
+    <div class="gm-modal" id="emModalNotaImportante" aria-hidden="true">
+        <div class="gm-modal-backdrop"></div>
+        <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="emNotaTitle">
+            <div class="gm-modal-head" id="emNotaTitle">Nota importante</div>
+            <form id="emNotaForm" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="gm-modal-body">
+                    <div style="font-weight:800; color:#0f172a; margin-bottom:8px;" id="emNotaRoomName">Habitacion</div>
+                    <textarea name="notaImportante" id="emNotaInput" class="input" rows="5" maxlength="280" placeholder="Escribe una nota importante para esta habitacion..." style="width:100%; resize:vertical;"></textarea>
+                </div>
+                <div class="gm-modal-actions">
+                    <button type="button" class="btn btn-outline" id="emNotaCancel">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar nota</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="emModalDeleteNota" aria-hidden="true">
+        <div class="gm-modal-backdrop"></div>
+        <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="emDeleteNotaTitle">
+            <div class="gm-modal-head" id="emDeleteNotaTitle">Eliminar nota importante</div>
+            <div class="gm-modal-body" id="emDeleteNotaText">Se eliminara la nota importante.</div>
+            <div class="gm-modal-actions">
+                <button type="button" class="btn btn-outline" id="emDeleteNotaCancel">Cancelar</button>
+                <form id="emDeleteNotaForm" method="post" style="margin:0;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-danger">Eliminar nota</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function(){
             const cards = Array.from(document.querySelectorAll('.js-room-card'));
@@ -785,10 +890,19 @@
         (function(){
             const modalDelete = document.getElementById('emModalDeleteRoom');
             const modalAdmin = document.getElementById('emModalSoloAdmin');
+            const modalNota = document.getElementById('emModalNotaImportante');
+            const modalDeleteNota = document.getElementById('emModalDeleteNota');
             const deleteText = document.getElementById('emDeleteRoomText');
             const deleteOk = document.getElementById('emDeleteRoomOk');
             const deleteCancel = document.getElementById('emDeleteRoomCancel');
             const adminClose = document.getElementById('emSoloAdminClose');
+            const notaForm = document.getElementById('emNotaForm');
+            const notaInput = document.getElementById('emNotaInput');
+            const notaRoomName = document.getElementById('emNotaRoomName');
+            const notaCancel = document.getElementById('emNotaCancel');
+            const deleteNotaText = document.getElementById('emDeleteNotaText');
+            const deleteNotaCancel = document.getElementById('emDeleteNotaCancel');
+            const deleteNotaForm = document.getElementById('emDeleteNotaForm');
             let pendingFormId = null;
 
             function openModal(modal){
@@ -817,6 +931,23 @@
                 btn.addEventListener('click', () => openModal(modalAdmin));
             });
 
+            document.querySelectorAll('.js-em-note-edit').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (notaForm) notaForm.action = '/emergencia/' + btn.getAttribute('data-room-id') + '/nota-importante';
+                    if (notaInput) notaInput.value = btn.getAttribute('data-note') || '';
+                    if (notaRoomName) notaRoomName.textContent = btn.getAttribute('data-room') || 'Habitacion';
+                    openModal(modalNota);
+                });
+            });
+
+            document.querySelectorAll('.js-em-note-delete').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (deleteNotaForm) deleteNotaForm.action = '/emergencia/' + btn.getAttribute('data-room-id') + '/nota-importante/eliminar';
+                    if (deleteNotaText) deleteNotaText.textContent = 'Se eliminara la nota importante de ' + (btn.getAttribute('data-room') || 'esta habitacion') + '.';
+                    openModal(modalDeleteNota);
+                });
+            });
+
             if (deleteCancel) {
                 deleteCancel.addEventListener('click', () => {
                     pendingFormId = null;
@@ -836,8 +967,14 @@
             if (adminClose) {
                 adminClose.addEventListener('click', () => closeModal(modalAdmin));
             }
+            if (notaCancel) {
+                notaCancel.addEventListener('click', () => closeModal(modalNota));
+            }
+            if (deleteNotaCancel) {
+                deleteNotaCancel.addEventListener('click', () => closeModal(modalDeleteNota));
+            }
 
-            [modalDelete, modalAdmin].forEach(modal => {
+            [modalDelete, modalAdmin, modalNota, modalDeleteNota].forEach(modal => {
                 if (!modal) return;
                 const backdrop = modal.querySelector('.gm-modal-backdrop');
                 if (backdrop) {

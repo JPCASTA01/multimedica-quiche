@@ -48,7 +48,7 @@
                     <form id="deleteForm" method="post" class="md-modal-actions">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                         <button type="button" class="btn btn-back" data-close="true">Cancelar</button>
-                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                        <button type="submit" class="btn btn-danger">Desactivar</button>
                     </form>
                 </div>
             </div>
@@ -153,8 +153,8 @@
                     <button type="button"
                             class="btn-delete-icon"
                             th:attr="data-id=${u.id},data-name=${u.nombreCompleto}"
-                            title="Eliminar usuario"
-                            aria-label="Eliminar usuario">
+                            title="Desactivar usuario"
+                            aria-label="Desactivar usuario">
                         ✕
                     </button>
                 </td>

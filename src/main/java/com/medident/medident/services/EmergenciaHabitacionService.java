@@ -182,6 +182,16 @@ public class EmergenciaHabitacionService {
 
         String origenNormalizado = normalizarOrigen(origen, ORIGEN_ENFERMERIA);
 
+        EmGastoFarmaciaItem existente = buscarFarmaciaExistente(h, origenNormalizado, itemId);
+        if (existente != null) {
+            consumirFarmaciaPorOrigen(origenNormalizado, itemId, qty);
+            existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + qty);
+            existente.setFechaAgregado(LocalDateTime.now());
+            safeRecalcular(h, "agregarFarmacia");
+            persist(h);
+            return;
+        }
+
         EmGastoFarmaciaItem it = new EmGastoFarmaciaItem();
         it.setId(nextItemId());
         it.setCantidad(qty);
@@ -254,6 +264,29 @@ public class EmergenciaHabitacionService {
         h.getGastosFarmacia().remove(found);
         safeRecalcular(h, "eliminarFarmaciaItem");
         persist(h);
+    }
+
+    private EmGastoFarmaciaItem buscarFarmaciaExistente(EmHabitacion h, String origen, Long itemId) {
+        if (h == null || h.getGastosFarmacia() == null || itemId == null) {
+            return null;
+        }
+        for (EmGastoFarmaciaItem item : h.getGastosFarmacia()) {
+            if (item == null) continue;
+            if (!Objects.equals(normalizarOrigen(item.getOrigen(), ORIGEN_ENFERMERIA), origen)) continue;
+            if (!Objects.equals(item.getMedicamentoId(), itemId)) continue;
+            return item;
+        }
+        return null;
+    }
+
+    private void consumirFarmaciaPorOrigen(String origenNormalizado, Long itemId, int qty) {
+        switch (origenNormalizado) {
+            case ORIGEN_ENFERMERIA -> consumirMedicamentoEnfermeria(itemId, qty);
+            case ORIGEN_INTERNA -> farmaciaInternaService.consumir(itemId, qty);
+            case ORIGEN_EXTERNA -> consumirMedicamentoExterna(itemId, qty);
+            case ORIGEN_SALA_OPERACIONES -> consumirSalaOperaciones(itemId, qty);
+            default -> throw new IllegalArgumentException("Inventario origen no válido.");
+        }
     }
 
     public void agregarGastoFarmacia(Long habitacionId, Long medicamentoId, Integer cantidad) {
@@ -699,6 +732,21 @@ public class EmergenciaHabitacionService {
         boolean removed = h.getCargosExtras().removeIf(x -> x != null && Objects.equals(x.getId(), cargoExtraId));
         if (!removed) throw new IllegalArgumentException("Cargo extra no encontrado.");
         safeRecalcular(h, "eliminarCargoExtra");
+        persist(h);
+    }
+
+    public void guardarNotaImportante(Long id, String notaImportante) {
+        EmHabitacion h = getOrThrow(id);
+        String nota = trimOrNull(notaImportante);
+        h.setNotaImportante(nota);
+        h.setNotaImportanteFecha(nota == null ? null : LocalDateTime.now());
+        persist(h);
+    }
+
+    public void eliminarNotaImportante(Long id) {
+        EmHabitacion h = getOrThrow(id);
+        h.setNotaImportante(null);
+        h.setNotaImportanteFecha(null);
         persist(h);
     }
 
