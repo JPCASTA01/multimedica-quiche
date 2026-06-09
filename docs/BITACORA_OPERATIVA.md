@@ -168,5 +168,7 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-05-12: Inventarios hijos (EnfermerÃ­a/Sala) migran a modelo padre-hijo con descuento desde Uso Interno, plantilla padre para importaciÃ³n (Agregar/Sustituir) y descarga de Excel de errores por filas no importadas.
 - 2026-05-14: Inventario Sala filtra listado por clinica (padre-hijo) para corregir total inflado y alinear conteo con Uso Interno/Enfermeria.
 
+- 2026-06-09: GM/Emergencia quitan modal de duplicado en farmacia, agregan ajuste `+/-` con debounce por fila y eliminacion parcial/cancelable para farmacia e insumos.
+
 
 

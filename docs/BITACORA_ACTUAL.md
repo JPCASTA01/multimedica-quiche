@@ -806,5 +806,12 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 - 2026-05-14: Inventario Sala de Operaciones corrige listado por clinica en vista principal (filtra por parentMedicamentoId valido y pertenencia a clinica actual), alineando el total con el modelo padre-hijo de Uso Interno/Enfermeria y evitando conteos inflados por registros legacy/globales.
 
+### 2026-06-09 - GM/Emergencia: cantidades directas en cuentas y eliminacion parcial
+- Objetivo: quitar confirmacion de duplicado en farmacia global/publico y facilitar ajuste de cantidades por fila en cuentas de Gastos Medicos y Emergencia.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: farmacia interna/publico deja de abrir modal de item duplicado y vuelve a sumar directo sobre el item existente; se agregan endpoints/servicios para ajustar cantidad con delta (`+/-`) en farmacia e insumos sin recargar por cada click (debounce en frontend); eliminar en filas con cantidad mayor a 1 abre modal para elegir cuantas unidades quitar o eliminar todo; el modal de duplicado permanece solo para insumos; se preserva ancla/tab activa con `data-keep-hash` y se agregan `csrf` hidden en formularios nuevos.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en navegador el comportamiento visual del debounce `+/-` y el modal de eliminacion parcial con stock real en ambos modulos.
+
 
 

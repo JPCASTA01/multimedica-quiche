@@ -679,6 +679,64 @@ public class GmHabitacionService {
         persist(h);
     }
 
+    public void ajustarCantidadCargoExtra(Long habitacionId, Long cargoExtraId, int delta) {
+        if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
+        if (cargoExtraId == null) throw new IllegalArgumentException("Cargo invalido.");
+        if (delta == 0) return;
+
+        GmHabitacion h = getOrThrow(habitacionId);
+        ensureCollections(h);
+
+        GmHabitacion.CargoExtra found = null;
+        for (GmHabitacion.CargoExtra item : h.getCargosExtras()) {
+            if (item != null && Objects.equals(item.getId(), cargoExtraId)) {
+                found = item;
+                break;
+            }
+        }
+        if (found == null) throw new NoSuchElementException("No se encontro el cargo extra.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        int nuevaCantidad = actual + delta;
+        if (nuevaCantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad no puede quedar menor a 1.");
+        }
+
+        found.setCantidad(nuevaCantidad);
+        safeRecalcular(h, "ajustarCantidadCargoExtra");
+        persist(h);
+    }
+
+    public void eliminarCargoExtra(Long habitacionId, Long cargoExtraId, Integer cantidadAEliminar) {
+        if (cantidadAEliminar == null || cantidadAEliminar <= 0) {
+            throw new IllegalArgumentException("Cantidad invalida.");
+        }
+        if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
+        if (cargoExtraId == null) throw new IllegalArgumentException("Cargo invalido.");
+
+        GmHabitacion h = getOrThrow(habitacionId);
+        ensureCollections(h);
+
+        GmHabitacion.CargoExtra found = null;
+        for (GmHabitacion.CargoExtra item : h.getCargosExtras()) {
+            if (item != null && Objects.equals(item.getId(), cargoExtraId)) {
+                found = item;
+                break;
+            }
+        }
+        if (found == null) throw new NoSuchElementException("No se encontro el cargo extra.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        if (cantidadAEliminar >= actual) {
+            eliminarCargoExtra(habitacionId, cargoExtraId);
+            return;
+        }
+
+        found.setCantidad(actual - cantidadAEliminar);
+        safeRecalcular(h, "eliminarCargoExtraParcial");
+        persist(h);
+    }
+
     private GmHabitacion.CargoExtra buscarCargoExtraExistente(GmHabitacion h,
                                                               GmHabitacion.TipoCargoExtra tipo,
                                                               Long referenciaId,
@@ -839,6 +897,91 @@ public class GmHabitacionService {
         h.setDiasHabitacion(0);
 
         safeRecalcular(h, "eliminarGastoFarmacia");
+        persist(h);
+    }
+
+    public void ajustarCantidadGastoFarmacia(Long habitacionId, Long itemId, int delta) {
+        if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
+        if (itemId == null) throw new IllegalArgumentException("Item invalido.");
+        if (delta == 0) return;
+
+        GmHabitacion h = getOrThrow(habitacionId);
+        ensureCollections(h);
+
+        GmGastoFarmaciaItem found = null;
+        for (GmGastoFarmaciaItem it : h.getGastosFarmacia()) {
+            if (it != null && Objects.equals(it.getId(), itemId)) {
+                found = it;
+                break;
+            }
+        }
+        if (found == null) throw new NoSuchElementException("No se encontro el item.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        int nuevaCantidad = actual + delta;
+        if (nuevaCantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad no puede quedar menor a 1.");
+        }
+
+        String origen = normalizarOrigen(found.getOrigen(), ORIGEN_INTERNA);
+        if (delta > 0) {
+            consumirFarmaciaPorOrigen(origen, found.getMedicamentoId(), delta);
+        } else {
+            int devolver = Math.abs(delta);
+            switch (origen) {
+                case ORIGEN_ENFERMERIA -> devolverEnfermeria(found.getMedicamentoId(), devolver);
+                case ORIGEN_EXTERNA -> devolverFarmaciaExterna(found.getMedicamentoId(), devolver);
+                case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(found.getMedicamentoId(), devolver);
+                case ORIGEN_INTERNA -> farmaciaInternaService.devolver(found.getMedicamentoId(), devolver);
+            }
+        }
+
+        found.setCantidad(nuevaCantidad);
+        h.setCostoHabitacion(BigDecimal.ZERO);
+        h.setDiasHabitacion(0);
+        safeRecalcular(h, "ajustarCantidadGastoFarmacia");
+        persist(h);
+    }
+
+    public void eliminarGastoFarmacia(Long habitacionId, Long itemId, Integer cantidadAEliminar) {
+        if (cantidadAEliminar == null || cantidadAEliminar <= 0) {
+            throw new IllegalArgumentException("Cantidad invalida.");
+        }
+        if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
+        if (itemId == null) throw new IllegalArgumentException("Item invalido.");
+
+        GmHabitacion h = getOrThrow(habitacionId);
+        ensureCollections(h);
+
+        GmGastoFarmaciaItem found = null;
+        for (GmGastoFarmaciaItem it : h.getGastosFarmacia()) {
+            if (it != null && Objects.equals(it.getId(), itemId)) {
+                found = it;
+                break;
+            }
+        }
+        if (found == null) throw new NoSuchElementException("No se encontro el item.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        if (cantidadAEliminar >= actual) {
+            eliminarGastoFarmacia(habitacionId, itemId);
+            return;
+        }
+
+        String origen = normalizarOrigen(found.getOrigen(), ORIGEN_INTERNA);
+        if (found.getMedicamentoId() != null) {
+            switch (origen) {
+                case ORIGEN_ENFERMERIA -> devolverEnfermeria(found.getMedicamentoId(), cantidadAEliminar);
+                case ORIGEN_EXTERNA -> devolverFarmaciaExterna(found.getMedicamentoId(), cantidadAEliminar);
+                case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(found.getMedicamentoId(), cantidadAEliminar);
+                case ORIGEN_INTERNA -> farmaciaInternaService.devolver(found.getMedicamentoId(), cantidadAEliminar);
+            }
+        }
+
+        found.setCantidad(actual - cantidadAEliminar);
+        h.setCostoHabitacion(BigDecimal.ZERO);
+        h.setDiasHabitacion(0);
+        safeRecalcular(h, "eliminarGastoFarmaciaParcial");
         persist(h);
     }
 

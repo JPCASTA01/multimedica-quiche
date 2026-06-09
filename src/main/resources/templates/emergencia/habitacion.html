@@ -219,6 +219,36 @@
             font-size: 13px;
             vertical-align: middle;
         }
+        .gm-qty-stepper{
+            display:inline-flex;
+            align-items:center;
+            gap:8px;
+            padding:4px 8px;
+            border:1px solid rgba(15,23,42,.12);
+            border-radius:999px;
+            background:#f8fafc;
+        }
+        .gm-qty-stepper button{
+            width:28px;
+            height:28px;
+            border-radius:999px;
+            border:0;
+            background:#214535;
+            color:#fff;
+            font-weight:900;
+            cursor:pointer;
+            line-height:1;
+        }
+        .gm-qty-stepper button:disabled{
+            opacity:.45;
+            cursor:not-allowed;
+        }
+        .gm-qty-value{
+            min-width:18px;
+            text-align:center;
+            font-weight:900;
+            color:#0f172a;
+        }
         .gm-table th{
             text-transform: uppercase;
             letter-spacing: .06em;
@@ -1411,11 +1441,30 @@
                             </div>
                         </td>
                         <td class="gm-col-sep">|</td>
-                        <td class="gm-right" th:text="${qty}">1</td>
+                        <td class="gm-right">
+                            <div class="gm-qty-stepper" data-qty-stepper>
+                                <button type="button" data-qty-step="-1" th:disabled="${qty <= 1}">-</button>
+                                <span class="gm-qty-value" data-qty-value th:text="${qty}">1</span>
+                                <button type="button" data-qty-step="1">+</button>
+                                <form th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/${it.id}/cantidad|}"
+                                      method="post"
+                                      class="gm-qty-form"
+                                      hidden
+                                      data-keep-hash="#farmacia">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <input type="hidden" name="delta" value="0" data-qty-delta>
+                                </form>
+                            </div>
+                        </td>
                         <td class="gm-right">
                             <form th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/${it.id}/eliminar|}"
-                                  method="post" style="margin:0" data-keep-hash="#farmacia">
-                                <button class="btn btn-danger" type="submit">Eliminar</button>
+                                  method="post"
+                                  style="margin:0"
+                                  class="js-delete-item-form"
+                                  data-keep-hash="#farmacia"
+                                  th:attr="data-item-qty=${qty},data-item-name=${it.nombre}">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button class="btn btn-danger" type="button" data-delete-item>Eliminar</button>
                             </form>
                         </td>
                     </tr>
@@ -1521,11 +1570,30 @@
                             </div>
                         </td>
                         <td class="gm-col-sep">|</td>
-                        <td class="gm-right" th:text="${qty}">1</td>
+                        <td class="gm-right">
+                            <div class="gm-qty-stepper" data-qty-stepper>
+                                <button type="button" data-qty-step="-1" th:disabled="${qty <= 1}">-</button>
+                                <span class="gm-qty-value" data-qty-value th:text="${qty}">1</span>
+                                <button type="button" data-qty-step="1">+</button>
+                                <form th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/${it.id}/cantidad|}"
+                                      method="post"
+                                      class="gm-qty-form"
+                                      hidden
+                                      data-keep-hash="#farmacia-publico">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <input type="hidden" name="delta" value="0" data-qty-delta>
+                                </form>
+                            </div>
+                        </td>
                         <td class="gm-right">
                             <form th:action="@{|/emergencia/${habitacion.id}/gastos-farmacia/${it.id}/eliminar|}"
-                                  method="post" style="margin:0" data-keep-hash="#farmacia-publico">
-                                <button class="btn btn-danger" type="submit">Eliminar</button>
+                                  method="post"
+                                  style="margin:0"
+                                  class="js-delete-item-form"
+                                  data-keep-hash="#farmacia-publico"
+                                  th:attr="data-item-qty=${qty},data-item-name=${it.nombre}">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button class="btn btn-danger" type="button" data-delete-item>Eliminar</button>
                             </form>
                         </td>
                     </tr>
@@ -1607,11 +1675,30 @@
                                     </div>
                                 </td>
                                 <td class="gm-col-sep">|</td>
-                                <td class="gm-right" th:text="${qty}">1</td>
+                                <td class="gm-right">
+                                    <div class="gm-qty-stepper" data-qty-stepper>
+                                        <button type="button" data-qty-step="-1" th:disabled="${qty <= 1}">-</button>
+                                        <span class="gm-qty-value" data-qty-value th:text="${qty}">1</span>
+                                        <button type="button" data-qty-step="1">+</button>
+                                        <form th:action="@{|/emergencia/${habitacion.id}/hospitalizacion-insumos/${i.id}/cantidad|}"
+                                              method="post"
+                                              class="gm-qty-form"
+                                              hidden
+                                              data-keep-hash="#insumos">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                            <input type="hidden" name="delta" value="0" data-qty-delta>
+                                        </form>
+                                    </div>
+                                </td>
                                 <td class="gm-right">
                                     <form th:action="@{|/emergencia/${habitacion.id}/hospitalizacion-insumos/${i.id}/eliminar|}"
-                                          method="post" style="margin:0" data-keep-hash="#insumos">
-                                        <button class="btn btn-danger" type="submit">Eliminar</button>
+                                          method="post"
+                                          style="margin:0"
+                                          class="js-delete-item-form"
+                                          data-keep-hash="#insumos"
+                                          th:attr="data-item-qty=${qty},data-item-name=${i.titulo}">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                        <button class="btn btn-danger" type="button" data-delete-item>Eliminar</button>
                                     </form>
                                 </td>
                             </tr>
@@ -2126,6 +2213,27 @@
                 <div class="gm-dialog-actions">
                     <button class="btn btn-outline" type="button" data-item-duplicate-close>Cancelar</button>
                     <button class="btn btn-primary" type="submit">Si, sumar cantidad</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="gmModalEliminarCantidad">
+        <div class="gm-backdrop" data-delete-qty-close></div>
+        <div class="gm-dialog">
+            <h3>Eliminar unidades</h3>
+            <p id="gmDeleteCantidadTexto">Indica cuantas unidades deseas eliminar.</p>
+            <form id="gmDeleteCantidadForm" method="post" data-keep-hash="">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <input type="hidden" name="eliminarTodo" id="gmDeleteCantidadTodo" value="false">
+                <div style="margin-top:12px;">
+                    <label for="gmDeleteCantidadInput">Cantidad a eliminar</label>
+                    <input class="input" type="number" id="gmDeleteCantidadInput" name="cantidadAEliminar" min="1" value="1">
+                </div>
+                <div class="gm-dialog-actions">
+                    <button class="btn btn-outline" type="button" data-delete-qty-close>Cancelar</button>
+                    <button class="btn btn-danger" type="submit">Eliminar cantidad</button>
+                    <button class="btn btn-primary" type="button" id="gmDeleteCantidadTodoBtn">Eliminar todo</button>
                 </div>
             </form>
         </div>
@@ -4014,6 +4122,106 @@
                     }
                 });
             });
+
+            document.querySelectorAll('[data-qty-stepper]').forEach((stepper) => {
+                const form = stepper.querySelector('.gm-qty-form');
+                const deltaInput = stepper.querySelector('[data-qty-delta]');
+                const valueEl = stepper.querySelector('[data-qty-value]');
+                const buttons = Array.from(stepper.querySelectorAll('[data-qty-step]'));
+                if (!form || !deltaInput || !valueEl || buttons.length === 0) return;
+
+                let base = parseInt(valueEl.textContent || '0', 10) || 0;
+                let pending = 0;
+                let timer = null;
+
+                const syncUi = () => {
+                    const preview = base + pending;
+                    valueEl.textContent = String(preview);
+                    buttons.forEach((btn) => {
+                        const step = parseInt(btn.getAttribute('data-qty-step') || '0', 10) || 0;
+                        btn.disabled = preview + step < 1;
+                    });
+                };
+
+                buttons.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const step = parseInt(btn.getAttribute('data-qty-step') || '0', 10) || 0;
+                        if ((base + pending + step) < 1) return;
+                        pending += step;
+                        syncUi();
+                        window.clearTimeout(timer);
+                        timer = window.setTimeout(() => {
+                            if (pending === 0) return;
+                            deltaInput.value = String(pending);
+                            buttons.forEach((item) => item.disabled = true);
+                            if (typeof form.requestSubmit === 'function') {
+                                form.requestSubmit();
+                            } else {
+                                form.submit();
+                            }
+                        }, 700);
+                    });
+                });
+            });
+
+            const deleteQtyModal = document.getElementById('gmModalEliminarCantidad');
+            const deleteQtyForm = document.getElementById('gmDeleteCantidadForm');
+            const deleteQtyInput = document.getElementById('gmDeleteCantidadInput');
+            const deleteQtyText = document.getElementById('gmDeleteCantidadTexto');
+            const deleteQtyTodo = document.getElementById('gmDeleteCantidadTodo');
+            const deleteQtyTodoBtn = document.getElementById('gmDeleteCantidadTodoBtn');
+
+            if (deleteQtyModal && deleteQtyForm && deleteQtyInput && deleteQtyText && deleteQtyTodo && deleteQtyTodoBtn) {
+                const closeDeleteQtyModal = () => deleteQtyModal.classList.remove('is-open');
+
+                deleteQtyModal.querySelectorAll('[data-delete-qty-close]').forEach((el) => {
+                    el.addEventListener('click', closeDeleteQtyModal);
+                });
+
+                document.querySelectorAll('[data-delete-item]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const form = btn.closest('form');
+                        if (!form) return;
+
+                        const qty = parseInt(form.getAttribute('data-item-qty') || '0', 10) || 0;
+                        if (qty <= 1) {
+                            if (typeof form.requestSubmit === 'function') {
+                                form.requestSubmit();
+                            } else {
+                                form.submit();
+                            }
+                            return;
+                        }
+
+                        const itemName = form.getAttribute('data-item-name') || 'este item';
+                        deleteQtyForm.action = form.getAttribute('action') || '';
+                        deleteQtyForm.setAttribute('data-keep-hash', form.getAttribute('data-keep-hash') || '');
+                        deleteQtyInput.max = String(qty);
+                        deleteQtyInput.value = '1';
+                        deleteQtyTodo.value = 'false';
+                        deleteQtyText.textContent = 'Indica cuantas unidades deseas eliminar de ' + itemName + '. Actualmente hay ' + qty + '.';
+                        deleteQtyModal.classList.add('is-open');
+                    });
+                });
+
+                deleteQtyForm.addEventListener('submit', (ev) => {
+                    const qty = parseInt(deleteQtyInput.value || '0', 10) || 0;
+                    const max = parseInt(deleteQtyInput.max || '0', 10) || 0;
+                    if (deleteQtyTodo.value !== 'true' && (qty <= 0 || qty > max)) {
+                        ev.preventDefault();
+                    }
+                });
+
+                deleteQtyTodoBtn.addEventListener('click', () => {
+                    deleteQtyTodo.value = 'true';
+                    deleteQtyInput.value = deleteQtyInput.max || deleteQtyInput.value;
+                    if (typeof deleteQtyForm.requestSubmit === 'function') {
+                        deleteQtyForm.requestSubmit();
+                    } else {
+                        deleteQtyForm.submit();
+                    }
+                });
+            }
 
             const modal = document.getElementById('gmModalItemDuplicado');
             if (!modal) return;

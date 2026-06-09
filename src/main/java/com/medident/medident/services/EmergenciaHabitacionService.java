@@ -266,6 +266,77 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
+    public void ajustarCantidadFarmacia(Long habitacionId, Long itemId, int delta) {
+        if (delta == 0) return;
+
+        EmHabitacion h = getOrThrow(habitacionId);
+        EmGastoFarmaciaItem found = null;
+        for (EmGastoFarmaciaItem it : safeList(h.getGastosFarmacia())) {
+            if (it != null && Objects.equals(it.getId(), itemId)) {
+                found = it;
+                break;
+            }
+        }
+        if (found == null) throw new IllegalArgumentException("Item no encontrado.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        int nuevaCantidad = actual + delta;
+        if (nuevaCantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad no puede quedar menor a 1.");
+        }
+
+        String origen = normalizarOrigen(found.getOrigen(), ORIGEN_ENFERMERIA);
+        if (delta > 0) {
+            consumirFarmaciaPorOrigen(origen, found.getMedicamentoId(), delta);
+        } else {
+            int devolver = Math.abs(delta);
+            switch (origen) {
+                case ORIGEN_ENFERMERIA -> devolverMedicamentoEnfermeria(found.getMedicamentoId(), devolver);
+                case ORIGEN_INTERNA -> farmaciaInternaService.devolver(found.getMedicamentoId(), devolver);
+                case ORIGEN_EXTERNA -> devolverMedicamentoExterna(found.getMedicamentoId(), devolver);
+                case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(found.getMedicamentoId(), devolver);
+            }
+        }
+
+        found.setCantidad(nuevaCantidad);
+        safeRecalcular(h, "ajustarCantidadFarmacia");
+        persist(h);
+    }
+
+    public void eliminarFarmaciaItem(Long habitacionId, Long itemId, Integer cantidadAEliminar) {
+        if (cantidadAEliminar == null || cantidadAEliminar <= 0) {
+            throw new IllegalArgumentException("Cantidad invalida.");
+        }
+
+        EmHabitacion h = getOrThrow(habitacionId);
+        EmGastoFarmaciaItem found = null;
+        for (EmGastoFarmaciaItem it : safeList(h.getGastosFarmacia())) {
+            if (it != null && Objects.equals(it.getId(), itemId)) {
+                found = it;
+                break;
+            }
+        }
+        if (found == null) throw new IllegalArgumentException("Item no encontrado.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        if (cantidadAEliminar >= actual) {
+            eliminarFarmaciaItem(habitacionId, itemId);
+            return;
+        }
+
+        String origen = normalizarOrigen(found.getOrigen(), ORIGEN_ENFERMERIA);
+        switch (origen) {
+            case ORIGEN_ENFERMERIA -> devolverMedicamentoEnfermeria(found.getMedicamentoId(), cantidadAEliminar);
+            case ORIGEN_INTERNA -> farmaciaInternaService.devolver(found.getMedicamentoId(), cantidadAEliminar);
+            case ORIGEN_EXTERNA -> devolverMedicamentoExterna(found.getMedicamentoId(), cantidadAEliminar);
+            case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(found.getMedicamentoId(), cantidadAEliminar);
+        }
+
+        found.setCantidad(actual - cantidadAEliminar);
+        safeRecalcular(h, "eliminarFarmaciaItemParcial");
+        persist(h);
+    }
+
     private EmGastoFarmaciaItem buscarFarmaciaExistente(EmHabitacion h, String origen, Long itemId) {
         if (h == null || h.getGastosFarmacia() == null || itemId == null) {
             return null;
@@ -732,6 +803,56 @@ public class EmergenciaHabitacionService {
         boolean removed = h.getCargosExtras().removeIf(x -> x != null && Objects.equals(x.getId(), cargoExtraId));
         if (!removed) throw new IllegalArgumentException("Cargo extra no encontrado.");
         safeRecalcular(h, "eliminarCargoExtra");
+        persist(h);
+    }
+
+    public void ajustarCantidadCargoExtra(Long habitacionId, Long cargoExtraId, int delta) {
+        if (delta == 0) return;
+
+        EmHabitacion h = getOrThrow(habitacionId);
+        EmHabitacion.CargoExtra found = null;
+        for (EmHabitacion.CargoExtra item : safeList(h.getCargosExtras())) {
+            if (item != null && Objects.equals(item.getId(), cargoExtraId)) {
+                found = item;
+                break;
+            }
+        }
+        if (found == null) throw new IllegalArgumentException("Cargo extra no encontrado.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        int nuevaCantidad = actual + delta;
+        if (nuevaCantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad no puede quedar menor a 1.");
+        }
+
+        found.setCantidad(nuevaCantidad);
+        safeRecalcular(h, "ajustarCantidadCargoExtra");
+        persist(h);
+    }
+
+    public void eliminarCargoExtra(Long habitacionId, Long cargoExtraId, Integer cantidadAEliminar) {
+        if (cantidadAEliminar == null || cantidadAEliminar <= 0) {
+            throw new IllegalArgumentException("Cantidad invalida.");
+        }
+
+        EmHabitacion h = getOrThrow(habitacionId);
+        EmHabitacion.CargoExtra found = null;
+        for (EmHabitacion.CargoExtra item : safeList(h.getCargosExtras())) {
+            if (item != null && Objects.equals(item.getId(), cargoExtraId)) {
+                found = item;
+                break;
+            }
+        }
+        if (found == null) throw new IllegalArgumentException("Cargo extra no encontrado.");
+
+        int actual = found.getCantidad() == null ? 0 : found.getCantidad();
+        if (cantidadAEliminar >= actual) {
+            eliminarCargoExtra(habitacionId, cargoExtraId);
+            return;
+        }
+
+        found.setCantidad(actual - cantidadAEliminar);
+        safeRecalcular(h, "eliminarCargoExtraParcial");
         persist(h);
     }
 

@@ -812,32 +812,97 @@ public class GastosMedicosHabitacionesController {
     public String eliminarInsumo(
             @PathVariable Long id,
             @PathVariable Long itemId,
+            @RequestParam(value = "cantidadAEliminar", required = false) Integer cantidadAEliminar,
+            @RequestParam(value = "eliminarTodo", defaultValue = "false") boolean eliminarTodo,
             RedirectAttributes ra
     ) {
         try {
             GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
             GmHabitacion.CargoExtra item = findGmCargoExtra(anterior, itemId);
-            habitacionService.eliminarCargoExtra(id, itemId);
-            auditTrailService.registrarEliminacion(
+            int actual = item != null && item.getCantidad() != null ? item.getCantidad() : 0;
+            boolean eliminacionParcial = !eliminarTodo && cantidadAEliminar != null && cantidadAEliminar > 0 && cantidadAEliminar < actual;
+            if (eliminacionParcial) {
+                habitacionService.eliminarCargoExtra(id, itemId, cantidadAEliminar);
+                GmHabitacion actualHabitacion = copyHabitacionGm(habitacionService.getOrThrow(id));
+                GmHabitacion.CargoExtra itemActual = findGmCargoExtra(actualHabitacion, itemId);
+                auditTrailService.registrarCambio(
+                        "GASTOS MEDICOS",
+                        "HABITACIONES",
+                        "REDUCIR_CANTIDAD_INSUMO",
+                        "GM_HABITACION",
+                        id,
+                        AuditoriaHelper.labelGmHabitacion(actualHabitacion),
+                        "Se redujo la cantidad de un insumo de la cuenta.",
+                        List.of(auditTrailService.cambioSimple(
+                                "cantidadInsumo",
+                                "Cantidad insumo",
+                                item != null ? item.getCantidad() : null,
+                                itemActual != null ? itemActual.getCantidad() : null,
+                                "DISMINUCION"
+                        ))
+                );
+            } else {
+                habitacionService.eliminarCargoExtra(id, itemId);
+                auditTrailService.registrarEliminacion(
+                        "GASTOS MEDICOS",
+                        "HABITACIONES",
+                        "ELIMINAR_INSUMO",
+                        "GM_HABITACION",
+                        id,
+                        AuditoriaHelper.labelGmHabitacion(anterior),
+                        "Se elimin\u00f3 un insumo de la cuenta.",
+                        List.of(auditTrailService.cambioSimple(
+                                "insumoEliminado",
+                                "Insumo eliminado",
+                                AuditoriaHelper.describeGmCargo(item),
+                                null,
+                                "ELIMINACION"
+                        ))
+                );
+            }
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+
+        return redirectDetalle(id, "insumos");
+    }
+
+    @PostMapping("/{id}/hospitalizacion-insumos/{itemId}/cantidad")
+    public String ajustarCantidadInsumo(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestParam(value = "delta", required = false) Integer delta,
+            RedirectAttributes ra
+    ) {
+        try {
+            int cambio = delta == null ? 0 : delta;
+            if (cambio == 0) {
+                return redirectDetalle(id, "insumos");
+            }
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion.CargoExtra itemAnterior = findGmCargoExtra(anterior, itemId);
+            habitacionService.ajustarCantidadCargoExtra(id, itemId, cambio);
+            GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion.CargoExtra itemActual = findGmCargoExtra(actual, itemId);
+            auditTrailService.registrarCambio(
                     "GASTOS MEDICOS",
                     "HABITACIONES",
-                    "ELIMINAR_INSUMO",
+                    "AJUSTAR_CANTIDAD_INSUMO",
                     "GM_HABITACION",
                     id,
-                    AuditoriaHelper.labelGmHabitacion(anterior),
-                    "Se elimin\u00f3 un insumo de la cuenta.",
+                    AuditoriaHelper.labelGmHabitacion(actual),
+                    "Se ajusto la cantidad de un insumo de la cuenta.",
                     List.of(auditTrailService.cambioSimple(
-                            "insumoEliminado",
-                            "Insumo eliminado",
-                            AuditoriaHelper.describeGmCargo(item),
-                            null,
-                            "ELIMINACION"
+                            "cantidadInsumo",
+                            "Cantidad insumo",
+                            itemAnterior != null ? itemAnterior.getCantidad() : null,
+                            itemActual != null ? itemActual.getCantidad() : null,
+                            cambio > 0 ? "INCREMENTO" : "DISMINUCION"
                     ))
             );
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-
         return redirectDetalle(id, "insumos");
     }
 
@@ -973,18 +1038,6 @@ public class GastosMedicosHabitacionesController {
 
         GmHabitacion anterior = habitacionService.getOrThrow(id);
         GmGastoFarmaciaItem existente = findExistingFarmaciaItem(anterior, inventarioOrigen, medId);
-        if (existente != null && !confirmarDuplicado) {
-            ra.addFlashAttribute("showDuplicateItemModal", true);
-            ra.addFlashAttribute("duplicateItemTitle", "Este item ya est\u00e1 en la cuenta");
-            ra.addFlashAttribute("duplicateItemMessage", "Si contin\u00faas, se sumar\u00e1 cantidad sobre " + safe(existente.getNombre()) + ".");
-            ra.addFlashAttribute("duplicateItemAction", "/gastos-medicos/habitaciones/" + id + "/gastos-farmacia/agregar");
-            ra.addFlashAttribute("duplicateItemSection", "#farmacia");
-            ra.addFlashAttribute("duplicateItemIdempotencyKey", normalizedKey);
-            ra.addFlashAttribute("duplicateItemInventarioOrigen", inventarioOrigen);
-            ra.addFlashAttribute("duplicateItemMedicamentoId", medId);
-            ra.addFlashAttribute("duplicateItemCantidad", realQty);
-            return redirectDetalle(id, "farmacia");
-        }
 
         try {
             habitacionService.agregarGastoFarmacia(id, inventarioOrigen, medId, realQty);
@@ -1016,32 +1069,97 @@ public class GastosMedicosHabitacionesController {
         return redirectDetalle(id, "farmacia");
     }
 
+    @PostMapping("/{id}/gastos-farmacia/{itemId}/cantidad")
+    public String ajustarCantidadGastoFarmacia(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestParam(value = "delta", required = false) Integer delta,
+            RedirectAttributes ra
+    ) {
+        try {
+            int cambio = delta == null ? 0 : delta;
+            if (cambio == 0) {
+                return redirectDetalle(id, "farmacia");
+            }
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmGastoFarmaciaItem itemAnterior = findGmFarmaciaItem(anterior, itemId);
+            habitacionService.ajustarCantidadGastoFarmacia(id, itemId, cambio);
+            GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmGastoFarmaciaItem itemActual = findGmFarmaciaItem(actual, itemId);
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "AJUSTAR_CANTIDAD_FARMACIA",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(actual),
+                    "Se ajusto la cantidad de un cargo de farmacia.",
+                    List.of(auditTrailService.cambioSimple(
+                            "cantidadFarmacia",
+                            "Cantidad farmacia",
+                            itemAnterior != null ? itemAnterior.getCantidad() : null,
+                            itemActual != null ? itemActual.getCantidad() : null,
+                            cambio > 0 ? "INCREMENTO" : "DISMINUCION"
+                    ))
+            );
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectDetalle(id, "farmacia");
+    }
+
     @PostMapping("/{id}/gastos-farmacia/{itemId}/eliminar")
     public String eliminarGastoFarmacia(
             @PathVariable Long id,
             @PathVariable Long itemId,
+            @RequestParam(value = "cantidadAEliminar", required = false) Integer cantidadAEliminar,
+            @RequestParam(value = "eliminarTodo", defaultValue = "false") boolean eliminarTodo,
             RedirectAttributes ra
     ) {
         try {
             GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
             GmGastoFarmaciaItem item = findGmFarmaciaItem(anterior, itemId);
-            habitacionService.eliminarGastoFarmacia(id, itemId);
-            auditTrailService.registrarEliminacion(
-                    "GASTOS MEDICOS",
-                    "HABITACIONES",
-                    "ELIMINAR_FARMACIA",
-                    "GM_HABITACION",
-                    id,
-                    AuditoriaHelper.labelGmHabitacion(anterior),
-                    "Se elimin\u00f3 un cargo de farmacia de la cuenta.",
-                    List.of(auditTrailService.cambioSimple(
-                            "farmaciaEliminada",
-                            "Cargo farmacia eliminado",
-                            AuditoriaHelper.describeGmFarmacia(item),
-                            null,
-                            "ELIMINACION"
-                    ))
-            );
+            int actual = item != null && item.getCantidad() != null ? item.getCantidad() : 0;
+            boolean eliminacionParcial = !eliminarTodo && cantidadAEliminar != null && cantidadAEliminar > 0 && cantidadAEliminar < actual;
+            if (eliminacionParcial) {
+                habitacionService.eliminarGastoFarmacia(id, itemId, cantidadAEliminar);
+                GmHabitacion actualHabitacion = copyHabitacionGm(habitacionService.getOrThrow(id));
+                GmGastoFarmaciaItem itemActual = findGmFarmaciaItem(actualHabitacion, itemId);
+                auditTrailService.registrarCambio(
+                        "GASTOS MEDICOS",
+                        "HABITACIONES",
+                        "REDUCIR_CANTIDAD_FARMACIA",
+                        "GM_HABITACION",
+                        id,
+                        AuditoriaHelper.labelGmHabitacion(actualHabitacion),
+                        "Se redujo la cantidad de un cargo de farmacia.",
+                        List.of(auditTrailService.cambioSimple(
+                                "cantidadFarmacia",
+                                "Cantidad farmacia",
+                                item != null ? item.getCantidad() : null,
+                                itemActual != null ? itemActual.getCantidad() : null,
+                                "DISMINUCION"
+                        ))
+                );
+            } else {
+                habitacionService.eliminarGastoFarmacia(id, itemId);
+                auditTrailService.registrarEliminacion(
+                        "GASTOS MEDICOS",
+                        "HABITACIONES",
+                        "ELIMINAR_FARMACIA",
+                        "GM_HABITACION",
+                        id,
+                        AuditoriaHelper.labelGmHabitacion(anterior),
+                        "Se elimin\u00f3 un cargo de farmacia de la cuenta.",
+                        List.of(auditTrailService.cambioSimple(
+                                "farmaciaEliminada",
+                                "Cargo farmacia eliminado",
+                                AuditoriaHelper.describeGmFarmacia(item),
+                                null,
+                                "ELIMINACION"
+                        ))
+                );
+            }
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
