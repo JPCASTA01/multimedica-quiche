@@ -2402,7 +2402,7 @@ public class ContabilidadController {
 
     private String buildReporteGastosInternosPageQuerySuffix(YearMonth mes, Map<String, String> tableFilters) {
         YearMonth value = mes == null ? YearMonth.now() : mes;
-        StringBuilder sb = new StringBuilder("mesNumero=")
+        StringBuilder sb = new StringBuilder("&mesNumero=")
                 .append(value.getMonthValue())
                 .append("&anio=")
                 .append(value.getYear());

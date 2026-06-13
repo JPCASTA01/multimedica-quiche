@@ -3,6 +3,13 @@
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
+### 2026-06-12 - Contabilidad/Gastos Internos: hotfix de paginacion en reporte
+- Objetivo: eliminar el error interno inesperado al cambiar de pagina en `Reporte de Gastos Internos`.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/ContabilidadController.java`.
+- Decisiones: `buildReporteGastosInternosPageQuerySuffix(...)` ahora devuelve el sufijo con `&` inicial para que el mini paginador genere URLs validas (`...&size=25&mesNumero=6&anio=2026`) y no concatene `size` con `mesNumero`.
+- Verificación: revisión del log productivo (`MethodArgumentTypeMismatchException` por `size=25mesNumero=6`) y compilación `./mvnw.cmd -q -DskipTests compile`.
+- Pendientes: validar manualmente en producción el cambio de página del reporte con y sin filtros de tabla activos.
+
 ### 2026-06-04 - Farmacia: idempotencia de cobros y contraseña ADMIN
 - Objetivo: prevenir nuevas ventas duplicadas en historial financiero de Farmacia y permitir que cualquier usuario con rol ADMIN autorice acciones sensibles con su propia contraseña.
 - Archivos tocados: `FarmaciaAtencionController`, `VentaFarmacia`, `VentaFarmaciaRepository`, `schema-prod.sql`, templates de Farmacia e Historial financiero, y prueba focalizada de controlador.
@@ -761,6 +768,8 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Objetivo: reducir complejidad operativa del submÃ³dulo dejando un flujo directo: generar backup, descargar a computadora local y restaurar desde archivos locales cuando sea necesario.
 - Archivos tocados: `src/main/resources/templates/general/backup-general.html`, `src/main/java/com/medident/medident/controllers/GeneralController.java`.
 - Decisiones: se elimina el bloque visual `Estado de conexiÃ³n`; se conserva generaciÃ³n y descarga de backups por punto; se agrega endpoint `POST /general/backup/restore-local` que acepta archivo `.7z` directo o carpeta de archivos (detectando el `.7z`), ejecuta `restore.ps1` con archivo temporal y exige doble confirmaciÃ³n (`RESTAURAR` y `SI RESTAURAR`); se mantiene opciÃ³n de restauraciÃ³n completa o solo documentos.
+- 2026-06-11: Inventarios hijos (Enfermeria/Sala) ahora muestran modal centrado con blur cuando no se puede agregar stock desde Uso Interno por disponibilidad insuficiente. Se atrapa la validacion de `InventarioEnfermeriaController#sumarStock` para convertir el rechazo del servicio en `flash msgError`, y las vistas `medicamentos/enfermeria.html` e `inventario-sala-operaciones/interna.html` renderizan un modal server-side de error al recargar. Verificacion: `./mvnw.cmd -q -Dtest=InventarioHijoAlertasTest test` (OK) y `./mvnw.cmd -q -DskipTests compile` (OK).
+
 - Pendientes: validaciÃ³n manual en navegador objetivo de soporte para selecciÃ³n de carpeta (`webkitdirectory`) y confirmaciÃ³n funcional con un backup real reciente.
 
 

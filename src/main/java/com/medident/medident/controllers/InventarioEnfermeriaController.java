@@ -466,8 +466,12 @@ public class InventarioEnfermeriaController {
             return redirectEnfermeria();
         }
 
-        inventarioPadreHijoService.moverHaciaEnfermeria(clinicaId, item.getParentMedicamentoId(), cantidad);
-        ra.addFlashAttribute("msgOk", "Se agregaron unidades desde Uso Interno al inventario de enfermer\u00eda.");
+        try {
+            inventarioPadreHijoService.moverHaciaEnfermeria(clinicaId, item.getParentMedicamentoId(), cantidad);
+            ra.addFlashAttribute("msgOk", "Se agregaron unidades desde Uso Interno al inventario de enfermer\u00eda.");
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("msgError", "No se pudo actualizar el stock: " + ex.getMessage());
+        }
         return redirectEnfermeria();
     }
 

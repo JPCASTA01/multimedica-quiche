@@ -649,7 +649,6 @@
     <div class="card inv-wrap">
 
         <div th:if="${msgOk != null}" class="flash ok" th:text="${msgOk}">OK</div>
-        <div th:if="${msgError != null}" class="flash err" th:text="${msgError}">ERROR</div>
 
         <div class="inv-header">
             <div class="inv-title">
@@ -755,6 +754,22 @@
             </form>
         </div>
 
+    </div>
+
+    <div class="m-modal is-centered" id="inventoryErrorModal" th:classappend="${msgError != null} ? ' open' : ''"
+         th:attr="aria-hidden=${msgError == null}">
+        <div class="m-backdrop" onclick="Enf.closeErrorModal()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true" aria-labelledby="inventoryErrorTitle">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title" id="inventoryErrorTitle">No se pudo agregar el stock</h3>
+                    <div class="m-sub" th:text="${msgError}">Stock insuficiente en Uso Interno.</div>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+                <button type="button" class="btn btn-primary" onclick="Enf.closeErrorModal()">Entendido</button>
+            </div>
+        </div>
     </div>
 
     <div class="m-modal" id="importModal" aria-hidden="true">
@@ -1083,6 +1098,7 @@
             const deleteDuplicatesConfirmModal = () => document.getElementById('deleteDuplicatesConfirmModalEnf');
             const deleteInventoryStep1 = () => document.getElementById('deleteInventoryStep1Enf');
             const deleteInventoryStep2 = () => document.getElementById('deleteInventoryStep2Enf');
+            const errorModal = () => document.getElementById('inventoryErrorModal');
 
             const moreForm = () => document.getElementById('moreForm');
             const moreTitleSub = () => document.getElementById('moreTitleSub');
@@ -1179,6 +1195,7 @@
             };
 
             const closeDelete = () => deleteModal().classList.remove('open');
+            const closeErrorModal = () => errorModal()?.classList.remove('open');
             const startMinimoBulkEdit = (ev) => {
                 if (ev) ev.stopPropagation();
                 minEditActive = true;
@@ -1330,6 +1347,7 @@
                 openMore, closeMore,
                 openEdit, closeEdit, closeEditConfirm, confirmEditWithParent, confirmEditWithoutParent,
                 openDelete, closeDelete,
+                closeErrorModal,
                 startMinimoBulkEdit,
                 openDuplicates, closeDuplicates,
                 openDeleteDuplicatesConfirm, closeDeleteDuplicatesConfirm, submitDeleteDuplicates,

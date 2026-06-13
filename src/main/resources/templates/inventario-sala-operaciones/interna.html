@@ -580,7 +580,6 @@
     <div class="card inv-wrap">
 
         <div th:if="${ok != null}" class="flash ok" th:text="${ok}">OK</div>
-        <div th:if="${error != null}" class="flash err" th:text="${error}">ERROR</div>
 
         <div class="inv-header">
             <div class="inv-title">
@@ -680,6 +679,22 @@
 
         <div class="empty-box" th:if="${items == null or #lists.isEmpty(items)}">
             No hay registros en Inventario de Sala de Operaciones.
+        </div>
+    </div>
+
+    <div class="m-modal is-centered" id="inventoryErrorModalSO" th:classappend="${error != null} ? ' open' : ''"
+         th:attr="aria-hidden=${error == null}">
+        <div class="m-backdrop" onclick="InvSO.closeErrorModal()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true" aria-labelledby="inventoryErrorTitleSO">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title" id="inventoryErrorTitleSO">No se pudo agregar el stock</h3>
+                    <div class="m-sub" th:text="${error}">Stock insuficiente en Uso Interno.</div>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+                <button type="button" class="btn btn-primary" onclick="InvSO.closeErrorModal()">Entendido</button>
+            </div>
         </div>
     </div>
 
@@ -966,6 +981,7 @@
             const deleteDuplicatesConfirmModal = () => document.getElementById('deleteDuplicatesConfirmModalSO');
             const deleteInventoryStep1 = () => document.getElementById('deleteInventoryStep1SO');
             const deleteInventoryStep2 = () => document.getElementById('deleteInventoryStep2SO');
+            const errorModal = () => document.getElementById('inventoryErrorModalSO');
             const addItemsModal = () => document.getElementById('addItemsModalSO');
             const addItemsForm = () => document.getElementById('addItemsFormSO');
             const addItemsSub = () => document.getElementById('addItemsSubSO');
@@ -1003,6 +1019,7 @@
             };
 
             const closeDelete = () => deleteModal().classList.remove('open');
+            const closeErrorModal = () => errorModal()?.classList.remove('open');
             const openDuplicates = () => duplicatesModal().classList.add('open');
             const closeDuplicates = () => duplicatesModal().classList.remove('open');
             const openDeleteDuplicatesConfirm = () => deleteDuplicatesConfirmModal().classList.add('open');
@@ -1137,7 +1154,7 @@
 
             window.addEventListener('load', bind);
 
-            return { openImport, closeImport, pickFile, openDelete, closeDelete, openDuplicates, closeDuplicates, openDeleteDuplicatesConfirm, closeDeleteDuplicatesConfirm, submitDeleteDuplicates, openDeleteInventoryStep1, closeDeleteInventoryStep1, openDeleteInventoryStep2, closeDeleteInventoryStep2, openAddItems, closeAddItems, openEditStock, closeEditStock, closeEditConfirm, confirmEditWithParent, confirmEditWithoutParent, startMinimoBulkEdit };
+            return { openImport, closeImport, pickFile, openDelete, closeDelete, closeErrorModal, openDuplicates, closeDuplicates, openDeleteDuplicatesConfirm, closeDeleteDuplicatesConfirm, submitDeleteDuplicates, openDeleteInventoryStep1, closeDeleteInventoryStep1, openDeleteInventoryStep2, closeDeleteInventoryStep2, openAddItems, closeAddItems, openEditStock, closeEditStock, closeEditConfirm, confirmEditWithParent, confirmEditWithoutParent, startMinimoBulkEdit };
         })();
     </script>
 
