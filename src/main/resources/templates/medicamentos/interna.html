@@ -51,6 +51,11 @@
             color:#fff !important;
         }
 
+        .btn-history-custom{
+            background:#0f766e !important;
+            color:#fff !important;
+        }
+
         .btn-import-custom{
             background:#1e3a8a !important;
             color:#fff !important;
@@ -125,16 +130,21 @@
 
         .inv-table th:nth-child(5),
         .inv-table td:nth-child(5){
-            width:7%;
+            width:5.95%;
             white-space:nowrap;
             text-align:center;
         }
 
         .inv-table th:nth-child(7),
         .inv-table td:nth-child(7){
-            width:7%;
+            width:5.95%;
             white-space:nowrap;
             text-align:center;
+        }
+
+        .is-interna .inv-table tbody td:nth-child(9),
+        .is-interna .inv-table tbody td:nth-child(10){
+            display:none;
         }
 
         .col-sep{
@@ -181,6 +191,10 @@
 
         .actions-cell{
             white-space:nowrap;
+        }
+
+        .inv-table thead .actions-cell{
+            text-align:center;
         }
 
         .row-actions{
@@ -273,11 +287,28 @@
             filter:brightness(1.05);
         }
 
+        .btn-send-item{
+            border:none;
+            background:#166534;
+            color:#fff;
+            padding:10px 12px;
+            border-radius:10px;
+            font-weight:700;
+            cursor:pointer;
+        }
+
+        .btn-send-item:hover{
+            filter:brightness(1.05);
+        }
+
         .btn-edit-item{
             background:#fff !important;
             color:#111 !important;
             border:1px solid #166534 !important;
-            font-weight:400 !important;
+            font-weight:700 !important;
+            min-width:44px;
+            padding:10px 12px !important;
+            text-align:center;
         }
 
         .btn-cancel-dark{
@@ -457,7 +488,7 @@
         }
     </style>
 
-    <div class="card inv-wrap">
+    <div class="card inv-wrap" th:classappend="${tipoFarmacia.name() == 'INTERNA'} ? ' is-interna' : ''">
 
         <div th:if="${msgOk != null}" class="flash ok" th:text="${msgOk}">OK</div>
         <div th:if="${msgError != null}" class="flash err" th:text="${msgError}">ERROR</div>
@@ -470,6 +501,7 @@
 
             <div class="inv-actions">
                 <a class="btn btn-back-custom" th:href="@{/medicamentos}">Volver</a>
+                <a th:if="${tipoFarmacia.name() == 'INTERNA'}" class="btn btn-history-custom" th:href="${rutaHistorial}">Historial</a>
                 <a class="btn btn-template-custom" th:href="@{/medicamentos/template-excel(tipoFarmacia=${tipoFarmacia})}">Descargar plantilla</a>
                 <a class="btn btn-export-custom" th:href="@{/medicamentos/export-excel(tipoFarmacia=${tipoFarmacia})}">Exportar Excel</a>
                 <a class="btn btn-pdf-custom" th:href="${rutaPdf}" target="_blank">Generar PDF</a>
@@ -512,8 +544,6 @@
                         </span>
                     </th>
                     <th class="col-sep">|</th>
-                    <th>Proveedor</th>
-                    <th class="col-sep">|</th>
                     <th>Precio</th>
                     <th class="col-sep">|</th>
                     <th class="actions-cell">Acciones</th>
@@ -522,7 +552,7 @@
 
                 <tbody>
                 <tr th:if="${#lists.isEmpty(medicamentos)}">
-                    <td colspan="13" class="empty-box">
+                    <td colspan="11" class="empty-box">
                         No hay medicamentos para mostrar.
                     </td>
                 </tr>
@@ -567,11 +597,18 @@
                                     class="btn-add-items"
                                     th:attr="data-id=${m.id},data-nombre=${m.nombre},data-tipo=${tipoFarmacia}"
                                     onclick="Inv.openAddItems(this)">
-                                Agregar Items
+                                Agregar
+                            </button>
+                            <button th:if="${tipoFarmacia.name() == 'INTERNA'}"
+                                    type="button"
+                                    class="btn-send-item"
+                                    th:attr="data-id=${m.id},data-nombre=${m.nombre}"
+                                    onclick="Inv.openSend(this)">
+                                Enviar
                             </button>
                             <a class="btn btn-outline btn-edit-item"
                                th:href="@{/medicamentos/{id}/editar(id=${m.id}, tipoFarmacia=${tipoFarmacia})}">
-                                Editar
+                                &#9998;
                             </a>
 
                             <button type="button"
@@ -667,6 +704,46 @@
         </div>
     </div>
 
+    <div class="m-modal is-centered" id="sendModalInterna" aria-hidden="true">
+        <div class="m-backdrop" onclick="Inv.closeSend()"></div>
+        <div class="m-dialog m-sm" role="dialog" aria-modal="true">
+            <div class="m-head">
+                <div>
+                    <h3 class="m-title">Enviar a inventario</h3>
+                    <div class="m-sub" id="sendSubInterna">Define cantidad, destino y quien recibe este medicamento.</div>
+                </div>
+            </div>
+
+            <form id="sendFormInterna" method="post" style="margin-top:14px;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <div>
+                    <label for="cantidadEnviarInterna">Cantidad a enviar</label>
+                    <input id="cantidadEnviarInterna" class="input" type="number" min="1" name="cantidadEnviar" required>
+                </div>
+
+                <div style="margin-top:12px;">
+                    <label for="destinoEnviarInterna">Inventario destino</label>
+                    <select id="destinoEnviarInterna" class="input" name="destino" required>
+                        <option value="">Selecciona una opcion</option>
+                        <option value="ENFERMERIA">Enfermeria</option>
+                        <option value="SALA_OPERACIONES">Sala de Operaciones</option>
+                    </select>
+                </div>
+
+                <div style="margin-top:12px;">
+                    <label for="personaRecibeInterna">Quien recibe</label>
+                    <input id="personaRecibeInterna" class="input" type="text" name="personaRecibe" maxlength="180" required>
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
+                    <button type="button" class="btn btn-cancel-dark" onclick="Inv.closeSend()">Cancelar</button>
+                    <button type="submit" class="btn-send-item">Confirmar envio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="m-modal" id="deleteModalInterna" aria-hidden="true">
         <div class="m-backdrop" onclick="Inv.closeDelete()"></div>
         <div class="m-dialog m-sm" role="dialog" aria-modal="true">
@@ -709,6 +786,9 @@
             const addItemsModal = () => document.getElementById('addItemsModalInterna');
             const addItemsForm = () => document.getElementById('addItemsFormInterna');
             const addItemsSub = () => document.getElementById('addItemsSubInterna');
+            const sendModal = () => document.getElementById('sendModalInterna');
+            const sendForm = () => document.getElementById('sendFormInterna');
+            const sendSub = () => document.getElementById('sendSubInterna');
             const bulkMinForm = () => document.getElementById('bulkMinFormInt');
             const minEditScope = () => document.getElementById('minEditScopeInt');
             let minEditActive = false;
@@ -749,6 +829,18 @@
             };
 
             const closeAddItems = () => addItemsModal().classList.remove('open');
+            const openSend = (btn) => {
+                const id = btn.getAttribute('data-id');
+                const nombre = btn.getAttribute('data-nombre') || 'Medicamento';
+
+                sendSub().innerHTML = `Confirma la salida para: <strong>${nombre}</strong>`;
+                sendForm().action = `/medicamentos/${id}/enviar-inventario`;
+                document.getElementById('cantidadEnviarInterna').value = '';
+                document.getElementById('destinoEnviarInterna').value = '';
+                document.getElementById('personaRecibeInterna').value = '';
+                sendModal().classList.add('open');
+            };
+            const closeSend = () => sendModal().classList.remove('open');
             const startMinimoBulkEdit = (ev) => {
                 if (ev) ev.stopPropagation();
                 minEditActive = true;
@@ -799,7 +891,7 @@
 
             window.addEventListener('load', bind);
 
-            return { openImport, closeImport, pickFile, openDelete, closeDelete, openAddItems, closeAddItems, startMinimoBulkEdit };
+            return { openImport, closeImport, pickFile, openDelete, closeDelete, openAddItems, closeAddItems, openSend, closeSend, startMinimoBulkEdit };
         })();
     </script>
 

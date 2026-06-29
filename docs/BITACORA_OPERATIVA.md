@@ -1,5 +1,13 @@
-﻿# BITACORA_OPERATIVA
+# BITACORA_OPERATIVA
 
+
+- 2026-06-28: Farmacia Interna agrega boton `Enviar` hacia Enfermeria/Sala con descuento real del padre, historial persistente de envios y simplificacion visual de la tabla principal.
+- 2026-06-28: GM/Emergencia hacen que la nota visible en tarjetas abra modal centrado con blur para editar/eliminar sin entrar a la cuenta, manteniendo la `x` rapida.
+- 2026-06-27: Usuarios corrige UTF-8 y limpieza del formulario de permisos; elimina duplicados de modulos padre, deja matriz de tarjetas 5xN, muestra submodulos solo con padre activo y oculta la asignacion para rol `ADMIN`.
+- 2026-06-26: Usuarios/Seguridad migran permisos a jerarquia padre+hijos con submodulos para Inventario, Contabilidad, Certificaciones y General, mas rutas protegidas por authority especifica.
+- 2026-06-16: Farmacia corrige operativamente la venta publica `#249` creando por SQL la venta espejo `#250` sin `ARDIX`, con total `Q 1055.00`, ajuste de stock y suma de caja lista para luego anular la original desde UI.
+- 2026-06-26: GM/Emergencia agregan lapiz inline para editar cantidad de insumos con guardado por Enter/click afuera, manteniendo `+/-` y eliminar.
+- 2026-06-26: GM/Emergencia agregan tooltip `Agregar nota` al pasar el puntero sobre el boton de nota importante en tarjetas de habitaciones.
 - 2026-06-12: Contabilidad/Gastos Internos corrige la paginacion del reporte agregando el separador `&` faltante en la query para evitar el 500 al cambiar de pagina.
 - 2026-06-11: Inventarios hijos (Enfermeria/Sala) cambian error silencioso al agregar desde Uso Interno por modal centrado con blur y mensaje claro de stock insuficiente.
 - 2026-05-22: Pacientes/Nuevo agrega salto por año (`«`/`»`) en date picker de Fecha de nacimiento y sube estáticos a `medident-static-v19`.

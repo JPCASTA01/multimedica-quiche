@@ -111,8 +111,64 @@ class SecurityConfigApiAuthorizationTest {
                 .andExpect(redirectedUrl("/acceso-denegado"));
     }
 
+    @Test
+    void modulosPadrePermitenPortadaPeroNoSubrutasSinSubmodulo() throws Exception {
+        mockMvc.perform(get("/contabilidad")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CONTABILIDAD"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+
+        mockMvc.perform(get("/contabilidad/nomina")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CONTABILIDAD"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+
+        mockMvc.perform(get("/general")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_GENERAL"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+
+        mockMvc.perform(get("/general/backup")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_GENERAL"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+
+        mockMvc.perform(get("/certificaciones")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CERTIFICACIONES"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+
+        mockMvc.perform(get("/recetas")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CERTIFICACIONES"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+    }
+
+    @Test
+    void submodulosAutorizanSusRutasFuncionales() throws Exception {
+        mockMvc.perform(get("/contabilidad/nomina")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CONT_NOMINA"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+
+        mockMvc.perform(get("/general/backup")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_GENERAL_BACKUP"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+
+        mockMvc.perform(get("/certificaciones/buena-salud")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CERT_BUENA_SALUD"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+
+        mockMvc.perform(get("/recetas")
+                        .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_RECETAS"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+    }
+
     @RestController
-    @RequestMapping("/api")
+    @RequestMapping
     public static class TestApiController {
         @GetMapping(value = "/pacientes", produces = MediaType.APPLICATION_JSON_VALUE)
         public Map<String, Object> pacientes() {
@@ -126,6 +182,41 @@ class SecurityConfigApiAuthorizationTest {
 
         @GetMapping(value = "/farmacia-externa/medicamentos", produces = MediaType.APPLICATION_JSON_VALUE)
         public Map<String, Object> farmaciaExterna() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/contabilidad", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> contabilidad() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/contabilidad/nomina", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> contabilidadNomina() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/general", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> general() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/general/backup", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> generalBackup() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/certificaciones", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> certificaciones() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/certificaciones/buena-salud", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> certificacionesBuenaSalud() {
+            return Map.of("ok", true);
+        }
+
+        @GetMapping(value = "/recetas", produces = MediaType.APPLICATION_JSON_VALUE)
+        public Map<String, Object> recetas() {
             return Map.of("ok", true);
         }
     }

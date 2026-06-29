@@ -25,12 +25,20 @@
             min-height:138px; transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
         }
         .conta-item:hover{ transform:translateY(-2px); box-shadow:0 14px 30px rgba(15,23,42,.10); border-color:rgba(31,43,95,.22); }
+        .conta-item-disabled{ opacity:.76; border-color:#e2e8f0; box-shadow:none; }
+        .conta-item-disabled:hover{ transform:none; box-shadow:none; border-color:#e2e8f0; }
         .conta-copy h3{ font-size:30px; font-weight:900; color:#0f172a; line-height:1.05; margin:0; }
         .conta-copy p{ margin:10px 0 0; color:#475569; font-size:15px; line-height:1.45; max-width:420px; }
         .conta-action{
             flex:0 0 auto; min-width:215px; min-height:74px; border-radius:28px; display:inline-flex; align-items:center; justify-content:center;
             text-align:center; padding:12px 20px; font-size:18px; font-weight:900; text-decoration:none;
             background:linear-gradient(135deg, #2f5a43, #214535); color:#fff !important; box-shadow:0 10px 24px rgba(33,69,53,.22);
+        }
+        .conta-action-disabled{
+            background:linear-gradient(135deg, #cbd5e1, #94a3b8);
+            box-shadow:none;
+            color:#fff !important;
+            cursor:default;
         }
         .conta-action-blue{
             background:linear-gradient(135deg, #1d4ed8, #0b1f3a); box-shadow:0 10px 24px rgba(11,31,58,.25);
@@ -52,48 +60,63 @@
                         Control y reportes contables para honorarios medicos, nomina e ingresos mensuales por paciente.
                     </p>
                 </div>
-                <div class="conta-badge">Solo administracion</div>
+                <div class="conta-badge">Acceso por permisos</div>
             </div>
 
             <div class="conta-grid">
-                <div class="conta-item">
+                <div class="conta-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CONT_HONORARIOS_MEDICOS')}"
+                     th:classappend="${enabled} ? '' : ' conta-item-disabled'">
                     <div class="conta-copy">
                         <h3>Honorarios Medicos</h3>
                         <p>Reporte filtrable por dia o rango, rol y doctor. Incluye exportacion a Excel y PDF institucional.</p>
                     </div>
-                    <a class="conta-action" th:href="@{/contabilidad/honorarios-medicos}">Entrar</a>
+                    <a th:if="${enabled}" class="conta-action" th:href="@{/contabilidad/honorarios-medicos}">Entrar</a>
+                    <span th:unless="${enabled}" class="conta-action conta-action-disabled">Sin acceso</span>
                 </div>
 
-                <div class="conta-item">
+                <div class="conta-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CONT_NOMINA')}"
+                     th:classappend="${enabled} ? '' : ' conta-item-disabled'">
                     <div class="conta-copy">
                         <h3>Nomina</h3>
                         <p>Gestion de pagos de personal, horas extra, descuentos y boletas de pago.</p>
                     </div>
-                    <a class="conta-action" th:href="@{/contabilidad/nomina}">Entrar</a>
+                    <a th:if="${enabled}" class="conta-action" th:href="@{/contabilidad/nomina}">Entrar</a>
+                    <span th:unless="${enabled}" class="conta-action conta-action-disabled">Sin acceso</span>
                 </div>
 
-                <div class="conta-item">
+                <div class="conta-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CONT_REPORTE_MENSUAL')}"
+                     th:classappend="${enabled} ? '' : ' conta-item-disabled'">
                     <div class="conta-copy">
                         <h3>Reporte Mensual</h3>
                         <p>Ingresos por paciente del mes con dashboard visual, filtros y exportacion a Excel/PDF.</p>
                     </div>
-                    <a class="conta-action" th:href="@{/contabilidad/reporte-mensual}">Entrar</a>
+                    <a th:if="${enabled}" class="conta-action" th:href="@{/contabilidad/reporte-mensual}">Entrar</a>
+                    <span th:unless="${enabled}" class="conta-action conta-action-disabled">Sin acceso</span>
                 </div>
 
-                <div class="conta-item">
+                <div class="conta-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CONT_REPORTE_GASTOS_INTERNOS')}"
+                     th:classappend="${enabled} ? '' : ' conta-item-disabled'">
                     <div class="conta-copy">
                         <h3>Reporte de Gastos Internos</h3>
                         <p>Tracker mensual de gastos del hospital con registro de items, categorias administrables y exportacion a Excel/PDF.</p>
                     </div>
-                    <a class="conta-action" th:href="@{/contabilidad/reporte-gastos-internos}">Entrar</a>
+                    <a th:if="${enabled}" class="conta-action" th:href="@{/contabilidad/reporte-gastos-internos}">Entrar</a>
+                    <span th:unless="${enabled}" class="conta-action conta-action-disabled">Sin acceso</span>
                 </div>
 
-                <div class="conta-item">
+                <div class="conta-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CONT_REPORTE_INSUMOS_FARMACIA')}"
+                     th:classappend="${enabled} ? '' : ' conta-item-disabled'">
                     <div class="conta-copy">
                         <h3>Reporte de Insumos y Farmacia</h3>
                         <p>Salida de inventario clinico por paciente, con subtotales y exportacion a Excel/PDF.</p>
                     </div>
-                    <a class="conta-action" th:href="@{/contabilidad/reporte-insumos-farmacia}">Entrar</a>
+                    <a th:if="${enabled}" class="conta-action" th:href="@{/contabilidad/reporte-insumos-farmacia}">Entrar</a>
+                    <span th:unless="${enabled}" class="conta-action conta-action-disabled">Sin acceso</span>
                 </div>
             </div>
         </div>

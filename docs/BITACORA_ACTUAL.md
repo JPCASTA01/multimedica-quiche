@@ -1,7 +1,58 @@
-﻿# BITACORA_ACTUAL
+# BITACORA_ACTUAL
 
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
+
+### 2026-06-28 - Farmacia Interna: envios a inventarios hijos con historial operativo
+- Objetivo: permitir que `Farmacia de Uso Interno` envie stock directamente a `Enfermeria` o `Sala de Operaciones`, dejando trazabilidad visible desde un historial separado.
+- Archivos tocados: `src/main/java/com/medident/medident/model/HistorialEnvioInventario.java`, `src/main/java/com/medident/medident/model/HistorialEnvioInventarioDestino.java`, `src/main/java/com/medident/medident/repositories/HistorialEnvioInventarioRepository.java`, `src/main/java/com/medident/medident/services/InventarioPadreHijoService.java`, `src/main/java/com/medident/medident/controllers/MedicamentoController.java`, `src/main/java/com/medident/medident/config/HistorialEnvioInventarioMigration.java`, `src/main/resources/db/prod/schema-prod.sql`, `src/main/resources/db/local/schema-dev.sql`, `src/main/resources/templates/medicamentos/interna.html`, `src/main/resources/templates/medicamentos/interna-historial.html`, `src/test/java/com/medident/medident/services/InventarioPadreHijoServiceEnvioHistorialTest.java`.
+- Decisiones: se reutiliza el modelo padre-hijo existente en `InventarioPadreHijoService` y se agrega un metodo orquestador `enviarDesdeInterna(...)` que valida cantidad/destino/recibe, mueve stock al inventario hijo correcto y guarda un snapshot persistente del envio con clinica, medicamento padre, destino, receptor, usuario y fecha; la tabla principal de interna oculta visualmente `Proveedor`, compacta `Stock`/`Minimo`, renombra `Agregar Items` a `Agregar`, cambia `Editar` a lapiz y agrega boton `Enviar` en verde oscuro; se agrega pantalla separada `Historial` ordenada por `fechaEnvio desc, id desc`.
+- Persistencia: se crea tabla `historial_envio_inventario` con migracion Java idempotente y reflejo en `schema-prod.sql` + `schema-dev.sql`, usando constraint para destinos `ENFERMERIA` / `SALA_OPERACIONES`.
+- Verificacion: `./mvnw.cmd -q -Dtest=InventarioPadreHijoServiceEnvioHistorialTest test` (OK) y `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar en navegador el modal `Enviar`, la navegacion al `Historial` y el ajuste visual final de la fila de acciones en resoluciones intermedias; el gate `codex-security` queda pendiente de ejecucion interactiva en esta sesion.
+
+### 2026-06-28 - GM/Emergencia: nota visible abre modal editable y eliminable
+- Objetivo: evitar que al hacer click sobre la nota visible de la tarjeta se abra la cuenta; en su lugar la nota debe expandirse al centro con blur, permitir edicion y permitir eliminacion sin depender solo de la `x`.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/lista.html`, `src/main/resources/templates/emergencia/lista.html`.
+- Decisiones: la nota tipo post-it pasa a comportarse como disparador accesible (`click`, `Enter`, `Espacio`) del mismo modal de nota ya existente; se conservan la `x` pequena y el boton de lapiz; el modal ahora muestra `Eliminar nota` solo cuando ya existe contenido; y `Escape` tambien cierra modal de nota y modal de eliminacion en ambos modulos.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile`.
+- Pendientes: validacion manual en UI de click sobre nota, click fuera, `Escape`, edicion, eliminacion desde modal y no-regresion de navegacion normal de la tarjeta.
+
+### 2026-06-27 - Usuarios: limpieza UTF-8 y correccion visual de permisos jerarquicos
+- Objetivo: corregir la regresion del formulario de usuarios donde reaparecio mojibake, se duplicaban los modulos padre y la asignacion de permisos no respetaba bien el rol `ADMIN`.
+- Archivos tocados: `src/main/resources/templates/usuarios/form.html`.
+- Decisiones: se regraba el bloque visible del formulario en UTF-8 correcto; la seccion de permisos queda con una sola implementacion generica (sin restos del flujo viejo de Inventario); los modulos padre vuelven a renderizarse como tarjetas en matriz de 5 columnas; los paneles de submodulos solo se muestran cuando el padre esta activo; y toda la seccion de asignacion se oculta cuando el rol seleccionado es `ADMIN`.
+- Verificacion: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\encoding\check-html-mojibake.ps1` y `if (Test-Path 'target') { Remove-Item -LiteralPath 'target' -Recurse -Force -ErrorAction Stop }; ./mvnw.cmd -q -DskipTests compile`.
+- Pendientes: validacion manual del formulario `/usuarios/{id}/editar` confirmando matriz 5xN, aparicion/desaparicion de submodulos por padre y ocultacion inmediata al cambiar a `ADMIN`.
+
+### 2026-06-26 - Usuarios/Seguridad: permisos jerarquicos por modulos y submodulos
+- Objetivo: permitir que administracion habilite primero el modulo padre y, cuando aplique, seleccione de forma independiente los submodulos internos visibles para cada usuario.
+- Archivos tocados: `src/main/java/com/medident/medident/model/ModuloSistema.java`, `src/main/java/com/medident/medident/controllers/UsuarioController.java`, `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/resources/templates/usuarios/form.html`, `src/main/resources/templates/contabilidad/index.html`, `src/main/resources/templates/general/index.html`, `src/main/resources/templates/certificaciones/lista.html`, y pruebas focalizadas de modelo/controlador/seguridad.
+- Decisiones: `ModuloSistema` ahora modela jerarquia reusable (padres, hijos y submodulos requeridos); `Inventario General` sigue exigiendo al menos 1 submodulo, mientras `Contabilidad`, `Certificaciones` y `General` pueden abrir solo portada; `Recetas`, `Clinicas` y `Proveedores` pasan a colgar de sus padres; el formulario de usuarios mantiene tarjetas para modulos y muestra switches elegantes por grupo de submodulos; `SecurityConfig` separa portada de rutas internas para exigir authority exacta por submodulo.
+- Verificacion: `./mvnw.cmd -q "-Dtest=ModuloSistemaHierarchyTest,UsuarioControllerPermisosJerarquicosTest,SecurityConfigApiAuthorizationTest" test` (OK) y `if (Test-Path 'target') { Remove-Item -LiteralPath 'target' -Recurse -Force -ErrorAction Stop }; ./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validar manualmente en UI la seleccion/deseleccion de padres con hijos, la visibilidad de tarjetas bloqueadas en `Contabilidad`, `General` y `Certificaciones`, y continuar/cerrar el scan iniciado en Codex Security (`scanId 2b658841-e12a-43b2-9a88-eb0583ccaa15`).
+
+
+### 2026-06-26 - GM/Emergencia: lapiz inline para cantidad de insumos
+- Objetivo: agilizar la edicion de cantidades en `Hospitalizacion e insumos` sin cambiar el diseno actual de la cuenta del paciente.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se agrega un boton de lapiz en `Acciones` a la izquierda de `Eliminar`; al activarlo la cantidad entra en modo edicion inline con `input` pequeno, autofocus y guardado por `Enter` o `blur`; `Escape`, valores invalidos o cantidad sin cambios cancelan sin request; el endpoint existente `.../hospitalizacion-insumos/{itemId}/cantidad` ahora acepta `cantidad` absoluta ademas de `delta` y mantiene la auditoria usando el before/after real.
+- Verificacion: compilacion `./mvnw.cmd -q -DskipTests compile` y validacion manual prevista para `Enter`, `click afuera`, `Escape`, no-op, invalidos y regresion de `+/-` y `Eliminar`.
+- Pendientes: validar manualmente en UI de ambos modulos la edicion de `1 -> 5`, `5 -> 2`, cancelacion con `Escape` y recalculo visual del total tras cada redirect.
+
+### 2026-06-26 - GM/Emergencia: tooltip en boton de nota importante
+- Objetivo: alinear el boton de nota importante de las tarjetas con el patron visible de ayuda por hover que ya usa `Editar habitacion`.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/lista.html`, `src/main/resources/templates/emergencia/lista.html`.
+- Decisiones: se agrega `title` y `aria-label` con texto `Agregar nota` en el boton circular de nota importante de ambos listados, sin modificar estilos, posicion ni JS.
+- Verificacion: revision estatica del markup y validacion manual prevista del hover en listas de GM y Emergencia.
+- Pendientes: confirmar visualmente en UI que el miniletrero aparece al pasar el puntero sobre el icono de nota.
+
+### 2026-06-16 - Farmacia: correccion operativa de venta publica #249
+- Objetivo: reconstruir la venta publica correcta del `2026-06-15 17:28:41.386910` excluyendo `ARDIX`, para permitir anular despues desde la UI la venta equivocada sin desajustar caja ni stock.
+- Archivos tocados: `ops/sql/correccion_venta_farmacia_249_2026-06-15.sql`.
+- Decisiones: se deja script SQL transaccional con precondiciones sobre venta/caja/pago/detalle, se clona la venta `#249` a nueva venta `#250` con mismo `clinica_id`, `caja_id`, fecha/hora y pago `EFECTIVO`, total corregido `Q 1055.00`, 6 detalles sin `ARDIX`, descuento adicional de stock en los 6 medicamentos validos y suma de `Q 1055.00` a `caja_farmacia.total_efectivo`.
+- Verificacion: consulta directa a PostgreSQL valida nueva `venta_farmacia.id=250`, 6 detalles sin `ARDIX`, `venta_farmacia_pago_detalle` en efectivo por `Q 1055.00`, stock actualizado (`DELTAFEN 18`, `KRONA C 5`, `KRONA ZINC 3`, `LIXONE SYNDENT 10`, `SITABET M 0`, `SULTADEL TABLETAS 26`) y `caja_farmacia.id=71` con `total_efectivo=3475.00`.
+- Pendientes: anular manualmente desde el sistema la venta incorrecta `#249` para devolver `ARDIX` a stock, restar `Q 1155.00` de caja y dejar el neto correcto del dia.
 
 ### 2026-06-12 - Contabilidad/Gastos Internos: hotfix de paginacion en reporte
 - Objetivo: eliminar el error interno inesperado al cambiar de pagina en `Reporte de Gastos Internos`.

@@ -512,19 +512,34 @@ public class SecurityConfig {
                         )
 
                         .requestMatchers("/historial-financiero/**").hasAnyAuthority("ROLE_ADMIN", "MOD_HISTORIAL_FINANCIERO")
+                        .requestMatchers("/contabilidad").hasAnyAuthority("ROLE_ADMIN", "MOD_CONTABILIDAD")
+                        .requestMatchers("/contabilidad/honorarios-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CONT_HONORARIOS_MEDICOS")
+                        .requestMatchers("/contabilidad/nomina/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CONT_NOMINA")
+                        .requestMatchers("/contabilidad/reporte-mensual/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CONT_REPORTE_MENSUAL")
+                        .requestMatchers("/contabilidad/reporte-gastos-internos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CONT_REPORTE_GASTOS_INTERNOS")
+                        .requestMatchers("/contabilidad/reporte-insumos-farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CONT_REPORTE_INSUMOS_FARMACIA")
                         .requestMatchers("/contabilidad/**").hasAuthority("ROLE_ADMIN")
                         .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
-                        .requestMatchers("/general/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
-                        .requestMatchers("/certificaciones/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CERTIFICACIONES")
+                        .requestMatchers("/general").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
+                        .requestMatchers("/general/actividad/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL_REGISTRO_ACTIVIDAD")
+                        .requestMatchers("/general/auditoria/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL_AUDITORIA")
+                        .requestMatchers("/general/backup/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL_BACKUP")
+                        .requestMatchers("/general/**").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers("/certificaciones").hasAnyAuthority("ROLE_ADMIN", "MOD_CERTIFICACIONES")
+                        .requestMatchers("/certificaciones/receta").hasAnyAuthority("ROLE_ADMIN", "MOD_RECETAS")
+                        .requestMatchers("/certificaciones/buena-salud/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CERT_BUENA_SALUD")
+                        .requestMatchers("/certificaciones/visita-medica/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CERT_VISITA_MEDICA")
+                        .requestMatchers("/certificaciones/consentimientos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CERT_CONSENTIMIENTOS")
+                        .requestMatchers("/certificaciones/**").hasAuthority("ROLE_ADMIN")
 
                         .requestMatchers("/agenda-hospital/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
                         .requestMatchers("/agenda/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
 
                         .requestMatchers("/proveedores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_PROVEEDORES")
                         .requestMatchers("/clinicas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CLINICAS")
-                        .requestMatchers("/doctores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
-                        .requestMatchers("/personal/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
+                        .requestMatchers("/doctores/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL_DOCTORES")
+                        .requestMatchers("/personal/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL_PERSONAL")
                         .requestMatchers("/recetas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_RECETAS")
 
                         .anyRequest().authenticated()
@@ -676,7 +691,21 @@ public class SecurityConfig {
             case EMERGENCIA_247 -> "/emergencia";
             case GASTOS_MEDICOS -> "/gastos-medicos/habitaciones";
             case GENERAL -> "/general";
+            case GENERAL_DOCTORES -> "/doctores";
+            case GENERAL_PERSONAL -> "/personal";
+            case GENERAL_REGISTRO_ACTIVIDAD -> "/general/actividad";
+            case GENERAL_AUDITORIA -> "/general/auditoria";
+            case GENERAL_BACKUP -> "/general/backup";
+            case CONTABILIDAD -> "/contabilidad";
+            case CONT_HONORARIOS_MEDICOS -> "/contabilidad/honorarios-medicos";
+            case CONT_NOMINA -> "/contabilidad/nomina";
+            case CONT_REPORTE_MENSUAL -> "/contabilidad/reporte-mensual";
+            case CONT_REPORTE_GASTOS_INTERNOS -> "/contabilidad/reporte-gastos-internos";
+            case CONT_REPORTE_INSUMOS_FARMACIA -> "/contabilidad/reporte-insumos-farmacia";
             case CERTIFICACIONES -> "/certificaciones";
+            case CERT_BUENA_SALUD -> "/certificaciones/buena-salud";
+            case CERT_VISITA_MEDICA -> "/certificaciones/visita-medica";
+            case CERT_CONSENTIMIENTOS -> "/certificaciones/consentimientos";
             case AGENDA -> "/citas";
             case USUARIOS -> "/usuarios";
             case PROVEEDORES -> "/proveedores";

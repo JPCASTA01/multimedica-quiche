@@ -2,6 +2,7 @@ package com.medident.medident.controllers;
 
 import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.Clinica;
+import com.medident.medident.model.HistorialEnvioInventarioDestino;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.Proveedor;
 import com.medident.medident.model.TipoFarmacia;
@@ -142,6 +143,15 @@ public class MedicamentoController {
         return renderListaPorTipo(model, userDetails, TipoFarmacia.PUBLICO, buscar);
     }
 
+    @GetMapping("/interna/historial")
+    public String historialInterna(org.springframework.ui.Model model,
+                                   @AuthenticationPrincipal UserDetails userDetails) {
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        model.addAttribute("historialEnvios", inventarioPadreHijoService.listarHistorialEnvios(clinicaId));
+        model.addAttribute("pageTitle", "Historial de envios");
+        return "medicamentos/interna-historial";
+    }
+
     @PostMapping("/{id}/agregar-stock")
     public String agregarStock(@PathVariable Long id,
                                @RequestParam Integer cantidadAgregar,
@@ -170,6 +180,34 @@ public class MedicamentoController {
 
         ra.addFlashAttribute("msgOk", "Stock actualizado correctamente.");
         return redirectPorTipo(tipoFarmacia);
+    }
+
+    @PostMapping("/{id}/enviar-inventario")
+    public String enviarInventario(@PathVariable Long id,
+                                   @RequestParam Integer cantidadEnviar,
+                                   @RequestParam HistorialEnvioInventarioDestino destino,
+                                   @RequestParam String personaRecibe,
+                                   @AuthenticationPrincipal UserDetails userDetails,
+                                   RedirectAttributes ra) {
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        try {
+            inventarioPadreHijoService.enviarDesdeInterna(
+                    clinicaId,
+                    id,
+                    cantidadEnviar != null ? cantidadEnviar : 0,
+                    destino,
+                    personaRecibe,
+                    usuario
+            );
+            ra.addFlashAttribute("msgOk", "Envio realizado correctamente.");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("msgError", e.getMessage());
+        } catch (Exception e) {
+            log.error("Error enviando medicamento a inventario hijo. MedicamentoId={}, ClinicaId={}", id, clinicaId, e);
+            ra.addFlashAttribute("msgError", "No se pudo completar el envio al inventario seleccionado.");
+        }
+        return redirectPorTipo(TipoFarmacia.INTERNA);
     }
 
     @PostMapping("/actualizar-minimos")
@@ -871,6 +909,7 @@ public class MedicamentoController {
         model.addAttribute("rutaListado", rutaPorTipo(tipoFarmacia));
         model.addAttribute("rutaPdf", "/medicamentos/" + slugPorTipo(tipoFarmacia) + "/pdf");
         model.addAttribute("tipoFarmaciaSlug", slugPorTipo(tipoFarmacia));
+        model.addAttribute("rutaHistorial", "/medicamentos/interna/historial");
 
         return (tipoFarmacia == TipoFarmacia.PUBLICO)
                 ? "medicamentos/publico"

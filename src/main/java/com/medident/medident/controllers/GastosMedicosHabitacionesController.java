@@ -871,16 +871,33 @@ public class GastosMedicosHabitacionesController {
     public String ajustarCantidadInsumo(
             @PathVariable Long id,
             @PathVariable Long itemId,
+            @RequestParam(value = "cantidad", required = false) Integer cantidad,
             @RequestParam(value = "delta", required = false) Integer delta,
             RedirectAttributes ra
     ) {
         try {
-            int cambio = delta == null ? 0 : delta;
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion.CargoExtra itemAnterior = findGmCargoExtra(anterior, itemId);
+            if (itemAnterior == null) {
+                ra.addFlashAttribute("error", "No se encontro el insumo a actualizar.");
+                return redirectDetalle(id, "insumos");
+            }
+
+            int cambio;
+            if (cantidad != null) {
+                if (cantidad < 1) {
+                    ra.addFlashAttribute("error", "La cantidad del insumo debe ser mayor o igual a 1.");
+                    return redirectDetalle(id, "insumos");
+                }
+                int actual = itemAnterior.getCantidad() != null ? itemAnterior.getCantidad() : 0;
+                cambio = cantidad - actual;
+            } else {
+                cambio = delta == null ? 0 : delta;
+            }
+
             if (cambio == 0) {
                 return redirectDetalle(id, "insumos");
             }
-            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
-            GmHabitacion.CargoExtra itemAnterior = findGmCargoExtra(anterior, itemId);
             habitacionService.ajustarCantidadCargoExtra(id, itemId, cambio);
             GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
             GmHabitacion.CargoExtra itemActual = findGmCargoExtra(actual, itemId);

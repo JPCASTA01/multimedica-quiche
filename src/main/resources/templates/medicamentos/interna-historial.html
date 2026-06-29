@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Historial de envios - Multimedica Quiche', 'Historial de envios', 'medicamentos', ~{::content})}">
+
+<th:block th:fragment="content">
+
+    <style>
+        .inv-wrap{
+            max-width:1280px;
+            margin:0 auto;
+        }
+
+        .inv-header{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:16px;
+            flex-wrap:wrap;
+        }
+
+        .inv-title h1{
+            margin:0;
+            font-size:28px;
+            line-height:1.1;
+        }
+
+        .inv-title .sub{
+            margin-top:6px;
+            color:var(--muted);
+        }
+
+        .inv-actions{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+
+        .inv-actions .btn{
+            white-space:nowrap;
+            border:none;
+        }
+
+        .btn-back-custom{
+            background:#2563eb !important;
+            color:#fff !important;
+        }
+
+        .inv-table-wrap{
+            margin-top:16px;
+            overflow-x:auto;
+        }
+
+        .inv-table{
+            width:100%;
+            border-collapse:collapse;
+            min-width:1020px;
+        }
+
+        .inv-table th,
+        .inv-table td{
+            padding:18px 16px;
+            border-bottom:1px solid var(--border);
+            vertical-align:middle;
+            text-align:left;
+        }
+
+        .inv-table th{
+            font-size:12px;
+            text-transform:uppercase;
+            letter-spacing:.04em;
+            color:var(--muted);
+            background:rgba(0,0,0,0.02);
+            white-space:nowrap;
+        }
+
+        .col-sep{
+            width:28px;
+            min-width:28px;
+            max-width:28px;
+            text-align:center !important;
+            color:#94a3b8;
+            padding-left:0 !important;
+            padding-right:0 !important;
+            font-weight:900;
+        }
+
+        .td-name{
+            font-weight:800;
+            font-size:16px;
+            min-width:220px;
+        }
+
+        .empty-box{
+            margin-top:14px;
+            padding:20px;
+            border:1px dashed var(--border);
+            border-radius:16px;
+            text-align:center;
+            color:var(--muted);
+            background:#fff;
+        }
+    </style>
+
+    <div class="card inv-wrap">
+        <div class="inv-header">
+            <div class="inv-title">
+                <h1>Historial de envios</h1>
+                <div class="sub">Registro cronologico de salidas desde Farmacia de Uso Interno.</div>
+            </div>
+
+            <div class="inv-actions">
+                <a class="btn btn-back-custom" th:href="@{/medicamentos/interna}">Volver a inventario</a>
+            </div>
+        </div>
+
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead>
+                <tr>
+                    <th>Fecha/Hora</th>
+                    <th class="col-sep">|</th>
+                    <th>Medicamento</th>
+                    <th class="col-sep">|</th>
+                    <th>Presentacion</th>
+                    <th class="col-sep">|</th>
+                    <th>Cantidad</th>
+                    <th class="col-sep">|</th>
+                    <th>Persona encargada</th>
+                    <th class="col-sep">|</th>
+                    <th>Inventario asignado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(historialEnvios)}">
+                    <td colspan="11" class="empty-box">No hay envios registrados todavia.</td>
+                </tr>
+                <tr th:each="item : ${historialEnvios}">
+                    <td th:text="${#temporals.format(item.fechaEnvio, 'dd/MM/yyyy HH:mm')}">28/06/2026 20:30</td>
+                    <td class="col-sep">|</td>
+                    <td class="td-name" th:text="${item.medicamentoNombre}">Enoxaparina 40mg</td>
+                    <td class="col-sep">|</td>
+                    <td th:text="${item.medicamentoPresentacion != null && !#strings.isEmpty(item.medicamentoPresentacion) ? item.medicamentoPresentacion : '—'}">Ampollas</td>
+                    <td class="col-sep">|</td>
+                    <td th:text="${item.cantidad}">3</td>
+                    <td class="col-sep">|</td>
+                    <td th:text="${item.personaRecibe}">Lic. Andrea</td>
+                    <td class="col-sep">|</td>
+                    <td th:text="${item.destino.name() == 'ENFERMERIA' ? 'Enfermeria' : 'Sala de Operaciones'}">Enfermeria</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</th:block>
+</html>

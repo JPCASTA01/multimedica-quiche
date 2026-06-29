@@ -1326,16 +1326,33 @@ public class EmergenciaHabitacionesController {
     public String ajustarCantidadInsumo(
             @PathVariable Long id,
             @PathVariable Long itemId,
+            @RequestParam(value = "cantidad", required = false) Integer cantidad,
             @RequestParam(value = "delta", required = false) Integer delta,
             RedirectAttributes ra
     ) {
         try {
-            int cambio = delta == null ? 0 : delta;
+            EmHabitacion anteriorCantidad = copyHabitacionEm(habitacionService.getOrThrow(id));
+            EmHabitacion.CargoExtra itemAnterior = findEmCargoExtra(anteriorCantidad, itemId);
+            if (itemAnterior == null) {
+                ra.addFlashAttribute("error", "No se encontro el insumo a actualizar.");
+                return redirectDetalle(id, "insumos");
+            }
+
+            int cambio;
+            if (cantidad != null) {
+                if (cantidad < 1) {
+                    ra.addFlashAttribute("error", "La cantidad del insumo debe ser mayor o igual a 1.");
+                    return redirectDetalle(id, "insumos");
+                }
+                int actual = itemAnterior.getCantidad() != null ? itemAnterior.getCantidad() : 0;
+                cambio = cantidad - actual;
+            } else {
+                cambio = delta == null ? 0 : delta;
+            }
+
             if (cambio == 0) {
                 return redirectDetalle(id, "insumos");
             }
-            EmHabitacion anteriorCantidad = copyHabitacionEm(habitacionService.getOrThrow(id));
-            EmHabitacion.CargoExtra itemAnterior = findEmCargoExtra(anteriorCantidad, itemId);
             habitacionService.ajustarCantidadCargoExtra(id, itemId, cambio);
             EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
             EmHabitacion.CargoExtra itemActual = findEmCargoExtra(actual, itemId);

@@ -249,6 +249,28 @@
             font-weight:900;
             color:#0f172a;
         }
+        .gm-qty-inline-input{
+            display:none;
+            width:58px;
+            min-width:58px;
+            margin-top:0;
+            padding:6px 8px;
+            text-align:center;
+            font-weight:900;
+        }
+        .gm-qty-stepper.is-editing .gm-qty-inline-input{
+            display:block;
+        }
+        .gm-qty-stepper.is-editing .gm-qty-value{
+            display:none;
+        }
+        .gm-inline-actions{
+            display:inline-flex;
+            align-items:center;
+            justify-content:flex-end;
+            gap:8px;
+            flex-wrap:wrap;
+        }
         .gm-table th{
             text-transform: uppercase;
             letter-spacing: .06em;
@@ -1679,6 +1701,14 @@
                                     <div class="gm-qty-stepper" data-qty-stepper>
                                         <button type="button" data-qty-step="-1" th:disabled="${qty <= 1}">-</button>
                                         <span class="gm-qty-value" data-qty-value th:text="${qty}">1</span>
+                                        <input class="input gm-qty-inline-input"
+                                               type="number"
+                                               min="1"
+                                               step="1"
+                                               inputmode="numeric"
+                                               th:value="${qty}"
+                                               data-qty-inline-input
+                                               aria-label="Editar cantidad de insumo">
                                         <button type="button" data-qty-step="1">+</button>
                                         <form th:action="@{|/emergencia/${habitacion.id}/hospitalizacion-insumos/${i.id}/cantidad|}"
                                               method="post"
@@ -1687,19 +1717,27 @@
                                               data-keep-hash="#insumos">
                                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                                             <input type="hidden" name="delta" value="0" data-qty-delta>
+                                            <input type="hidden" name="cantidad" value="" data-qty-absolute>
                                         </form>
                                     </div>
                                 </td>
                                 <td class="gm-right">
-                                    <form th:action="@{|/emergencia/${habitacion.id}/hospitalizacion-insumos/${i.id}/eliminar|}"
-                                          method="post"
-                                          style="margin:0"
-                                          class="js-delete-item-form"
-                                          data-keep-hash="#insumos"
-                                          th:attr="data-item-qty=${qty},data-item-name=${i.titulo}">
-                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                        <button class="btn btn-danger" type="button" data-delete-item>Eliminar</button>
-                                    </form>
+                                    <div class="gm-inline-actions">
+                                        <button type="button"
+                                                class="gm-icon-btn gm-icon-btn-edit"
+                                                data-qty-edit-trigger
+                                                aria-label="Editar cantidad de insumo"
+                                                title="Editar cantidad">&#9998;</button>
+                                        <form th:action="@{|/emergencia/${habitacion.id}/hospitalizacion-insumos/${i.id}/eliminar|}"
+                                              method="post"
+                                              style="margin:0"
+                                              class="js-delete-item-form"
+                                              data-keep-hash="#insumos"
+                                              th:attr="data-item-qty=${qty},data-item-name=${i.titulo}">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                            <button class="btn btn-danger" type="button" data-delete-item>Eliminar</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                             </tbody>
@@ -4123,28 +4161,100 @@
                 });
             });
 
+            let activeQtyEditor = null;
+
             document.querySelectorAll('[data-qty-stepper]').forEach((stepper) => {
                 const form = stepper.querySelector('.gm-qty-form');
                 const deltaInput = stepper.querySelector('[data-qty-delta]');
+                const absoluteInput = stepper.querySelector('[data-qty-absolute]');
                 const valueEl = stepper.querySelector('[data-qty-value]');
+                const inlineInput = stepper.querySelector('[data-qty-inline-input]');
+                const editBtn = stepper.closest('tr')?.querySelector('[data-qty-edit-trigger]');
                 const buttons = Array.from(stepper.querySelectorAll('[data-qty-step]'));
                 if (!form || !deltaInput || !valueEl || buttons.length === 0) return;
 
                 let base = parseInt(valueEl.textContent || '0', 10) || 0;
                 let pending = 0;
                 let timer = null;
+                let isEditing = false;
+                let isSubmitting = false;
 
                 const syncUi = () => {
                     const preview = base + pending;
                     valueEl.textContent = String(preview);
                     buttons.forEach((btn) => {
                         const step = parseInt(btn.getAttribute('data-qty-step') || '0', 10) || 0;
-                        btn.disabled = preview + step < 1;
+                        btn.disabled = isEditing || isSubmitting || (preview + step < 1);
                     });
                 };
 
+                const cancelPendingStep = () => {
+                    pending = 0;
+                    window.clearTimeout(timer);
+                    deltaInput.value = '0';
+                };
+
+                const cancelEdit = () => {
+                    if (!inlineInput) return;
+                    isEditing = false;
+                    isSubmitting = false;
+                    stepper.classList.remove('is-editing');
+                    inlineInput.value = String(base);
+                    if (absoluteInput) absoluteInput.value = '';
+                    activeQtyEditor = (activeQtyEditor === stepper) ? null : activeQtyEditor;
+                    syncUi();
+                };
+
+                const submitAbsolute = () => {
+                    if (!inlineInput || !absoluteInput) return;
+                    const raw = String(inlineInput.value || '').trim();
+                    const parsed = Number(raw);
+                    const isValid = raw !== '' && Number.isInteger(parsed) && parsed >= 1;
+                    if (!isValid) {
+                        cancelEdit();
+                        return;
+                    }
+                    if (parsed === base) {
+                        cancelEdit();
+                        return;
+                    }
+                    isEditing = false;
+                    isSubmitting = true;
+                    stepper.classList.remove('is-editing');
+                    absoluteInput.value = String(parsed);
+                    deltaInput.value = '0';
+                    syncUi();
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        form.submit();
+                    }
+                };
+
+                const startEdit = () => {
+                    if (!inlineInput || !absoluteInput || !editBtn) return;
+                    if (activeQtyEditor && activeQtyEditor !== stepper && typeof activeQtyEditor.__cancelQtyEdit === 'function') {
+                        activeQtyEditor.__cancelQtyEdit();
+                    }
+                    cancelPendingStep();
+                    isEditing = true;
+                    isSubmitting = false;
+                    stepper.classList.add('is-editing');
+                    inlineInput.value = String(base);
+                    absoluteInput.value = '';
+                    activeQtyEditor = stepper;
+                    syncUi();
+                    window.setTimeout(() => {
+                        inlineInput.focus();
+                        inlineInput.select();
+                    }, 0);
+                };
+
+                stepper.__cancelQtyEdit = cancelEdit;
+
                 buttons.forEach((btn) => {
                     btn.addEventListener('click', () => {
+                        if (isEditing || isSubmitting) return;
                         const step = parseInt(btn.getAttribute('data-qty-step') || '0', 10) || 0;
                         if ((base + pending + step) < 1) return;
                         pending += step;
@@ -4152,7 +4262,9 @@
                         window.clearTimeout(timer);
                         timer = window.setTimeout(() => {
                             if (pending === 0) return;
+                            if (absoluteInput) absoluteInput.value = '';
                             deltaInput.value = String(pending);
+                            isSubmitting = true;
                             buttons.forEach((item) => item.disabled = true);
                             if (typeof form.requestSubmit === 'function') {
                                 form.requestSubmit();
@@ -4162,6 +4274,41 @@
                         }, 700);
                     });
                 });
+
+                if (editBtn && inlineInput && absoluteInput) {
+                    editBtn.addEventListener('mousedown', () => {
+                        if (activeQtyEditor && activeQtyEditor !== stepper && typeof activeQtyEditor.__cancelQtyEdit === 'function') {
+                            activeQtyEditor.__cancelQtyEdit();
+                        }
+                    });
+
+                    editBtn.addEventListener('click', () => {
+                        if (isSubmitting) return;
+                        if (isEditing) {
+                            inlineInput.focus();
+                            inlineInput.select();
+                            return;
+                        }
+                        startEdit();
+                    });
+
+                    inlineInput.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') {
+                            ev.preventDefault();
+                            submitAbsolute();
+                            return;
+                        }
+                        if (ev.key === 'Escape') {
+                            ev.preventDefault();
+                            cancelEdit();
+                        }
+                    });
+
+                    inlineInput.addEventListener('blur', () => {
+                        if (!isEditing || isSubmitting) return;
+                        submitAbsolute();
+                    });
+                }
             });
 
             const deleteQtyModal = document.getElementById('gmModalEliminarCantidad');

@@ -258,6 +258,19 @@
       box-shadow:0 14px 30px rgba(146,64,14,.18);
       transform:rotate(3deg);
       z-index:3;
+      cursor:pointer;
+      transition:transform .16s ease, box-shadow .16s ease;
+    }
+
+    .gm-note-sticky:hover,
+    .gm-note-sticky:focus-visible{
+      transform:rotate(3deg) translateY(-2px);
+      box-shadow:0 18px 36px rgba(146,64,14,.24);
+    }
+
+    .gm-note-sticky:focus-visible{
+      outline:2px solid rgba(146,64,14,.45);
+      outline-offset:2px;
     }
 
     .gm-note-text{
@@ -557,7 +570,9 @@
               <div class="gm-room-head-right">
                 <button type="button"
                         class="gm-circle-icon gm-note-circle js-gm-note-edit"
-                        th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante}">
+                        title="Agregar nota"
+                        aria-label="Agregar nota"
+                        th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note=${h.notaImportante != null and !#strings.isEmpty(h.notaImportante) ? '1' : '0'}">
                   &#128221;
                 </button>
                 <a class="gm-circle-icon gm-edit-circle"
@@ -615,8 +630,13 @@
               </div>
             </div>
 
-            <div class="gm-note-sticky"
-                 th:if="${h.notaImportante != null and !#strings.isEmpty(h.notaImportante)}">
+            <div class="gm-note-sticky js-gm-note-open"
+                 th:if="${h.notaImportante != null and !#strings.isEmpty(h.notaImportante)}"
+                 role="button"
+                 tabindex="0"
+                 title="Ver o editar nota"
+                 aria-label="Ver o editar nota importante"
+                 th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note='1'">
               <button type="button"
                       class="gm-note-remove js-gm-note-delete"
                       th:attr="data-room-id=${h.id},data-room=${h.nombre}"
@@ -760,6 +780,7 @@
           <textarea name="notaImportante" id="gmNotaInput" class="input" rows="5" maxlength="280" placeholder="Escribe una nota importante para esta habitacion..." style="width:100%; resize:vertical;"></textarea>
         </div>
         <div class="gm-modal-actions">
+          <button type="button" class="btn btn-danger" id="gmNotaDeleteAction" hidden>Eliminar nota</button>
           <button type="button" class="btn btn-outline" id="gmNotaCancel">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar nota</button>
         </div>
@@ -814,6 +835,7 @@
       const notaInput = document.getElementById('gmNotaInput');
       const notaRoomName = document.getElementById('gmNotaRoomName');
       const notaCancel = document.getElementById('gmNotaCancel');
+      const notaDeleteAction = document.getElementById('gmNotaDeleteAction');
       const deleteNotaText = document.getElementById('gmDeleteNotaText');
       const deleteNotaCancel = document.getElementById('gmDeleteNotaCancel');
       const deleteNotaForm = document.getElementById('gmDeleteNotaForm');
@@ -828,6 +850,23 @@
         if (!modal) return;
         modal.classList.remove('show');
         modal.setAttribute('aria-hidden', 'true');
+      }
+
+      function openNoteModal(trigger){
+        if (!trigger) return;
+        const roomId = trigger.getAttribute('data-room-id');
+        const roomName = trigger.getAttribute('data-room') || 'Habitacion';
+        const note = trigger.getAttribute('data-note') || '';
+        const hasNote = trigger.getAttribute('data-has-note') === '1' || note.trim().length > 0;
+        if (notaForm && roomId) notaForm.action = '/gastos-medicos/habitaciones/' + roomId + '/nota-importante';
+        if (notaInput) notaInput.value = note;
+        if (notaRoomName) notaRoomName.textContent = roomName;
+        if (notaDeleteAction) {
+          notaDeleteAction.hidden = !hasNote;
+          notaDeleteAction.setAttribute('data-room-id', roomId || '');
+          notaDeleteAction.setAttribute('data-room', roomName);
+        }
+        openModal(modalNota);
       }
 
       document.querySelectorAll('.js-gm-room-delete').forEach(btn => {
@@ -846,18 +885,33 @@
       });
 
       document.querySelectorAll('.js-gm-note-edit').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (notaForm) notaForm.action = '/gastos-medicos/habitaciones/' + btn.getAttribute('data-room-id') + '/nota-importante';
-          if (notaInput) notaInput.value = btn.getAttribute('data-note') || '';
-          if (notaRoomName) notaRoomName.textContent = btn.getAttribute('data-room') || 'Habitacion';
-          openModal(modalNota);
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openNoteModal(btn);
+        });
+      });
+
+      document.querySelectorAll('.js-gm-note-open').forEach(note => {
+        note.addEventListener('click', (e) => {
+          if (e.target.closest('.js-gm-note-delete')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          openNoteModal(note);
+        });
+        note.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          openNoteModal(note);
         });
       });
 
       document.querySelectorAll('.js-gm-note-delete').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           if (deleteNotaForm) deleteNotaForm.action = '/gastos-medicos/habitaciones/' + btn.getAttribute('data-room-id') + '/nota-importante/eliminar';
           if (deleteNotaText) deleteNotaText.textContent = 'Se eliminara la nota importante de ' + (btn.getAttribute('data-room') || 'esta habitacion') + '.';
+          closeModal(modalNota);
           openModal(modalDeleteNota);
         });
       });
@@ -884,6 +938,16 @@
       if (notaCancel) {
         notaCancel.addEventListener('click', () => closeModal(modalNota));
       }
+      if (notaDeleteAction) {
+        notaDeleteAction.addEventListener('click', () => {
+          const roomId = notaDeleteAction.getAttribute('data-room-id');
+          const roomName = notaDeleteAction.getAttribute('data-room') || 'esta habitacion';
+          if (deleteNotaForm && roomId) deleteNotaForm.action = '/gastos-medicos/habitaciones/' + roomId + '/nota-importante/eliminar';
+          if (deleteNotaText) deleteNotaText.textContent = 'Se eliminara la nota importante de ' + roomName + '.';
+          closeModal(modalNota);
+          openModal(modalDeleteNota);
+        });
+      }
       if (deleteNotaCancel) {
         deleteNotaCancel.addEventListener('click', () => closeModal(modalDeleteNota));
       }
@@ -900,6 +964,8 @@
         if (e.key !== 'Escape') return;
         closeModal(modalDelete);
         closeModal(modalAdmin);
+        closeModal(modalNota);
+        closeModal(modalDeleteNota);
       });
     })();
   </script>

@@ -203,7 +203,7 @@
                         </div>
                     </section>
 
-                    <section class="u-card u-card-full">
+                    <section class="u-card u-card-full" id="permisosSection">
                         <div class="u-card-head">
                             <div class="u-card-title">Módulos y acceso inicial</div>
                             <div class="u-card-sub">Permisos de navegación del usuario.</div>
@@ -214,7 +214,7 @@
                             <div class="u-row" style="grid-column: 1 / -1;">
                                 <label class="u-label">Módulos habilitados</label>
 
-                                <div class="u-modules-layout">
+                                <div class="u-modules-layout" id="modulosPermisosWrap">
 
                                     <div class="u-modules-main">
                                         <div class="u-block-title">Módulos principales</div>
@@ -222,47 +222,58 @@
                                         <div id="modulosTiles" class="u-tiles">
                                             <label class="u-tile"
                                                    th:each="m : ${modulosPrincipales}"
-                                                   data-tile="true"
-                                                   th:classappend="${m.name() == 'INVENTARIO_GENERAL'} ? ' u-tile-parent-inv' : ''">
+                                                   data-tile="true">
                                                 <input class="u-tile-check"
                                                        type="checkbox"
                                                        th:field="*{modulosHabilitados}"
                                                        th:value="${m}"
-                                                       th:attr="data-inv-parent=${m.name() == 'INVENTARIO_GENERAL'} ? 'true' : null">
+                                                       th:attr="data-module-name=${m.name()}">
                                                 <span class="u-tile-inner" th:text="${m.label}">Módulo</span>
                                             </label>
                                         </div>
 
                                         <div class="u-help">
-                                            Los usuarios ADMIN pueden omitir esta configuración si tendrán acceso total.
+                                            Activa cada módulo principal con su tarjeta. Si el módulo tiene submódulos, sus switches aparecerán debajo.
                                         </div>
                                     </div>
 
                                     <div class="u-modules-side">
-                                        <div class="u-inv-side-card">
-                                            <div class="u-inv-side-head">
-                                                <div class="u-inv-side-title">Submódulos de Inventario General</div>
-                                                <div class="u-inv-side-sub">
-                                                    Activa el módulo padre y luego elige qué submódulos internos podrá ver el usuario.
+                                        <div class="u-submodule-panel"
+                                             th:each="grupo : ${modulosJerarquicos}"
+                                             th:attr="data-submodule-group=${grupo.padre.name()}"
+                                             th:classappend="${usuario.modulosHabilitados != null and usuario.modulosHabilitados.contains(grupo.padre)} ? ' is-active' : ' is-hidden'">
+                                            <div class="u-submodule-panel-head">
+                                                <div class="u-submodule-panel-title" th:text="${grupo.titulo}">Submódulos</div>
+                                                <div class="u-submodule-panel-sub" th:text="${grupo.descripcion}">
+                                                    Activa el módulo padre y luego elige los accesos internos.
                                                 </div>
                                             </div>
 
-                                            <div class="u-submodules-grid">
-                                                <label class="u-submodule-card"
-                                                       th:each="m : ${inventarioSubmodulos}">
+                                            <div class="u-submodule-switches">
+                                                <label class="u-submodule-switch"
+                                                       th:each="m : ${grupo.submodulos}">
                                                     <input class="u-submodule-check"
                                                            type="checkbox"
                                                            th:field="*{modulosHabilitados}"
                                                            th:value="${m}"
-                                                           data-inv-submodule="true">
-                                                    <span class="u-submodule-inner">
-                                                        <span class="u-submodule-name" th:text="${m.label}">Submódulo</span>
+                                                           th:attr="data-submodule-parent=${grupo.padre.name()}">
+                                                    <span class="u-submodule-ui">
+                                                        <span class="u-submodule-switch-control">
+                                                            <span class="u-submodule-switch-slider"></span>
+                                                        </span>
+                                                        <span class="u-submodule-texts">
+                                                            <span class="u-submodule-name" th:text="${m.label}">Submódulo</span>
+                                                            <span class="u-submodule-note">Acceso individual</span>
+                                                        </span>
                                                     </span>
                                                 </label>
                                             </div>
 
-                                            <div class="u-help">
-                                                Si seleccionas submódulos, el módulo padre se mantendrá habilitado automáticamente.
+                                            <div class="u-help" th:if="${grupo.requiereAlMenosUno}">
+                                                Si activas este módulo, debes dejar al menos 1 submódulo encendido para guardar.
+                                            </div>
+                                            <div class="u-help" th:unless="${grupo.requiereAlMenosUno}">
+                                                Si activas cualquier submódulo, el módulo padre se mantendrá habilitado automáticamente.
                                             </div>
                                         </div>
                                     </div>
@@ -477,7 +488,7 @@
 
         .u-tiles{
             display:grid;
-            grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+            grid-template-columns:repeat(5,minmax(0,1fr));
             gap:12px;
         }
 
@@ -497,26 +508,24 @@
             display:flex;
             align-items:center;
             justify-content:center;
-            min-height:52px;
-            padding:12px 14px;
+            min-height:88px;
+            padding:16px 14px;
             border:1px solid #dbe2ea;
-            border-radius:12px;
-            background:#fff;
+            border-radius:20px;
+            background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
             color:#0f172a;
             font-weight:800;
             text-align:center;
+            line-height:1.2;
+            box-shadow:0 8px 20px rgba(15,23,42,.05);
             transition:.18s ease;
         }
 
         .u-tile.is-checked .u-tile-inner{
-            background:#eff6ff;
-            border-color:#60a5fa;
-            color:#1d4ed8;
-            box-shadow:0 0 0 3px rgba(59,130,246,.10);
-        }
-
-        .u-tiles.module-disabled{
-            opacity:.72;
+            background:linear-gradient(135deg, #2f5a43, #214535);
+            border-color:#214535;
+            color:#ffffff;
+            box-shadow:0 12px 28px rgba(33,69,53,.18);
         }
 
         .u-photo-wrap{
@@ -635,7 +644,13 @@
             margin-bottom:10px;
         }
 
-        .u-inv-side-card{
+        .u-submodule-check{
+            position:absolute;
+            opacity:0;
+            pointer-events:none;
+        }
+
+        .u-submodule-panel{
             width:100%;
             border:1px solid #d9e2ec;
             border-radius:20px;
@@ -644,77 +659,130 @@
             box-shadow:0 10px 22px rgba(15,23,42,.06);
         }
 
-        .u-inv-side-head{
+        .u-submodule-panel.is-hidden{
+            display:none;
+        }
+
+        .u-submodule-panel-head{
             margin-bottom:14px;
         }
 
-        .u-inv-side-title{
+        .u-submodule-panel-title{
             font-size:1.08rem;
             font-weight:900;
             color:#0f172a;
         }
 
-        .u-inv-side-sub{
+        .u-submodule-panel-sub{
             margin-top:6px;
             color:#64748b;
             font-size:.93rem;
             line-height:1.45;
         }
 
-        .u-submodules-grid{
+        .u-submodule-switches{
             display:grid;
-            grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
             gap:12px;
         }
 
-        .u-submodule-card{
+        .u-submodule-switch{
             position:relative;
-            display:block;
+            display:flex;
             cursor:pointer;
         }
 
-        .u-submodule-check{
-            position:absolute;
-            opacity:0;
-            pointer-events:none;
-        }
-
-        .u-submodule-inner{
-            min-height:88px;
+        .u-submodule-ui{
+            width:100%;
+            min-height:76px;
             border-radius:20px;
-            border:2px solid #dbe2ea;
-            background:#fff;
-            padding:14px 14px;
+            border:1px solid #dbe2ea;
+            background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            padding:14px 16px;
             display:flex;
             align-items:center;
-            justify-content:center;
-            text-align:center;
-            box-shadow:0 6px 18px rgba(15,23,42,.05);
+            gap:14px;
+            box-shadow:0 8px 20px rgba(15,23,42,.05);
             transition:all .14s ease;
+        }
+
+        .u-submodule-switch-control{
+            position:relative;
+            width:56px;
+            height:32px;
+            flex:0 0 56px;
+        }
+
+        .u-submodule-switch-slider{
+            position:absolute;
+            inset:0;
+            border-radius:999px;
+            background:#cbd5e1;
+            transition:all .18s ease;
+            box-shadow:inset 0 2px 6px rgba(15,23,42,.15);
+        }
+
+        .u-submodule-switch-slider::after{
+            content:"";
+            position:absolute;
+            top:4px;
+            left:4px;
+            width:24px;
+            height:24px;
+            border-radius:50%;
+            background:#fff;
+            box-shadow:0 2px 8px rgba(15,23,42,.18);
+            transition:all .18s ease;
+        }
+
+        .u-submodule-texts{
+            display:flex;
+            flex-direction:column;
+            gap:3px;
+            min-width:0;
         }
 
         .u-submodule-name{
             font-size:1rem;
             font-weight:900;
             color:#0f172a;
-            line-height:1.15;
-            transition:color .14s ease;
+            line-height:1.12;
         }
 
-        .u-submodule-card.is-checked .u-submodule-inner,
-        .u-submodule-check:checked + .u-submodule-inner{
+        .u-submodule-note{
+            font-size:.82rem;
+            color:#64748b;
+            line-height:1.25;
+        }
+
+        .u-submodule-switch.is-on .u-submodule-ui,
+        .u-submodule-check:checked + .u-submodule-ui{
+            border-color:#bfd8ca;
+            box-shadow:0 10px 24px rgba(33,69,53,.12);
+        }
+
+        .u-submodule-switch.is-on .u-submodule-switch-slider,
+        .u-submodule-check:checked + .u-submodule-ui .u-submodule-switch-slider{
             background:linear-gradient(135deg, #2f5a43, #214535);
-            border-color:#214535;
-            box-shadow:0 10px 24px rgba(33,69,53,.20);
         }
 
-        .u-submodule-card.is-checked .u-submodule-name,
-        .u-submodule-check:checked + .u-submodule-inner .u-submodule-name{
-            color:#fff;
+        .u-submodule-switch.is-on .u-submodule-switch-slider::after,
+        .u-submodule-check:checked + .u-submodule-ui .u-submodule-switch-slider::after{
+            transform:translateX(24px);
         }
 
-        .u-tile-parent-inv .u-tile-inner{
-            border-width:2px;
+        .u-submodule-switch.is-on .u-submodule-name,
+        .u-submodule-check:checked + .u-submodule-ui .u-submodule-name{
+            color:#214535;
+        }
+
+        .u-submodule-switch.is-on .u-submodule-note,
+        .u-submodule-check:checked + .u-submodule-ui .u-submodule-note{
+            color:#3f5f4e;
+        }
+
+        .u-permissions-hidden{
+            display:none;
         }
 
         @media (max-width: 980px){
@@ -729,16 +797,27 @@
             .u-photo-wrap{
                 grid-template-columns:1fr;
             }
+
+            .u-tiles{
+                grid-template-columns:repeat(3,minmax(0,1fr));
+            }
         }
 
         @media (max-width: 720px){
-            .u-submodules-grid{
-                grid-template-columns:1fr;
-            }
-
             .u-switch-modern{
                 width:100%;
                 min-width:0;
+            }
+
+            .u-tiles,
+            .u-submodule-switches{
+                grid-template-columns:1fr;
+            }
+        }
+
+        @media (min-width: 721px) and (max-width: 1180px){
+            .u-tiles{
+                grid-template-columns:repeat(4,minmax(0,1fr));
             }
         }
     </style>
@@ -747,13 +826,19 @@
         (function(){
             const rolInput = document.getElementById('rolSelect');
             const tiles = document.getElementById('modulosTiles');
-            const moduloInicialSelect = document.getElementById('moduloInicialSelect');
+            const modulesWrap = document.getElementById('modulosPermisosWrap');
+            const permisosSection = document.getElementById('permisosSection');
             const btnCerrarUsuariosLimit = document.getElementById('btnCerrarUsuariosLimit');
             const usuariosLimitModal = document.getElementById('usuariosLimitModal');
-            const invParent = document.querySelector('input[data-inv-parent="true"]');
-            const submodules = Array.from(document.querySelectorAll('input[data-inv-submodule="true"]'));
+            const moduleChecks = Array.from(document.querySelectorAll('.u-tile-check[data-module-name]'));
+            const submodules = Array.from(document.querySelectorAll('.u-submodule-check[data-submodule-parent]'));
+            const submodulePanels = Array.from(document.querySelectorAll('[data-submodule-group]'));
             const activoSwitchCard = document.getElementById('activoSwitchCard');
             const activoSwitchInput = document.getElementById('activoSwitchInput');
+
+            function getModuleCheck(moduleName){
+                return moduleChecks.find(cb => cb.dataset.moduleName === moduleName) || null;
+            }
 
             function syncModuleTiles(){
                 if(!tiles) return;
@@ -766,57 +851,62 @@
 
             function syncSubmoduleTiles(){
                 submodules.forEach(cb => {
-                    const card = cb.closest('.u-submodule-card');
+                    const card = cb.closest('.u-submodule-switch');
                     if(!card) return;
-                    card.classList.toggle('is-checked', cb.checked);
+                    card.classList.toggle('is-on', cb.checked);
                 });
             }
 
-            function syncInventoryPermissions(){
-                if(!invParent || !submodules.length) return;
+            function syncPanels(){
+                submodulePanels.forEach(panel => {
+                    const parentName = panel.dataset.submoduleGroup;
+                    const parentCheck = getModuleCheck(parentName);
+                    if (!parentCheck) return;
 
-                const anySubChecked = submodules.some(cb => cb.checked);
+                    const children = submodules.filter(cb => cb.dataset.submoduleParent === parentName);
+                    const anyChecked = children.some(cb => cb.checked);
 
-                if (anySubChecked && !invParent.checked) {
-                    invParent.checked = true;
-                }
+                    if (anyChecked && !parentCheck.checked) {
+                        parentCheck.checked = true;
+                    }
 
-                if (!invParent.checked) {
-                    submodules.forEach(cb => cb.checked = false);
-                }
+                    if (!parentCheck.checked) {
+                        children.forEach(cb => {
+                            cb.checked = false;
+                        });
+                    }
+
+                    panel.classList.toggle('is-hidden', !parentCheck.checked);
+                    panel.classList.toggle('is-active', parentCheck.checked);
+                });
 
                 syncSubmoduleTiles();
             }
 
             function refreshAdmin(){
-                if(!tiles) return;
-
                 const isAdmin = rolInput && (rolInput.value || '').trim().toUpperCase() === 'ADMIN';
-                tiles.classList.toggle('module-disabled', isAdmin);
-
-                if (moduloInicialSelect) {
-                    moduloInicialSelect.disabled = false;
+                if (permisosSection) {
+                    permisosSection.classList.toggle('u-permissions-hidden', isAdmin);
                 }
 
                 syncModuleTiles();
-                syncSubmoduleTiles();
+                syncPanels();
             }
 
             if (tiles) {
                 tiles.querySelectorAll('[data-tile="true"]').forEach(tile => {
-                    const cb = tile.querySelector('.u-tile-check');
+                    const cb = tile.querySelector('.u-tile-check[data-module-name]');
                     if(!cb) return;
 
                     tile.classList.toggle('is-checked', cb.checked);
 
                     cb.addEventListener('change', () => {
                         tile.classList.toggle('is-checked', cb.checked);
-                        syncInventoryPermissions();
                         syncModuleTiles();
+                        syncPanels();
                     });
 
                     tile.addEventListener('click', (e) => {
-                        if (tiles.classList.contains('module-disabled')) return;
                         if (e.target.tagName === 'INPUT') return;
                         e.preventDefault();
                         cb.checked = !cb.checked;
@@ -825,25 +915,20 @@
                 });
             }
 
-            if (invParent && submodules.length) {
-                invParent.addEventListener('change', () => {
-                    if (!invParent.checked) {
-                        submodules.forEach(cb => cb.checked = false);
-                    }
-                    syncInventoryPermissions();
-                    syncModuleTiles();
-                });
-
+            if (modulesWrap && submodules.length) {
                 submodules.forEach(cb => {
                     cb.addEventListener('change', () => {
                         if (cb.checked) {
-                            invParent.checked = true;
+                            const parentCheck = getModuleCheck(cb.dataset.submoduleParent);
+                            if (parentCheck && !parentCheck.checked) {
+                                parentCheck.checked = true;
+                            }
                         }
-                        syncInventoryPermissions();
                         syncModuleTiles();
+                        syncPanels();
                     });
 
-                    const card = cb.closest('.u-submodule-card');
+                    const card = cb.closest('.u-submodule-switch');
                     if (card) {
                         card.addEventListener('click', (e) => {
                             if (e.target.tagName === 'INPUT') return;
@@ -854,7 +939,7 @@
                     }
                 });
 
-                syncInventoryPermissions();
+                syncPanels();
             }
 
             function syncActivoSwitch(){
@@ -887,7 +972,7 @@
                 refreshAdmin();
             } else {
                 syncModuleTiles();
-                syncSubmoduleTiles();
+                syncPanels();
             }
 
             if (btnCerrarUsuariosLimit && usuariosLimitModal) {

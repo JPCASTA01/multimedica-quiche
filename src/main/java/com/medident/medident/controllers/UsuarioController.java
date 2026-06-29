@@ -128,8 +128,17 @@ public class UsuarioController {
                 return "usuarios/form";
             }
 
-            if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
-                model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
+            String errorModuloInicial = validarModuloInicial(usuario, true);
+            if (errorModuloInicial != null) {
+                model.addAttribute("error", errorModuloInicial);
+                cargarCatalogos(model);
+                model.addAttribute("modo", "nuevo");
+                return "usuarios/form";
+            }
+        } else {
+            String errorModuloInicial = validarModuloInicial(usuario, false);
+            if (errorModuloInicial != null) {
+                model.addAttribute("error", errorModuloInicial);
                 cargarCatalogos(model);
                 model.addAttribute("modo", "nuevo");
                 return "usuarios/form";
@@ -248,8 +257,18 @@ public class UsuarioController {
                 return "usuarios/form";
             }
 
-            if (usuario.getModuloInicial() != null && !mods.contains(usuario.getModuloInicial())) {
-                model.addAttribute("error", "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.");
+            String errorModuloInicial = validarModuloInicial(usuario, true);
+            if (errorModuloInicial != null) {
+                model.addAttribute("error", errorModuloInicial);
+                model.addAttribute("usuario", usuario);
+                cargarCatalogos(model);
+                model.addAttribute("modo", "editar");
+                return "usuarios/form";
+            }
+        } else {
+            String errorModuloInicial = validarModuloInicial(usuario, false);
+            if (errorModuloInicial != null) {
+                model.addAttribute("error", errorModuloInicial);
                 model.addAttribute("usuario", usuario);
                 cargarCatalogos(model);
                 model.addAttribute("modo", "editar");
@@ -458,24 +477,23 @@ public class UsuarioController {
             }
         }
 
-        boolean tieneSubmoduloInventario = modsLimpios.stream().anyMatch(ModuloSistema::esSubmoduloInventario);
-
-        if (tieneSubmoduloInventario) {
-            modsLimpios.add(ModuloSistema.INVENTARIO_GENERAL);
+        for (ModuloSistema modulo : List.copyOf(modsLimpios)) {
+            if (modulo.esSubmodulo()) {
+                modsLimpios.add(modulo.getPadre());
+            }
         }
 
-        if (!modsLimpios.contains(ModuloSistema.INVENTARIO_GENERAL)) {
-            modsLimpios.removeIf(ModuloSistema::esSubmoduloInventario);
+        for (ModuloSistema padre : ModuloSistema.modulosPrincipales()) {
+            if (!padre.esModuloPadre() || modsLimpios.contains(padre)) {
+                continue;
+            }
+            modsLimpios.removeIf(modulo -> padre.equals(modulo.getPadre()));
         }
 
         usuario.setModulosHabilitados(modsLimpios);
 
         if (usuario.getModuloInicial() == ModuloSistema.USUARIOS) {
             usuario.setModuloInicial(null);
-        }
-
-        if (usuario.getModuloInicial() != null && usuario.getModuloInicial().esSubmoduloInventario()) {
-            usuario.setModuloInicial(ModuloSistema.INVENTARIO_GENERAL);
         }
     }
 
@@ -486,15 +504,47 @@ public class UsuarioController {
 
         Set<ModuloSistema> mods = usuario.getModulosHabilitados();
 
-        boolean tienePadreInventario = mods.contains(ModuloSistema.INVENTARIO_GENERAL);
-        boolean tieneSubmoduloInventario = mods.stream().anyMatch(ModuloSistema::esSubmoduloInventario);
-
-        if (tieneSubmoduloInventario && !tienePadreInventario) {
-            return "Si habilitas submódulos de Inventario General, también debe quedar habilitado el módulo padre.";
+        for (ModuloSistema modulo : mods) {
+            if (modulo != null && modulo.esSubmodulo() && !mods.contains(modulo.getPadre())) {
+                return "Si habilitas submódulos, también debe quedar habilitado su módulo padre.";
+            }
         }
 
-        if (tienePadreInventario && !tieneSubmoduloInventario) {
-            return "Si habilitas Inventario General, debes seleccionar al menos 1 submódulo de inventario para ese usuario.";
+        for (ModuloSistema padre : ModuloSistema.modulosPrincipales()) {
+            if (!padre.esModuloPadre() || !padre.requiereAlMenosUnSubmodulo() || !mods.contains(padre)) {
+                continue;
+            }
+            boolean tieneSubmodulos = ModuloSistema.submodulosDe(padre).stream().anyMatch(mods::contains);
+            if (tieneSubmodulos) {
+                continue;
+            }
+            if (padre == ModuloSistema.INVENTARIO_GENERAL) {
+                return "Si habilitas Inventario General, debes seleccionar al menos 1 submódulo de inventario para ese usuario.";
+            }
+            return "Si habilitas " + padre.getLabel() + ", debes seleccionar al menos 1 submódulo para ese usuario.";
+        }
+
+        return null;
+    }
+
+    private String validarModuloInicial(Usuario usuario, boolean exigirQueEsteHabilitado) {
+        if (usuario == null || usuario.getModuloInicial() == null) {
+            return null;
+        }
+
+        if (usuario.getModuloInicial().esSubmodulo()) {
+            return "El módulo inicial no puede ser un submódulo. Debe ser un módulo principal habilitado para este usuario.";
+        }
+
+        if (usuario.getModuloInicial() == ModuloSistema.USUARIOS) {
+            return "El módulo inicial no puede ser Administración de Usuarios.";
+        }
+
+        if (exigirQueEsteHabilitado) {
+            Set<ModuloSistema> mods = usuario.getModulosHabilitados();
+            if (mods == null || !mods.contains(usuario.getModuloInicial())) {
+                return "El módulo inicial debe estar dentro de los módulos habilitados para este usuario.";
+            }
         }
 
         return null;
@@ -502,13 +552,86 @@ public class UsuarioController {
 
     private void cargarCatalogos(Model model) {
         model.addAttribute("modulos", ModuloSistema.selectables());
-        model.addAttribute("modulosPrincipales", ModuloSistema.selectables());
-        model.addAttribute("modulosIniciales", ModuloSistema.moduloInicialSelectables());
-        model.addAttribute("inventarioSubmodulos", ModuloSistema.inventarioSubmodulos());
+        model.addAttribute("modulosPrincipales", ModuloSistema.modulosPrincipales());
+        model.addAttribute("modulosIniciales", ModuloSistema.modulosInicialesPermitidos());
+        model.addAttribute("modulosJerarquicos", construirModulosJerarquicos());
 
         model.addAttribute("clinicas", clinicaRepository.findAll());
         model.addAttribute("diasSemana", diasSemanaOrdenados());
         model.addAttribute("diasSemanaLabels", diasSemanaLabels());
+    }
+
+    private List<ModuloJerarquicoView> construirModulosJerarquicos() {
+        List<ModuloJerarquicoView> grupos = new ArrayList<>();
+        grupos.add(new ModuloJerarquicoView(
+                ModuloSistema.INVENTARIO_GENERAL,
+                "Submodulos de Inventario General",
+                "Activa el modulo padre y luego elige que submodulos internos podra ver el usuario.",
+                ModuloSistema.inventarioSubmodulos(),
+                true
+        ));
+        grupos.add(new ModuloJerarquicoView(
+                ModuloSistema.CONTABILIDAD,
+                "Submodulos de Contabilidad",
+                "El modulo padre abre la portada. Activa aqui los flujos contables internos que podra usar el usuario.",
+                ModuloSistema.submodulosDe(ModuloSistema.CONTABILIDAD),
+                false
+        ));
+        grupos.add(new ModuloJerarquicoView(
+                ModuloSistema.CERTIFICACIONES,
+                "Submodulos de Certificaciones",
+                "Selecciona los documentos medicos concretos a los que tendra acceso el usuario.",
+                ModuloSistema.submodulosDe(ModuloSistema.CERTIFICACIONES),
+                false
+        ));
+        grupos.add(new ModuloJerarquicoView(
+                ModuloSistema.GENERAL,
+                "Submodulos de General",
+                "Controla de forma independiente cada area administrativa y operativa del modulo General.",
+                ModuloSistema.submodulosDe(ModuloSistema.GENERAL),
+                false
+        ));
+        return grupos;
+    }
+
+    public static final class ModuloJerarquicoView {
+        private final ModuloSistema padre;
+        private final String titulo;
+        private final String descripcion;
+        private final List<ModuloSistema> submodulos;
+        private final boolean requiereAlMenosUno;
+
+        public ModuloJerarquicoView(ModuloSistema padre,
+                                    String titulo,
+                                    String descripcion,
+                                    List<ModuloSistema> submodulos,
+                                    boolean requiereAlMenosUno) {
+            this.padre = padre;
+            this.titulo = titulo;
+            this.descripcion = descripcion;
+            this.submodulos = submodulos;
+            this.requiereAlMenosUno = requiereAlMenosUno;
+        }
+
+        public ModuloSistema getPadre() {
+            return padre;
+        }
+
+        public String getTitulo() {
+            return titulo;
+        }
+
+        public String getDescripcion() {
+            return descripcion;
+        }
+
+        public List<ModuloSistema> getSubmodulos() {
+            return submodulos;
+        }
+
+        public boolean isRequiereAlMenosUno() {
+            return requiereAlMenosUno;
+        }
     }
 
     private List<DayOfWeek> diasSemanaOrdenados() {

@@ -2,14 +2,19 @@ package com.medident.medident.services;
 
 import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.model.InventarioSalaOperaciones;
+import com.medident.medident.model.HistorialEnvioInventario;
+import com.medident.medident.model.HistorialEnvioInventarioDestino;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
+import com.medident.medident.model.Usuario;
+import com.medident.medident.repositories.HistorialEnvioInventarioRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,13 +24,51 @@ public class InventarioPadreHijoService {
     private final MedicamentoRepository medicamentoRepository;
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
+    private final HistorialEnvioInventarioRepository historialEnvioInventarioRepository;
 
     public InventarioPadreHijoService(MedicamentoRepository medicamentoRepository,
                                       InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
-                                      InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository) {
+                                      InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
+                                      HistorialEnvioInventarioRepository historialEnvioInventarioRepository) {
         this.medicamentoRepository = medicamentoRepository;
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
+        this.historialEnvioInventarioRepository = historialEnvioInventarioRepository;
+    }
+
+    @Transactional
+    public HistorialEnvioInventario enviarDesdeInterna(Long clinicaId,
+                                                       Long parentMedicamentoId,
+                                                       int cantidad,
+                                                       HistorialEnvioInventarioDestino destino,
+                                                       String personaRecibe,
+                                                       Usuario usuarioEnvio) {
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
+        }
+        if (destino == null) {
+            throw new IllegalArgumentException("Debes indicar el inventario destino.");
+        }
+        String recibeNormalizado = normalizarTexto(personaRecibe);
+        if (recibeNormalizado == null) {
+            throw new IllegalArgumentException("El campo recibe es obligatorio.");
+        }
+        if (usuarioEnvio == null || usuarioEnvio.getClinica() == null || usuarioEnvio.getClinica().getId() == null) {
+            throw new IllegalArgumentException("No se encontró el usuario que envía el medicamento.");
+        }
+
+        HistorialEnvioInventario historial = switch (destino) {
+            case ENFERMERIA -> {
+                moverHaciaEnfermeria(clinicaId, parentMedicamentoId, cantidad);
+                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
+            }
+            case SALA_OPERACIONES -> {
+                moverHaciaSala(clinicaId, parentMedicamentoId, cantidad);
+                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
+            }
+        };
+
+        return historialEnvioInventarioRepository.save(historial);
     }
 
     @Transactional
@@ -209,6 +252,10 @@ public class InventarioPadreHijoService {
                 .isPresent();
     }
 
+    public List<HistorialEnvioInventario> listarHistorialEnvios(Long clinicaId) {
+        return historialEnvioInventarioRepository.findByClinica_IdOrderByFechaEnvioDescIdDesc(clinicaId);
+    }
+
     @Transactional
     public InventarioEnfermeriaItem asegurarVinculoEnfermeria(Long clinicaId, Long parentMedicamentoId) {
         Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
@@ -350,5 +397,36 @@ public class InventarioPadreHijoService {
         inventarioSalaOperacionesRepository
                 .findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .ifPresent(inventarioSalaOperacionesRepository::delete);
+    }
+
+    private HistorialEnvioInventario construirHistorial(Long clinicaId,
+                                                        Long parentMedicamentoId,
+                                                        int cantidad,
+                                                        HistorialEnvioInventarioDestino destino,
+                                                        String personaRecibe,
+                                                        Usuario usuarioEnvio) {
+        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+        if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+        }
+
+        HistorialEnvioInventario historial = new HistorialEnvioInventario();
+        historial.setClinica(parent.getClinica());
+        historial.setMedicamentoPadreId(parent.getId());
+        historial.setMedicamentoNombre(parent.getNombre());
+        historial.setMedicamentoPresentacion(parent.getPresentacion());
+        historial.setCantidad(cantidad);
+        historial.setDestino(destino);
+        historial.setPersonaRecibe(personaRecibe);
+        historial.setUsernameEnvio(normalizarTexto(usuarioEnvio.getUsername()));
+        historial.setFechaEnvio(LocalDateTime.now());
+        return historial;
+    }
+
+    private String normalizarTexto(String value) {
+        if (value == null) return null;
+        String out = value.trim().replaceAll("\\s+", " ");
+        return out.isBlank() ? null : out;
     }
 }

@@ -88,6 +88,16 @@
             box-shadow:0 14px 30px rgba(15,23,42,.10);
             border-color:rgba(31,43,95,.22);
         }
+        .certificaciones-item-disabled{
+            opacity:.76;
+            border-color:#e2e8f0;
+            box-shadow:none;
+        }
+        .certificaciones-item-disabled:hover{
+            transform:none;
+            box-shadow:none;
+            border-color:#e2e8f0;
+        }
 
         .certificaciones-copy{
             min-width:0;
@@ -139,6 +149,12 @@
             filter:brightness(.96);
             box-shadow:0 10px 24px rgba(33,69,53,.22);
         }
+        .certificaciones-action-disabled{
+            background:linear-gradient(135deg, #cbd5e1, #94a3b8);
+            box-shadow:none;
+            color:#fff !important;
+            cursor:default;
+        }
 
         @media (max-width: 1080px){
             .certificaciones-grid{
@@ -167,54 +183,66 @@
                 <div>
                     <h1>Certificaciones</h1>
                     <p class="certificaciones-subtitle">
-                        Accesos rápidos para generar, consultar e imprimir documentos médicos del sistema.
+                        Accesos rapidos para generar, consultar e imprimir documentos medicos del sistema.
                     </p>
                 </div>
 
                 <div class="certificaciones-badge">
-                    Documentos médicos
+                    Documentos medicos
                 </div>
             </div>
 
             <div class="certificaciones-grid">
-                <div class="certificaciones-item">
+                <div class="certificaciones-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CERT_BUENA_SALUD')}"
+                     th:classappend="${enabled} ? '' : ' certificaciones-item-disabled'">
                     <div class="certificaciones-copy">
                         <h3>Certificado de buena salud</h3>
-                        <p>Documento para constatar el estado de salud general del paciente con formato ordenado y listo para impresión.</p>
+                        <p>Documento para constatar el estado de salud general del paciente con formato ordenado y listo para impresion.</p>
                     </div>
-                    <a class="certificaciones-action" th:href="@{/certificaciones/buena-salud}">
+                    <a th:if="${enabled}" class="certificaciones-action" th:href="@{/certificaciones/buena-salud}">
                         Entrar
                     </a>
+                    <span th:unless="${enabled}" class="certificaciones-action certificaciones-action-disabled">Sin acceso</span>
                 </div>
 
-                <div class="certificaciones-item">
+                <div class="certificaciones-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CERT_VISITA_MEDICA')}"
+                     th:classappend="${enabled} ? '' : ' certificaciones-item-disabled'">
                     <div class="certificaciones-copy">
-                        <h3>Constancia de visita médica</h3>
-                        <p>Justificación de asistencia a consulta, con fecha, detalle del documento y presentación clara para el paciente.</p>
+                        <h3>Constancia de visita medica</h3>
+                        <p>Justificacion de asistencia a consulta, con fecha, detalle del documento y presentacion clara para el paciente.</p>
                     </div>
-                    <a class="certificaciones-action" th:href="@{/certificaciones/visita-medica}">
+                    <a th:if="${enabled}" class="certificaciones-action" th:href="@{/certificaciones/visita-medica}">
                         Entrar
                     </a>
+                    <span th:unless="${enabled}" class="certificaciones-action certificaciones-action-disabled">Sin acceso</span>
                 </div>
 
-                <div class="certificaciones-item">
+                <div class="certificaciones-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('RECETAS')}"
+                     th:classappend="${enabled} ? '' : ' certificaciones-item-disabled'">
                     <div class="certificaciones-copy">
                         <h3>Receta</h3>
-                        <p>Espacio preparado para la futura generación de recetas médicas, manteniendo la misma línea visual y acceso directo desde este módulo.</p>
+                        <p>Espacio preparado para la futura generacion de recetas medicas, manteniendo la misma linea visual y acceso directo desde este modulo.</p>
                     </div>
-                    <a class="certificaciones-action" th:href="@{/recetas}">
+                    <a th:if="${enabled}" class="certificaciones-action" th:href="@{/recetas}">
                         Entrar
                     </a>
+                    <span th:unless="${enabled}" class="certificaciones-action certificaciones-action-disabled">Sin acceso</span>
                 </div>
 
-                <div class="certificaciones-item">
+                <div class="certificaciones-item"
+                     th:with="enabled=${esAdmin or modulosPermitidos.contains('CERT_CONSENTIMIENTOS')}"
+                     th:classappend="${enabled} ? '' : ' certificaciones-item-disabled'">
                     <div class="certificaciones-copy">
                         <h3>Consentimientos informados</h3>
-                        <p>Banco de documentos listos para descargar o consultar cuando sea necesario dentro del flujo médico y administrativo.</p>
+                        <p>Banco de documentos listos para descargar o consultar cuando sea necesario dentro del flujo medico y administrativo.</p>
                     </div>
-                    <a class="certificaciones-action" th:href="@{/certificaciones/consentimientos}">
+                    <a th:if="${enabled}" class="certificaciones-action" th:href="@{/certificaciones/consentimientos}">
                         Entrar
                     </a>
+                    <span th:unless="${enabled}" class="certificaciones-action certificaciones-action-disabled">Sin acceso</span>
                 </div>
             </div>
         </div>
