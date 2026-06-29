@@ -47,6 +47,20 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Verificacion: revision estatica del markup y validacion manual prevista del hover en listas de GM y Emergencia.
 - Pendientes: confirmar visualmente en UI que el miniletrero aparece al pasar el puntero sobre el icono de nota.
 
+### 2026-06-28 - GM/Emergencia: lapiz inline para cantidad de laboratorios
+- Objetivo: extender a `Laboratorios` la edicion rapida de cantidad para evitar entrar a flujos mas lentos cuando solo cambia el numero de unidades.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se agrega lapiz inline en la columna `CANT` de Laboratorios, con input pequeno, autofocus y guardado por `Enter` o `blur`; `Escape`, valores invalidos o cantidad sin cambios cancelan sin request; ambos controllers incorporan `POST .../laboratorios/{itemId}/cantidad` con soporte `cantidad|delta`, validacion `>= 1` y auditoria `AJUSTAR_CANTIDAD_LABORATORIO`.
+- Verificacion: compilacion `./mvnw.cmd -q -DskipTests compile` y validacion manual prevista en GM/Emergencia para `1 -> 5`, `5 -> 2`, `Escape`, no-op e invalidos.
+- Pendientes: confirmar visualmente en UI la edicion inline de laboratorios y que el total se recalcula correctamente tras cada redirect.
+
+### 2026-06-28 - GM/Emergencia: hotfix visual en edicion inline de laboratorios
+- Objetivo: corregir el caso en que al presionar el lapiz de `Laboratorios` desaparecia la cantidad y el input no llegaba a mostrarse.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: se agrega la regla CSS faltante para que `gm-qty-inline-input` pase a `display:block` cuando el editor inline de laboratorio entra en estado `is-editing`.
+- Verificacion: compilacion `./mvnw.cmd -q -DskipTests compile` y validacion manual prevista del lapiz en GM/Emergencia.
+- Pendientes: confirmar en UI que al pulsar el lapiz ahora aparece el input con la cantidad actual y permite editar/guardar.
+
 ### 2026-06-16 - Farmacia: correccion operativa de venta publica #249
 - Objetivo: reconstruir la venta publica correcta del `2026-06-15 17:28:41.386910` excluyendo `ARDIX`, para permitir anular despues desde la UI la venta equivocada sin desajustar caja ni stock.
 - Archivos tocados: `ops/sql/correccion_venta_farmacia_249_2026-06-15.sql`.

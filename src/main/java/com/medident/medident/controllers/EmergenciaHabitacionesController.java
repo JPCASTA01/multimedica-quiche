@@ -1470,6 +1470,63 @@ public class EmergenciaHabitacionesController {
         return redirectDetalle(id, "laboratorios");
     }
 
+    @PostMapping("/{id}/laboratorios/{itemId}/cantidad")
+    public String ajustarCantidadLaboratorio(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestParam(value = "cantidad", required = false) Integer cantidad,
+            @RequestParam(value = "delta", required = false) Integer delta,
+            RedirectAttributes ra
+    ) {
+        try {
+            EmHabitacion anterior = copyHabitacionEm(habitacionService.getOrThrow(id));
+            EmHabitacion.CargoExtra itemAnterior = findEmCargoExtra(anterior, itemId);
+            if (itemAnterior == null) {
+                ra.addFlashAttribute("error", "No se encontro el laboratorio a actualizar.");
+                return redirectDetalle(id, "laboratorios");
+            }
+
+            int cambio;
+            if (cantidad != null) {
+                if (cantidad < 1) {
+                    ra.addFlashAttribute("error", "La cantidad del laboratorio debe ser mayor o igual a 1.");
+                    return redirectDetalle(id, "laboratorios");
+                }
+                int actual = itemAnterior.getCantidad() != null ? itemAnterior.getCantidad() : 0;
+                cambio = cantidad - actual;
+            } else {
+                cambio = delta == null ? 0 : delta;
+            }
+
+            if (cambio == 0) {
+                return redirectDetalle(id, "laboratorios");
+            }
+
+            habitacionService.ajustarCantidadCargoExtra(id, itemId, cambio);
+            EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
+            EmHabitacion.CargoExtra itemActual = findEmCargoExtra(actual, itemId);
+            auditTrailService.registrarCambio(
+                    "EMERGENCIA",
+                    "HABITACIONES",
+                    "AJUSTAR_CANTIDAD_LABORATORIO",
+                    "EM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelEmHabitacion(actual),
+                    "Se ajusto la cantidad de un laboratorio en Emergencia.",
+                    List.of(auditTrailService.cambioSimple(
+                            "cantidadLaboratorio",
+                            "Cantidad laboratorio",
+                            itemAnterior.getCantidad(),
+                            itemActual != null ? itemActual.getCantidad() : null,
+                            cambio > 0 ? "INCREMENTO" : "DISMINUCION"
+                    ))
+            );
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectDetalle(id, "laboratorios");
+    }
+
     // =========================
     // PAGOS PARCIALES
     // =========================

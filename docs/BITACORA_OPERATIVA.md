@@ -3,6 +3,8 @@
 
 - 2026-06-28: Farmacia Interna agrega boton `Enviar` hacia Enfermeria/Sala con descuento real del padre, historial persistente de envios y simplificacion visual de la tabla principal.
 - 2026-06-28: GM/Emergencia hacen que la nota visible en tarjetas abra modal centrado con blur para editar/eliminar sin entrar a la cuenta, manteniendo la `x` rapida.
+- 2026-06-28: GM/Emergencia agregan lapiz inline para editar cantidad en Laboratorios con guardado por Enter/click afuera.
+- 2026-06-28: GM/Emergencia corrigen el lapiz de Laboratorios para mostrar el input al editar, evitando que desaparezca la cantidad.
 - 2026-06-27: Usuarios corrige UTF-8 y limpieza del formulario de permisos; elimina duplicados de modulos padre, deja matriz de tarjetas 5xN, muestra submodulos solo con padre activo y oculta la asignacion para rol `ADMIN`.
 - 2026-06-26: Usuarios/Seguridad migran permisos a jerarquia padre+hijos con submodulos para Inventario, Contabilidad, Certificaciones y General, mas rutas protegidas por authority especifica.
 - 2026-06-16: Farmacia corrige operativamente la venta publica `#249` creando por SQL la venta espejo `#250` sin `ARDIX`, con total `Q 1055.00`, ajuste de stock y suma de caja lista para luego anular la original desde UI.

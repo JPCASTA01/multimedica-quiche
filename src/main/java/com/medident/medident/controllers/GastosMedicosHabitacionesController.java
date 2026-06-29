@@ -1017,6 +1017,63 @@ public class GastosMedicosHabitacionesController {
         return redirectDetalle(id, "laboratorios");
     }
 
+    @PostMapping("/{id}/laboratorios/{itemId}/cantidad")
+    public String ajustarCantidadLaboratorio(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestParam(value = "cantidad", required = false) Integer cantidad,
+            @RequestParam(value = "delta", required = false) Integer delta,
+            RedirectAttributes ra
+    ) {
+        try {
+            GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion.CargoExtra itemAnterior = findGmCargoExtra(anterior, itemId);
+            if (itemAnterior == null) {
+                ra.addFlashAttribute("error", "No se encontro el laboratorio a actualizar.");
+                return redirectDetalle(id, "laboratorios");
+            }
+
+            int cambio;
+            if (cantidad != null) {
+                if (cantidad < 1) {
+                    ra.addFlashAttribute("error", "La cantidad del laboratorio debe ser mayor o igual a 1.");
+                    return redirectDetalle(id, "laboratorios");
+                }
+                int actual = itemAnterior.getCantidad() != null ? itemAnterior.getCantidad() : 0;
+                cambio = cantidad - actual;
+            } else {
+                cambio = delta == null ? 0 : delta;
+            }
+
+            if (cambio == 0) {
+                return redirectDetalle(id, "laboratorios");
+            }
+
+            habitacionService.ajustarCantidadCargoExtra(id, itemId, cambio);
+            GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion.CargoExtra itemActual = findGmCargoExtra(actual, itemId);
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "AJUSTAR_CANTIDAD_LABORATORIO",
+                    "GM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelGmHabitacion(actual),
+                    "Se ajusto la cantidad de un laboratorio de la cuenta.",
+                    List.of(auditTrailService.cambioSimple(
+                            "cantidadLaboratorio",
+                            "Cantidad laboratorio",
+                            itemAnterior.getCantidad(),
+                            itemActual != null ? itemActual.getCantidad() : null,
+                            cambio > 0 ? "INCREMENTO" : "DISMINUCION"
+                    ))
+            );
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectDetalle(id, "laboratorios");
+    }
+
     // =========================
     // FARMACIA GLOBAL
     // =========================
