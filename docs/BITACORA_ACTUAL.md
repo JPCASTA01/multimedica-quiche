@@ -1,5 +1,13 @@
 # BITACORA_ACTUAL
 
+### 2026-07-23 - Inventarios hijos: bloqueo limpio y sincronización incremental
+- Objetivo: eliminar las advertencias `HHH000444` del arranque, conservar la protección contra movimientos simultáneos y evitar reprocesar todos los medicamentos internos en cada despliegue.
+- Archivos tocados: repositorios de `Medicamento`, Enfermería, Sala de Operaciones e inventarios físicos hijos; `InventarioFisicoHijoService`, `InventarioPadreHijoService`, `InventarioPadreHijoBootstrapSync`; y pruebas focalizadas de sincronización y concurrencia.
+- Decisiones: las consultas `PESSIMISTIC_WRITE` conservan el bloqueo sobre la fila raíz pero ya no combinan `EntityGraph`; la sincronización obtiene primero los IDs ya vinculados y repara únicamente ausencias, recorriendo los padres por ID ascendente para mantener un orden estable de bloqueo. No se modificaron existencias, autenticación, migraciones ni esquema.
+- Concurrencia: una prueba JPA con dos transferencias simultáneas de 7 unidades sobre un stock de 10 confirma un solo movimiento exitoso, rechazo del segundo y conservación final `3 + 7 = 10`.
+- Seguridad: revisión manual sin hallazgos plausibles; se conservaron los bloqueos pesimistas y las restricciones únicas existentes. El gate automatizado `codex-security:security-scan` no estuvo instalado ni disponible en esta sesión.
+- Verificación: `./mvnw.cmd -q "-Dtest=InventarioFisicoHijoServiceTest,InventarioFisicoHijoServiceConcurrencyTest,InventarioPadreHijoServiceEnvioHistorialTest" test` (11 pruebas, 0 fallos) y `./mvnw.cmd -q -DskipTests compile` (OK).
+
 ### 2026-07-22 - GM/Emergencia: configuración de habitaciones exclusiva para ADMIN
 - Objetivo: impedir que usuarios con permiso operativo de GM o Emergencia creen, renombren, editen o eliminen la configuración base de habitaciones.
 - Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/resources/templates/gastos-medicos/habitaciones/lista.html`, `src/main/resources/templates/emergencia/lista.html` y `src/test/java/com/medident/medident/config/SecurityConfigApiAuthorizationTest.java`.

@@ -25,6 +25,8 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
 
     List<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId, TipoFarmacia tipoFarmacia);
 
+    List<Medicamento> findByTipoFarmaciaOrderByIdAsc(TipoFarmacia tipoFarmacia);
+
     @Query("""
             select m from Medicamento m
             where (:clinicaId is null or m.clinica.id = :clinicaId)

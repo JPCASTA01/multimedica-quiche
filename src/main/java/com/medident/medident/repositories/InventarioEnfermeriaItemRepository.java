@@ -66,4 +66,11 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
     Optional<InventarioEnfermeriaItem> findByMedicamento_Id(Long medicamentoId);
 
     Optional<InventarioEnfermeriaItem> findByParentMedicamentoIdAndMedicamento_Clinica_Id(Long parentMedicamentoId, Long clinicaId);
+
+    @Query("""
+            select distinct ie.parentMedicamentoId
+            from InventarioEnfermeriaItem ie
+            where ie.parentMedicamentoId is not null
+            """)
+    List<Long> findParentMedicamentoIdsVinculados();
 }

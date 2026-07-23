@@ -137,6 +137,44 @@ class UsuarioControllerPermisosJerarquicosTest {
         assertThat(captor.getValue().getModuloInicial()).isNull();
     }
 
+    @Test
+    void alEditarPermiteCambiarDeAdminASecretariaConAccesos() {
+        Usuario persistido = baseUsuario();
+        persistido.setRol("ADMIN");
+        persistido.setModulosHabilitados(new LinkedHashSet<>(java.util.Set.of(
+                ModuloSistema.PACIENTES,
+                ModuloSistema.CITAS
+        )));
+        when(usuarioRepository.findById(8L)).thenReturn(Optional.of(persistido));
+
+        Usuario formulario = baseUsuario();
+        formulario.setRol("SECRETARIA");
+        formulario.setModulosHabilitados(new LinkedHashSet<>(java.util.Set.of(
+                ModuloSistema.PACIENTES,
+                ModuloSistema.CITAS
+        )));
+        formulario.setModuloInicial(ModuloSistema.PACIENTES);
+
+        String view = controller.actualizar(
+                8L,
+                formulario,
+                null,
+                null,
+                new RedirectAttributesModelMap(),
+                new ExtendedModelMap(),
+                null
+        );
+
+        assertThat(view).isEqualTo("redirect:/usuarios");
+
+        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(captor.capture());
+        assertThat(captor.getValue().getRol()).isEqualTo("SECRETARIA");
+        assertThat(captor.getValue().getModulosHabilitados())
+                .containsExactlyInAnyOrder(ModuloSistema.PACIENTES, ModuloSistema.CITAS);
+        assertThat(captor.getValue().getModuloInicial()).isEqualTo(ModuloSistema.PACIENTES);
+    }
+
     private Usuario baseUsuario() {
         Usuario usuario = new Usuario();
         usuario.setNombreCompleto("Usuario Demo");

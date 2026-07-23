@@ -21,7 +21,7 @@ public class InventarioPadreHijoBootstrapSync {
     public void runOncePerDeployment() {
         try {
             int total = inventarioPadreHijoService.sincronizarFaltantesPadreHijos();
-            log.info("Inventario padre-hijo sincronizado al arranque. Padres procesados={}", total);
+            log.info("Inventario padre-hijo verificado al arranque. Padres reparados={}", total);
         } catch (Exception ex) {
             log.error("No se pudo completar la sincronizacion inicial padre-hijo.", ex);
         }

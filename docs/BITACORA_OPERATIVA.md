@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-07-23: Inventarios hijos eliminan el `follow-on locking` de Hibernate, prueban movimientos simultáneos sin pérdida de stock y limitan el arranque a reparar vínculos realmente faltantes.
+
 - 2026-07-22: GM/Emergencia restringen a ADMIN la creación, edición y eliminación de la configuración base de habitaciones, con bloqueo de rutas y controles UI ocultos para usuarios operativos.
 
 - 2026-07-22: GM/Emergencia amplían de 56px a 72px la columna de día, fecha y hora en medicamentos para evitar partir el nombre del día, sin cambiar contenido ni controles.

@@ -12,8 +12,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class InventarioFisicoHijoService {
@@ -42,6 +44,11 @@ public class InventarioFisicoHijoService {
     public InventarioFisicoHijoItem obtener(Long clinicaId, TipoInventarioFisicoHijo tipo, Long itemId) {
         return itemRepository.findByIdAndClinica_IdAndTipo(itemId, clinicaId, tipo)
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró el item en " + tipo.getLabel() + "."));
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> obtenerParentIdsVinculados(TipoInventarioFisicoHijo tipo) {
+        return new HashSet<>(itemRepository.findParentMedicamentoIdsByTipo(tipo));
     }
 
     @Transactional

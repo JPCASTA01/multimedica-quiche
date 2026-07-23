@@ -16,8 +16,12 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class InventarioPadreHijoService {
@@ -369,23 +373,56 @@ public class InventarioPadreHijoService {
 
     @Transactional
     public int sincronizarFaltantesPadreHijos() {
-        int creadosOConfirmados = 0;
-        List<Medicamento> padres = medicamentoRepository.findAll().stream()
+        List<Medicamento> padres = medicamentoRepository
+                .findByTipoFarmaciaOrderByIdAsc(TipoFarmacia.INTERNA)
+                .stream()
                 .filter(Objects::nonNull)
                 .filter(m -> m.getId() != null)
                 .filter(m -> m.getClinica() != null && m.getClinica().getId() != null)
-                .filter(m -> m.getTipoFarmacia() == TipoFarmacia.INTERNA)
                 .toList();
 
+        Set<Long> vinculadosEnfermeria = new HashSet<>(
+                inventarioEnfermeriaItemRepository.findParentMedicamentoIdsVinculados());
+        Set<Long> vinculadosSala = new HashSet<>(
+                inventarioSalaOperacionesRepository.findParentMedicamentoIdsVinculados());
+        Map<TipoInventarioFisicoHijo, Set<Long>> vinculadosFisicos =
+                new EnumMap<>(TipoInventarioFisicoHijo.class);
+        for (TipoInventarioFisicoHijo tipo : TipoInventarioFisicoHijo.values()) {
+            vinculadosFisicos.put(
+                    tipo,
+                    new HashSet<>(inventarioFisicoHijoService.obtenerParentIdsVinculados(tipo))
+            );
+        }
+
+        int padresReparados = 0;
         for (Medicamento parent : padres) {
             Long clinicaId = parent.getClinica().getId();
             Long parentId = parent.getId();
-            asegurarVinculoEnfermeria(clinicaId, parentId);
-            asegurarVinculoSala(clinicaId, parentId);
-            inventarioFisicoHijoService.sincronizarPadre(clinicaId, parentId);
-            creadosOConfirmados++;
+            boolean reparado = false;
+
+            if (!vinculadosEnfermeria.contains(parentId)) {
+                asegurarVinculoEnfermeria(clinicaId, parentId);
+                vinculadosEnfermeria.add(parentId);
+                reparado = true;
+            }
+            if (!vinculadosSala.contains(parentId)) {
+                asegurarVinculoSala(clinicaId, parentId);
+                vinculadosSala.add(parentId);
+                reparado = true;
+            }
+            for (TipoInventarioFisicoHijo tipo : TipoInventarioFisicoHijo.values()) {
+                Set<Long> vinculados = vinculadosFisicos.get(tipo);
+                if (!vinculados.contains(parentId)) {
+                    inventarioFisicoHijoService.asegurarVinculo(clinicaId, parentId, tipo);
+                    vinculados.add(parentId);
+                    reparado = true;
+                }
+            }
+            if (reparado) {
+                padresReparados++;
+            }
         }
-        return creadosOConfirmados;
+        return padresReparados;
     }
 
     @Transactional

@@ -78,4 +78,11 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             """)
     Optional<InventarioSalaOperaciones> findByParentMedicamentoIdAndClinicaId(@Param("parentMedicamentoId") Long parentMedicamentoId,
                                                                                @Param("clinicaId") Long clinicaId);
+
+    @Query("""
+            select distinct i.parentMedicamentoId
+            from InventarioSalaOperaciones i
+            where i.parentMedicamentoId is not null
+            """)
+    List<Long> findParentMedicamentoIdsVinculados();
 }

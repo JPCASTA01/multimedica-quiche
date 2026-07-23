@@ -46,7 +46,6 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
     );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @EntityGraph(attributePaths = {"parentMedicamento", "parentMedicamento.proveedor", "clinica"})
     @Query("""
             select i from InventarioFisicoHijoItem i
             where i.id = :id
@@ -70,7 +69,6 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
     );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @EntityGraph(attributePaths = {"parentMedicamento", "parentMedicamento.proveedor", "clinica"})
     @Query("""
             select i from InventarioFisicoHijoItem i
             where i.parentMedicamento.id = :parentMedicamentoId
@@ -82,6 +80,13 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
             @Param("clinicaId") Long clinicaId,
             @Param("tipo") TipoInventarioFisicoHijo tipo
     );
+
+    @Query("""
+            select i.parentMedicamento.id
+            from InventarioFisicoHijoItem i
+            where i.tipo = :tipo
+            """)
+    List<Long> findParentMedicamentoIdsByTipo(@Param("tipo") TipoInventarioFisicoHijo tipo);
 
     @EntityGraph(attributePaths = {"parentMedicamento", "parentMedicamento.proveedor", "clinica"})
     @Query("""

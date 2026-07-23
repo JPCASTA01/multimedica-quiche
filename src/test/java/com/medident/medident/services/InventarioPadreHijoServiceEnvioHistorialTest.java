@@ -7,6 +7,7 @@ import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.model.InventarioSalaOperaciones;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
+import com.medident.medident.model.TipoInventarioFisicoHijo;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.HistorialEnvioInventarioRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
@@ -15,12 +16,16 @@ import com.medident.medident.repositories.MedicamentoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class InventarioPadreHijoServiceEnvioHistorialTest {
@@ -106,6 +111,58 @@ class InventarioPadreHijoServiceEnvioHistorialTest {
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("no pertenece");
+    }
+
+    @Test
+    void sincronizacionDeArranqueNoBloqueaPadresCompletos() {
+        Clinica clinica = clinica(8L);
+        Medicamento parent = medicamentoInterna(55L, clinica, "Enoxaparina 40mg", "Ampollas", 10);
+        when(medicamentoRepository.findByTipoFarmaciaOrderByIdAsc(TipoFarmacia.INTERNA))
+                .thenReturn(List.of(parent));
+        when(inventarioEnfermeriaItemRepository.findParentMedicamentoIdsVinculados())
+                .thenReturn(List.of(55L));
+        when(inventarioSalaOperacionesRepository.findParentMedicamentoIdsVinculados())
+                .thenReturn(List.of(55L));
+        when(inventarioFisicoHijoService.obtenerParentIdsVinculados(TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO))
+                .thenReturn(Set.of(55L));
+        when(inventarioFisicoHijoService.obtenerParentIdsVinculados(TipoInventarioFisicoHijo.CARRITO_ROJO))
+                .thenReturn(Set.of(55L));
+
+        int reparados = service.sincronizarFaltantesPadreHijos();
+
+        assertThat(reparados).isZero();
+        verify(inventarioEnfermeriaItemRepository, never())
+                .findByParentMedicamentoIdAndMedicamento_Clinica_Id(55L, 8L);
+        verify(inventarioSalaOperacionesRepository, never())
+                .findByParentMedicamentoIdAndClinicaId(55L, 8L);
+        verify(inventarioFisicoHijoService, never())
+                .asegurarVinculo(org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.anyLong(),
+                        any(TipoInventarioFisicoHijo.class));
+    }
+
+    @Test
+    void sincronizacionDeArranqueReparaSoloElVinculoFaltante() {
+        Clinica clinica = clinica(8L);
+        Medicamento parent = medicamentoInterna(55L, clinica, "Enoxaparina 40mg", "Ampollas", 10);
+        when(medicamentoRepository.findByTipoFarmaciaOrderByIdAsc(TipoFarmacia.INTERNA))
+                .thenReturn(List.of(parent));
+        when(inventarioEnfermeriaItemRepository.findParentMedicamentoIdsVinculados())
+                .thenReturn(List.of(55L));
+        when(inventarioSalaOperacionesRepository.findParentMedicamentoIdsVinculados())
+                .thenReturn(List.of(55L));
+        when(inventarioFisicoHijoService.obtenerParentIdsVinculados(TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO))
+                .thenReturn(Set.of(55L));
+        when(inventarioFisicoHijoService.obtenerParentIdsVinculados(TipoInventarioFisicoHijo.CARRITO_ROJO))
+                .thenReturn(Set.of());
+
+        int reparados = service.sincronizarFaltantesPadreHijos();
+
+        assertThat(reparados).isEqualTo(1);
+        verify(inventarioFisicoHijoService)
+                .asegurarVinculo(8L, 55L, TipoInventarioFisicoHijo.CARRITO_ROJO);
+        verify(inventarioFisicoHijoService, never())
+                .asegurarVinculo(8L, 55L, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO);
     }
 
     private Medicamento medicamentoInterna(Long id, Clinica clinica, String nombre, String presentacion, int stockActual) {
