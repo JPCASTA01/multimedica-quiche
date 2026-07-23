@@ -106,7 +106,7 @@
         <div class="inv-header">
             <div class="inv-title">
                 <h1>Historial de envios</h1>
-                <div class="sub">Registro cronologico de salidas desde Farmacia de Uso Interno.</div>
+                <div class="sub">Registro cronológico de salidas desde Farmacia General.</div>
             </div>
 
             <div class="inv-actions">
@@ -146,7 +146,12 @@
                     <td class="col-sep">|</td>
                     <td th:text="${item.personaRecibe}">Lic. Andrea</td>
                     <td class="col-sep">|</td>
-                    <td th:text="${item.destino.name() == 'ENFERMERIA' ? 'Enfermeria' : 'Sala de Operaciones'}">Enfermeria</td>
+                    <td th:switch="${item.destino.name()}">
+                        <span th:case="'ENFERMERIA'">Enfermería</span>
+                        <span th:case="'SALA_OPERACIONES'">Sala de Operaciones</span>
+                        <span th:case="'USO_PACIENTE_INTERNO'">Uso de Paciente Interno</span>
+                        <span th:case="'CARRITO_ROJO'">Carrito Rojo</span>
+                    </td>
                 </tr>
                 </tbody>
             </table>

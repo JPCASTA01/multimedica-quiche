@@ -14,6 +14,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import java.util.LinkedHashSet;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -102,6 +103,38 @@ class UsuarioControllerPermisosJerarquicosTest {
         assertThat(model.getAttribute("error"))
                 .isEqualTo("El módulo inicial no puede ser un submódulo. Debe ser un módulo principal habilitado para este usuario.");
         verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    void alEditarRestableceModuloInicialSiFueDeshabilitado() {
+        Usuario persistido = baseUsuario();
+        persistido.setModuloInicial(ModuloSistema.INVENTARIO_GENERAL);
+        persistido.setModulosHabilitados(new LinkedHashSet<>(java.util.Set.of(
+                ModuloSistema.INVENTARIO_GENERAL,
+                ModuloSistema.INV_ENFERMERIA
+        )));
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(persistido));
+
+        Usuario formulario = baseUsuario();
+        formulario.setModulosHabilitados(new LinkedHashSet<>(java.util.Set.of(ModuloSistema.PACIENTES)));
+        formulario.setModuloInicial(ModuloSistema.INVENTARIO_GENERAL);
+
+        String view = controller.actualizar(
+                7L,
+                formulario,
+                null,
+                null,
+                new RedirectAttributesModelMap(),
+                new ExtendedModelMap(),
+                null
+        );
+
+        assertThat(view).isEqualTo("redirect:/usuarios");
+
+        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(captor.capture());
+        assertThat(captor.getValue().getModulosHabilitados()).containsExactly(ModuloSistema.PACIENTES);
+        assertThat(captor.getValue().getModuloInicial()).isNull();
     }
 
     private Usuario baseUsuario() {

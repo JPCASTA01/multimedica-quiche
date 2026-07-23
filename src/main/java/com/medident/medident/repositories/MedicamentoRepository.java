@@ -3,8 +3,11 @@ package com.medident.medident.repositories;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,6 +15,11 @@ import java.util.Optional;
 public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> {
 
     Optional<Medicamento> findByIdAndClinica_Id(Long id, Long clinicaId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Medicamento m where m.id = :id and m.clinica.id = :clinicaId")
+    Optional<Medicamento> findForUpdateByIdAndClinicaId(@Param("id") Long id,
+                                                        @Param("clinicaId") Long clinicaId);
 
     Optional<Medicamento> findByIdAndTipoFarmacia(Long id, TipoFarmacia tipoFarmacia);
 

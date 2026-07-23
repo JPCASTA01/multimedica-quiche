@@ -29,6 +29,7 @@ class InventarioPadreHijoServiceEnvioHistorialTest {
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository = mock(InventarioEnfermeriaItemRepository.class);
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository = mock(InventarioSalaOperacionesRepository.class);
     private final HistorialEnvioInventarioRepository historialEnvioInventarioRepository = mock(HistorialEnvioInventarioRepository.class);
+    private final InventarioFisicoHijoService inventarioFisicoHijoService = mock(InventarioFisicoHijoService.class);
 
     private InventarioPadreHijoService service;
 
@@ -43,7 +44,8 @@ class InventarioPadreHijoServiceEnvioHistorialTest {
                 medicamentoRepository,
                 inventarioEnfermeriaItemRepository,
                 inventarioSalaOperacionesRepository,
-                historialEnvioInventarioRepository
+                historialEnvioInventarioRepository,
+                inventarioFisicoHijoService
         );
     }
 
@@ -90,6 +92,20 @@ class InventarioPadreHijoServiceEnvioHistorialTest {
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("recibe");
+    }
+
+    @Test
+    void rechazaEnvioSiUsuarioPerteneceAOtraClinica() {
+        assertThatThrownBy(() -> service.enviarDesdeInterna(
+                8L,
+                55L,
+                1,
+                HistorialEnvioInventarioDestino.USO_PACIENTE_INTERNO,
+                "Lic. Andrea",
+                usuario("inventarios", clinica(9L))
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("no pertenece");
     }
 
     private Medicamento medicamentoInterna(Long id, Clinica clinica, String nombre, String presentacion, int stockActual) {

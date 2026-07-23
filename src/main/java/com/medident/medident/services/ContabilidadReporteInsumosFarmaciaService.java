@@ -129,7 +129,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
             if (cantidad.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            String tipo = resolveInventarioLabel(row, "FARMACIA INTERNA");
+            String tipo = resolveInventarioLabel(row, "FARMACIA GENERAL");
             String nombre = firstText(row, "nombre", "medicamento", "item", "descripcion", "titulo");
             out.add(new ReporteFila(
                     resumen.getFechaFinalizacion(),
@@ -173,8 +173,14 @@ public class ContabilidadReporteInsumosFarmaciaService {
         if (origen.contains("EXTERNA")) {
             return "FARMACIA PUBLICO";
         }
+        if (origen.contains("USO_PACIENTE_INTERNO")) {
+            return "USO DE PACIENTE INTERNO";
+        }
+        if (origen.contains("CARRITO_ROJO")) {
+            return "CARRITO ROJO";
+        }
         if (origen.contains("INTERNA")) {
-            return "FARMACIA INTERNA";
+            return "FARMACIA GENERAL";
         }
         if (origen.contains("ENFERMERIA")) {
             return "ENFERMERIA";

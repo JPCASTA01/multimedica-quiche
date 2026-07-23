@@ -409,7 +409,14 @@ public class GastosMedicosHabitacionesController {
                     return redirectDetalle(id, "paciente");
                 }
 
-                Paciente p = pacienteRepository.findById(pacienteIdFinal)
+                Usuario usuarioActual = getUsuarioActual();
+                Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
+                        ? usuarioActual.getClinica().getId()
+                        : null;
+                if (clinicaId == null) {
+                    throw new IllegalStateException("El usuario no tiene clínica asignada.");
+                }
+                Paciente p = pacienteRepository.findByIdAndClinica_Id(pacienteIdFinal, clinicaId)
                         .orElseThrow(() -> new IllegalArgumentException("Paciente no encontrado."));
 
                 String nombres = trimOrNull(p.getNombres());
@@ -1111,7 +1118,11 @@ public class GastosMedicosHabitacionesController {
         }
 
         try {
-            habitacionService.agregarGastoFarmacia(id, inventarioOrigen, medId, realQty);
+            Usuario usuarioActual = getUsuarioActual();
+            Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
+                    ? usuarioActual.getClinica().getId()
+                    : null;
+            habitacionService.agregarGastoFarmacia(id, inventarioOrigen, medId, realQty, clinicaId);
             GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
             GmGastoFarmaciaItem agregado = findLastGmFarmaciaItem(actual);
             auditTrailService.registrarCambio(

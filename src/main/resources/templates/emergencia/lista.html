@@ -556,7 +556,7 @@
                     </div>
                 </div>
 
-                <div class="module-actions">
+                <div class="module-actions" th:if="${esAdmin}">
                     <a class="btn gm-btn-new-room" th:href="@{/emergencia/nueva}">+ Nueva Habitación</a>
                 </div>
             </div>
@@ -593,6 +593,7 @@
                                         &#128719;
                                     </a>
                                     <a class="gm-circle-icon gm-edit-circle"
+                                       th:if="${esAdmin}"
                                        th:href="@{|/emergencia/${h.id}/editar|}"
                                        title="Editar habitación"
                                        aria-label="Editar habitación">

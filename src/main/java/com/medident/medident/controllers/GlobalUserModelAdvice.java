@@ -5,14 +5,18 @@ import com.medident.medident.model.CalProcedimiento;
 import com.medident.medident.model.Cita;
 import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.model.InventarioSalaOperaciones;
+import com.medident.medident.model.InventarioFisicoHijoItem;
+import com.medident.medident.model.ModuloSistema;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
+import com.medident.medident.model.TipoInventarioFisicoHijo;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.repositories.CalProcedimientoRepository;
 import com.medident.medident.repositories.CitaRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
+import com.medident.medident.repositories.InventarioFisicoHijoItemRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,6 +46,7 @@ public class GlobalUserModelAdvice {
     private final MedicamentoRepository medicamentoRepository;
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
+    private final InventarioFisicoHijoItemRepository inventarioFisicoHijoItemRepository;
     private final CitaRepository citaRepository;
     private final CalProcedimientoRepository calProcedimientoRepository;
     private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
@@ -50,6 +55,7 @@ public class GlobalUserModelAdvice {
                                  MedicamentoRepository medicamentoRepository,
                                  InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
                                  InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
+                                 InventarioFisicoHijoItemRepository inventarioFisicoHijoItemRepository,
                                  CitaRepository citaRepository,
                                  CalProcedimientoRepository calProcedimientoRepository,
                                  AlertaStockDescartadaRepository alertaStockDescartadaRepository) {
@@ -57,6 +63,7 @@ public class GlobalUserModelAdvice {
         this.medicamentoRepository = medicamentoRepository;
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
+        this.inventarioFisicoHijoItemRepository = inventarioFisicoHijoItemRepository;
         this.citaRepository = citaRepository;
         this.calProcedimientoRepository = calProcedimientoRepository;
         this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
@@ -158,7 +165,7 @@ public class GlobalUserModelAdvice {
                 acciones,
                 visibles,
                 AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA,
-                "Farmacia Interna",
+                "Farmacia General",
                 "/medicamentos/alertas/FARMACIA_INTERNA/descartar-todas"
         );
         agregarAccionMasiva(
@@ -181,6 +188,20 @@ public class GlobalUserModelAdvice {
                 AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES,
                 "Sala de Operaciones",
                 "/inventario/sala-operaciones/alertas/descartar-todas"
+        );
+        agregarAccionMasiva(
+                acciones,
+                visibles,
+                AlertaStockDescartada.InventarioOrigen.USO_PACIENTE_INTERNO,
+                "Uso de Paciente Interno",
+                "/inventario/uso-paciente-interno/alertas/descartar-todas"
+        );
+        agregarAccionMasiva(
+                acciones,
+                visibles,
+                AlertaStockDescartada.InventarioOrigen.CARRITO_ROJO,
+                "Carrito Rojo",
+                "/inventario/carrito-rojo/alertas/descartar-todas"
         );
 
         return acciones;
@@ -244,7 +265,7 @@ public class GlobalUserModelAdvice {
             for (Medicamento m : medicamentoRepository.findAlertasStockActivas(clinicaId, TipoFarmacia.INTERNA)) {
                 items.add(AlertaStockItemVm.fromMedicamento(
                         m,
-                        "Farmacia Interna",
+                        "Farmacia General",
                         AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA
                 ));
             }
@@ -255,6 +276,15 @@ public class GlobalUserModelAdvice {
                         "Farmacia al Público",
                         AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO
                 ));
+            }
+
+            for (TipoInventarioFisicoHijo tipo : TipoInventarioFisicoHijo.values()) {
+                if (!puedeVerInventarioFisicoHijo(usuario, tipo)) {
+                    continue;
+                }
+                for (InventarioFisicoHijoItem item : inventarioFisicoHijoItemRepository.findAlertasActivas(clinicaId, tipo)) {
+                    items.add(AlertaStockItemVm.fromInventarioFisicoHijo(item));
+                }
             }
         }
 
@@ -277,6 +307,15 @@ public class GlobalUserModelAdvice {
         }
 
         return items;
+    }
+
+    private boolean puedeVerInventarioFisicoHijo(Usuario usuario, TipoInventarioFisicoHijo tipo) {
+        if (usuario == null || tipo == null) return false;
+        if (usuario.esAdmin()) return true;
+        ModuloSistema modulo = tipo == TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO
+                ? ModuloSistema.INV_USO_PACIENTE_INTERNO
+                : ModuloSistema.INV_CARRITO_ROJO;
+        return usuario.tieneModulo(modulo);
     }
 
     private void agregarAccionMasiva(List<AlertaStockBulkActionVm> acciones,
@@ -314,6 +353,14 @@ public class GlobalUserModelAdvice {
         keys.addAll(obtenerKeysDescartadasPorOrigen(
                 items,
                 AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES
+        ));
+        keys.addAll(obtenerKeysDescartadasPorOrigen(
+                items,
+                AlertaStockDescartada.InventarioOrigen.USO_PACIENTE_INTERNO
+        ));
+        keys.addAll(obtenerKeysDescartadasPorOrigen(
+                items,
+                AlertaStockDescartada.InventarioOrigen.CARRITO_ROJO
         ));
 
         return keys;
@@ -433,6 +480,28 @@ public class GlobalUserModelAdvice {
             vm.stockMinimo = so.getStockMinimo() != null ? so.getStockMinimo() : 0;
             vm.editarUrl = "/inventario/sala-operaciones/editar/" + so.getId();
             vm.descartarUrl = "/inventario/sala-operaciones/alertas/" + so.getId() + "/descartar";
+            return vm;
+        }
+
+        public static AlertaStockItemVm fromInventarioFisicoHijo(InventarioFisicoHijoItem item) {
+            AlertaStockItemVm vm = new AlertaStockItemVm();
+            TipoInventarioFisicoHijo tipo = item.getTipo();
+            AlertaStockDescartada.InventarioOrigen origen = tipo == TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO
+                    ? AlertaStockDescartada.InventarioOrigen.USO_PACIENTE_INTERNO
+                    : AlertaStockDescartada.InventarioOrigen.CARRITO_ROJO;
+            Medicamento padre = item.getParentMedicamento();
+            vm.itemId = item.getId();
+            vm.referenciaId = item.getId();
+            vm.inventarioOrigen = origen;
+            vm.alertaKey = AlertaStockDescartada.buildAlertaKey(origen, item.getId());
+            vm.nombre = padre != null ? padre.getNombre() : tipo.getLabel();
+            vm.presentacion = padre != null ? padre.getPresentacion() : null;
+            vm.tipoOrigen = tipo.name();
+            vm.tipoLabel = tipo.getLabel();
+            vm.stockActual = item.getStockActual() != null ? item.getStockActual() : 0;
+            vm.stockMinimo = item.getStockMinimo() != null ? item.getStockMinimo() : 0;
+            vm.editarUrl = "/inventario/" + tipo.getSlug();
+            vm.descartarUrl = "/inventario/" + tipo.getSlug() + "/alertas/" + item.getId() + "/descartar";
             return vm;
         }
 

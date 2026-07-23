@@ -1,5 +1,33 @@
 # BITACORA_ACTUAL
 
+### 2026-07-22 - GM/Emergencia: configuración de habitaciones exclusiva para ADMIN
+- Objetivo: impedir que usuarios con permiso operativo de GM o Emergencia creen, renombren, editen o eliminen la configuración base de habitaciones.
+- Archivos tocados: `src/main/java/com/medident/medident/config/SecurityConfig.java`, `src/main/resources/templates/gastos-medicos/habitaciones/lista.html`, `src/main/resources/templates/emergencia/lista.html` y `src/test/java/com/medident/medident/config/SecurityConfigApiAuthorizationTest.java`.
+- Decisiones: las rutas GET de creación/edición y los POST de creación/actualización quedan protegidos explícitamente con `ROLE_ADMIN` antes de las reglas generales de ambos módulos; la eliminación base de GM también queda cubierta; los botones `Nueva habitación` y el lápiz solo se renderizan para ADMIN. El manejo operativo de cuentas conserva los permisos normales del módulo.
+- Seguridad: revisión manual del orden de matchers, métodos HTTP, rutas y defensa UI/servidor sin hallazgos plausibles adicionales. El gate automatizado `codex-security:security-scan` no estuvo instalado ni disponible en esta sesión.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK) y `./mvnw.cmd -q -Dtest=SecurityConfigApiAuthorizationTest test` (7 pruebas, 0 fallos).
+
+### 2026-07-22 - GM/Emergencia: columna de día, fecha y hora
+- Objetivo: evitar que el nombre del día se parta dentro de la palabra en las filas de medicamentos agregados.
+- Archivos tocados: `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html` y `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisión: se modifica únicamente el ancho fijo de `gm-entry-meta`/`gm-farma-hour` de `56px` a `72px`, conservando contenido, tipografía, filas y acciones; así el día ocupa la primera línea, la fecha la segunda y la hora la tercera.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` (OK).
+
+### 2026-07-22 - Inventarios físicos hijos: paridad visual con Enfermería
+- Objetivo: alinear Uso de Paciente Interno y Carrito Rojo con los flujos visuales comunes de Enfermería, manteniendo existencias, rutas, permisos y movimientos independientes.
+- Archivos tocados: `src/main/resources/templates/inventario-fisico-hijo/lista.html`, `src/main/resources/templates/medicamentos/selector.html`, `src/main/resources/templates/medicamentos/enfermeria.html`, `src/main/resources/templates/inventario-sala-operaciones/interna.html`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html` y `src/main/resources/templates/emergencia/habitacion.html`.
+- Decisiones: las tarjetas muestran `Inventario físico`; el listado compartido incorpora búsqueda/limpieza, total, separadores, indicador de stock bajo, mínimos inline, importación con zona de carga y modales centrados con blur; la edición pregunta `SI/NO` si debe ajustar también Farmacia General; se omiten acciones administrativas heredadas no comunes.
+- Identidad visual final: Uso de Paciente Interno y Carrito Rojo clonan el listado de Enfermería (contenedor de 1280 px, tarjeta global, título de 28 px, buscador, tabla, separadores, stock bajo y acciones compactas); botones e inputs adoptan la escala global de las referencias (`.85rem`, relleno compacto y sin altura mínima forzada), evitando que encabezado y filas crezcan. Se mantienen `Volver` azul marino, plantilla café, importar rojo oscuro, exportar verde, `Agregar desde General` azul marino y `Editar Cantidad` blanco con borde verde. En el selector, Uso de Paciente Interno usa el acceso blanco con borde oscuro de Farmacia al Público y Carrito Rojo el acceso verde oscuro con texto blanco de Sala de Operaciones.
+- Responsive: estas dos páginas conservan su adaptación local al viewport y la tabla adopta las mismas proporciones fijas y comportamiento de Enfermería.
+- Verificación: `InventarioFisicoHijoServiceTest` (5 pruebas, 0 fallos) de la implementación base y `./mvnw.cmd -q -DskipTests compile` (OK) después del ajuste final de escala; por indicación del usuario no se ejecutó una nueva comprobación visual.
+
+### 2026-07-10 - Usuarios: guardado de permisos con modulo inicial deshabilitado
+- Objetivo: corregir la recarga aparente sin guardado al editar accesos de usuarios, especialmente perfiles de Enfermeria con permisos jerarquicos de Inventario.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/UsuarioController.java`, `src/main/resources/templates/usuarios/form.html`, `src/test/java/com/medident/medident/controllers/UsuarioControllerPermisosJerarquicosTest.java`.
+- Decisiones: la UI deshabilita opciones de inicio no habilitadas y vuelve a Inicio cuando se apaga el modulo seleccionado; el servidor normaliza el mismo estado antes de validar y persiste, manteniendo el rechazo de submodulos y de Administracion de Usuarios como modulo inicial.
+- Verificacion: `./mvnw.cmd "-Dtest=UsuarioControllerPermisosJerarquicosTest" test` (5 pruebas, 0 fallos); `./mvnw.cmd -q -DskipTests compile` (OK).
+- Seguridad: revision acotada del flujo confirma que la correccion no concede modulos ni omite las validaciones de jerarquia; solo elimina una referencia de inicio que ya no tiene permiso.
+
 Bitacora activa corta (10-14 dias).
 Historico mensual: `docs/bitacora-archivo/`.
 
@@ -33,6 +61,17 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Pendientes: validar manualmente en UI la seleccion/deseleccion de padres con hijos, la visibilidad de tarjetas bloqueadas en `Contabilidad`, `General` y `Certificaciones`, y continuar/cerrar el scan iniciado en Codex Security (`scanId 2b658841-e12a-43b2-9a88-eb0583ccaa15`).
 
 
+
+### 2026-07-21 - Inventario General: Uso de Paciente Interno y Carrito Rojo
+- Objetivo: incorporar dos inventarios físicos hijos de Farmacia General con el mismo ciclo operativo de Enfermería y Sala de Operaciones.
+- Base de datos: se aplicó en Supabase la migración aditiva `add_inventarios_fisicos_hijos`; crea `inventario_fisico_hijo_items`, restricciones no negativas, unicidad clínica+padre+tipo, índices, RLS sin acceso Data API para `anon/authenticated`, backfill idempotente de dos filas por medicamento interno y ampliación del destino histórico.
+- Backend: se agregaron entidad, enum, repositorio, servicio compartido, páginas y API con alcance por clínica; transferencias, devoluciones, ajuste físico/con padre, mínimos, plantilla, importación Agregar/Sustituir, errores y exportación Excel; altas/bajas del padre sincronizan ambos hijos.
+- Seguridad e interfaz: permisos independientes `INV_USO_PACIENTE_INTERNO` y `INV_CARRITO_ROJO` (ADMIN inicial), rutas protegidas, seis tarjetas en Inventario General y renombre visible de la farmacia padre a `Farmacia General` conservando `INTERNA` y rutas internas.
+- Cuentas y reportes: GM/Emergencia permiten consumir, incrementar, disminuir, eliminar parcial/total y devolver al limpiar/restaurar; el origen queda en JSON histórico y el Reporte de Insumos y Farmacia traduce `INTERNA` como `FARMACIA GENERAL` e incluye ambos orígenes nuevos.
+- Etiquetas: Uso de Paciente Interno usa fondo turquesa claro, borde turquesa y texto turquesa oscuro; Carrito Rojo usa fondo rojo claro, borde rojo y texto rojo oscuro; ambas muestran siempre el nombre.
+- Alertas: permanecen inactivas hasta la primera entrada y después participan en alertas individuales/masivas cuando `stock <= mínimo`; el topbar solo consulta cada inventario nuevo para ADMIN o usuarios con su permiso específico.
+- Seguridad: movimientos con bloqueo pesimista y clínica autenticada, remitente vinculado a la clínica, importación acotada/transaccional con deltas bajo bloqueo, búsquedas de pacientes GM/Emergencia por clínica y selectores DOM construidos con `textContent` para impedir XSS almacenado.
+- Verificación: migración remota verificada con 238 filas por tipo, stock cero, alertas inactivas y RLS habilitado; compilación final, compilación de pruebas y pruebas dirigidas de transferencia, importación Agregar/Sustituir, historial y restauración finalizaron correctamente. La verificación visual automática quedó limitada porque el perfil `dev` no abrió el puerto 8080 dentro de la ventana acotada.
 ### 2026-06-26 - GM/Emergencia: lapiz inline para cantidad de insumos
 - Objetivo: agilizar la edicion de cantidades en `Hospitalizacion e insumos` sin cambiar el diseno actual de la cuenta del paciente.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/resources/templates/gastos-medicos/habitaciones/detalle.html`, `src/main/resources/templates/emergencia/habitacion.html`.

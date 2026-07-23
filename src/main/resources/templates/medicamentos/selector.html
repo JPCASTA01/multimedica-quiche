@@ -199,7 +199,7 @@
                         <h2 class="inv-section-title">Inventario Físico</h2>
                         <p class="inv-section-sub">Control de medicamentos, estaciones clínicas y material quirúrgico.</p>
                     </div>
-                    <div class="inv-section-chip">4 submódulos</div>
+                    <div class="inv-section-chip">6 submódulos</div>
                 </div>
 
                 <div class="inv-grid">
@@ -209,10 +209,10 @@
                        th:href="@{/medicamentos/interna}">
                         <div class="inv-card-left">
                             <div class="inv-kicker">Inventario físico</div>
-                            <h3 class="inv-name">Farmacia de Uso Interno</h3>
+                            <h3 class="inv-name">Farmacia General</h3>
                             <p class="inv-sub">Control clínico interno, stock médico principal y abastecimiento operativo diario.</p>
                         </div>
-                        <div class="inv-btn inv-btn-outline">Farmacia de<br>Uso Interno</div>
+                        <div class="inv-btn inv-btn-outline">Farmacia<br>General</div>
                     </a>
 
                     <a class="inv-card"
@@ -246,6 +246,28 @@
                             <p class="inv-sub">Material quirúrgico, equipo de uso técnico y control de existencias críticas.</p>
                         </div>
                         <div class="inv-btn inv-btn-solid">Sala de<br>Operaciones</div>
+                    </a>
+
+                    <a class="inv-card"
+                       th:if="${puedeVerInvUsoPacienteInterno}"
+                       th:href="@{/inventario/uso-paciente-interno}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario físico</div>
+                            <h3 class="inv-name">Uso de Paciente Interno</h3>
+                            <p class="inv-sub">Existencias destinadas al consumo directo de pacientes internos.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-outline">Uso de Paciente<br>Interno</div>
+                    </a>
+
+                    <a class="inv-card"
+                       th:if="${puedeVerInvCarritoRojo}"
+                       th:href="@{/inventario/carrito-rojo}">
+                        <div class="inv-card-left">
+                            <div class="inv-kicker">Inventario físico</div>
+                            <h3 class="inv-name">Carrito Rojo</h3>
+                            <p class="inv-sub">Medicamentos críticos disponibles para respuesta inmediata.</p>
+                        </div>
+                        <div class="inv-btn inv-btn-solid">Carrito<br>Rojo</div>
                     </a>
 
                 </div>

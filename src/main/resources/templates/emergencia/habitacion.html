@@ -624,8 +624,8 @@
         }
         .gm-farma-hour,
         .gm-entry-meta{
-            flex:0 0 56px;
-            min-width:56px;
+            flex:0 0 72px;
+            min-width:72px;
             text-align:center;
         }
         .gm-entry-day{
@@ -1405,8 +1405,10 @@
                                         <label>Inventario origen</label>
                                         <select class="input" id="gmInventarioSelect">
                                             <option value="ENFERMERIA" selected>Enfermería</option>
-                                            <option value="INTERNA">Farmacia de Uso Interno</option>
+                                            <option value="INTERNA">Farmacia General</option>
                                             <option value="SALA_OPERACIONES">Sala de Operaciones</option>
+                                            <option value="USO_PACIENTE_INTERNO">Uso de Paciente Interno</option>
+                                            <option value="CARRITO_ROJO">Carrito Rojo</option>
                                         </select>
                                     </div>
                                     <div>
@@ -1468,7 +1470,7 @@
 
                                         <span th:if="${it.origen == 'INTERNA'}"
                                               style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(16,185,129,.12); color:#065f46; border:1px solid rgba(16,185,129,.22);">
-                                            Farmacia de uso interno
+                                            Farmacia General
                                         </span>
 
                                         <span th:if="${it.origen == 'ENFERMERIA' or it.origen == null}"
@@ -1484,6 +1486,16 @@
                                         <span th:if="${it.origen == 'SALA_OPERACIONES'}"
                                               style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(139,92,246,.12); color:#5b21b6; border:1px solid rgba(139,92,246,.22);">
                                             Sala de operaciones
+                                        </span>
+
+                                        <span th:if="${it.origen == 'USO_PACIENTE_INTERNO'}"
+                                              style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(15,118,110,.12); color:#0f766e; border:1px solid rgba(15,118,110,.28);">
+                                            Uso de Paciente Interno
+                                        </span>
+
+                                        <span th:if="${it.origen == 'CARRITO_ROJO'}"
+                                              style="display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(185,28,28,.12); color:#b91c1c; border:1px solid rgba(185,28,28,.28);">
+                                            Carrito Rojo
                                         </span>
                                     </div>
 
@@ -2732,7 +2744,7 @@
             // FARMACIA GLOBAL / FARMACIA AL PUBLICO
             const INVENTARIO_CONFIG = {
                 INTERNA: {
-                    label: 'Farmacia de uso interno',
+                    label: 'Farmacia General',
                     fetcher: async (q) => {
                         const resp = await fetch('/api/farmacia-interna/medicamentos?q=' + encodeURIComponent(q || ''), {
                             headers: { 'Accept': 'application/json' }
@@ -2810,8 +2822,30 @@
                             origen: 'SALA_OPERACIONES'
                         }));
                     }
+                },
+                USO_PACIENTE_INTERNO: {
+                    label: 'Uso de Paciente Interno',
+                    fetcher: async (q) => fetchInventarioFisicoHijo('/api/inventario-uso-paciente-interno', 'USO_PACIENTE_INTERNO', q)
+                },
+                CARRITO_ROJO: {
+                    label: 'Carrito Rojo',
+                    fetcher: async (q) => fetchInventarioFisicoHijo('/api/inventario-carrito-rojo', 'CARRITO_ROJO', q)
                 }
             };
+
+            async function fetchInventarioFisicoHijo(endpoint, origen, q) {
+                const resp = await fetch(endpoint + '?q=' + encodeURIComponent(q || ''), { headers: { 'Accept': 'application/json' } });
+                if (!resp.ok) return [];
+                const data = await resp.json();
+                return (Array.isArray(data) ? data : []).map(it => ({
+                    id: it.id,
+                    nombre: it.nombre || '',
+                    presentacion: it.presentacion || '',
+                    stockActual: Number(it.stockActual || 0),
+                    precioVenta: Number(it.precioVenta || 0),
+                    origen
+                }));
+            }
 
             function setupFarmaciaPicker(opts) {
                 const input = document.getElementById(opts.inputId);
@@ -2864,13 +2898,19 @@
                         const precio = it.precioVenta == null ? 0 : it.precioVenta;
                         const origenLabel = INVENTARIO_CONFIG[it.origen]?.label || it.origen || '';
 
-                        btn.innerHTML = `
-                            <div>
-                                <div class="gm-farma-name">${nombre}</div>
-                                <div class="gm-farma-sub">${pres}</div>
-                            </div>
-                            <div class="gm-farma-meta">${origenLabel} · Stock: ${stock} · Q. ${Number(precio || 0).toFixed(2)}</div>
-                        `;
+                        const info = document.createElement('div');
+                        const nombreEl = document.createElement('div');
+                        nombreEl.className = 'gm-farma-name';
+                        nombreEl.textContent = nombre;
+                        const presEl = document.createElement('div');
+                        presEl.className = 'gm-farma-sub';
+                        presEl.textContent = pres;
+                        info.append(nombreEl, presEl);
+
+                        const metaEl = document.createElement('div');
+                        metaEl.className = 'gm-farma-meta';
+                        metaEl.textContent = `${origenLabel} · Stock: ${stock} · Q. ${Number(precio || 0).toFixed(2)}`;
+                        btn.replaceChildren(info, metaEl);
 
                         btn.addEventListener('click', () => {
                             selectedId = (it.id != null ? String(it.id) : null);
@@ -2979,7 +3019,7 @@
                     formId: 'gmFarmaciaForm',
                     storageKey: 'gm_farmacia_origen_em',
                     defaultOrigen: 'ENFERMERIA',
-                    allowedOrigens: ['ENFERMERIA', 'INTERNA', 'SALA_OPERACIONES']
+                    allowedOrigens: ['ENFERMERIA', 'INTERNA', 'SALA_OPERACIONES', 'USO_PACIENTE_INTERNO', 'CARRITO_ROJO']
                 });
 
                 setupFarmaciaPicker({

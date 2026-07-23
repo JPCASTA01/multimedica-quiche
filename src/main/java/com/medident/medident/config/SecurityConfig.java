@@ -433,6 +433,12 @@ public class SecurityConfig {
                                 "MOD_GASTOS_MEDICOS"
                         )
 
+                        .requestMatchers("/api/inventario-uso-paciente-interno/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_USO_PACIENTE_INTERNO", "MOD_EMERGENCIA_247", "MOD_GASTOS_MEDICOS")
+
+                        .requestMatchers("/api/inventario-carrito-rojo/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_CARRITO_ROJO", "MOD_EMERGENCIA_247", "MOD_GASTOS_MEDICOS")
+
                         .requestMatchers("/api/pacientes")
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
@@ -503,6 +509,12 @@ public class SecurityConfig {
                         .requestMatchers("/inventario/sala-operaciones/**")
                         .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_SALA_OPERACIONES")
 
+                        .requestMatchers("/inventario/uso-paciente-interno/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_USO_PACIENTE_INTERNO")
+
+                        .requestMatchers("/inventario/carrito-rojo/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_CARRITO_ROJO")
+
                         .requestMatchers("/medicamentos/**")
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
@@ -519,6 +531,23 @@ public class SecurityConfig {
                         .requestMatchers("/contabilidad/reporte-gastos-internos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CONT_REPORTE_GASTOS_INTERNOS")
                         .requestMatchers("/contabilidad/reporte-insumos-farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CONT_REPORTE_INSUMOS_FARMACIA")
                         .requestMatchers("/contabilidad/**").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/emergencia/nueva",
+                                "/emergencia/*/editar",
+                                "/gastos-medicos/habitaciones/nueva",
+                                "/gastos-medicos/habitaciones/*/editar"
+                        ).hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/emergencia",
+                                "/emergencia/",
+                                "/emergencia/nueva",
+                                "/emergencia/habitaciones",
+                                "/gastos-medicos/habitaciones",
+                                "/gastos-medicos/habitaciones/",
+                                "/gastos-medicos/habitaciones/*/eliminar-base"
+                        ).hasAuthority("ROLE_ADMIN")
                         .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
                         .requestMatchers("/general").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
@@ -684,6 +713,8 @@ public class SecurityConfig {
             case INV_ENFERMERIA -> "/medicamentos/enfermeria";
             case INV_FARMACIA_PUBLICA -> "/medicamentos/publico";
             case INV_SALA_OPERACIONES -> "/inventario/sala-operaciones";
+            case INV_USO_PACIENTE_INTERNO -> "/inventario/uso-paciente-interno";
+            case INV_CARRITO_ROJO -> "/inventario/carrito-rojo";
             case INV_HOSPITALIZACION_INSUMOS -> "/medicamentos/insumos";
             case INV_LABORATORIOS -> "/inventario/laboratorios";
 

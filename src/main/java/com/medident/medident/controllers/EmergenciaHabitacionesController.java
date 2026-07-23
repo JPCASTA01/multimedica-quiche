@@ -417,8 +417,16 @@ public class EmergenciaHabitacionesController {
         String query = (q == null) ? "" : q.trim();
         if (query.isBlank()) return new ArrayList<>();
 
+        Usuario usuarioActual = getUsuarioActual();
+        if (usuarioActual == null || usuarioActual.getClinica() == null
+                || usuarioActual.getClinica().getId() == null) {
+            throw new IllegalStateException("El usuario no tiene clínica asignada.");
+        }
+        String queryNormalizada = normalizarTextoComparacion(query);
+        if (queryNormalizada == null) return new ArrayList<>();
+
         List<Paciente> list = pacienteRepository
-                .findByNombresContainingIgnoreCaseOrApellidosContainingIgnoreCaseOrDpiContainingIgnoreCase(query, query, query);
+                .searchByClinica(usuarioActual.getClinica().getId(), queryNormalizada.replace(" ", ""));
 
         if (list == null) list = new ArrayList<>();
 
@@ -678,7 +686,14 @@ public class EmergenciaHabitacionesController {
                     return redirectDetalle(id, "paciente");
                 }
 
-                Paciente p = pacienteRepository.findById(pacienteIdFinal).orElse(null);
+                Usuario usuarioActual = getUsuarioActual();
+                Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
+                        ? usuarioActual.getClinica().getId()
+                        : null;
+                if (clinicaId == null) {
+                    throw new IllegalStateException("El usuario no tiene clínica asignada.");
+                }
+                Paciente p = pacienteRepository.findByIdAndClinica_Id(pacienteIdFinal, clinicaId).orElse(null);
                 if (p == null) {
                     ra.addFlashAttribute("error", "Paciente no encontrado.");
                     return redirectDetalle(id, "paciente");
@@ -899,7 +914,11 @@ public class EmergenciaHabitacionesController {
         }
 
         try {
-            habitacionService.agregarFarmacia(id, inventarioOrigen, medId, realQty);
+            Usuario usuarioActual = getUsuarioActual();
+            Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
+                    ? usuarioActual.getClinica().getId()
+                    : null;
+            habitacionService.agregarFarmacia(id, inventarioOrigen, medId, realQty, clinicaId);
             EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
             EmGastoFarmaciaItem agregado = findLastEmFarmaciaItem(actual);
             auditTrailService.registrarCambio(

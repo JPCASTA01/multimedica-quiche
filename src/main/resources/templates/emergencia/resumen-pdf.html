@@ -3,251 +3,521 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Resumen Emergencia - PDF</title>
+    <title th:text="|Resumen - ${resumen.pacienteNombre != null ? resumen.pacienteNombre : 'Paciente'} - ${#temporals.format(#temporals.createNow(), 'dd-MM-yyyy')} - PDF|">
+        Resumen - Paciente - Fecha - PDF
+    </title>
 
     <style>
-        body{ font-family: Arial, sans-serif; margin: 20px; color:#0f172a; }
-        h1{ margin:0 0 6px; font-size: 18px; }
-        .muted{ color:#64748b; font-size: 12px; margin-bottom: 14px; }
-        .grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .card{ border:1px solid #e2e8f0; border-radius: 10px; padding:10px; }
-        .card-total{
-            background:#0b3b2e;
-            border-color: rgba(11,59,46,.35);
+        :root{
+            --pdf-navy:#315675;
+            --pdf-navy-dark:#21415f;
+            --pdf-green:#557a68;
+            --pdf-green-dark:#214535;
+            --pdf-ink:#111827;
+            --pdf-muted:#64748b;
+            --pdf-line:#d7e0e8;
+            --pdf-soft:#f4f7f9;
         }
-        .card-total .k{ color:rgba(255,255,255,.85); }
-        .card-total .v{ color:#ffffff; font-size:16px; }
-        .k{ font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
-        .v{ margin-top:6px; font-size: 13px; font-weight: 700; }
-        table{ width:100%; border-collapse: collapse; margin-top: 10px; }
-        th,td{ border-bottom: 1px solid #e2e8f0; padding: 8px; font-size: 12px; vertical-align: top; }
-        th{ text-transform: uppercase; letter-spacing:.06em; color:#475569; font-size: 11px; }
-        .right{ text-align:right; }
-        .badge{
-            display:inline-block;
-            padding:4px 8px;
-            border-radius:999px;
-            font-size:11px;
+
+        @page{
+            size:Letter;
+            margin:12mm 12mm 14mm;
+        }
+
+        *{ box-sizing:border-box; }
+
+        html,
+        body{
+            margin:0;
+            padding:0;
+            font-family:Arial, sans-serif;
+            color:var(--pdf-ink);
+            background:#fff;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+        }
+
+        body{
+            font-size:10.5px;
+            line-height:1.3;
+        }
+
+        .no-print{
+            max-width:215mm;
+            margin:12px auto;
+            text-align:right;
+        }
+
+        .print-btn{
+            border:0;
+            border-radius:8px;
+            padding:8px 14px;
+            background:var(--pdf-green-dark);
+            color:#fff;
             font-weight:700;
-            background:#EEF2FF;
-            color:#3730A3;
-            text-transform:uppercase;
-            letter-spacing:.04em;
+            cursor:pointer;
         }
+
+        .document{
+            width:100%;
+            margin:0 auto;
+        }
+
+        .document-header{
+            display:grid;
+            grid-template-columns:150px minmax(0,1fr) 112px;
+            align-items:center;
+            gap:14px;
+            padding-bottom:10px;
+            border-bottom:2px solid var(--pdf-navy);
+        }
+
+        .document-logo{
+            width:140px;
+            height:auto;
+            object-fit:contain;
+        }
+
+        .document-title{
+            text-align:center;
+        }
+
+        .document-title h1{
+            margin:0;
+            color:#111;
+            font-size:22px;
+            line-height:1.1;
+            font-weight:800;
+        }
+
+        .document-title p{
+            margin:5px 0 0;
+            color:#475569;
+            font-size:10.5px;
+        }
+
+        .document-badge{
+            justify-self:end;
+            padding:7px 10px;
+            border:1px solid rgba(49,86,117,.28);
+            border-radius:999px;
+            background:#eef4f8;
+            color:var(--pdf-navy-dark);
+            font-size:9.5px;
+            font-weight:800;
+            letter-spacing:.05em;
+            text-transform:uppercase;
+            white-space:nowrap;
+        }
+
+        .patient-table{
+            width:100%;
+            margin-top:10px;
+            border-collapse:collapse;
+            table-layout:fixed;
+            border:1px solid var(--pdf-line);
+        }
+
+        .patient-table th,
+        .patient-table td{
+            padding:6px 8px;
+            border-right:1px solid var(--pdf-line);
+            border-bottom:1px solid var(--pdf-line);
+            vertical-align:middle;
+            text-align:left;
+        }
+
+        .patient-table tr:last-child th,
+        .patient-table tr:last-child td{
+            border-bottom:0;
+        }
+
+        .patient-table th:last-child,
+        .patient-table td:last-child{
+            border-right:0;
+        }
+
+        .patient-table th{
+            width:16%;
+            background:var(--pdf-soft);
+            color:#111;
+            font-weight:800;
+        }
+
+        .patient-table td{
+            width:34%;
+            font-size:10.5px;
+        }
+
+        .section{
+            margin-top:10px;
+            break-inside:auto;
+        }
+
+        .section-bar{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            margin:0 0 5px;
+            padding:6px 9px;
+            background:var(--pdf-navy);
+            color:#fff;
+            font-size:12px;
+            font-weight:800;
+            line-height:1.2;
+        }
+
+        .section-total{
+            font-size:10px;
+            font-weight:700;
+            white-space:nowrap;
+        }
+
+        .totals-grid{
+            display:grid;
+            grid-template-columns:repeat(3, minmax(0,1fr));
+            border-top:1px solid var(--pdf-line);
+            border-left:1px solid var(--pdf-line);
+        }
+
+        .total-item{
+            min-height:46px;
+            padding:7px 9px;
+            border-right:1px solid var(--pdf-line);
+            border-bottom:1px solid var(--pdf-line);
+            background:#fff;
+        }
+
+        .total-label{
+            color:var(--pdf-muted);
+            font-size:8.5px;
+            font-weight:800;
+            letter-spacing:.045em;
+            text-transform:uppercase;
+        }
+
+        .total-value{
+            margin-top:3px;
+            color:#111;
+            font-size:13px;
+            font-weight:800;
+        }
+
+        .grand-total{
+            grid-column:1/-1;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            min-height:42px;
+            background:var(--pdf-green-dark);
+            color:#fff;
+        }
+
+        .grand-total .total-label,
+        .grand-total .total-value{
+            margin:0;
+            color:#fff;
+        }
+
+        .grand-total .total-value{
+            font-size:16px;
+        }
+
+        .detail-table{
+            width:100%;
+            border-collapse:collapse;
+            table-layout:fixed;
+            border:1px solid var(--pdf-line);
+        }
+
+        .detail-table th,
+        .detail-table td{
+            padding:5px 7px;
+            border-right:1px solid var(--pdf-line);
+            border-bottom:1px solid var(--pdf-line);
+            vertical-align:top;
+        }
+
+        .detail-table th:last-child,
+        .detail-table td:last-child{
+            border-right:0;
+        }
+
+        .detail-table tbody tr:last-child td{
+            border-bottom:0;
+        }
+
+        .detail-table thead th{
+            background:var(--pdf-green);
+            color:#fff;
+            font-size:9px;
+            font-weight:800;
+            letter-spacing:.04em;
+            text-transform:uppercase;
+        }
+
+        .detail-table tbody tr{
+            break-inside:avoid;
+        }
+
+        .detail-table tbody tr:nth-child(even){
+            background:#fafcfd;
+        }
+
+        .detail-name{
+            font-weight:800;
+            color:#111;
+        }
+
+        .detail-meta{
+            display:block;
+            margin-top:1px;
+            color:var(--pdf-muted);
+            font-size:9px;
+        }
+
+        .right{ text-align:right !important; }
+        .center{ text-align:center !important; }
+        .col-item{ width:58%; }
+        .col-price{ width:15%; }
+        .col-qty{ width:10%; }
+        .col-subtotal{ width:17%; }
+
+        .document-footer{
+            margin-top:12px;
+            padding-top:7px;
+            border-top:1px solid var(--pdf-line);
+            color:var(--pdf-muted);
+            font-size:8.5px;
+            text-align:center;
+        }
+
         @media print{
             .no-print{ display:none !important; }
-            body{ margin: 0; }
+            .document{ margin:0; }
         }
     </style>
 </head>
 <body>
 
-<div class="no-print" style="margin-bottom:10px;">
-    <button onclick="window.print()">Imprimir / Guardar PDF</button>
+<div class="no-print">
+    <button class="print-btn" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
 </div>
 
-<!-- Header PDF -->
-<div style="display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:10px;">
-    <div style="display:flex; align-items:center; gap:14px;">
-        <img src="/img/logo-multimedica-index.png"
-             alt="Multimédica"
-             style="height:60px; width:auto; object-fit:contain;" />
-        <div>
-            <h1 style="margin:0;">Resumen de cuenta</h1>
-            <div class="muted" style="margin:4px 0 0;">
-                Habitación: <b th:text="${resumen.habitacionNombre}">Habitación</b>
-                &nbsp;|&nbsp; Estado antes: <b th:text="${resumen.estadoAntes}">OCUPADA</b>
-            </div>
-        </div>
-    </div>
+<main class="document">
+    <header class="document-header">
+        <img class="document-logo" src="/img/logo-multimedica-index.png" alt="Multimédica Quiché"/>
 
-    <div>
-        <span class="badge" th:text="${resumen.tipoCierre}">RESUMEN</span>
-    </div>
-</div>
-
-<div class="grid">
-    <div class="card">
-        <div class="k">Paciente</div>
-        <div class="v">
-            <div><b th:text="${resumen.pacienteNombre}">Paciente</b></div>
-            <div class="muted">
-                Edad: <span th:text="${resumen.pacienteEdad}">0</span> |
-                DPI: <span th:text="${resumen.pacienteDpi}">-</span>
-            </div>
-            <div class="muted">
-                Tel: <span th:text="${resumen.pacienteTelefono}">-</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="k">Diagnóstico</div>
-        <div class="v" th:text="${resumen.diagnostico != null and !#strings.isEmpty(resumen.diagnostico) ? resumen.diagnostico : '-'}">-</div>
-    </div>
-</div>
-
-<div class="grid" style="margin-top:10px;">
-    <div class="card" style="grid-column:1/-1;">
-        <div class="k">Plan de tratamiento</div>
-        <div class="v" th:text="${resumen.planTratamiento != null and !#strings.isEmpty(resumen.planTratamiento) ? resumen.planTratamiento : '-'}">-</div>
-    </div>
-</div>
-
-<div class="grid" style="margin-top:10px;">
-    <div class="card">
-        <div class="k">Fecha y hora de ingreso</div>
-        <div class="v"
-             th:text="${resumen.fechaHoraIngreso != null ? #temporals.format(resumen.fechaHoraIngreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
-    </div>
-
-    <div class="card">
-        <div class="k">Fecha y hora de egreso</div>
-        <div class="v"
-             th:text="${resumen.fechaHoraEgreso != null ? #temporals.format(resumen.fechaHoraEgreso, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
-    </div>
-</div>
-
-<div class="grid" style="margin-top:10px;">
-    <div class="card">
-        <div class="k">Farmacia Global</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaGlobal != null ? resumen.totalFarmaciaGlobal : 0,1,'COMMA',2,'POINT')}">0.00</span></div>
-    </div>
-
-    <div class="card">
-        <div class="k">Farmacia al Público</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaPublico != null ? resumen.totalFarmaciaPublico : 0,1,'COMMA',2,'POINT')}">0.00</span></div>
-    </div>
-
-    <div class="card">
-        <div class="k">Hospitalización e Insumos</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
-    </div>
-
-    <div class="card">
-        <div class="k">Laboratorios</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
-    </div>
-
-    <div class="card">
-        <div class="k">Honorarios</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
-    </div>
-
-    <div class="card card-total" style="grid-column:1/-1;">
-        <div class="k">TOTAL CUENTA</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span></div>
-    </div>
-
-    <div class="card" style="grid-column:1/-1;">
-        <div class="k">Saldo pendiente</div>
-        <div class="v">Q. <span th:text="${#numbers.formatDecimal(resumen.saldoPendiente,1,'COMMA',2,'POINT')}">0.00</span></div>
-    </div>
-</div>
-
-<h2 style="margin-top:14px; font-size:14px;">Farmacia Global y al Público</h2>
-<table>
-    <thead>
-    <tr>
-        <th>Item</th>
-        <th class="right">PU</th>
-        <th class="right">Cant</th>
-        <th class="right">Subtotal</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:if="${resumen.farmacia == null or #lists.isEmpty(resumen.farmacia)}">
-        <td colspan="4" class="muted">Sin items.</td>
-    </tr>
-    <tr th:each="it : ${resumen.farmacia}">
-        <td>
-            <b th:text="${it.nombre}">Item</b><br/>
-            <span class="muted">
-                <span th:text="${it.presentacion}">Presentación</span>
+        <div class="document-title">
+            <h1>Resumen de cuenta del paciente</h1>
+            <p>
+                Multimédica Quiché - Emergencia
                 <span> | </span>
-                <span th:text="${it.origen == 'EXTERNA' ? 'Farmacia al Público' : 'Farmacia Global'}">Farmacia Global</span>
+                Fecha de emisión:
+                <span th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">22/07/2026 12:00</span>
+            </p>
+        </div>
+
+        <div class="document-badge" th:text="${resumen.tipoCierre != null ? resumen.tipoCierre : 'RESUMEN'}">Resumen</div>
+    </header>
+
+    <table class="patient-table">
+        <tbody>
+        <tr>
+            <th>Paciente</th>
+            <td th:text="${resumen.pacienteNombre != null ? resumen.pacienteNombre : '-'}">Paciente</td>
+            <th>Edad</th>
+            <td th:text="${resumen.pacienteEdad != null ? resumen.pacienteEdad : '-'}">-</td>
+        </tr>
+        <tr>
+            <th>DPI</th>
+            <td th:text="${resumen.pacienteDpi != null and !#strings.isEmpty(resumen.pacienteDpi) ? resumen.pacienteDpi : '-'}">-</td>
+            <th>Habitación</th>
+            <td th:text="${resumen.habitacionNombre != null ? resumen.habitacionNombre : '-'}">-</td>
+        </tr>
+        <tr>
+            <th>Ingreso</th>
+            <td th:text="${resumen.fechaHoraIngreso != null ? #temporals.format(resumen.fechaHoraIngreso, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+            <th>Egreso</th>
+            <td th:text="${resumen.fechaHoraEgreso != null ? #temporals.format(resumen.fechaHoraEgreso, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+        </tr>
+        <tr>
+            <th>Diagnóstico</th>
+            <td colspan="3"
+                th:text="${resumen.diagnostico != null and !#strings.isEmpty(resumen.diagnostico) ? resumen.diagnostico : '-'}">-</td>
+        </tr>
+        <tr>
+            <th>Plan de tratamiento</th>
+            <td colspan="3"
+                th:text="${resumen.planTratamiento != null and !#strings.isEmpty(resumen.planTratamiento) ? resumen.planTratamiento : '-'}">-</td>
+        </tr>
+        <tr>
+            <th>Contacto</th>
+            <td>
+                Teléfono:
+                <span th:text="${resumen.pacienteTelefono != null and !#strings.isEmpty(resumen.pacienteTelefono) ? resumen.pacienteTelefono : '-'}">-</span>
+            </td>
+            <th>Estado anterior</th>
+            <td th:text="${resumen.estadoAntes != null ? resumen.estadoAntes : '-'}">-</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <section class="section">
+        <div class="section-bar">Resumen económico</div>
+        <div class="totals-grid">
+            <div class="total-item">
+                <div class="total-label">Farmacia Global</div>
+                <div class="total-value">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaGlobal != null ? resumen.totalFarmaciaGlobal : 0,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+            <div class="total-item">
+                <div class="total-label">Farmacia al Público</div>
+                <div class="total-value">Q. <span th:text="${#numbers.formatDecimal(resumen.totalFarmaciaPublico != null ? resumen.totalFarmaciaPublico : 0,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+            <div class="total-item">
+                <div class="total-label">Hospitalización e Insumos</div>
+                <div class="total-value">Q. <span th:text="${#numbers.formatDecimal(resumen.totalInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+            <div class="total-item">
+                <div class="total-label">Laboratorios</div>
+                <div class="total-value">Q. <span th:text="${#numbers.formatDecimal(resumen.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+            <div class="total-item">
+                <div class="total-label">Honorarios</div>
+                <div class="total-value">Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+            <div class="total-item">
+                <div class="total-label">Saldo pendiente</div>
+                <div class="total-value">Q. <span th:text="${#numbers.formatDecimal(resumen.saldoPendiente,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+            <div class="total-item grand-total">
+                <div class="total-label">Total de la cuenta</div>
+                <div class="total-value">Q. <span th:text="${#numbers.formatDecimal(resumen.totalIntervencion,1,'COMMA',2,'POINT')}">0.00</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section"
+             th:if="${resumen.farmacia != null and !#lists.isEmpty(resumen.farmacia)}">
+        <div class="section-bar">
+            <span>Farmacia y medicamentos</span>
+            <span class="section-total">
+                Total: Q.
+                <span th:text="${#numbers.formatDecimal((resumen.totalFarmaciaGlobal != null ? resumen.totalFarmaciaGlobal : 0) + (resumen.totalFarmaciaPublico != null ? resumen.totalFarmaciaPublico : 0),1,'COMMA',2,'POINT')}">0.00</span>
             </span>
-        </td>
-        <td class="right" th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</td>
-        <td class="right" th:text="${it.cantidad}">0</td>
-        <td class="right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
-    </tr>
-    </tbody>
-</table>
+        </div>
+        <table class="detail-table">
+            <thead>
+            <tr>
+                <th class="col-item">Medicamento</th>
+                <th class="col-price right">Precio unitario</th>
+                <th class="col-qty center">Cantidad</th>
+                <th class="col-subtotal right">Subtotal</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="it : ${resumen.farmacia}">
+                <td>
+                    <span class="detail-name" th:text="${it.nombre}">Medicamento</span>
+                    <span class="detail-meta">
+                        <span th:text="${it.presentacion != null ? it.presentacion : '-'}">Presentación</span>
+                        <span> | </span>
+                        <span th:text="${it.origen == 'EXTERNA' ? 'Farmacia al Público' : 'Farmacia Global'}">Farmacia Global</span>
+                    </span>
+                </td>
+                <td class="right">Q. <span th:text="${#numbers.formatDecimal(it.precioUnitario,1,'COMMA',2,'POINT')}">0.00</span></td>
+                <td class="center" th:text="${it.cantidad}">0</td>
+                <td class="right">Q. <span th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
 
-<h2 style="margin-top:14px; font-size:14px;">Hospitalización e insumos</h2>
-<table>
-    <thead>
-    <tr>
-        <th>Insumo</th>
-        <th class="right">PU</th>
-        <th class="right">Cant</th>
-        <th class="right">Subtotal</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:if="${resumen.insumos == null or #lists.isEmpty(resumen.insumos)}">
-        <td colspan="4" class="muted">Sin insumos.</td>
-    </tr>
-    <tr th:each="it : ${resumen.insumos}">
-        <td>
-            <b th:text="${it.nombre}">Insumo</b>
-        </td>
-        <td class="right"
-            th:text="${#numbers.formatDecimal(it.precio != null ? it.precio : it.costoUnitario,1,'COMMA',2,'POINT')}">0.00</td>
-        <td class="right" th:text="${it.cantidad}">0</td>
-        <td class="right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
-    </tr>
-    </tbody>
-</table>
+    <section class="section"
+             th:if="${resumen.insumos != null and !#lists.isEmpty(resumen.insumos)}">
+        <div class="section-bar">
+            <span>Hospitalización e insumos</span>
+            <span class="section-total">Total: Q. <span th:text="${#numbers.formatDecimal(resumen.totalInsumos,1,'COMMA',2,'POINT')}">0.00</span></span>
+        </div>
+        <table class="detail-table">
+            <thead>
+            <tr>
+                <th class="col-item">Insumo</th>
+                <th class="col-price right">Precio unitario</th>
+                <th class="col-qty center">Cantidad</th>
+                <th class="col-subtotal right">Subtotal</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="it : ${resumen.insumos}">
+                <td><span class="detail-name" th:text="${it.nombre}">Insumo</span></td>
+                <td class="right">Q. <span th:text="${#numbers.formatDecimal(it.precio != null ? it.precio : it.costoUnitario,1,'COMMA',2,'POINT')}">0.00</span></td>
+                <td class="center" th:text="${it.cantidad}">0</td>
+                <td class="right">Q. <span th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
 
-<h2 style="margin-top:14px; font-size:14px;">Laboratorios</h2>
-<table>
-    <thead>
-    <tr>
-        <th>Laboratorio</th>
-        <th class="right">PU</th>
-        <th class="right">Cant</th>
-        <th class="right">Subtotal</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:if="${resumen.laboratorios == null or #lists.isEmpty(resumen.laboratorios)}">
-        <td colspan="4" class="muted">Sin laboratorios.</td>
-    </tr>
-    <tr th:each="it : ${resumen.laboratorios}">
-        <td>
-            <b th:text="${it.nombre}">Laboratorio</b><br/>
-            <span class="muted" th:text="${it.presentacion != null ? it.presentacion : (it.descripcion != null ? it.descripcion : '')}">Detalle</span>
-        </td>
-        <td class="right"
-            th:text="${#numbers.formatDecimal(it.precio != null ? it.precio : it.costoUnitario,1,'COMMA',2,'POINT')}">0.00</td>
-        <td class="right" th:text="${it.cantidad}">0</td>
-        <td class="right" th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</td>
-    </tr>
-    </tbody>
-</table>
+    <section class="section"
+             th:if="${resumen.laboratorios != null and !#lists.isEmpty(resumen.laboratorios)}">
+        <div class="section-bar">
+            <span>Laboratorios</span>
+            <span class="section-total">Total: Q. <span th:text="${#numbers.formatDecimal(resumen.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></span>
+        </div>
+        <table class="detail-table">
+            <thead>
+            <tr>
+                <th class="col-item">Laboratorio</th>
+                <th class="col-price right">Precio unitario</th>
+                <th class="col-qty center">Cantidad</th>
+                <th class="col-subtotal right">Subtotal</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="it : ${resumen.laboratorios}">
+                <td>
+                    <span class="detail-name" th:text="${it.nombre}">Laboratorio</span>
+                    <span class="detail-meta"
+                          th:text="${it.presentacion != null ? it.presentacion : (it.descripcion != null ? it.descripcion : '')}">Detalle</span>
+                </td>
+                <td class="right">Q. <span th:text="${#numbers.formatDecimal(it.precio != null ? it.precio : it.costoUnitario,1,'COMMA',2,'POINT')}">0.00</span></td>
+                <td class="center" th:text="${it.cantidad}">0</td>
+                <td class="right">Q. <span th:text="${#numbers.formatDecimal(it.subtotal,1,'COMMA',2,'POINT')}">0.00</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
 
-<h2 style="margin-top:14px; font-size:14px;">Honorarios</h2>
-<table>
-    <thead>
-    <tr>
-        <th>Doctor</th>
-        <th>Rol</th>
-        <th class="right">Monto</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:if="${resumen.honorarios == null or #lists.isEmpty(resumen.honorarios)}">
-        <td colspan="3" class="muted">Sin honorarios.</td>
-    </tr>
-    <tr th:each="h : ${resumen.honorarios}">
-        <td th:text="${h.doctorNombre}">Doctor</td>
-        <td th:text="${h.cargo}">Rol</td>
-        <td class="right" th:text="${#numbers.formatDecimal(h.monto,1,'COMMA',2,'POINT')}">0.00</td>
-    </tr>
-    </tbody>
-</table>
+    <section class="section"
+             th:if="${resumen.honorarios != null and !#lists.isEmpty(resumen.honorarios)}">
+        <div class="section-bar">
+            <span>Honorarios médicos</span>
+            <span class="section-total">Total: Q. <span th:text="${#numbers.formatDecimal(resumen.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></span>
+        </div>
+        <table class="detail-table">
+            <thead>
+            <tr>
+                <th>Profesional</th>
+                <th>Rol</th>
+                <th class="right">Monto</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${resumen.honorarios}">
+                <td><span class="detail-name" th:text="${h.doctorNombre}">Profesional</span></td>
+                <td th:text="${h.cargo}">Rol</td>
+                <td class="right">Q. <span th:text="${#numbers.formatDecimal(h.monto,1,'COMMA',2,'POINT')}">0.00</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer class="document-footer">
+        Multimédica Quiché - Resumen de cuenta del paciente
+    </footer>
+</main>
 
 <script>
     window.addEventListener('load', () => {

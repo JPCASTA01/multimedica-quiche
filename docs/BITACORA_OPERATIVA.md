@@ -1,5 +1,14 @@
 # BITACORA_OPERATIVA
 
+- 2026-07-22: GM/Emergencia restringen a ADMIN la creación, edición y eliminación de la configuración base de habitaciones, con bloqueo de rutas y controles UI ocultos para usuarios operativos.
+
+- 2026-07-22: GM/Emergencia amplían de 56px a 72px la columna de día, fecha y hora en medicamentos para evitar partir el nombre del día, sin cambiar contenido ni controles.
+
+- 2026-07-22: Uso de Paciente Interno y Carrito Rojo clonan el listado y la escala compacta de Enfermería/Sala; sus accesos adoptan respectivamente el botón blanco y el verde oscuro institucional, sin cambiar stock ni rutas.
+
+- 2026-07-21: Inventario General agrega Uso de Paciente Interno y Carrito Rojo como hijos seguros de Farmacia General, conectados con envíos, cuentas GM/Emergencia, alertas por permiso, importación bloqueante y Reporte de Insumos y Farmacia.
+
+- 2026-07-10: Usuarios corrige el guardado de permisos al deshabilitar el modulo inicial anterior, sincronizando la UI y restableciendo el inicio por defecto sin ampliar accesos.
 
 - 2026-06-28: Farmacia Interna agrega boton `Enviar` hacia Enfermeria/Sala con descuento real del padre, historial persistente de envios y simplificacion visual de la tabla principal.
 - 2026-06-28: GM/Emergencia hacen que la nota visible en tarjetas abra modal centrado con blur para editar/eliminar sin entrar a la cuenta, manteniendo la `x` rapida.

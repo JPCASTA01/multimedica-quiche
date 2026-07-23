@@ -28,8 +28,10 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -163,6 +165,67 @@ class SecurityConfigApiAuthorizationTest {
 
         mockMvc.perform(get("/recetas")
                         .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_RECETAS"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+    }
+
+    @Test
+    void configuracionBaseHabitacionesRequiereAdmin() throws Exception {
+        var usuarioEmergencia = user("emergencia")
+                .authorities(new SimpleGrantedAuthority("MOD_EMERGENCIA_247"));
+        var usuarioGastosMedicos = user("gastos-medicos")
+                .authorities(new SimpleGrantedAuthority("MOD_GASTOS_MEDICOS"));
+        var admin = user("admin")
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        mockMvc.perform(get("/emergencia/nueva").with(usuarioEmergencia))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(post("/emergencia/nueva").with(usuarioEmergencia).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(get("/emergencia/1/editar").with(usuarioEmergencia))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(post("/emergencia/habitaciones").with(usuarioEmergencia).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+
+        mockMvc.perform(get("/gastos-medicos/habitaciones/nueva").with(usuarioGastosMedicos))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(get("/gastos-medicos/habitaciones/1/editar").with(usuarioGastosMedicos))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(post("/gastos-medicos/habitaciones").with(usuarioGastosMedicos).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(post("/gastos-medicos/habitaciones/1/eliminar-base").with(usuarioGastosMedicos).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+
+        mockMvc.perform(get("/emergencia/nueva").with(admin))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(post("/emergencia/nueva").with(admin).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(get("/emergencia/1/editar").with(admin))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(post("/emergencia/habitaciones").with(admin).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(get("/gastos-medicos/habitaciones/nueva").with(admin))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(get("/gastos-medicos/habitaciones/1/editar").with(admin))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(post("/gastos-medicos/habitaciones").with(admin).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(post("/gastos-medicos/habitaciones/1/eliminar-base").with(admin).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/inicio"));
     }

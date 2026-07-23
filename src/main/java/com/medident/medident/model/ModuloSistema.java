@@ -17,10 +17,12 @@ public enum ModuloSistema {
     FARMACIA("Farmacia"),
 
     INVENTARIO_GENERAL("Inventario General", true),
-    INV_FARMACIA_INTERNA("Farmacia Interna", INVENTARIO_GENERAL),
+    INV_FARMACIA_INTERNA("Farmacia General", INVENTARIO_GENERAL),
     INV_ENFERMERIA("Enfermería", INVENTARIO_GENERAL),
     INV_FARMACIA_PUBLICA("Farmacia Pública", INVENTARIO_GENERAL),
     INV_SALA_OPERACIONES("Sala de Operaciones", INVENTARIO_GENERAL),
+    INV_USO_PACIENTE_INTERNO("Uso de Paciente Interno", INVENTARIO_GENERAL),
+    INV_CARRITO_ROJO("Carrito Rojo", INVENTARIO_GENERAL),
     INV_HOSPITALIZACION_INSUMOS("Hospitalización e Insumos", INVENTARIO_GENERAL),
     INV_LABORATORIOS("Laboratorios", INVENTARIO_GENERAL),
 

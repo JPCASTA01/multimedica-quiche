@@ -35,6 +35,7 @@ class GmHabitacionServiceRestaurarCuentaTest {
     private final MedicamentoRepository medicamentoRepository = mock(MedicamentoRepository.class);
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository = mock(InventarioEnfermeriaItemRepository.class);
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository = mock(InventarioSalaOperacionesRepository.class);
+    private final InventarioFisicoHijoService inventarioFisicoHijoService = mock(InventarioFisicoHijoService.class);
 
     @BeforeEach
     void stubPersistence() {
@@ -170,7 +171,8 @@ class GmHabitacionServiceRestaurarCuentaTest {
                 objectMapper,
                 medicamentoRepository,
                 inventarioEnfermeriaItemRepository,
-                inventarioSalaOperacionesRepository
+                inventarioSalaOperacionesRepository,
+                inventarioFisicoHijoService
         );
         service.initFromDb();
         return service;

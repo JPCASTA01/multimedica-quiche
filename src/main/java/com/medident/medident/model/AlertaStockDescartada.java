@@ -21,7 +21,9 @@ public class AlertaStockDescartada {
         FARMACIA_INTERNA,
         FARMACIA_PUBLICO,
         ENFERMERIA,
-        SALA_OPERACIONES
+        SALA_OPERACIONES,
+        USO_PACIENTE_INTERNO,
+        CARRITO_ROJO
     }
 
     @Id

@@ -833,6 +833,7 @@
             const moduleChecks = Array.from(document.querySelectorAll('.u-tile-check[data-module-name]'));
             const submodules = Array.from(document.querySelectorAll('.u-submodule-check[data-submodule-parent]'));
             const submodulePanels = Array.from(document.querySelectorAll('[data-submodule-group]'));
+            const moduloInicialSelect = document.getElementById('moduloInicialSelect');
             const activoSwitchCard = document.getElementById('activoSwitchCard');
             const activoSwitchInput = document.getElementById('activoSwitchInput');
 
@@ -881,6 +882,24 @@
                 });
 
                 syncSubmoduleTiles();
+                syncModuloInicial();
+            }
+
+            function syncModuloInicial(){
+                if (!moduloInicialSelect) return;
+
+                const enabledModules = new Set(
+                    moduleChecks.filter(cb => cb.checked).map(cb => cb.value)
+                );
+
+                Array.from(moduloInicialSelect.options).forEach(option => {
+                    if (!option.value) return;
+                    option.disabled = !enabledModules.has(option.value);
+                });
+
+                if (moduloInicialSelect.value && !enabledModules.has(moduloInicialSelect.value)) {
+                    moduloInicialSelect.value = '';
+                }
             }
 
             function refreshAdmin(){

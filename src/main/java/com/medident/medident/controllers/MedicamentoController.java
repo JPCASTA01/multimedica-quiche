@@ -83,6 +83,8 @@ public class MedicamentoController {
         boolean puedeEnfermeria = false;
         boolean puedePublica = false;
         boolean puedeSala = false;
+        boolean puedeUsoPacienteInterno = false;
+        boolean puedeCarritoRojo = false;
         boolean puedeInsumos = false;
         boolean puedeLaboratorios = false;
 
@@ -97,6 +99,8 @@ public class MedicamentoController {
                     puedeEnfermeria = true;
                     puedePublica = true;
                     puedeSala = true;
+                    puedeUsoPacienteInterno = true;
+                    puedeCarritoRojo = true;
                     puedeInsumos = true;
                     puedeLaboratorios = true;
                 } else {
@@ -104,6 +108,8 @@ public class MedicamentoController {
                     puedeEnfermeria = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_ENFERMERIA);
                     puedePublica = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_FARMACIA_PUBLICA);
                     puedeSala = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_SALA_OPERACIONES);
+                    puedeUsoPacienteInterno = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_USO_PACIENTE_INTERNO);
+                    puedeCarritoRojo = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_CARRITO_ROJO);
                     puedeInsumos = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_HOSPITALIZACION_INSUMOS);
                     puedeLaboratorios = usuario.tieneModulo(com.medident.medident.model.ModuloSistema.INV_LABORATORIOS);
                 }
@@ -115,6 +121,8 @@ public class MedicamentoController {
         model.addAttribute("puedeVerInvEnfermeria", puedeEnfermeria);
         model.addAttribute("puedeVerInvPublica", puedePublica);
         model.addAttribute("puedeVerInvSala", puedeSala);
+        model.addAttribute("puedeVerInvUsoPacienteInterno", puedeUsoPacienteInterno);
+        model.addAttribute("puedeVerInvCarritoRojo", puedeCarritoRojo);
         model.addAttribute("puedeVerInvInsumos", puedeInsumos);
         model.addAttribute("puedeVerInvLaboratorios", puedeLaboratorios);
 
@@ -123,6 +131,8 @@ public class MedicamentoController {
                         && !puedeEnfermeria
                         && !puedePublica
                         && !puedeSala
+                        && !puedeUsoPacienteInterno
+                        && !puedeCarritoRojo
                         && !puedeInsumos
                         && !puedeLaboratorios);
 
@@ -731,7 +741,7 @@ public class MedicamentoController {
 
         List<Medicamento> medicamentos = medicamentoRepository.findByClinica_IdAndTipoFarmacia(clinicaId, tf);
 
-        model.addAttribute("titulo", (tf == TipoFarmacia.INTERNA) ? "Inventario - Farmacia Interna" : "Inventario - Farmacia Externa");
+        model.addAttribute("titulo", (tf == TipoFarmacia.INTERNA) ? "Inventario - Farmacia General" : "Inventario - Farmacia Externa");
         model.addAttribute("tipoFarmacia", tf);
         model.addAttribute("clinicaNombre", usuario.getClinica().getNombre());
         model.addAttribute("fecha", LocalDate.now());
@@ -1052,7 +1062,7 @@ public class MedicamentoController {
 
     private String tituloPorTipo(TipoFarmacia tipoFarmacia) {
         return switch (tipoFarmacia) {
-            case INTERNA -> "Farmacia de Uso Interno";
+            case INTERNA -> "Farmacia General";
             case PUBLICO -> "Farmacia al Público";
             case ENFERMERIA -> "Inventario de Enfermería";
         };

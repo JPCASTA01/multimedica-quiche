@@ -6,6 +6,7 @@ import com.medident.medident.model.HistorialEnvioInventario;
 import com.medident.medident.model.HistorialEnvioInventarioDestino;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
+import com.medident.medident.model.TipoInventarioFisicoHijo;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.HistorialEnvioInventarioRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
@@ -25,15 +26,18 @@ public class InventarioPadreHijoService {
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
     private final HistorialEnvioInventarioRepository historialEnvioInventarioRepository;
+    private final InventarioFisicoHijoService inventarioFisicoHijoService;
 
     public InventarioPadreHijoService(MedicamentoRepository medicamentoRepository,
                                       InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
                                       InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
-                                      HistorialEnvioInventarioRepository historialEnvioInventarioRepository) {
+                                      HistorialEnvioInventarioRepository historialEnvioInventarioRepository,
+                                      InventarioFisicoHijoService inventarioFisicoHijoService) {
         this.medicamentoRepository = medicamentoRepository;
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
         this.historialEnvioInventarioRepository = historialEnvioInventarioRepository;
+        this.inventarioFisicoHijoService = inventarioFisicoHijoService;
     }
 
     @Transactional
@@ -56,6 +60,9 @@ public class InventarioPadreHijoService {
         if (usuarioEnvio == null || usuarioEnvio.getClinica() == null || usuarioEnvio.getClinica().getId() == null) {
             throw new IllegalArgumentException("No se encontró el usuario que envía el medicamento.");
         }
+        if (!Objects.equals(usuarioEnvio.getClinica().getId(), clinicaId)) {
+            throw new IllegalArgumentException("El usuario no pertenece a la clínica seleccionada.");
+        }
 
         HistorialEnvioInventario historial = switch (destino) {
             case ENFERMERIA -> {
@@ -64,6 +71,16 @@ public class InventarioPadreHijoService {
             }
             case SALA_OPERACIONES -> {
                 moverHaciaSala(clinicaId, parentMedicamentoId, cantidad);
+                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
+            }
+            case USO_PACIENTE_INTERNO -> {
+                inventarioFisicoHijoService.moverDesdeFarmaciaGeneral(
+                        clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, cantidad);
+                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
+            }
+            case CARRITO_ROJO -> {
+                inventarioFisicoHijoService.moverDesdeFarmaciaGeneral(
+                        clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.CARRITO_ROJO, cantidad);
                 yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
             }
         };
@@ -78,15 +95,15 @@ public class InventarioPadreHijoService {
         }
 
         Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Farmacia General."));
 
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
-            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
         int disponible = parent.getStockActual() != null ? parent.getStockActual() : 0;
         if (disponible < cantidad) {
-            throw new IllegalArgumentException("Stock insuficiente en Uso Interno. Disponible: " + disponible);
+            throw new IllegalArgumentException("Stock insuficiente en Farmacia General. Disponible: " + disponible);
         }
 
         InventarioEnfermeriaItem item = asegurarVinculoEnfermeria(clinicaId, parentMedicamentoId);
@@ -122,15 +139,15 @@ public class InventarioPadreHijoService {
         }
 
         Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Farmacia General."));
 
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
-            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
         int disponible = parent.getStockActual() != null ? parent.getStockActual() : 0;
         if (disponible < cantidad) {
-            throw new IllegalArgumentException("Stock insuficiente en Uso Interno. Disponible: " + disponible);
+            throw new IllegalArgumentException("Stock insuficiente en Farmacia General. Disponible: " + disponible);
         }
 
         InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
@@ -259,9 +276,9 @@ public class InventarioPadreHijoService {
     @Transactional
     public InventarioEnfermeriaItem asegurarVinculoEnfermeria(Long clinicaId, Long parentMedicamentoId) {
         Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Farmacia General."));
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
-            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
         InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository
@@ -310,9 +327,9 @@ public class InventarioPadreHijoService {
     @Transactional
     public InventarioSalaOperaciones asegurarVinculoSala(Long clinicaId, Long parentMedicamentoId) {
         Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Farmacia General."));
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
-            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
         InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
@@ -365,6 +382,7 @@ public class InventarioPadreHijoService {
             Long parentId = parent.getId();
             asegurarVinculoEnfermeria(clinicaId, parentId);
             asegurarVinculoSala(clinicaId, parentId);
+            inventarioFisicoHijoService.sincronizarPadre(clinicaId, parentId);
             creadosOConfirmados++;
         }
         return creadosOConfirmados;
@@ -377,6 +395,7 @@ public class InventarioPadreHijoService {
         }
         asegurarVinculoEnfermeria(clinicaId, parentMedicamentoId);
         asegurarVinculoSala(clinicaId, parentMedicamentoId);
+        inventarioFisicoHijoService.sincronizarPadre(clinicaId, parentMedicamentoId);
     }
 
     @Transactional
@@ -397,6 +416,7 @@ public class InventarioPadreHijoService {
         inventarioSalaOperacionesRepository
                 .findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .ifPresent(inventarioSalaOperacionesRepository::delete);
+        inventarioFisicoHijoService.eliminarPorPadre(clinicaId, parentMedicamentoId);
     }
 
     private HistorialEnvioInventario construirHistorial(Long clinicaId,
@@ -406,9 +426,9 @@ public class InventarioPadreHijoService {
                                                         String personaRecibe,
                                                         Usuario usuarioEnvio) {
         Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Uso Interno."));
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Farmacia General."));
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
-            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Uso Interno.");
+            throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
         HistorialEnvioInventario historial = new HistorialEnvioInventario();

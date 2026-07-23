@@ -238,6 +238,7 @@ public class UsuarioController {
 
         if (!"ADMIN".equalsIgnoreCase(rol)) {
             sanitizarModulosNoAdmin(usuario);
+            normalizarModuloInicialDeshabilitado(usuario);
 
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
@@ -548,6 +549,17 @@ public class UsuarioController {
         }
 
         return null;
+    }
+
+    private void normalizarModuloInicialDeshabilitado(Usuario usuario) {
+        if (usuario == null || usuario.getModuloInicial() == null || usuario.getModuloInicial().esSubmodulo()) {
+            return;
+        }
+
+        Set<ModuloSistema> mods = usuario.getModulosHabilitados();
+        if (mods == null || !mods.contains(usuario.getModuloInicial())) {
+            usuario.setModuloInicial(null);
+        }
     }
 
     private void cargarCatalogos(Model model) {

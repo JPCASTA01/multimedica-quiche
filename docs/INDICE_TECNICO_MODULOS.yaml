@@ -30,6 +30,16 @@ modulos:
     riesgo: medio
     validacion: "compile + exportaciones excel/pdf"
 
+  - modulo: inventario_fisico_hijos
+    paths_criticos:
+      - src/main/java/com/medident/medident/services/InventarioPadreHijoService.java
+      - src/main/java/com/medident/medident/services/InventarioFisicoHijoService.java
+      - src/main/java/com/medident/medident/controllers/InventarioFisicoHijoController.java
+      - src/main/resources/templates/inventario-fisico-hijo/lista.html
+      - ops/sql/inventarios_fisicos_hijos_2026-07-21.sql
+    riesgo: alto
+    validacion: "migracion Supabase + compile + pruebas de stock/cuentas/permisos/alertas"
+
   - modulo: layout_global
     paths_criticos:
       - src/main/resources/templates/layout/page.html

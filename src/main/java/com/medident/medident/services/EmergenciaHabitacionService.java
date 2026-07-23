@@ -33,6 +33,8 @@ public class EmergenciaHabitacionService {
     private static final String ORIGEN_ENFERMERIA = "ENFERMERIA";
     private static final String ORIGEN_EXTERNA = "EXTERNA";
     private static final String ORIGEN_SALA_OPERACIONES = "SALA_OPERACIONES";
+    private static final String ORIGEN_USO_PACIENTE_INTERNO = "USO_PACIENTE_INTERNO";
+    private static final String ORIGEN_CARRITO_ROJO = "CARRITO_ROJO";
 
     private final EmHabitacionStoreRepository storeRepo;
     private final ObjectMapper objectMapper;
@@ -40,6 +42,7 @@ public class EmergenciaHabitacionService {
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final GmFarmaciaInternaService farmaciaInternaService;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
+    private final InventarioFisicoHijoService inventarioFisicoHijoService;
 
     private final Map<Long, EmHabitacion> db = new ConcurrentHashMap<>();
 
@@ -54,7 +57,8 @@ public class EmergenciaHabitacionService {
             MedicamentoRepository medicamentoRepository,
             InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository,
             GmFarmaciaInternaService farmaciaInternaService,
-            InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository
+            InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository,
+            InventarioFisicoHijoService inventarioFisicoHijoService
     ) {
         this.storeRepo = storeRepo;
         this.objectMapper = objectMapper;
@@ -62,6 +66,7 @@ public class EmergenciaHabitacionService {
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.farmaciaInternaService = farmaciaInternaService;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
+        this.inventarioFisicoHijoService = inventarioFisicoHijoService;
     }
 
     private InventarioEnfermeriaItem getInventarioEnfermeriaOrThrow(Long medicamentoId) {
@@ -160,6 +165,8 @@ public class EmergenciaHabitacionService {
             case "ENFERMERIA", "INVENTARIO_ENFERMERIA" -> ORIGEN_ENFERMERIA;
             case "EXTERNA", "FARMACIA_EXTERNA", "PUBLICO" -> ORIGEN_EXTERNA;
             case "SALA_OPERACIONES", "SALA_DE_OPERACIONES", "QUIROFANO" -> ORIGEN_SALA_OPERACIONES;
+            case "USO_PACIENTE_INTERNO" -> ORIGEN_USO_PACIENTE_INTERNO;
+            case "CARRITO_ROJO" -> ORIGEN_CARRITO_ROJO;
             default -> valorPorDefecto;
         };
     }
@@ -173,6 +180,16 @@ public class EmergenciaHabitacionService {
             String origen,
             Long itemId,
             Integer cantidad
+    ) {
+        agregarFarmacia(habitacionId, origen, itemId, cantidad, null);
+    }
+
+    public void agregarFarmacia(
+            Long habitacionId,
+            String origen,
+            Long itemId,
+            Integer cantidad,
+            Long clinicaId
     ) {
         EmHabitacion h = getOrThrow(habitacionId);
 
@@ -217,6 +234,18 @@ public class EmergenciaHabitacionService {
                 it.setPresentacion(safe(inv.getPresentacion()));
                 it.setPrecioUnitario(inv.getPrecioVenta() != null ? inv.getPrecioVenta() : nz(inv.getCosto()));
             }
+            case ORIGEN_USO_PACIENTE_INTERNO, ORIGEN_CARRITO_ROJO -> {
+                if (clinicaId == null) {
+                    throw new IllegalArgumentException("No se pudo determinar la clínica para consumir este inventario.");
+                }
+                InventarioFisicoHijoItem inv = inventarioFisicoHijoService.consumirParaCuenta(
+                        clinicaId, tipoInventarioFisicoHijo(origenNormalizado), itemId, qty);
+                Medicamento m = inv.getParentMedicamento();
+                it.setMedicamentoId(inv.getId());
+                it.setNombre(safe(m.getNombre()));
+                it.setPresentacion(safe(m.getPresentacion()));
+                it.setPrecioUnitario(nz(m.getPrecioVenta()));
+            }
             default -> throw new IllegalArgumentException("Inventario origen no válido.");
         }
 
@@ -248,6 +277,8 @@ public class EmergenciaHabitacionService {
                 case ORIGEN_INTERNA -> farmaciaInternaService.devolver(found.getMedicamentoId(), cantidad);
                 case ORIGEN_EXTERNA -> devolverMedicamentoExterna(found.getMedicamentoId(), cantidad);
                 case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(found.getMedicamentoId(), cantidad);
+                case ORIGEN_USO_PACIENTE_INTERNO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, found.getMedicamentoId(), cantidad);
+                case ORIGEN_CARRITO_ROJO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.CARRITO_ROJO, found.getMedicamentoId(), cantidad);
             }
         }
 
@@ -285,6 +316,8 @@ public class EmergenciaHabitacionService {
                 case ORIGEN_INTERNA -> farmaciaInternaService.devolver(found.getMedicamentoId(), devolver);
                 case ORIGEN_EXTERNA -> devolverMedicamentoExterna(found.getMedicamentoId(), devolver);
                 case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(found.getMedicamentoId(), devolver);
+                case ORIGEN_USO_PACIENTE_INTERNO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, found.getMedicamentoId(), devolver);
+                case ORIGEN_CARRITO_ROJO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.CARRITO_ROJO, found.getMedicamentoId(), devolver);
             }
         }
 
@@ -320,6 +353,8 @@ public class EmergenciaHabitacionService {
             case ORIGEN_INTERNA -> farmaciaInternaService.devolver(found.getMedicamentoId(), cantidadAEliminar);
             case ORIGEN_EXTERNA -> devolverMedicamentoExterna(found.getMedicamentoId(), cantidadAEliminar);
             case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(found.getMedicamentoId(), cantidadAEliminar);
+            case ORIGEN_USO_PACIENTE_INTERNO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, found.getMedicamentoId(), cantidadAEliminar);
+            case ORIGEN_CARRITO_ROJO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.CARRITO_ROJO, found.getMedicamentoId(), cantidadAEliminar);
         }
 
         found.setCantidad(actual - cantidadAEliminar);
@@ -346,6 +381,8 @@ public class EmergenciaHabitacionService {
             case ORIGEN_INTERNA -> farmaciaInternaService.consumir(itemId, qty);
             case ORIGEN_EXTERNA -> consumirMedicamentoExterna(itemId, qty);
             case ORIGEN_SALA_OPERACIONES -> consumirSalaOperaciones(itemId, qty);
+            case ORIGEN_USO_PACIENTE_INTERNO -> inventarioFisicoHijoService.consumirParaCuenta(TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, itemId, qty);
+            case ORIGEN_CARRITO_ROJO -> inventarioFisicoHijoService.consumirParaCuenta(TipoInventarioFisicoHijo.CARRITO_ROJO, itemId, qty);
             default -> throw new IllegalArgumentException("Inventario origen no válido.");
         }
     }
@@ -1146,8 +1183,20 @@ public class EmergenciaHabitacionService {
                 case ORIGEN_INTERNA -> farmaciaInternaService.devolver(it.getMedicamentoId(), cantidad);
                 case ORIGEN_EXTERNA -> devolverMedicamentoExterna(it.getMedicamentoId(), cantidad);
                 case ORIGEN_SALA_OPERACIONES -> devolverSalaOperaciones(it.getMedicamentoId(), cantidad);
+                case ORIGEN_USO_PACIENTE_INTERNO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, it.getMedicamentoId(), cantidad);
+                case ORIGEN_CARRITO_ROJO -> devolverInventarioFisicoHijo(TipoInventarioFisicoHijo.CARRITO_ROJO, it.getMedicamentoId(), cantidad);
             }
         }
+    }
+
+    private TipoInventarioFisicoHijo tipoInventarioFisicoHijo(String origen) {
+        return ORIGEN_USO_PACIENTE_INTERNO.equals(origen)
+                ? TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO
+                : TipoInventarioFisicoHijo.CARRITO_ROJO;
+    }
+
+    private void devolverInventarioFisicoHijo(TipoInventarioFisicoHijo tipo, Long itemId, int cantidad) {
+        inventarioFisicoHijoService.devolverDesdeCuenta(tipo, itemId, cantidad);
     }
 
     // =========================

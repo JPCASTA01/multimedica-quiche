@@ -547,7 +547,9 @@
         </div>
 
         <div class="module-actions">
-          <a class="btn gm-btn-new-room" th:href="@{/gastos-medicos/habitaciones/nueva}">Nueva habitacion</a>
+          <a class="btn gm-btn-new-room"
+             th:if="${esAdmin}"
+             th:href="@{/gastos-medicos/habitaciones/nueva}">Nueva habitacion</a>
         </div>
       </div>
 
@@ -576,6 +578,7 @@
                   &#128221;
                 </button>
                 <a class="gm-circle-icon gm-edit-circle"
+                   th:if="${esAdmin}"
                    th:href="@{|/gastos-medicos/habitaciones/${h.id}/editar|}"
                    title="Editar habitación"
                    aria-label="Editar habitación">
