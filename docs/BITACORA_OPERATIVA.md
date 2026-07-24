@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-07-24: Farmacia General corrige el arranque productivo retirando de `schema-prod.sql` el bloque `DO $$` incompatible con el separador de Spring y conserva sus restricciones en la migración Java idempotente.
+
 - 2026-07-23: Farmacia General agrega requerimientos atómicos de varios medicamentos con numeración global, idempotencia, resumen enlazado en historial y envío concurrentemente seguro a los cuatro inventarios hijos.
 
 - 2026-07-23: Inventarios hijos eliminan el `follow-on locking` de Hibernate, prueban movimientos simultáneos sin pérdida de stock y limitan el arranque a reparar vínculos realmente faltantes.

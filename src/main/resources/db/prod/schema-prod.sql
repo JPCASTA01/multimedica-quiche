@@ -75,38 +75,3 @@ CREATE INDEX IF NOT EXISTS ix_inventario_requerimiento_clinica_fecha
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_inventario_requerimiento_item_medicamento
     ON public.inventario_requerimiento_item (requerimiento_id, medicamento_padre_id);
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'ck_inventario_requerimiento_destino'
-    ) THEN
-        ALTER TABLE public.inventario_requerimiento
-            ADD CONSTRAINT ck_inventario_requerimiento_destino
-            CHECK (destino IN (
-                'ENFERMERIA',
-                'SALA_OPERACIONES',
-                'USO_PACIENTE_INTERNO',
-                'CARRITO_ROJO'
-            ));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'ck_inventario_requerimiento_total'
-    ) THEN
-        ALTER TABLE public.inventario_requerimiento
-            ADD CONSTRAINT ck_inventario_requerimiento_total
-            CHECK (cantidad_total > 0);
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'ck_inventario_requerimiento_item_cantidad'
-    ) THEN
-        ALTER TABLE public.inventario_requerimiento_item
-            ADD CONSTRAINT ck_inventario_requerimiento_item_cantidad
-            CHECK (cantidad > 0);
-    END IF;
-END $$;

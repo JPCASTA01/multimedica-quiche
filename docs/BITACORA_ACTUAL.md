@@ -1,5 +1,11 @@
 # BITACORA_ACTUAL
 
+### 2026-07-24 - Farmacia General: corrección de arranque del esquema productivo
+- Objetivo: corregir el despliegue que abortaba al inicializar `schema-prod.sql` con `PSQLException: Unterminated dollar quote`.
+- Causa y cambio: el inicializador SQL de Spring separaba por `;` el bloque PostgreSQL `DO $$` agregado para las restricciones de requerimientos. Se retira únicamente ese bloque del script productivo; tablas e índices permanecen idempotentes y `InventarioRequerimientoMigration` conserva la creación condicional de las tres restricciones después del arranque.
+- Seguridad: la corrección no elimina validaciones persistentes ni cambia datos; permite que la migración Java aplique las restricciones faltantes incluso si el intento fallido ya creó tablas o índices. El gate automatizado `codex-security:security-scan` continúa sin estar instalado ni disponible en esta sesión.
+- Verificación: `schema-prod.sql` queda sin bloques `DO $$`, `git diff --check` (OK) y `./mvnw.cmd -q -DskipTests compile` (OK).
+
 ### 2026-07-23 - Farmacia General: requerimientos agrupados hacia inventarios hijos
 - Objetivo: enviar varios medicamentos en una sola operación atómica hacia Enfermería, Sala de Operaciones, Uso de Paciente Interno o Carrito Rojo, compartiendo destino y persona encargada, sin modificar el flujo individual `Enviar`.
 - Persistencia y backend: se agregan cabecera y líneas de `InventarioRequerimiento`, numeración global por ID, snapshots, total, llave de idempotencia única, restricciones e índices; el servicio consolida duplicados, bloquea padres por ID ascendente, valida clínica/stock/cantidades y mueve todas las líneas dentro de una sola transacción. El historial combina envíos individuales y requerimientos, y el resumen queda aislado por la clínica autenticada.
