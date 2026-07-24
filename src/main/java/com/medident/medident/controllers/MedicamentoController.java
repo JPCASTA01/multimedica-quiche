@@ -3,6 +3,8 @@ package com.medident.medident.controllers;
 import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.Clinica;
 import com.medident.medident.model.HistorialEnvioInventarioDestino;
+import com.medident.medident.model.HistorialEnvioInventario;
+import com.medident.medident.model.InventarioRequerimiento;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.Proveedor;
 import com.medident.medident.model.TipoFarmacia;
@@ -12,6 +14,7 @@ import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.ProveedorRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.InventarioPadreHijoService;
+import com.medident.medident.services.InventarioRequerimientoService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -21,6 +24,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -38,8 +42,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -59,17 +65,20 @@ public class MedicamentoController {
     private final UsuarioRepository usuarioRepository;
     private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
     private final InventarioPadreHijoService inventarioPadreHijoService;
+    private final InventarioRequerimientoService inventarioRequerimientoService;
 
     public MedicamentoController(MedicamentoRepository medicamentoRepository,
                                  ProveedorRepository proveedorRepository,
                                  UsuarioRepository usuarioRepository,
                                  AlertaStockDescartadaRepository alertaStockDescartadaRepository,
-                                 InventarioPadreHijoService inventarioPadreHijoService) {
+                                 InventarioPadreHijoService inventarioPadreHijoService,
+                                 InventarioRequerimientoService inventarioRequerimientoService) {
         this.medicamentoRepository = medicamentoRepository;
         this.proveedorRepository = proveedorRepository;
         this.usuarioRepository = usuarioRepository;
         this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
         this.inventarioPadreHijoService = inventarioPadreHijoService;
+        this.inventarioRequerimientoService = inventarioRequerimientoService;
     }
 
     @GetMapping
@@ -157,9 +166,75 @@ public class MedicamentoController {
     public String historialInterna(org.springframework.ui.Model model,
                                    @AuthenticationPrincipal UserDetails userDetails) {
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
-        model.addAttribute("historialEnvios", inventarioPadreHijoService.listarHistorialEnvios(clinicaId));
+        List<HistorialEnvioView> historial = new ArrayList<>();
+        for (HistorialEnvioInventario envio : inventarioPadreHijoService.listarHistorialEnvios(clinicaId)) {
+            historial.add(HistorialEnvioView.desdeEnvio(envio));
+        }
+        for (InventarioRequerimiento requerimiento : inventarioRequerimientoService.listarHistorial(clinicaId)) {
+            historial.add(HistorialEnvioView.desdeRequerimiento(requerimiento));
+        }
+        historial.sort(Comparator
+                .comparing(HistorialEnvioView::fechaEnvio)
+                .thenComparing(HistorialEnvioView::ordenId)
+                .reversed());
+        model.addAttribute("historialEnvios", historial);
         model.addAttribute("pageTitle", "Historial de envios");
         return "medicamentos/interna-historial";
+    }
+
+    @PostMapping("/interna/requerimientos")
+    public String crearRequerimiento(
+            @RequestParam HistorialEnvioInventarioDestino destino,
+            @RequestParam String personaRecibe,
+            @RequestParam(name = "medicamentoIds", required = false) List<Long> medicamentoIds,
+            @RequestParam(name = "cantidades", required = false) List<Integer> cantidades,
+            @RequestParam String idempotencyKey,
+            @AuthenticationPrincipal UserDetails userDetails,
+            RedirectAttributes ra) {
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        try {
+            InventarioRequerimiento requerimiento = inventarioRequerimientoService.crear(
+                    clinicaId,
+                    destino,
+                    personaRecibe,
+                    medicamentoIds,
+                    cantidades,
+                    idempotencyKey,
+                    usuario
+            );
+            ra.addFlashAttribute(
+                    "msgOk",
+                    "Requerimiento #" + requerimiento.getId() + " enviado correctamente."
+            );
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("msgError", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            Optional<InventarioRequerimiento> existente =
+                    inventarioRequerimientoService.buscarPorIdempotencia(clinicaId, idempotencyKey);
+            if (existente.isPresent()) {
+                ra.addFlashAttribute(
+                        "msgOk",
+                        "Requerimiento #" + existente.get().getId() + " ya había sido enviado."
+                );
+            } else {
+                log.error("Conflicto guardando requerimiento. ClinicaId={}", clinicaId, e);
+                ra.addFlashAttribute("msgError", "No se pudo guardar el requerimiento.");
+            }
+        } catch (Exception e) {
+            log.error("Error enviando requerimiento. ClinicaId={}", clinicaId, e);
+            ra.addFlashAttribute("msgError", "No se pudo completar el requerimiento.");
+        }
+        return redirectPorTipo(TipoFarmacia.INTERNA);
+    }
+
+    @GetMapping("/interna/requerimientos/{numero}")
+    @ResponseBody
+    public ResponseEntity<InventarioRequerimientoService.ResumenRequerimiento> resumenRequerimiento(
+            @PathVariable Long numero,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        return ResponseEntity.of(inventarioRequerimientoService.obtenerResumen(clinicaId, numero));
     }
 
     @PostMapping("/{id}/agregar-stock")
@@ -883,7 +958,12 @@ public class MedicamentoController {
 
         return encontrados.stream()
                 .limit(8)
-                .map(m -> new SugerenciaMedicamento(m.getId(), m.getNombre(), m.getPresentacion()))
+                .map(m -> new SugerenciaMedicamento(
+                        m.getId(),
+                        m.getNombre(),
+                        m.getPresentacion(),
+                        m.getStockActual() != null ? m.getStockActual() : 0
+                ))
                 .toList();
     }
 
@@ -891,11 +971,53 @@ public class MedicamentoController {
         public Long id;
         public String nombre;
         public String presentacion;
+        public Integer stockActual;
 
-        public SugerenciaMedicamento(Long id, String nombre, String presentacion) {
+        public SugerenciaMedicamento(Long id, String nombre, String presentacion, Integer stockActual) {
             this.id = id;
             this.nombre = nombre;
             this.presentacion = presentacion;
+            this.stockActual = stockActual;
+        }
+    }
+
+    public record HistorialEnvioView(
+            LocalDateTime fechaEnvio,
+            Long ordenId,
+            boolean requerimiento,
+            Long requerimientoNumero,
+            String medicamentoNombre,
+            String medicamentoPresentacion,
+            Integer cantidad,
+            String personaRecibe,
+            HistorialEnvioInventarioDestino destino
+    ) {
+        private static HistorialEnvioView desdeEnvio(HistorialEnvioInventario envio) {
+            return new HistorialEnvioView(
+                    envio.getFechaEnvio(),
+                    envio.getId(),
+                    false,
+                    null,
+                    envio.getMedicamentoNombre(),
+                    envio.getMedicamentoPresentacion(),
+                    envio.getCantidad(),
+                    envio.getPersonaRecibe(),
+                    envio.getDestino()
+            );
+        }
+
+        private static HistorialEnvioView desdeRequerimiento(InventarioRequerimiento requerimiento) {
+            return new HistorialEnvioView(
+                    requerimiento.getFechaEnvio(),
+                    requerimiento.getId(),
+                    true,
+                    requerimiento.getId(),
+                    "Requerimiento #" + requerimiento.getId(),
+                    "VARIOS",
+                    requerimiento.getCantidadTotal(),
+                    requerimiento.getPersonaRecibe(),
+                    requerimiento.getDestino()
+            );
         }
     }
 

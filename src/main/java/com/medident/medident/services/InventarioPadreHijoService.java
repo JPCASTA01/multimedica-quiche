@@ -68,28 +68,32 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("El usuario no pertenece a la clínica seleccionada.");
         }
 
-        HistorialEnvioInventario historial = switch (destino) {
-            case ENFERMERIA -> {
-                moverHaciaEnfermeria(clinicaId, parentMedicamentoId, cantidad);
-                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
-            }
-            case SALA_OPERACIONES -> {
-                moverHaciaSala(clinicaId, parentMedicamentoId, cantidad);
-                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
-            }
-            case USO_PACIENTE_INTERNO -> {
-                inventarioFisicoHijoService.moverDesdeFarmaciaGeneral(
-                        clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, cantidad);
-                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
-            }
-            case CARRITO_ROJO -> {
-                inventarioFisicoHijoService.moverDesdeFarmaciaGeneral(
-                        clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.CARRITO_ROJO, cantidad);
-                yield construirHistorial(clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
-            }
-        };
+        moverDesdeInternaSinHistorial(clinicaId, parentMedicamentoId, cantidad, destino);
+        HistorialEnvioInventario historial = construirHistorial(
+                clinicaId, parentMedicamentoId, cantidad, destino, recibeNormalizado, usuarioEnvio);
 
         return historialEnvioInventarioRepository.save(historial);
+    }
+
+    @Transactional
+    public void moverDesdeInternaSinHistorial(Long clinicaId,
+                                              Long parentMedicamentoId,
+                                              int cantidad,
+                                              HistorialEnvioInventarioDestino destino) {
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
+        }
+        if (destino == null) {
+            throw new IllegalArgumentException("Debes indicar el inventario destino.");
+        }
+        switch (destino) {
+            case ENFERMERIA -> moverHaciaEnfermeria(clinicaId, parentMedicamentoId, cantidad);
+            case SALA_OPERACIONES -> moverHaciaSala(clinicaId, parentMedicamentoId, cantidad);
+            case USO_PACIENTE_INTERNO -> inventarioFisicoHijoService.moverDesdeFarmaciaGeneral(
+                    clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, cantidad);
+            case CARRITO_ROJO -> inventarioFisicoHijoService.moverDesdeFarmaciaGeneral(
+                    clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.CARRITO_ROJO, cantidad);
+        }
     }
 
     @Transactional
@@ -98,7 +102,7 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
         }
 
-        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+        Medicamento parent = medicamentoRepository.findForUpdateByIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Farmacia General."));
 
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
@@ -142,7 +146,7 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
         }
 
-        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
+        Medicamento parent = medicamentoRepository.findForUpdateByIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre en Farmacia General."));
 
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {

@@ -91,6 +91,14 @@
             min-width:220px;
         }
 
+        .history-request-link{
+            color:#0b2a6f;
+            text-decoration:underline;
+            text-underline-offset:3px;
+            cursor:pointer;
+            font-weight:900;
+        }
+
         .empty-box{
             margin-top:14px;
             padding:20px;
@@ -99,6 +107,138 @@
             text-align:center;
             color:var(--muted);
             background:#fff;
+        }
+
+        .history-modal{
+            position:fixed;
+            inset:0;
+            z-index:2200;
+            display:none;
+            align-items:center;
+            justify-content:center;
+            padding:24px;
+        }
+
+        .history-modal.open{
+            display:flex;
+        }
+
+        .history-backdrop{
+            position:absolute;
+            inset:0;
+            background:rgba(15,23,42,.38);
+            backdrop-filter:blur(7px);
+            -webkit-backdrop-filter:blur(7px);
+        }
+
+        .history-dialog{
+            position:relative;
+            z-index:2;
+            width:min(860px, calc(100vw - 32px));
+            max-height:85vh;
+            display:flex;
+            flex-direction:column;
+            overflow:hidden;
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:18px;
+            box-shadow:0 18px 60px rgba(15,23,42,.22);
+            padding:18px;
+        }
+
+        .history-dialog h3{
+            margin:0;
+            font-size:23px;
+        }
+
+        .history-dialog-sub{
+            margin-top:5px;
+            color:var(--muted);
+        }
+
+        .history-dialog-scroll{
+            min-height:0;
+            overflow-y:auto;
+        }
+
+        .history-summary{
+            display:grid;
+            grid-template-columns:repeat(3, 1fr);
+            gap:10px;
+            margin-top:14px;
+        }
+
+        .history-summary-item{
+            padding:11px 12px;
+            border:1px solid var(--border);
+            border-radius:12px;
+            background:#f8fafc;
+        }
+
+        .history-summary-item small,
+        .history-summary-item strong{
+            display:block;
+        }
+
+        .history-summary-item small{
+            margin-bottom:4px;
+            color:var(--muted);
+        }
+
+        .history-detail-table{
+            width:100%;
+            min-width:600px;
+            border-collapse:collapse;
+        }
+
+        .history-detail-table th,
+        .history-detail-table td{
+            padding:11px 12px;
+            border-bottom:1px solid var(--border);
+            text-align:left;
+        }
+
+        .history-detail-wrap{
+            margin-top:14px;
+            border:1px solid var(--border);
+            border-radius:14px;
+            overflow-x:auto;
+        }
+
+        .history-modal-error{
+            display:none;
+            margin-top:14px;
+            padding:12px;
+            border:1px solid rgba(185,28,28,.2);
+            border-radius:12px;
+            background:#fef2f2;
+            color:#991b1b;
+            font-weight:700;
+        }
+
+        .history-modal-error.open{
+            display:block;
+        }
+
+        .btn-history-accept{
+            border:none;
+            background:#0b2a6f;
+            color:#fff;
+        }
+
+        @media (max-width: 700px){
+            .history-modal{
+                padding:12px;
+            }
+
+            .history-dialog{
+                width:calc(100vw - 24px);
+                max-height:90vh;
+            }
+
+            .history-summary{
+                grid-template-columns:1fr;
+            }
         }
     </style>
 
@@ -138,7 +278,20 @@
                 <tr th:each="item : ${historialEnvios}">
                     <td th:text="${#temporals.format(item.fechaEnvio, 'dd/MM/yyyy HH:mm')}">28/06/2026 20:30</td>
                     <td class="col-sep">|</td>
-                    <td class="td-name" th:text="${item.medicamentoNombre}">Enoxaparina 40mg</td>
+                    <td class="td-name">
+                        <a th:if="${item.requerimiento}"
+                           class="history-request-link"
+                           href="#"
+                           th:text="${item.medicamentoNombre}"
+                           th:attr="data-numero=${item.requerimientoNumero}"
+                           onclick="HistorialInv.openRequest(event, this)">
+                            Requerimiento #1
+                        </a>
+                        <span th:unless="${item.requerimiento}"
+                              th:text="${item.medicamentoNombre}">
+                            Enoxaparina 40mg
+                        </span>
+                    </td>
                     <td class="col-sep">|</td>
                     <td th:text="${item.medicamentoPresentacion != null && !#strings.isEmpty(item.medicamentoPresentacion) ? item.medicamentoPresentacion : '—'}">Ampollas</td>
                     <td class="col-sep">|</td>
@@ -157,6 +310,182 @@
             </table>
         </div>
     </div>
+
+    <div class="history-modal" id="historyRequestModal" aria-hidden="true">
+        <div class="history-backdrop" onclick="HistorialInv.closeRequest()"></div>
+        <div class="history-dialog" role="dialog" aria-modal="true" aria-labelledby="historyRequestTitle">
+            <h3 id="historyRequestTitle">Resumen del Requerimiento</h3>
+            <div class="history-dialog-sub" id="historyRequestSubtitle">Cargando información...</div>
+
+            <div class="history-dialog-scroll">
+                <div class="history-summary" id="historyRequestSummary" hidden>
+                    <div class="history-summary-item">
+                        <small>Inventario asignado</small>
+                        <strong id="historyRequestDestination">-</strong>
+                    </div>
+                    <div class="history-summary-item">
+                        <small>Persona encargada</small>
+                        <strong id="historyRequestPerson">-</strong>
+                    </div>
+                    <div class="history-summary-item">
+                        <small>Total de unidades</small>
+                        <strong id="historyRequestTotal">0</strong>
+                    </div>
+                    <div class="history-summary-item">
+                        <small>Fecha y hora</small>
+                        <strong id="historyRequestDate">-</strong>
+                    </div>
+                    <div class="history-summary-item">
+                        <small>Enviado por</small>
+                        <strong id="historyRequestUser">-</strong>
+                    </div>
+                </div>
+
+                <div class="history-detail-wrap" id="historyRequestItemsWrap" hidden>
+                    <table class="history-detail-table">
+                        <thead>
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>Presentación</th>
+                            <th>Cantidad</th>
+                        </tr>
+                        </thead>
+                        <tbody id="historyRequestItems"></tbody>
+                    </table>
+                </div>
+
+                <div class="history-modal-error" id="historyRequestError"></div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+                <button type="button" class="btn btn-history-accept" onclick="HistorialInv.closeRequest()">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const HistorialInv = (() => {
+            const modal = () => document.getElementById('historyRequestModal');
+            const summary = () => document.getElementById('historyRequestSummary');
+            const itemsWrap = () => document.getElementById('historyRequestItemsWrap');
+            const errorBox = () => document.getElementById('historyRequestError');
+            let lastTrigger = null;
+            let requestVersion = 0;
+
+            const destinationLabel = (value) => ({
+                ENFERMERIA: 'Enfermería',
+                SALA_OPERACIONES: 'Sala de Operaciones',
+                USO_PACIENTE_INTERNO: 'Uso de Paciente Interno',
+                CARRITO_ROJO: 'Carrito Rojo'
+            })[value] || value || '-';
+
+            const formatDate = (value) => {
+                if (!value) return '-';
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return value;
+                return new Intl.DateTimeFormat('es-GT', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).format(date);
+            };
+
+            const setError = (message) => {
+                errorBox().textContent = message || '';
+                errorBox().classList.toggle('open', Boolean(message));
+            };
+
+            const renderItems = (items) => {
+                const body = document.getElementById('historyRequestItems');
+                body.replaceChildren();
+                (items || []).forEach(item => {
+                    const row = document.createElement('tr');
+                    const name = document.createElement('td');
+                    name.textContent = item.nombre || 'Medicamento';
+                    const presentation = document.createElement('td');
+                    presentation.textContent = item.presentacion || '—';
+                    const quantity = document.createElement('td');
+                    quantity.textContent = String(item.cantidad ?? 0);
+                    row.append(name, presentation, quantity);
+                    body.appendChild(row);
+                });
+            };
+
+            const renderRequest = (data) => {
+                document.getElementById('historyRequestTitle').textContent =
+                    `Resumen del Requerimiento #${data.numero}`;
+                document.getElementById('historyRequestSubtitle').textContent =
+                    'Salida registrada desde Farmacia General.';
+                document.getElementById('historyRequestDestination').textContent =
+                    destinationLabel(data.destino);
+                document.getElementById('historyRequestPerson').textContent = data.personaRecibe || '-';
+                document.getElementById('historyRequestTotal').textContent = String(data.cantidadTotal ?? 0);
+                document.getElementById('historyRequestDate').textContent = formatDate(data.fechaEnvio);
+                document.getElementById('historyRequestUser').textContent = data.usernameEnvio || '-';
+                renderItems(data.items);
+                summary().hidden = false;
+                itemsWrap().hidden = false;
+                setError('');
+            };
+
+            const openRequest = async (event, trigger) => {
+                event?.preventDefault();
+                const numero = trigger?.getAttribute('data-numero');
+                if (!numero) return;
+                lastTrigger = trigger;
+                const version = ++requestVersion;
+                document.getElementById('historyRequestTitle').textContent =
+                    `Resumen del Requerimiento #${numero}`;
+                document.getElementById('historyRequestSubtitle').textContent = 'Cargando información...';
+                summary().hidden = true;
+                itemsWrap().hidden = true;
+                setError('');
+                modal().classList.add('open');
+                modal().setAttribute('aria-hidden', 'false');
+                try {
+                    const response = await fetch(
+                        `/medicamentos/interna/requerimientos/${encodeURIComponent(numero)}`,
+                        { headers: { Accept: 'application/json' } }
+                    );
+                    if (!response.ok) {
+                        throw new Error('No se encontró el requerimiento solicitado.');
+                    }
+                    const data = await response.json();
+                    if (version === requestVersion) {
+                        renderRequest(data);
+                    }
+                } catch (error) {
+                    if (version === requestVersion) {
+                        document.getElementById('historyRequestSubtitle').textContent =
+                            'No fue posible cargar el resumen.';
+                        setError(error.message || 'No se pudo cargar el requerimiento.');
+                    }
+                }
+            };
+
+            const closeRequest = () => {
+                requestVersion++;
+                modal().classList.remove('open');
+                modal().setAttribute('aria-hidden', 'true');
+                if (lastTrigger) {
+                    lastTrigger.focus();
+                }
+            };
+
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && modal().classList.contains('open')) {
+                    event.preventDefault();
+                    closeRequest();
+                }
+            });
+
+            return { openRequest, closeRequest };
+        })();
+    </script>
 
 </th:block>
 </html>

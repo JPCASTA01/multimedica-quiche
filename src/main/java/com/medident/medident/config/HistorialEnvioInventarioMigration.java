@@ -53,14 +53,26 @@ public class HistorialEnvioInventarioMigration implements ApplicationRunner {
                     END IF;
 
                     IF NOT EXISTS (
-                        SELECT 1 FROM information_schema.table_constraints
-                        WHERE table_schema = 'public'
-                          AND table_name = 'historial_envio_inventario'
-                          AND constraint_name = 'historial_envio_inventario_destino_check'
+                        SELECT 1
+                        FROM pg_constraint c
+                        JOIN pg_class t ON t.oid = c.conrelid
+                        JOIN pg_namespace n ON n.oid = t.relnamespace
+                        WHERE n.nspname = 'public'
+                          AND t.relname = 'historial_envio_inventario'
+                          AND c.conname = 'historial_envio_inventario_destino_check'
+                          AND pg_get_constraintdef(c.oid) LIKE '%USO_PACIENTE_INTERNO%'
                     ) THEN
                         ALTER TABLE public.historial_envio_inventario
+                            DROP CONSTRAINT IF EXISTS historial_envio_inventario_destino_check;
+
+                        ALTER TABLE public.historial_envio_inventario
                             ADD CONSTRAINT historial_envio_inventario_destino_check
-                            CHECK (destino IN ('ENFERMERIA', 'SALA_OPERACIONES'));
+                            CHECK (destino IN (
+                                'ENFERMERIA',
+                                'SALA_OPERACIONES',
+                                'USO_PACIENTE_INTERNO',
+                                'CARRITO_ROJO'
+                            ));
                     END IF;
                 END $$;
                 """;

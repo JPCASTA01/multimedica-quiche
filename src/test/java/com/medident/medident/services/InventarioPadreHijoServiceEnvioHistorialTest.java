@@ -61,6 +61,7 @@ class InventarioPadreHijoServiceEnvioHistorialTest {
         Usuario usuario = usuario("inventarios", clinica);
 
         when(medicamentoRepository.findByIdAndClinica_Id(55L, 8L)).thenReturn(Optional.of(parent));
+        when(medicamentoRepository.findForUpdateByIdAndClinicaId(55L, 8L)).thenReturn(Optional.of(parent));
         when(inventarioEnfermeriaItemRepository.findByParentMedicamentoIdAndMedicamento_Clinica_Id(55L, 8L))
                 .thenReturn(Optional.empty());
 
