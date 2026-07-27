@@ -3,38 +3,7 @@
       th:replace="~{layout/page :: page('Usuarios - Multimedica Quiche', 'Usuarios', 'usuarios', ~{::content})}">
 <body>
 
-<div th:fragment="content"
-     th:with="
-        errorMsg=${error},
-        isLimiteUsuarios=${errorMsg != null and (
-            #strings.containsIgnoreCase(errorMsg,'límite máximo de 15 usuarios')
-            or #strings.containsIgnoreCase(errorMsg,'limite maximo de 15 usuarios')
-            or #strings.containsIgnoreCase(errorMsg,'límite máximo de usuarios')
-            or #strings.containsIgnoreCase(errorMsg,'limite maximo de usuarios')
-        )}
-     ">
-
-    <div id="usuariosLimitModal"
-         class="md-modal"
-         th:classappend="${isLimiteUsuarios} ? ' is-open' : ''"
-         aria-hidden="true">
-        <div class="md-modal-backdrop"></div>
-        <div class="md-modal-card" role="dialog" aria-modal="true" aria-labelledby="usuariosLimitTitle">
-            <div class="md-modal-head">
-                <div id="usuariosLimitTitle" class="md-modal-title">Límite de usuarios alcanzado</div>
-                <div class="md-modal-subtitle">No se puede crear un nuevo usuario en este momento.</div>
-            </div>
-
-            <div class="md-modal-body"
-                 th:text="${errorMsg != null ? errorMsg : 'Se alcanzó el límite máximo de usuarios.'}">
-                Se alcanzó el límite máximo de usuarios.
-            </div>
-
-            <div class="md-modal-actions">
-                <button type="button" class="btn btn-primary" id="btnCerrarUsuariosLimit">Cerrar</button>
-            </div>
-        </div>
-    </div>
+<div th:fragment="content">
 
     <div th:replace="~{layout/ui :: cardPage(
             ${modo == 'editar'} ? 'Editar usuario' : 'Nuevo usuario',
@@ -51,9 +20,13 @@
 
         <div th:fragment="cardBody">
 
-            <div th:if="${error != null and !isLimiteUsuarios}" class="alert alert-error" th:text="${error}"></div>
+            <div th:if="${error != null}"
+                 class="alert alert-error"
+                 role="alert"
+                 th:text="${error}"></div>
 
-            <form th:object="${usuario}"
+            <form id="usuarioForm"
+                  th:object="${usuario}"
                   th:action="${usuario.id != null} ? @{|/usuarios/${usuario.id}|} : @{/usuarios}"
                   method="post"
                   enctype="multipart/form-data">
@@ -297,7 +270,11 @@
 
                 <div class="u-actions">
                     <a class="btn btn-back" th:href="@{/usuarios}">Cancelar</a>
-                    <button type="submit" class="btn btn-primary">
+                    <button id="guardarUsuarioBtn"
+                            type="submit"
+                            form="usuarioForm"
+                            class="btn btn-primary"
+                            th:attr="data-edit-mode=${modo == 'editar'},formnovalidate=${modo == 'editar'} ? 'formnovalidate' : null">
                         <span th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Crear usuario'">Guardar</span>
                     </button>
                 </div>
@@ -500,8 +477,12 @@
 
         .u-tile-check{
             position:absolute;
+            inset:0;
+            width:100%;
+            height:100%;
             opacity:0;
-            pointer-events:none;
+            cursor:pointer;
+            z-index:2;
         }
 
         .u-tile-inner{
@@ -566,64 +547,6 @@
             margin-top:18px;
         }
 
-        .md-modal{
-            position:fixed;
-            inset:0;
-            display:none;
-            z-index:9999;
-        }
-
-        .md-modal.is-open{
-            display:block;
-        }
-
-        .md-modal-backdrop{
-            position:absolute;
-            inset:0;
-            background:rgba(0,0,0,0.25);
-            backdrop-filter:blur(6px);
-        }
-
-        .md-modal-card{
-            position:relative;
-            width:min(520px, calc(100% - 32px));
-            margin:12vh auto 0 auto;
-            background:#fff;
-            border-radius:16px;
-            border:1px solid rgba(0,0,0,0.08);
-            box-shadow:0 18px 40px rgba(0,0,0,0.12);
-            padding:16px;
-        }
-
-        .md-modal-head{
-            display:flex;
-            justify-content:space-between;
-            align-items:flex-start;
-            gap:12px;
-        }
-
-        .md-modal-title{
-            font-size:1.15rem;
-            font-weight:800;
-        }
-
-        .md-modal-subtitle{
-            color:var(--muted);
-            margin-top:4px;
-        }
-
-        .md-modal-body{
-            padding:12px 0;
-            color:#111827;
-        }
-
-        .md-modal-actions{
-            display:flex;
-            justify-content:flex-end;
-            gap:10px;
-            padding-top:8px;
-        }
-
         .u-modules-layout{
             display:grid;
             grid-template-columns:1fr;
@@ -646,8 +569,12 @@
 
         .u-submodule-check{
             position:absolute;
+            inset:0;
+            width:100%;
+            height:100%;
             opacity:0;
-            pointer-events:none;
+            cursor:pointer;
+            z-index:2;
         }
 
         .u-submodule-panel{
@@ -828,14 +755,14 @@
             const tiles = document.getElementById('modulosTiles');
             const modulesWrap = document.getElementById('modulosPermisosWrap');
             const permisosSection = document.getElementById('permisosSection');
-            const btnCerrarUsuariosLimit = document.getElementById('btnCerrarUsuariosLimit');
-            const usuariosLimitModal = document.getElementById('usuariosLimitModal');
             const moduleChecks = Array.from(document.querySelectorAll('.u-tile-check[data-module-name]'));
             const submodules = Array.from(document.querySelectorAll('.u-submodule-check[data-submodule-parent]'));
             const submodulePanels = Array.from(document.querySelectorAll('[data-submodule-group]'));
             const moduloInicialSelect = document.getElementById('moduloInicialSelect');
             const activoSwitchCard = document.getElementById('activoSwitchCard');
             const activoSwitchInput = document.getElementById('activoSwitchInput');
+            const usuarioForm = document.getElementById('usuarioForm');
+            const guardarUsuarioBtn = document.getElementById('guardarUsuarioBtn');
 
             function getModuleCheck(moduleName){
                 return moduleChecks.find(cb => cb.dataset.moduleName === moduleName) || null;
@@ -925,12 +852,6 @@
                         syncPanels();
                     });
 
-                    tile.addEventListener('click', (e) => {
-                        if (e.target.tagName === 'INPUT') return;
-                        e.preventDefault();
-                        cb.checked = !cb.checked;
-                        cb.dispatchEvent(new Event('change', { bubbles: true }));
-                    });
                 });
             }
 
@@ -947,15 +868,6 @@
                         syncPanels();
                     });
 
-                    const card = cb.closest('.u-submodule-switch');
-                    if (card) {
-                        card.addEventListener('click', (e) => {
-                            if (e.target.tagName === 'INPUT') return;
-                            e.preventDefault();
-                            cb.checked = !cb.checked;
-                            cb.dispatchEvent(new Event('change', { bubbles: true }));
-                        });
-                    }
                 });
 
                 syncPanels();
@@ -994,11 +906,14 @@
                 syncPanels();
             }
 
-            if (btnCerrarUsuariosLimit && usuariosLimitModal) {
-                btnCerrarUsuariosLimit.addEventListener('click', function () {
-                    usuariosLimitModal.classList.remove('is-open');
+            if (usuarioForm && guardarUsuarioBtn && guardarUsuarioBtn.dataset.editMode === 'true') {
+                guardarUsuarioBtn.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    guardarUsuarioBtn.disabled = true;
+                    HTMLFormElement.prototype.submit.call(usuarioForm);
                 });
             }
+
         })();
     </script>
 

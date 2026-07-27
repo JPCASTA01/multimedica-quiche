@@ -7,6 +7,8 @@ import com.medident.medident.repositories.ClinicaRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.repositories.UsuarioTurno24HorasRepository;
 import com.medident.medident.services.RegistroActividadService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
@@ -32,6 +34,7 @@ import java.util.stream.Collectors;
 @RequestMapping("/usuarios")
 public class UsuarioController {
 
+    private static final Logger log = LoggerFactory.getLogger(UsuarioController.class);
     private static final long MAX_USUARIOS = 20L;
     private static final Path UPLOAD_DIR = Paths.get("uploads", "perfiles");
 
@@ -199,6 +202,11 @@ public class UsuarioController {
         return "usuarios/form";
     }
 
+    @GetMapping("/{id}")
+    public String redirigirAEdicion(@PathVariable Long id) {
+        return "redirect:/usuarios/" + id + "/editar";
+    }
+
     @PostMapping("/{id}")
     public String actualizar(@PathVariable Long id,
                              @ModelAttribute("usuario") Usuario form,
@@ -214,7 +222,9 @@ public class UsuarioController {
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
         if (!StringUtils.hasText(form.getRol())) {
-            model.addAttribute("error", "El rol es obligatorio (ej: ADMIN, FARMACIA, RECEPCION).");
+            String error = "El rol es obligatorio (ej: ADMIN, FARMACIA, RECEPCION).";
+            registrarRechazoActualizacion(id, error, authentication);
+            model.addAttribute("error", error);
             model.addAttribute("usuario", form);
             cargarCatalogos(model);
             model.addAttribute("modo", "editar");
@@ -222,6 +232,12 @@ public class UsuarioController {
         }
 
         String rol = form.getRol().trim().toUpperCase();
+        log.info(
+                "Actualización de usuario recibida. usuarioId={}, rol={}, modulos={}",
+                id,
+                rol,
+                form.getModulosHabilitados()
+        );
 
         usuario.setNombreCompleto(form.getNombreCompleto());
         usuario.setUsername(form.getUsername());
@@ -242,7 +258,9 @@ public class UsuarioController {
 
             Set<ModuloSistema> mods = usuario.getModulosHabilitados();
             if (mods == null || mods.isEmpty()) {
-                model.addAttribute("error", "Debes seleccionar al menos 1 módulo habilitado para este usuario.");
+                String error = "Debes seleccionar al menos 1 módulo habilitado para este usuario.";
+                registrarRechazoActualizacion(id, error, authentication);
+                model.addAttribute("error", error);
                 model.addAttribute("usuario", usuario);
                 cargarCatalogos(model);
                 model.addAttribute("modo", "editar");
@@ -251,6 +269,7 @@ public class UsuarioController {
 
             String errorInventario = validarPermisosInventario(usuario);
             if (errorInventario != null) {
+                registrarRechazoActualizacion(id, errorInventario, authentication);
                 model.addAttribute("error", errorInventario);
                 model.addAttribute("usuario", usuario);
                 cargarCatalogos(model);
@@ -260,6 +279,7 @@ public class UsuarioController {
 
             String errorModuloInicial = validarModuloInicial(usuario, true);
             if (errorModuloInicial != null) {
+                registrarRechazoActualizacion(id, errorModuloInicial, authentication);
                 model.addAttribute("error", errorModuloInicial);
                 model.addAttribute("usuario", usuario);
                 cargarCatalogos(model);
@@ -269,6 +289,7 @@ public class UsuarioController {
         } else {
             String errorModuloInicial = validarModuloInicial(usuario, false);
             if (errorModuloInicial != null) {
+                registrarRechazoActualizacion(id, errorModuloInicial, authentication);
                 model.addAttribute("error", errorModuloInicial);
                 model.addAttribute("usuario", usuario);
                 cargarCatalogos(model);
@@ -293,6 +314,7 @@ public class UsuarioController {
                 usuario.setFotoPerfilUrl(fotoUrl);
             }
         } catch (IOException e) {
+            registrarRechazoActualizacion(id, "No se pudo guardar la foto de perfil.", authentication);
             model.addAttribute("error", "No se pudo guardar la foto de perfil.");
             model.addAttribute("usuario", usuario);
             cargarCatalogos(model);
@@ -316,6 +338,24 @@ public class UsuarioController {
 
         ra.addFlashAttribute("ok", "Usuario actualizado correctamente.");
         return "redirect:/usuarios";
+    }
+
+    private void registrarRechazoActualizacion(Long usuarioId, String motivo, Authentication authentication) {
+        log.warn("Actualización de usuario rechazada. usuarioId={}, motivo={}", usuarioId, motivo);
+        try {
+            registroActividadService.registrar(
+                    obtenerUsuarioActual(authentication),
+                    RegistroActividadService.MODULO_USUARIOS,
+                    RegistroActividadService.ACCION_EDITAR,
+                    "USUARIO",
+                    usuarioId,
+                    "No se actualizaron los permisos o datos del usuario. Motivo: " + motivo,
+                    RegistroActividadService.RESULTADO_ERROR,
+                    null
+            );
+        } catch (RuntimeException ex) {
+            log.error("No se pudo auditar el rechazo de actualización del usuarioId={}", usuarioId, ex);
+        }
     }
 
     @GetMapping("/{id}/horarios")

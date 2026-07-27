@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import java.util.LinkedHashSet;
@@ -22,6 +24,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UsuarioControllerPermisosJerarquicosTest {
 
@@ -173,6 +178,42 @@ class UsuarioControllerPermisosJerarquicosTest {
         assertThat(captor.getValue().getModulosHabilitados())
                 .containsExactlyInAnyOrder(ModuloSistema.PACIENTES, ModuloSistema.CITAS);
         assertThat(captor.getValue().getModuloInicial()).isEqualTo(ModuloSistema.PACIENTES);
+    }
+
+    @Test
+    void formularioHttpGuardaPermisosExactosDeJocastan() throws Exception {
+        Usuario persistido = baseUsuario();
+        persistido.setUsername("JOCASTAN");
+        persistido.setRol("FARMACIA");
+        persistido.setModuloInicial(ModuloSistema.FARMACIA);
+        persistido.setModulosHabilitados(new LinkedHashSet<>(java.util.Set.of(ModuloSistema.FARMACIA)));
+        when(usuarioRepository.findById(6L)).thenReturn(Optional.of(persistido));
+
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        mockMvc.perform(multipart("/usuarios/{id}", 6L)
+                        .param("nombreCompleto", "JOCASTAN")
+                        .param("username", "JOCASTAN")
+                        .param("rol", "FARMACIA")
+                        .param("activo", "true")
+                        .param("moduloInicial", "FARMACIA")
+                        .param(
+                                "modulosHabilitados",
+                                "PACIENTES",
+                                "INVENTARIO_GENERAL",
+                                "INV_FARMACIA_INTERNA"
+                        ))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios"));
+
+        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(captor.capture());
+        assertThat(captor.getValue().getModulosHabilitados())
+                .containsExactlyInAnyOrder(
+                        ModuloSistema.PACIENTES,
+                        ModuloSistema.INVENTARIO_GENERAL,
+                        ModuloSistema.INV_FARMACIA_INTERNA
+                );
     }
 
     private Usuario baseUsuario() {
