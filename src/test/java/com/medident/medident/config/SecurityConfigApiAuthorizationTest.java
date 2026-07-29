@@ -230,6 +230,31 @@ class SecurityConfigApiAuthorizationTest {
                 .andExpect(redirectedUrl("/inicio"));
     }
 
+    @Test
+    void trasladoCuentaPermiteGastosMedicosYExigeCsrf() throws Exception {
+        var usuarioGastosMedicos = user("gastos-medicos")
+                .authorities(new SimpleGrantedAuthority("MOD_GASTOS_MEDICOS"));
+        var usuarioSinPermiso = user("citas")
+                .authorities(new SimpleGrantedAuthority("MOD_CITAS"));
+
+        mockMvc.perform(post("/gastos-medicos/habitaciones/101/trasladar")
+                        .with(usuarioGastosMedicos)
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+
+        mockMvc.perform(post("/gastos-medicos/habitaciones/101/trasladar")
+                        .with(usuarioSinPermiso)
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+
+        mockMvc.perform(post("/gastos-medicos/habitaciones/101/trasladar")
+                        .with(usuarioGastosMedicos))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
     @RestController
     @RequestMapping
     public static class TestApiController {

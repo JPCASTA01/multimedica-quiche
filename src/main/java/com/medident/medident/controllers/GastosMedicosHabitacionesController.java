@@ -56,6 +56,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.Optional;
 
 @Controller
@@ -126,8 +127,11 @@ public class GastosMedicosHabitacionesController {
     public String lista(@RequestParam(value = "fecha", required = false) String fechaStr, Model model) {
         List<GmHabitacion> habitaciones = new ArrayList<>(habitacionService.listar());
         habitaciones.sort(compararHabitacionesPorNombre());
+        List<GmHabitacion> habitacionesDisponibles = new ArrayList<>(habitacionService.listarDisponibles());
+        habitacionesDisponibles.sort(compararHabitacionesPorNombre());
 
         model.addAttribute("habitaciones", habitaciones);
+        model.addAttribute("habitacionesDisponibles", habitacionesDisponibles);
         model.addAttribute("esAdmin", usuarioActualEsAdmin());
         bindResumenGeneralDia(model, fechaStr);
         return VIEWS_BASE + "/lista";
@@ -1816,6 +1820,64 @@ public class GastosMedicosHabitacionesController {
         return "redirect:/gastos-medicos/habitaciones";
     }
 
+    @PostMapping("/{id}/trasladar")
+    public String trasladarCuenta(@PathVariable Long id,
+                                  @RequestParam("destinoId") Long destinoId,
+                                  RedirectAttributes ra,
+                                  HttpSession session) {
+        try {
+            GmHabitacion origen = copyHabitacionGm(habitacionService.getOrThrow(id));
+            GmHabitacion destino = copyHabitacionGm(habitacionService.getOrThrow(destinoId));
+
+            habitacionService.trasladarCuenta(id, destinoId);
+            trasladarDatosTemporalesSesion(session, id, destinoId);
+
+            auditTrailService.registrarCambio(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "TRASLADAR_CUENTA",
+                    "GM_HABITACION",
+                    destinoId,
+                    AuditoriaHelper.labelGmHabitacion(habitacionService.getOrThrow(destinoId)),
+                    "Se traslad\u00f3 la cuenta activa entre habitaciones de Gastos M\u00e9dicos.",
+                    List.of(
+                            auditTrailService.cambioSimple(
+                                    "habitacionOrigen",
+                                    "Habitaci\u00f3n origen",
+                                    origen.getNombre(),
+                                    null,
+                                    "TRASLADO"
+                            ),
+                            auditTrailService.cambioSimple(
+                                    "habitacionDestino",
+                                    "Habitaci\u00f3n destino",
+                                    null,
+                                    destino.getNombre(),
+                                    "TRASLADO"
+                            )
+                    )
+            );
+
+            ra.addFlashAttribute(
+                    "success",
+                    "Cuenta trasladada de " + safe(origen.getNombre()) + " a " + safe(destino.getNombre()) + "."
+            );
+        } catch (Exception ex) {
+            auditTrailService.registrarError(
+                    "GASTOS MEDICOS",
+                    "HABITACIONES",
+                    "TRASLADAR_CUENTA",
+                    "GM_HABITACION",
+                    id,
+                    "Habitaci\u00f3n #" + id,
+                    "Fall\u00f3 el traslado de cuenta: " + safe(ex.getMessage()),
+                    null
+            );
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/gastos-medicos/habitaciones";
+    }
+
     @PostMapping("/{id}/nota-importante")
     public String guardarNotaImportante(@PathVariable Long id,
                                         @RequestParam(value = "notaImportante", required = false) String notaImportante,
@@ -1866,6 +1928,39 @@ public class GastosMedicosHabitacionesController {
     // =========================
     // HELPERS
     // =========================
+    private void trasladarDatosTemporalesSesion(HttpSession session, Long origenId, Long destinoId) {
+        trasladarAtributoSesion(session, pagosSessionKey(origenId), pagosSessionKey(destinoId));
+        trasladarAtributoSesion(session, resumenSessionKey(origenId), resumenSessionKey(destinoId));
+
+        String prefijoOrigen = IDEMPOTENCY_SESSION_KEY_PREFIX + origenId + "_";
+        String prefijoDestino = IDEMPOTENCY_SESSION_KEY_PREFIX + destinoId + "_";
+        List<String> nombres = Collections.list(session.getAttributeNames());
+
+        for (String nombre : nombres) {
+            if (nombre.startsWith(prefijoDestino)) {
+                session.removeAttribute(nombre);
+            }
+        }
+        for (String nombre : nombres) {
+            if (!nombre.startsWith(prefijoOrigen)) {
+                continue;
+            }
+            Object valor = session.getAttribute(nombre);
+            String sufijo = nombre.substring(prefijoOrigen.length());
+            session.setAttribute(prefijoDestino + sufijo, valor);
+            session.removeAttribute(nombre);
+        }
+    }
+
+    private void trasladarAtributoSesion(HttpSession session, String origenKey, String destinoKey) {
+        Object valor = session.getAttribute(origenKey);
+        session.removeAttribute(destinoKey);
+        if (valor != null) {
+            session.setAttribute(destinoKey, valor);
+        }
+        session.removeAttribute(origenKey);
+    }
+
     private GmHabitacion copyHabitacionGm(GmHabitacion source) {
         try {
             return objectMapper.readValue(objectMapper.writeValueAsString(source), GmHabitacion.class);

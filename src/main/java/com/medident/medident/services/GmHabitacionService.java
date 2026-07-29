@@ -1,6 +1,7 @@
 package com.medident.medident.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.CalProcedimientoRepository;
 import com.medident.medident.repositories.GmHabitacionStoreRepository;
@@ -11,8 +12,10 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -353,6 +356,62 @@ public class GmHabitacionService {
         h.limpiarCuentaCompleta();
         safeRecalcular(h, "limpiarHabitacionSinDevolverStock");
         persist(h);
+    }
+
+    @Transactional
+    public synchronized void trasladarCuenta(Long origenId, Long destinoId) {
+        if (origenId == null || destinoId == null) {
+            throw new IllegalArgumentException("Debes seleccionar una habitaci\u00f3n de origen y una de destino.");
+        }
+        if (Objects.equals(origenId, destinoId)) {
+            throw new IllegalArgumentException("La habitaci\u00f3n de destino debe ser diferente a la habitaci\u00f3n actual.");
+        }
+
+        GmHabitacion origen = getOrThrow(origenId);
+        GmHabitacion destino = getOrThrow(destinoId);
+
+        if (origen.getEstado() != GmHabitacion.Estado.OCUPADA) {
+            throw new IllegalStateException("La habitaci\u00f3n de origen ya no tiene una cuenta ocupada para trasladar.");
+        }
+        if (destino.getEstado() != GmHabitacion.Estado.DISPONIBLE) {
+            throw new IllegalStateException("La habitaci\u00f3n seleccionada ya no est\u00e1 disponible.");
+        }
+
+        GmHabitacion origenAntes = deepCopyStrict(origen);
+        GmHabitacion destinoAntes = deepCopyStrict(destino);
+
+        try {
+            GmHabitacion cuentaTrasladada = deepCopyStrict(origen);
+            cuentaTrasladada.setId(destino.getId());
+            cuentaTrasladada.setNombre(destino.getNombre());
+            cuentaTrasladada.setMostrarBotonEliminarEnLista(destino.isMostrarBotonEliminarEnLista());
+
+            origen.limpiarCuentaCompleta();
+            safeRecalcular(origen, "trasladarCuentaOrigen");
+            safeRecalcular(cuentaTrasladada, "trasladarCuentaDestino");
+
+            db.put(origenId, origen);
+            db.put(destinoId, cuentaTrasladada);
+
+            persist(origen);
+            persist(cuentaTrasladada);
+
+            List<CalProcedimiento> procedimientosFuturos =
+                    calProcedimientoRepository.findByHabitacionIdAndFechaHoraGreaterThanEqualOrderByFechaHoraAsc(
+                            origenId,
+                            LocalDateTime.now()
+                    );
+            for (CalProcedimiento procedimiento : procedimientosFuturos) {
+                procedimiento.setHabitacionId(destinoId);
+            }
+            if (!procedimientosFuturos.isEmpty()) {
+                calProcedimientoRepository.saveAll(procedimientosFuturos);
+            }
+        } catch (RuntimeException ex) {
+            db.put(origenId, origenAntes);
+            db.put(destinoId, destinoAntes);
+            throw ex;
+        }
     }
 
     private void devolverStockFarmaciaHabitacion(GmHabitacion h) {
@@ -1679,6 +1738,17 @@ public class GmHabitacionService {
             if (h.getCargosExtras() != null) x.getCargosExtras().addAll(h.getCargosExtras());
             safeRecalcular(x, "deepCopy");
             return x;
+        }
+    }
+
+    private GmHabitacion deepCopyStrict(GmHabitacion h) {
+        try {
+            String json = objectMapper.writeValueAsString(h);
+            return objectMapper.copy()
+                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                    .readValue(json, GmHabitacion.class);
+        } catch (Exception ex) {
+            throw new IllegalStateException("No se pudo preparar la cuenta completa para el traslado.", ex);
         }
     }
 
