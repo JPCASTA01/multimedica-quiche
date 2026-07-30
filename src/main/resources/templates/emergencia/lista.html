@@ -185,11 +185,13 @@
 
         .gm-room-head-right{
             display:flex;
+            flex-direction:column;
             align-items:center;
             gap:8px;
-            position: relative;
+            position:absolute;
+            top:20px;
+            right:20px;
             z-index: 2;
-            flex: 0 0 auto;
         }
 
         .gm-circle-icon{
@@ -556,7 +558,7 @@
                     </div>
                 </div>
 
-                <div class="module-actions" th:if="${esAdmin}">
+                <div class="module-actions">
                     <a class="btn gm-btn-new-room" th:href="@{/emergencia/nueva}">+ Nueva Habitación</a>
                 </div>
             </div>
@@ -578,30 +580,9 @@
                                     <h2 class="gm-room-title" th:text="${h.nombre}">EMERGENCIA 001</h2>
                                 </div>
                                 <div class="gm-room-head-right">
-                                    <button type="button"
-                                            class="gm-circle-icon gm-note-circle js-em-note-edit"
-                                            title="Agregar nota"
-                                            aria-label="Agregar nota"
-                                            th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note=${h.notaImportante != null and !#strings.isEmpty(h.notaImportante) ? '1' : '0'}">
-                                        &#128221;
-                                    </button>
-                                    <a class="gm-circle-icon gm-bed-circle"
-                                       th:if="${h.estado != null and h.estado.name() == 'OCUPADA'}"
-                                       th:href="@{|/emergencia/${h.id}#encamamiento|}"
-                                       title="Encamamiento"
-                                       aria-label="Encamamiento">
-                                        &#128719;
-                                    </a>
-                                    <a class="gm-circle-icon gm-edit-circle"
-                                       th:if="${esAdmin}"
-                                       th:href="@{|/emergencia/${h.id}/editar|}"
-                                       title="Editar habitación"
-                                       aria-label="Editar habitación">
-                                        ✎
-                                    </a>
                                     <form th:if="${h.mostrarBotonEliminarEnLista and esAdmin}"
                                           th:id="${'emDelRoomForm-' + h.id}"
-                                          th:action="@{|/emergencia/${h.id}/eliminar|}"
+                                          th:action="@{|/emergencia/${h.id}/eliminar-base|}"
                                           method="post"
                                           style="margin:0;">
                                         <button type="button"
@@ -613,12 +594,25 @@
                                             X
                                         </button>
                                     </form>
+                                    <a class="gm-circle-icon gm-edit-circle"
+                                       th:href="@{|/emergencia/${h.id}/editar|}"
+                                       title="Editar habitación"
+                                       aria-label="Editar habitación">
+                                        ✎
+                                    </a>
+                                    <a class="gm-circle-icon gm-bed-circle"
+                                       th:if="${h.estado != null and h.estado.name() == 'OCUPADA'}"
+                                       th:href="@{|/emergencia/${h.id}#encamamiento|}"
+                                       title="Trasladar cuenta"
+                                       aria-label="Trasladar cuenta">
+                                        &#128719;
+                                    </a>
                                     <button type="button"
-                                            th:if="${h.mostrarBotonEliminarEnLista and !esAdmin}"
-                                            class="gm-circle-icon gm-delete-circle js-em-admin-only"
-                                            title="Eliminar habitación"
-                                            aria-label="Eliminar habitación">
-                                        X
+                                            class="gm-circle-icon gm-note-circle js-em-note-edit"
+                                            title="Agregar nota"
+                                            aria-label="Agregar nota"
+                                            th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note=${h.notaImportante != null and !#strings.isEmpty(h.notaImportante) ? '1' : '0'}">
+                                        &#128221;
                                     </button>
                                 </div>
                             </div>

@@ -170,7 +170,7 @@ class SecurityConfigApiAuthorizationTest {
     }
 
     @Test
-    void configuracionBaseHabitacionesRequiereAdmin() throws Exception {
+    void configuracionBasePermiteModuloPeroEliminarRequiereAdmin() throws Exception {
         var usuarioEmergencia = user("emergencia")
                 .authorities(new SimpleGrantedAuthority("MOD_EMERGENCIA_247"));
         var usuarioGastosMedicos = user("gastos-medicos")
@@ -180,27 +180,37 @@ class SecurityConfigApiAuthorizationTest {
 
         mockMvc.perform(get("/emergencia/nueva").with(usuarioEmergencia))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/acceso-denegado"));
+                .andExpect(redirectedUrl("/inicio"));
         mockMvc.perform(post("/emergencia/nueva").with(usuarioEmergencia).with(csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/acceso-denegado"));
+                .andExpect(redirectedUrl("/inicio"));
         mockMvc.perform(get("/emergencia/1/editar").with(usuarioEmergencia))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/acceso-denegado"));
+                .andExpect(redirectedUrl("/inicio"));
         mockMvc.perform(post("/emergencia/habitaciones").with(usuarioEmergencia).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(post("/emergencia/1/eliminar-base").with(usuarioEmergencia).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/acceso-denegado"));
 
         mockMvc.perform(get("/gastos-medicos/habitaciones/nueva").with(usuarioGastosMedicos))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/acceso-denegado"));
+                .andExpect(redirectedUrl("/inicio"));
         mockMvc.perform(get("/gastos-medicos/habitaciones/1/editar").with(usuarioGastosMedicos))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/acceso-denegado"));
+                .andExpect(redirectedUrl("/inicio"));
         mockMvc.perform(post("/gastos-medicos/habitaciones").with(usuarioGastosMedicos).with(csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/acceso-denegado"));
+                .andExpect(redirectedUrl("/inicio"));
         mockMvc.perform(post("/gastos-medicos/habitaciones/1/eliminar-base").with(usuarioGastosMedicos).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+
+        mockMvc.perform(get("/emergencia/nueva").with(usuarioGastosMedicos))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(get("/gastos-medicos/habitaciones/nueva").with(usuarioEmergencia))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/acceso-denegado"));
 
@@ -226,6 +236,9 @@ class SecurityConfigApiAuthorizationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/inicio"));
         mockMvc.perform(post("/gastos-medicos/habitaciones/1/eliminar-base").with(admin).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(post("/emergencia/1/eliminar-base").with(admin).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/inicio"));
     }

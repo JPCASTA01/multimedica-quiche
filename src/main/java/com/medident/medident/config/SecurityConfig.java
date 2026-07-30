@@ -533,21 +533,33 @@ public class SecurityConfig {
                         .requestMatchers("/contabilidad/**").hasAuthority("ROLE_ADMIN")
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/emergencia/nueva",
-                                "/emergencia/*/editar",
                                 "/gastos-medicos/habitaciones/nueva",
                                 "/gastos-medicos/habitaciones/*/editar"
+                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/emergencia/nueva",
+                                "/emergencia/*/editar"
+                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/gastos-medicos/habitaciones/*/eliminar",
+                                "/gastos-medicos/habitaciones/*/eliminar-base",
+                                "/emergencia/*/eliminar",
+                                "/emergencia/*/eliminar-base"
                         ).hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/gastos-medicos/habitaciones",
+                                "/gastos-medicos/habitaciones/"
+                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/emergencia",
                                 "/emergencia/",
                                 "/emergencia/nueva",
-                                "/emergencia/habitaciones",
-                                "/gastos-medicos/habitaciones",
-                                "/gastos-medicos/habitaciones/",
-                                "/gastos-medicos/habitaciones/*/eliminar-base"
-                        ).hasAuthority("ROLE_ADMIN")
+                                "/emergencia/habitaciones"
+                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
                         .requestMatchers("/general").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")

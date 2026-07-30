@@ -189,6 +189,7 @@ public class GastosMedicosHabitacionesController {
     public String nueva(Model model) {
         model.addAttribute("modo", "nuevo");
         model.addAttribute("habitacion", new GmHabitacion());
+        model.addAttribute("esAdmin", usuarioActualEsAdmin());
         return VIEWS_BASE + "/form";
     }
 
@@ -196,6 +197,7 @@ public class GastosMedicosHabitacionesController {
     public String editar(@PathVariable Long id, Model model) {
         model.addAttribute("modo", "editar");
         model.addAttribute("habitacion", habitacionService.getOrThrow(id));
+        model.addAttribute("esAdmin", usuarioActualEsAdmin());
         return VIEWS_BASE + "/form";
     }
 
@@ -205,16 +207,19 @@ public class GastosMedicosHabitacionesController {
     @PostMapping
     public String guardarBase(
             @RequestParam(required = false) Long id,
-            @RequestParam(required = false) String nombre,
-            @RequestParam(required = false, defaultValue = "false") boolean mostrarBotonEliminarEnLista,
+            @RequestParam(required = false) String aliasHabitacion,
+            @RequestParam(required = false) Boolean mostrarBotonEliminarEnLista,
             RedirectAttributes ra
     ) {
         try {
-            String n = trimOrNull(nombre);
+            String alias = trimOrNull(aliasHabitacion);
+            Boolean permitirEliminar = usuarioActualEsAdmin()
+                    ? Boolean.TRUE.equals(mostrarBotonEliminarEnLista)
+                    : null;
 
             if (id != null) {
                 GmHabitacion anterior = copyHabitacionGm(habitacionService.getOrThrow(id));
-                habitacionService.actualizar(id, n, mostrarBotonEliminarEnLista);
+                habitacionService.actualizar(id, alias, permitirEliminar);
                 GmHabitacion actualizada = copyHabitacionGm(habitacionService.getOrThrow(id));
                 auditTrailService.registrarCambio(
                         "GASTOS MEDICOS",
@@ -234,7 +239,7 @@ public class GastosMedicosHabitacionesController {
                 return "redirect:/gastos-medicos/habitaciones";
             }
 
-            habitacionService.crear(n, mostrarBotonEliminarEnLista);
+            habitacionService.crear(alias, Boolean.TRUE.equals(permitirEliminar));
             GmHabitacion creada = habitacionService.listar().stream()
                     .max(Comparator.comparing(GmHabitacion::getId))
                     .orElse(null);

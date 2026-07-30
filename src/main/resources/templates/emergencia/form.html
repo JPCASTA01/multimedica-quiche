@@ -78,7 +78,7 @@
                         Nueva área de emergencia
                     </h1>
                     <p class="page-subtitle">
-                        Define el nombre del área o cubículo de emergencia y el orden en que debe aparecer.
+                        Agrega un nombre opcional al espacio de Emergencia.
                     </p>
                 </div>
 
@@ -107,26 +107,20 @@
                         <div class="span2">
                             <label>Nombre</label>
                             <input type="text"
-                                   name="nombre"
-                                   maxlength="80"
-                                   placeholder="Ej: Emergencia 1 / Cubículo A"
-                                   th:value="${habitacion.nombre}"
-                                   required>
-                        </div>
-
-                        <div>
-                            <label>Orden visual</label>
-                            <input type="number"
-                                   name="orden"
-                                   min="0"
-                                   step="1"
-                                   placeholder="Ej: 1"
-                                   th:value="${habitacion.orden != null ? habitacion.orden : habitacion.id}"
-                                   required>
+                                   name="aliasHabitacion"
+                                   maxlength="50"
+                                   placeholder="Ej: Shock"
+                                   th:value="${habitacion.aliasHabitacion}">
+                            <small class="small-note"
+                                   th:text="${modo == 'editar'
+                                     ? 'Se agregará al correlativo Emergencia No.' + habitacion.numeroHabitacion + '.'
+                                     : 'Se agregará al correlativo que el sistema asigne al guardar.'}">
+                                Se agregará al correlativo de Emergencia.
+                            </small>
                         </div>
                     </div>
 
-                    <div class="gm-switch-card">
+                    <div class="gm-switch-card" th:if="${esAdmin}">
                         <div>
                             <p class="gm-switch-title">Mostrar botón X para eliminar en lista</p>
                             <p class="gm-switch-sub">Úsalo solo para pruebas. La eliminación seguirá restringida a ADMIN.</p>

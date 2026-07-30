@@ -59,8 +59,8 @@ class GmHabitacionTrasladoServiceTest {
                 salaRepository,
                 inventarioFisicoHijoService
         );
-        service.crear("Habitacion 101", false);
-        service.crear("Habitacion 102", true);
+        service.crear("Origen", false);
+        service.crear("Destino", true);
     }
 
     @Test
@@ -104,7 +104,9 @@ class GmHabitacionTrasladoServiceTest {
         assertEquals(BigDecimal.ZERO, origenFinal.getTotalCuenta());
 
         assertEquals(102L, destinoFinal.getId());
-        assertEquals("Habitacion 102", destinoFinal.getNombre());
+        assertEquals("Habitación No.2 - Destino", destinoFinal.getNombre());
+        assertEquals(2, destinoFinal.getNumeroHabitacion());
+        assertEquals("Destino", destinoFinal.getAliasHabitacion());
         assertEquals(true, destinoFinal.isMostrarBotonEliminarEnLista());
         assertEquals(GmHabitacion.Estado.OCUPADA, destinoFinal.getEstado());
         assertEquals("Paciente Prueba", destinoFinal.getPacienteNombre());

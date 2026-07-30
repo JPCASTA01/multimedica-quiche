@@ -19,6 +19,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class GmHabitacionService {
@@ -39,6 +41,7 @@ public class GmHabitacionService {
     private final List<GmHabitacion> historicoFinalizadas = Collections.synchronizedList(new ArrayList<>());
 
     private final AtomicLong habitacionSeq = new AtomicLong(100);
+    private final AtomicLong numeroHabitacionSeq = new AtomicLong(0);
     private final AtomicLong farmaciaItemSeq = new AtomicLong(1);
     private final AtomicLong honorarioItemSeq = new AtomicLong(1);
     private final AtomicLong cargoExtraSeq = new AtomicLong(1);
@@ -49,6 +52,10 @@ public class GmHabitacionService {
     private static final String ORIGEN_SALA_OPERACIONES = "SALA_OPERACIONES";
     private static final String ORIGEN_USO_PACIENTE_INTERNO = "USO_PACIENTE_INTERNO";
     private static final String ORIGEN_CARRITO_ROJO = "CARRITO_ROJO";
+    private static final Pattern NOMBRE_HABITACION_LEGACY = Pattern.compile(
+            "^\\s*habitaci[oó]n\\s*(?:no\\.?\\s*)?\\d+\\s*(?:-\\s*(.*))?$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
 
     public GmHabitacionService(
             GmFarmaciaInternaService farmaciaInternaService,
@@ -104,6 +111,7 @@ public class GmHabitacionService {
         }
 
         habitacionSeq.set(maxId);
+        normalizarCorrelativosExistentes();
         farmaciaItemSeq.set(Math.max(1, maxFarmId + 1));
         honorarioItemSeq.set(Math.max(1, maxHonId + 1));
         cargoExtraSeq.set(Math.max(1, maxExtraId + 1));
@@ -269,6 +277,86 @@ public class GmHabitacionService {
         }
     }
 
+    private void normalizarCorrelativosExistentes() {
+        List<GmHabitacion> ordenadas = new ArrayList<>(db.values());
+        ordenadas.removeIf(Objects::isNull);
+        ordenadas.sort((a, b) -> {
+            Integer numeroA = extraerPrimerNumero(a.getNombre());
+            Integer numeroB = extraerPrimerNumero(b.getNombre());
+            if (numeroA != null && numeroB != null) {
+                int cmp = Integer.compare(numeroA, numeroB);
+                if (cmp != 0) return cmp;
+            } else if (numeroA != null) {
+                return -1;
+            } else if (numeroB != null) {
+                return 1;
+            }
+            int cmpNombre = Objects.toString(a.getNombre(), "")
+                    .compareToIgnoreCase(Objects.toString(b.getNombre(), ""));
+            if (cmpNombre != 0) return cmpNombre;
+            return Comparator.nullsLast(Long::compareTo).compare(a.getId(), b.getId());
+        });
+
+        int maxNumero = ordenadas.stream()
+                .map(GmHabitacion::getNumeroHabitacion)
+                .filter(Objects::nonNull)
+                .filter(numero -> numero > 0)
+                .max(Integer::compareTo)
+                .orElse(0);
+        boolean numeracionPrevia = maxNumero > 0;
+        int siguiente = numeracionPrevia ? maxNumero + 1 : 1;
+
+        for (GmHabitacion h : ordenadas) {
+            boolean cambio = false;
+            if (h.getNumeroHabitacion() == null) {
+                h.setNumeroHabitacion(siguiente++);
+                cambio = true;
+            }
+            if (h.getAliasHabitacion() == null) {
+                String alias = extraerAliasHabitacionLegacy(h.getNombre());
+                h.setAliasHabitacion(alias);
+                cambio = alias != null || cambio;
+            }
+            String nombreAnterior = h.getNombre();
+            actualizarNombreCanonico(h);
+            cambio = !Objects.equals(nombreAnterior, h.getNombre()) || cambio;
+            if (cambio) {
+                persist(h);
+            }
+            maxNumero = Math.max(maxNumero, h.getNumeroHabitacion());
+        }
+        numeroHabitacionSeq.set(maxNumero);
+    }
+
+    private static Integer extraerPrimerNumero(String valor) {
+        String limpio = Objects.toString(valor, "").trim();
+        String digitos = limpio.replaceAll("[^0-9]", "");
+        if (digitos.isBlank()) return null;
+        try {
+            return Integer.valueOf(digitos);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static String extraerAliasHabitacionLegacy(String nombre) {
+        String limpio = trimOrNull(nombre);
+        if (limpio == null) return null;
+        Matcher matcher = NOMBRE_HABITACION_LEGACY.matcher(limpio);
+        if (matcher.matches()) {
+            return trimOrNull(matcher.group(1));
+        }
+        return limpio;
+    }
+
+    private static void actualizarNombreCanonico(GmHabitacion h) {
+        if (h == null || h.getNumeroHabitacion() == null) return;
+        String base = "Habitación No." + h.getNumeroHabitacion();
+        String alias = trimOrNull(h.getAliasHabitacion());
+        h.setAliasHabitacion(alias);
+        h.setNombre(alias == null ? base : base + " - " + alias);
+    }
+
     // =========================
     // CRUD
     // =========================
@@ -288,15 +376,17 @@ public class GmHabitacionService {
         return out;
     }
 
-    public void crear(String nombre) {
-        crear(nombre, false);
+    public void crear(String aliasHabitacion) {
+        crear(aliasHabitacion, false);
     }
 
-    public void crear(String nombre, boolean mostrarBotonEliminarEnLista) {
+    public synchronized void crear(String aliasHabitacion, boolean mostrarBotonEliminarEnLista) {
         Long id = habitacionSeq.incrementAndGet();
         GmHabitacion h = new GmHabitacion();
         h.setId(id);
-        h.setNombre((nombre == null || nombre.isBlank()) ? ("Habitacion " + id) : nombre.trim());
+        h.setNumeroHabitacion(Math.toIntExact(numeroHabitacionSeq.incrementAndGet()));
+        h.setAliasHabitacion(aliasHabitacion);
+        actualizarNombreCanonico(h);
         h.setEstado(GmHabitacion.Estado.DISPONIBLE);
         h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
 
@@ -312,13 +402,14 @@ public class GmHabitacionService {
         persist(h);
     }
 
-    public void actualizar(Long id, String nombre) {
-        actualizar(id, nombre, null);
+    public void actualizar(Long id, String aliasHabitacion) {
+        actualizar(id, aliasHabitacion, null);
     }
 
-    public void actualizar(Long id, String nombre, Boolean mostrarBotonEliminarEnLista) {
+    public void actualizar(Long id, String aliasHabitacion, Boolean mostrarBotonEliminarEnLista) {
         GmHabitacion h = getOrThrow(id);
-        h.setNombre((nombre == null || nombre.isBlank()) ? h.getNombre() : nombre.trim());
+        h.setAliasHabitacion(aliasHabitacion);
+        actualizarNombreCanonico(h);
         if (mostrarBotonEliminarEnLista != null) {
             h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
         }
@@ -384,6 +475,8 @@ public class GmHabitacionService {
             GmHabitacion cuentaTrasladada = deepCopyStrict(origen);
             cuentaTrasladada.setId(destino.getId());
             cuentaTrasladada.setNombre(destino.getNombre());
+            cuentaTrasladada.setNumeroHabitacion(destino.getNumeroHabitacion());
+            cuentaTrasladada.setAliasHabitacion(destino.getAliasHabitacion());
             cuentaTrasladada.setMostrarBotonEliminarEnLista(destino.isMostrarBotonEliminarEnLista());
 
             origen.limpiarCuentaCompleta();

@@ -47,9 +47,14 @@ public class EmergenciaHabitacionService {
     private final Map<Long, EmHabitacion> db = new ConcurrentHashMap<>();
 
     private final AtomicLong habitacionSeq = new AtomicLong(1000);
+    private final AtomicLong numeroHabitacionSeq = new AtomicLong(0);
     private final AtomicLong itemSeq = new AtomicLong(1);
     private final AtomicLong creditoSeq = new AtomicLong(1);
     private final AtomicLong cargoExtraSeq = new AtomicLong(1);
+    private static final Pattern NOMBRE_EMERGENCIA_LEGACY = Pattern.compile(
+            "^\\s*emergencia\\s*(?:no\\.?\\s*)?\\d+\\s*(?:-\\s*(.*))?$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
 
     public EmergenciaHabitacionService(
             EmHabitacionStoreRepository storeRepo,
@@ -434,6 +439,7 @@ public class EmergenciaHabitacionService {
         }
 
         habitacionSeq.set(Math.max(1000, maxRealHabitacionId));
+        normalizarCorrelativosExistentes();
         itemSeq.set(Math.max(1, maxItemId + 1));
         creditoSeq.set(Math.max(1, maxCreditoSuffix + 1));
         cargoExtraSeq.set(Math.max(1, maxCargoExtraId + 1));
@@ -459,6 +465,71 @@ public class EmergenciaHabitacionService {
             if (it != null && it.getId() != null) m = Math.max(m, it.getId());
         }
         return m;
+    }
+
+    private void normalizarCorrelativosExistentes() {
+        List<EmHabitacion> ordenadas = new ArrayList<>();
+        for (EmHabitacion h : db.values()) {
+            if (h != null && h.getId() != null && h.getId() < CREDIT_BASE_ID) {
+                ordenadas.add(h);
+            }
+        }
+        ordenadas.sort(
+                Comparator.comparingInt(this::ordenVisualHabitacion)
+                        .thenComparing(EmHabitacion::getId)
+        );
+
+        int maxNumero = ordenadas.stream()
+                .map(EmHabitacion::getNumeroHabitacion)
+                .filter(Objects::nonNull)
+                .filter(numero -> numero > 0)
+                .max(Integer::compareTo)
+                .orElse(0);
+        boolean numeracionPrevia = maxNumero > 0;
+        int siguiente = numeracionPrevia ? maxNumero + 1 : 1;
+
+        for (EmHabitacion h : ordenadas) {
+            boolean cambio = false;
+            if (h.getNumeroHabitacion() == null) {
+                h.setNumeroHabitacion(siguiente++);
+                cambio = true;
+            }
+            if (h.getAliasHabitacion() == null) {
+                String alias = extraerAliasEmergenciaLegacy(h.getNombre());
+                h.setAliasHabitacion(alias);
+                cambio = alias != null || cambio;
+            }
+            if (!Objects.equals(h.getOrden(), h.getNumeroHabitacion())) {
+                h.setOrden(h.getNumeroHabitacion());
+                cambio = true;
+            }
+            String nombreAnterior = h.getNombre();
+            actualizarNombreCanonico(h);
+            cambio = !Objects.equals(nombreAnterior, h.getNombre()) || cambio;
+            if (cambio) {
+                persist(h);
+            }
+            maxNumero = Math.max(maxNumero, h.getNumeroHabitacion());
+        }
+        numeroHabitacionSeq.set(maxNumero);
+    }
+
+    private String extraerAliasEmergenciaLegacy(String nombre) {
+        String limpio = trimOrNull(nombre);
+        if (limpio == null) return null;
+        Matcher matcher = NOMBRE_EMERGENCIA_LEGACY.matcher(limpio);
+        if (matcher.matches()) {
+            return trimOrNull(matcher.group(1));
+        }
+        return limpio;
+    }
+
+    private void actualizarNombreCanonico(EmHabitacion h) {
+        if (h == null || h.getNumeroHabitacion() == null) return;
+        String base = "Emergencia No." + h.getNumeroHabitacion();
+        String alias = trimOrNull(h.getAliasHabitacion());
+        h.setAliasHabitacion(alias);
+        h.setNombre(alias == null ? base : base + " - " + alias);
     }
 
     public List<EmHabitacion> listar() {
@@ -494,26 +565,27 @@ public class EmergenciaHabitacionService {
     public EmHabitacion nuevaHabitacionVacia() {
         EmHabitacion h = new EmHabitacion();
         h.setEstado(EmHabitacion.Estado.DISPONIBLE);
-        h.setOrden(siguienteOrdenHabitacion());
         ensureCollections(h);
         safeRecalcular(h, "nuevaHabitacionVacia");
         return h;
     }
 
-    public void crear(String nombre) {
-        crear(nombre, null, false);
+    public void crear(String aliasHabitacion) {
+        crear(aliasHabitacion, null, false);
     }
 
-    public void crear(String nombre, Integer orden) {
-        crear(nombre, orden, false);
+    public void crear(String aliasHabitacion, Integer orden) {
+        crear(aliasHabitacion, orden, false);
     }
 
-    public void crear(String nombre, Integer orden, boolean mostrarBotonEliminarEnLista) {
+    public synchronized void crear(String aliasHabitacion, Integer orden, boolean mostrarBotonEliminarEnLista) {
         long id = habitacionSeq.incrementAndGet();
         EmHabitacion h = new EmHabitacion();
         h.setId(id);
-        h.setNombre(defaultNombre(nombre, id));
-        h.setOrden(normalizarOrden(orden) != null ? normalizarOrden(orden) : siguienteOrdenHabitacion());
+        h.setNumeroHabitacion(Math.toIntExact(numeroHabitacionSeq.incrementAndGet()));
+        h.setAliasHabitacion(aliasHabitacion);
+        h.setOrden(h.getNumeroHabitacion());
+        actualizarNombreCanonico(h);
         h.setEstado(EmHabitacion.Estado.DISPONIBLE);
         h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
         ensureCollections(h);
@@ -531,9 +603,10 @@ public class EmergenciaHabitacionService {
         return h;
     }
 
-    public void actualizarNombre(Long id, String nombre) {
+    public void actualizarNombre(Long id, String aliasHabitacion) {
         EmHabitacion h = getOrThrow(id);
-        h.setNombre(defaultNombre(nombre, h.getId()));
+        h.setAliasHabitacion(aliasHabitacion);
+        actualizarNombreCanonico(h);
         persist(h);
     }
 
@@ -541,16 +614,11 @@ public class EmergenciaHabitacionService {
         actualizarBase(id, nombre, orden, null);
     }
 
-    public void actualizarBase(Long id, String nombre, Integer orden, Boolean mostrarBotonEliminarEnLista) {
+    public void actualizarBase(Long id, String aliasHabitacion, Integer orden, Boolean mostrarBotonEliminarEnLista) {
         EmHabitacion h = getOrThrow(id);
-        h.setNombre(defaultNombre(nombre, h.getId()));
-
-        Integer ordenNormalizado = normalizarOrden(orden);
-        if (ordenNormalizado != null) {
-            h.setOrden(ordenNormalizado);
-        } else if (h.getOrden() == null) {
-            h.setOrden(ordenVisualHabitacion(h));
-        }
+        h.setAliasHabitacion(aliasHabitacion);
+        actualizarNombreCanonico(h);
+        h.setOrden(h.getNumeroHabitacion());
         if (mostrarBotonEliminarEnLista != null) {
             h.setMostrarBotonEliminarEnLista(mostrarBotonEliminarEnLista);
         }

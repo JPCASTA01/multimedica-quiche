@@ -139,16 +139,18 @@ public class EmergenciaHabitacionesController {
     public String nueva(Model model) {
         model.addAttribute("modo", "nuevo");
         model.addAttribute("habitacion", habitacionService.nuevaHabitacionVacia());
+        model.addAttribute("esAdmin", usuarioActualEsAdmin());
         return VIEWS_BASE + "/form";
     }
 
     @PostMapping("/nueva")
-    public String crear(@RequestParam(required = false) String nombre,
-                        @RequestParam(required = false) Integer orden,
-                        @RequestParam(required = false, defaultValue = "false") boolean mostrarBotonEliminarEnLista,
+    public String crear(@RequestParam(required = false) String aliasHabitacion,
+                        @RequestParam(required = false) Boolean mostrarBotonEliminarEnLista,
                         RedirectAttributes ra) {
         try {
-            habitacionService.crear(trimOrNull(nombre), orden, mostrarBotonEliminarEnLista);
+            boolean permitirEliminar = usuarioActualEsAdmin()
+                    && Boolean.TRUE.equals(mostrarBotonEliminarEnLista);
+            habitacionService.crear(trimOrNull(aliasHabitacion), null, permitirEliminar);
             EmHabitacion creada = habitacionService.listarHabitaciones().stream()
                     .max(Comparator.comparing(EmHabitacion::getId))
                     .orElse(null);
@@ -181,6 +183,7 @@ public class EmergenciaHabitacionesController {
         try {
             model.addAttribute("modo", "editar");
             model.addAttribute("habitacion", habitacionService.getOrThrow(id));
+            model.addAttribute("esAdmin", usuarioActualEsAdmin());
             return VIEWS_BASE + "/form";
         } catch (Exception ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -194,17 +197,19 @@ public class EmergenciaHabitacionesController {
     @PostMapping({"", "/habitaciones"})
     public String guardarBase(
             @RequestParam(required = false) Long id,
-            @RequestParam(required = false) String nombre,
-            @RequestParam(required = false) Integer orden,
-            @RequestParam(required = false, defaultValue = "false") boolean mostrarBotonEliminarEnLista,
+            @RequestParam(required = false) String aliasHabitacion,
+            @RequestParam(required = false) Boolean mostrarBotonEliminarEnLista,
             RedirectAttributes ra
     ) {
         try {
-            String n = trimOrNull(nombre);
+            String alias = trimOrNull(aliasHabitacion);
+            Boolean permitirEliminar = usuarioActualEsAdmin()
+                    ? Boolean.TRUE.equals(mostrarBotonEliminarEnLista)
+                    : null;
 
             if (id != null) {
                 EmHabitacion anterior = copyHabitacionEm(habitacionService.getOrThrow(id));
-                habitacionService.actualizarBase(id, n, orden, mostrarBotonEliminarEnLista);
+                habitacionService.actualizarBase(id, alias, null, permitirEliminar);
                 EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
                 auditTrailService.registrarCambio(
                         "EMERGENCIA",
@@ -224,7 +229,7 @@ public class EmergenciaHabitacionesController {
                 return "redirect:/emergencia";
             }
 
-            habitacionService.crear(n, orden, mostrarBotonEliminarEnLista);
+            habitacionService.crear(alias, null, Boolean.TRUE.equals(permitirEliminar));
             EmHabitacion creada = habitacionService.listarHabitaciones().stream()
                     .max(Comparator.comparing(EmHabitacion::getId))
                     .orElse(null);
@@ -1885,6 +1890,41 @@ public class EmergenciaHabitacionesController {
             }
         }
         return "redirect:/emergencia/" + id;
+    }
+
+    @PostMapping("/{id}/eliminar-base")
+    public String eliminarHabitacionBase(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
+        if (!usuarioActualEsAdmin()) {
+            ra.addFlashAttribute("error", "No es posible realizar esta acción sin Administrador.");
+            return "redirect:/emergencia";
+        }
+
+        try {
+            EmHabitacion anterior = copyHabitacionEm(habitacionService.getOrThrow(id));
+            habitacionService.eliminarSoloSiDisponible(id);
+            session.removeAttribute(pagosSessionKey(id));
+            session.removeAttribute(resumenSessionKey(id));
+            auditTrailService.registrarEliminacion(
+                    "EMERGENCIA",
+                    "HABITACIONES",
+                    "ELIMINAR_HABITACION_BASE",
+                    "EM_HABITACION",
+                    id,
+                    AuditoriaHelper.labelEmHabitacion(anterior),
+                    "Se eliminó la habitación del catálogo base de Emergencia.",
+                    List.of(auditTrailService.cambioSimple(
+                            "nombre",
+                            "Habitación",
+                            anterior.getNombre(),
+                            null,
+                            "ELIMINACION"
+                    ))
+            );
+            ra.addFlashAttribute("success", "Habitación eliminada de la lista.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/emergencia";
     }
 
     @PostMapping("/{id}/nota-importante")

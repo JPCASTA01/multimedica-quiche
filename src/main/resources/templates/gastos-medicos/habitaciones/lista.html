@@ -191,11 +191,13 @@
 
     .gm-room-head-right{
       display:flex;
+      flex-direction:column;
       align-items:center;
       gap:8px;
-      position: relative;
+      position:absolute;
+      top:16px;
+      right:16px;
       z-index: 2;
-      flex: 0 0 auto;
     }
 
     .gm-btn-new-room{
@@ -584,7 +586,6 @@
 
         <div class="module-actions">
           <a class="btn gm-btn-new-room"
-             th:if="${esAdmin}"
              th:href="@{/gastos-medicos/habitaciones/nueva}">Nueva habitacion</a>
         </div>
       </div>
@@ -606,31 +607,6 @@
                 <h2 class="gm-room-title" th:text="${h.nombre}">Habitacion 101</h2>
               </div>
               <div class="gm-room-head-right">
-                <button type="button"
-                        class="gm-circle-icon gm-note-circle js-gm-note-edit"
-                        title="Agregar nota"
-                        aria-label="Agregar nota"
-                        th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note=${h.notaImportante != null and !#strings.isEmpty(h.notaImportante) ? '1' : '0'}">
-                  &#128221;
-                </button>
-                <button type="button"
-                        th:if="${h.estado.name() == 'OCUPADA'}"
-                        class="gm-circle-icon gm-transfer-circle js-gm-transfer"
-                        title="Trasladar cuenta"
-                        aria-label="Trasladar cuenta"
-                        th:attr="data-room-id=${h.id},data-room=${h.nombre},data-patient=${h.pacienteNombre}">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M3 18V7M3 14h18v4M6 14v-3.5A2.5 2.5 0 0 1 8.5 8H12a3 3 0 0 1 3 3v3M21 18V9"/>
-                    <path d="M6 8.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/>
-                  </svg>
-                </button>
-                <a class="gm-circle-icon gm-edit-circle"
-                   th:if="${esAdmin}"
-                   th:href="@{|/gastos-medicos/habitaciones/${h.id}/editar|}"
-                   title="Editar habitación"
-                   aria-label="Editar habitación">
-                  ✎
-                </a>
                 <form th:if="${h.mostrarBotonEliminarEnLista and esAdmin}"
                       th:id="${'gmDelRoomForm-' + h.id}"
                       th:action="@{|/gastos-medicos/habitaciones/${h.id}/eliminar-base|}"
@@ -645,12 +621,29 @@
                     X
                   </button>
                 </form>
+                <a class="gm-circle-icon gm-edit-circle"
+                   th:href="@{|/gastos-medicos/habitaciones/${h.id}/editar|}"
+                   title="Editar habitación"
+                   aria-label="Editar habitación">
+                  ✎
+                </a>
                 <button type="button"
-                        th:if="${h.mostrarBotonEliminarEnLista and !esAdmin}"
-                        class="gm-circle-icon gm-delete-circle js-gm-admin-only"
-                        title="Eliminar habitación"
-                        aria-label="Eliminar habitación">
-                  X
+                        th:if="${h.estado.name() == 'OCUPADA'}"
+                        class="gm-circle-icon gm-transfer-circle js-gm-transfer"
+                        title="Trasladar cuenta"
+                        aria-label="Trasladar cuenta"
+                        th:attr="data-room-id=${h.id},data-room=${h.nombre},data-patient=${h.pacienteNombre}">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M3 18V7M3 14h18v4M6 14v-3.5A2.5 2.5 0 0 1 8.5 8H12a3 3 0 0 1 3 3v3M21 18V9"/>
+                    <path d="M6 8.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/>
+                  </svg>
+                </button>
+                <button type="button"
+                        class="gm-circle-icon gm-note-circle js-gm-note-edit"
+                        title="Agregar nota"
+                        aria-label="Agregar nota"
+                        th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note=${h.notaImportante != null and !#strings.isEmpty(h.notaImportante) ? '1' : '0'}">
+                  &#128221;
                 </button>
               </div>
             </div>

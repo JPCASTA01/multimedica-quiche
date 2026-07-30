@@ -22,6 +22,8 @@ public final class AuditoriaHelper {
 
     public static Map<String, String> gmBaseLabels() {
         Map<String, String> labels = new LinkedHashMap<>();
+        labels.put("numeroHabitacion", "Número de habitación");
+        labels.put("aliasHabitacion", "Alias de habitación");
         labels.put("nombre", "Nombre de habitación");
         labels.put("mostrarBotonEliminarEnLista", "Permitir eliminar en lista");
         return labels;
@@ -47,6 +49,8 @@ public final class AuditoriaHelper {
         if (h == null) {
             return snapshot;
         }
+        snapshot.put("numeroHabitacion", h.getNumeroHabitacion());
+        snapshot.put("aliasHabitacion", h.getAliasHabitacion());
         snapshot.put("nombre", h.getNombre());
         snapshot.put("mostrarBotonEliminarEnLista", h.isMostrarBotonEliminarEnLista());
         return snapshot;
@@ -72,8 +76,9 @@ public final class AuditoriaHelper {
 
     public static Map<String, String> emBaseLabels() {
         Map<String, String> labels = new LinkedHashMap<>();
+        labels.put("numeroHabitacion", "Número de emergencia");
+        labels.put("aliasHabitacion", "Alias de emergencia");
         labels.put("nombre", "Nombre de espacio");
-        labels.put("orden", "Orden");
         labels.put("mostrarBotonEliminarEnLista", "Permitir eliminar en lista");
         return labels;
     }
@@ -98,8 +103,9 @@ public final class AuditoriaHelper {
         if (h == null) {
             return snapshot;
         }
+        snapshot.put("numeroHabitacion", h.getNumeroHabitacion());
+        snapshot.put("aliasHabitacion", h.getAliasHabitacion());
         snapshot.put("nombre", h.getNombre());
-        snapshot.put("orden", h.getOrden());
         snapshot.put("mostrarBotonEliminarEnLista", h.isMostrarBotonEliminarEnLista());
         return snapshot;
     }

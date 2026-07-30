@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-07-30: GM/Emergencia asignan correlativos permanentes con alias opcional, abren crear/editar al permiso de cada módulo, conservan eliminar para ADMIN y apilan verticalmente las acciones de tarjeta.
+
 - 2026-07-29: Gastos Medicos traslada cuentas activas completas entre habitaciones disponibles con doble confirmacion, continuidad de sesion/agenda, auditoria y liberacion segura del origen sin mover inventario.
 
 - 2026-07-26: Usuarios corrige CSRF multipart, limite de partes y la restriccion PostgreSQL obsoleta, sincronizandola con todos los modulos y submodulos actuales sin desactivar seguridad.
