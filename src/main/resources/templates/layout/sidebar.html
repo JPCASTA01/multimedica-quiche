@@ -32,6 +32,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('CITAS')}"
            th:href="@{/citas}"
            th:classappend="${activeKey}=='citas' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -43,6 +44,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('PACIENTES')}"
            th:href="@{/pacientes}"
            th:classappend="${activeKey}=='pacientes' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -54,6 +56,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('EMERGENCIA_247')}"
            th:href="@{/emergencia}"
            th:classappend="${activeKey}=='emergencia' or ${activeKey}=='emergencia247' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -65,6 +68,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('GASTOS_MEDICOS')}"
            th:href="@{/gastos-medicos/habitaciones}"
            th:classappend="${activeKey}=='gastosmedicos' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -76,6 +80,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('FARMACIA')}"
            th:href="@{/farmacia/atencion}"
            th:classappend="${activeKey}=='farmaciaatencion' or ${activeKey}=='farmacia' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -87,6 +92,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('INVENTARIO_GENERAL')}"
            th:href="@{/medicamentos}"
            th:classappend="${activeKey}=='inventariogeneral' or ${activeKey}=='medicamentos' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -98,6 +104,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('HISTORIAL_FINANCIERO')}"
            th:href="@{/historial-financiero}"
            th:classappend="${activeKey}=='historialfinanciero' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -109,6 +116,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('CONTABILIDAD')}"
            th:href="@{/contabilidad}"
            th:classappend="${activeKey}=='contabilidad' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -120,6 +128,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('CERTIFICACIONES')}"
            th:href="@{/certificaciones}"
            th:classappend="${activeKey}=='certificaciones' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">
@@ -131,6 +140,7 @@
         </a>
 
         <a class="nav-item"
+           th:if="${esAdmin or modulosPermitidos.contains('GENERAL')}"
            th:href="@{/general}"
            th:classappend="${activeKey}=='general' ? ' active' : ''">
       <span class="nav-icon" aria-hidden="true">

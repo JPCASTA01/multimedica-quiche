@@ -1,5 +1,11 @@
 # BITACORA_OPERATIVA
 
+- 2026-08-09: Los ocho inventarios paginan server-side en bloques de 20, conservan busquedas y conteos globales, y evitan renderizar listados completos en una sola vista.
+
+- 2026-08-09: Topbar agrupa alertas de stock en etiquetas compactas por inventario, muestra solo el grupo seleccionado y concentra el descarte masivo en el basurero de la etiqueta activa.
+
+- 2026-08-03: Farmacia duplica atomicamente la venta publica `#376` como `#380`, con misma fecha/hora y pago, excluye `LIXONE SYNDENT` y ajusta inventario y efectivo de caja por `Q545.00`.
+
 - 2026-07-30: GM/Emergencia asignan correlativos permanentes con alias opcional, abren crear/editar al permiso de cada módulo, conservan eliminar para ADMIN y apilan verticalmente las acciones de tarjeta.
 
 - 2026-07-29: Gastos Medicos traslada cuentas activas completas entre habitaciones disponibles con doble confirmacion, continuidad de sesion/agenda, auditoria y liberacion segura del origen sin mover inventario.
@@ -203,6 +209,8 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 - 2026-05-14: Inventario Sala filtra listado por clinica (padre-hijo) para corregir total inflado y alinear conteo con Uso Interno/Enfermeria.
 
 - 2026-06-09: GM/Emergencia quitan modal de duplicado en farmacia, agregan ajuste `+/-` con debounce por fila y eliminacion parcial/cancelable para farmacia e insumos.
+
+- 2026-08-09: Sidebar y tarjetas de ingreso ocultan modulos/submodulos no asignados, conservando Inicio para todos, visibilidad total ADMIN y autorizacion de servidor sin cambios.
 
 
 

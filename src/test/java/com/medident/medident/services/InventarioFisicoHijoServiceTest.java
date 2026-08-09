@@ -10,7 +10,12 @@ import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Map;
 
@@ -130,6 +135,33 @@ class InventarioFisicoHijoServiceTest {
 
         assertThat(hijo.getStockActual()).isEqualTo(2);
         assertThat(padre.getStockActual()).isEqualTo(14);
+    }
+
+    @Test
+    void listadoPaginadoConservaTotalYDelegaLimiteAlRepositorio() {
+        Pageable pageable = PageRequest.of(1, 20);
+        Page<InventarioFisicoHijoItem> pagina = new PageImpl<>(List.of(hijo), pageable, 41);
+        when(itemRepository.findByClinica_IdAndTipoOrderByParentMedicamento_NombreAsc(
+                7L,
+                TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO,
+                pageable
+        )).thenReturn(pagina);
+
+        Page<InventarioFisicoHijoItem> resultado = service.listar(
+                7L,
+                TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO,
+                null,
+                pageable
+        );
+
+        assertThat(resultado.getContent()).containsExactly(hijo);
+        assertThat(resultado.getTotalElements()).isEqualTo(41);
+        assertThat(resultado.getTotalPages()).isEqualTo(3);
+        verify(itemRepository).findByClinica_IdAndTipoOrderByParentMedicamento_NombreAsc(
+                7L,
+                TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO,
+                pageable
+        );
     }
 
     private void setId(Object target, Long id) {

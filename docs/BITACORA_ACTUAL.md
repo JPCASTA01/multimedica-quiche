@@ -1,5 +1,24 @@
 # BITACORA_ACTUAL
 
+### 2026-08-09 - Inventarios: paginacion server-side de listados extensos
+- Objetivo: evitar que los listados grandes degraden el rendimiento del navegador al renderizar todos los registros y al desplazarse hasta el final.
+- Backend: Farmacia General, Farmacia al Publico, Enfermeria, Sala de Operaciones, Uso de Paciente Interno, Carrito Rojo, Hospitalizacion/Insumos y Laboratorios consultan paginas fijas de 20 elementos con conteo global, orden estable y aislamiento por clinica. Las busquedas se ejecutan en servidor y conservan su termino al cambiar de pagina; Insumos migra su filtro local a busqueda global por titulo o descripcion. Exportes, plantillas, importaciones, alertas y revision de duplicados siguen operando sobre el inventario completo.
+- Interfaz: los siete templates que cubren los ocho inventarios reutilizan `layout/ui :: miniPager`, muestran el total real de coincidencias y conservan `size` y el filtro en cada enlace. No se modificaron estilos globales ni `staticVersion`.
+- Compatibilidad y seguridad: no hubo cambios de esquema, rutas de escritura, permisos, CSRF ni namespaces; las nuevas consultas mantienen la clinica autenticada como limite obligatorio.
+- Verificacion: compilacion por hitos OK; pruebas focalizadas de templates, paginacion de inventarios fisicos, alertas y soporte de Enfermeria pasan sin fallos; `git diff --check` y arranque dev se verifican al cierre.
+
+### 2026-08-09 - Topbar: alertas de inventario compactas por origen
+- Objetivo: evitar que el menu de alertas acumule visualmente todos los items con stock bajo y facilitar la revision de un inventario a la vez.
+- Interfaz: el menu abre mostrando solo las etiquetas compactas de los inventarios afectados, conserva en cada una su cantidad y mantiene el contador del icono como total de items. La seleccion es exclusiva, un segundo clic cierra el grupo y cerrar el menu restablece la vista; la etiqueta activa muestra `|` y un basurero rojo que reutiliza el modal de descarte masivo. Los items filtrados conservan nombre, presentacion, stock actual/minimo e `Ir al stock`, sin descarte individual. El menu se amplia en escritorio y usa desplazamiento horizontal cuando las etiquetas no caben.
+- Compatibilidad y seguridad: `AlertaStockBulkActionVm` expone el origen estable para enlazar etiqueta, color, listado y formulario existentes. No se modificaron consultas, persistencia, semantica de reactivacion, rutas ni permisos; los POST mantienen CSRF y solo ADMIN puede confirmar, mientras otros usuarios reciben el modal restringido. No fue necesario cambiar `app.css`, `app.js` ni `staticVersion`.
+- Verificacion: `InventarioHijoAlertasTest` cubre el contrato del origen y la estructura compacta del topbar (4 pruebas, 0 fallos); compilacion por hito y final con `./mvnw.cmd -q -DskipTests compile` (OK).
+
+### 2026-08-03 - Farmacia: copia corregida de venta #376 sin LIXONE SYNDENT
+- Objetivo: duplicar en produccion la venta publica `#376` del `2026-08-02 11:37:53.125284`, conservando fecha/hora, cliente, NIT, caja y pago en efectivo, pero excluyendo unicamente `LIXONE SYNDENT`.
+- Cambio: el script transaccional e idempotente `ops/sql/correccion_venta_farmacia_376_2026-08-02.sql` creo la venta `#380` por `Q545.00` con cuatro detalles (`CLAVUDEL BID`, `ARDIX`, `FERKEL F-800` y `NEOCURE`), pago unico `EFECTIVO` por `Q545.00`, descuento de una unidad en cada medicamento duplicado y suma de `Q545.00` a `caja_farmacia.id=116`. La venta original `#376` quedo intacta.
+- Seguridad: se bloquearon venta, caja e inventario dentro de una sola transaccion; se validaron clinica, caja, timestamp, cinco detalles originales, linea exacta excluida, pago, total, inventario publico/activo, stock e inexistencia previa de la copia mediante llave de idempotencia. El gate `codex-security:security-scan` no esta instalado ni disponible en esta sesion; la revision manual no encontro exposicion de secretos ni escrituras fuera de la clinica 1 y aborta todo ante cualquier precondicion fallida.
+- Verificacion: PostgreSQL confirma venta `#380`, misma fecha/hora y NIT, cuatro detalles que suman `Q545.00`, cero lineas `LIXONE SYNDENT`, un pago por `Q545.00`, stock final `CLAVUDEL BID=11`, `ARDIX=4`, `FERKEL F-800=0`, `NEOCURE=4`, `LIXONE SYNDENT=17` sin cambio y efectivo de caja 116 en `Q2445.00`.
+
 ### 2026-07-30 - GM/Emergencia: correlativos permanentes y edición por permiso de módulo
 - Objetivo: ordenar las tarjetas con correlativos independientes y permitir crear/editar su configuración a todo usuario autorizado para Gastos Médicos o Emergencia, manteniendo la eliminación exclusiva de ADMIN.
 - Datos y compatibilidad: los payloads JSON incorporan `numeroHabitacion` y `aliasHabitacion`; al cargar por primera vez se normalizan idempotentemente las habitaciones existentes según su orden visual. Gastos Médicos usa `Habitación No.N` y Emergencia `Emergencia No.N`, con sufijo opcional ` - Alias`. Cada serie avanza desde su máximo, no renumera ni reutiliza huecos, y la creación sincronizada evita duplicados concurrentes dentro de la instancia. No hubo DDL ni reescritura de históricos cerrados.
@@ -974,6 +993,13 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java`, `src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java`, `src/main/java/com/medident/medident/services/GmHabitacionService.java`, `src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java`.
 - Decisiones: se elimina la fusion automatica por medicamento/origen en farmacia para GM y Emergencia; el boton `Agregar` siempre crea una nueva linea y los controles `+/-` quedan como mecanismo para ajustar esa linea especifica; auditoria vuelve a registrar `ADICION` en este flujo.
 - Pendientes: validar en UI que dos altas consecutivas del mismo medicamento generen dos filas separadas con timestamps distintos y que `+/-` siga operando sobre la fila correcta.
+
+### 2026-08-09 - Navegacion y tarjetas visibles segun permisos
+- Objetivo: enfocar la interfaz de cada usuario mostrando solo los modulos y submodulos que tiene asignados.
+- Archivos tocados: `src/main/resources/templates/layout/sidebar.html`, `src/main/resources/templates/contabilidad/index.html`, `src/main/resources/templates/certificaciones/lista.html`, `src/main/resources/templates/general/index.html`, `src/test/java/com/medident/medident/controllers/NavegacionPermisosTemplateTest.java`.
+- Decisiones: `Inicio` permanece visible para toda sesion autenticada; cada enlace del sidebar requiere ADMIN o el permiso padre exacto; Pacientes no se muestra por permisos auxiliares de Emergencia/Gastos Medicos; las tarjetas sin permiso dejan de renderizarse y los selectores muestran un estado vacio cuando no hay submodulos asignados. Inventario conserva sus ocho filtros y estado vacio existentes. No se modifican rutas ni reglas de Spring Security.
+- Verificacion: `./mvnw.cmd -q '-Dtest=NavegacionPermisosTemplateTest,SecurityConfigApiAuthorizationTest' test` (OK); `./mvnw.cmd -q -DskipTests compile` (OK).
+- Pendientes: validacion visual opcional con cuentas reales ADMIN y restringida.
 
 
 

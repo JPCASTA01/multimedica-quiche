@@ -105,17 +105,6 @@
             box-shadow:0 14px 30px rgba(15,23,42,.10);
             border-color:rgba(31,43,95,.22);
         }
-        .choice-card-disabled{
-            opacity:.76;
-            border-color:#e2e8f0;
-            box-shadow:none;
-        }
-        .choice-card-disabled:hover{
-            transform:none;
-            box-shadow:none;
-            border-color:#e2e8f0;
-        }
-
         .choice-left{
             min-width:0;
         }
@@ -166,10 +155,15 @@
             filter:brightness(.96);
             box-shadow:0 10px 24px rgba(33,69,53,.22);
         }
-        .choice-pill-disabled{
-            background:linear-gradient(135deg, #cbd5e1, #94a3b8);
-            box-shadow:none;
-            cursor:default;
+        .choice-empty{
+            margin-top:18px;
+            border:1px dashed #cbd5e1;
+            border-radius:22px;
+            background:#f8fafc;
+            padding:28px 22px;
+            text-align:center;
+            color:#475569;
+            font-size:15px;
         }
 
         @media (max-width: 1080px){
@@ -210,82 +204,73 @@
         <div class="choice-grid">
 
             <div class="choice-card"
-                 th:with="enabled=${esAdmin or modulosPermitidos.contains('CLINICAS')}"
-                 th:classappend="${enabled} ? '' : ' choice-card-disabled'">
+                 th:if="${esAdmin or modulosPermitidos.contains('CLINICAS')}">
                 <div class="choice-left">
                     <h3 class="choice-title">Clínicas</h3>
                     <p class="choice-sub">Administración de clínicas, configuración general y mantenimiento de datos principales.</p>
                 </div>
-                <a th:if="${enabled}" class="choice-pill" th:href="@{/clinicas}">Entrar</a>
-                <span th:unless="${enabled}" class="choice-pill choice-pill-disabled">Sin acceso</span>
+                <a class="choice-pill" th:href="@{/clinicas}">Entrar</a>
             </div>
 
             <div class="choice-card"
-                 th:with="enabled=${esAdmin or modulosPermitidos.contains('PROVEEDORES')}"
-                 th:classappend="${enabled} ? '' : ' choice-card-disabled'">
+                 th:if="${esAdmin or modulosPermitidos.contains('PROVEEDORES')}">
                 <div class="choice-left">
                     <h3 class="choice-title">Proveedores</h3>
                     <p class="choice-sub">Gestión completa de proveedores, control de registros y edición de información administrativa.</p>
                 </div>
-                <a th:if="${enabled}" class="choice-pill" th:href="@{/proveedores}">Entrar</a>
-                <span th:unless="${enabled}" class="choice-pill choice-pill-disabled">Sin acceso</span>
+                <a class="choice-pill" th:href="@{/proveedores}">Entrar</a>
             </div>
 
             <div class="choice-card"
-                 th:with="enabled=${esAdmin or modulosPermitidos.contains('GENERAL_DOCTORES')}"
-                 th:classappend="${enabled} ? '' : ' choice-card-disabled'">
+                 th:if="${esAdmin or modulosPermitidos.contains('GENERAL_DOCTORES')}">
                 <div class="choice-left">
                     <h3 class="choice-title">Doctores</h3>
                     <p class="choice-sub">Administración de doctores, actualización de datos y preparación de base sólida para procesos futuros.</p>
                 </div>
-                <a th:if="${enabled}" class="choice-pill" th:href="@{/doctores}">Entrar</a>
-                <span th:unless="${enabled}" class="choice-pill choice-pill-disabled">Sin acceso</span>
+                <a class="choice-pill" th:href="@{/doctores}">Entrar</a>
             </div>
 
             <div class="choice-card"
-                 th:with="enabled=${esAdmin or modulosPermitidos.contains('GENERAL_PERSONAL')}"
-                 th:classappend="${enabled} ? '' : ' choice-card-disabled'">
+                 th:if="${esAdmin or modulosPermitidos.contains('GENERAL_PERSONAL')}">
                 <div class="choice-left">
                     <h3 class="choice-title">Personal</h3>
                     <p class="choice-sub">Registro de colaboradores para control de pagos en nómina, boletas y trazabilidad de historial.</p>
                 </div>
-                <a th:if="${enabled}" class="choice-pill" th:href="@{/personal}">Entrar</a>
-                <span th:unless="${enabled}" class="choice-pill choice-pill-disabled">Sin acceso</span>
+                <a class="choice-pill" th:href="@{/personal}">Entrar</a>
             </div>
 
             <div class="choice-card"
-                 th:with="enabled=${esAdmin or modulosPermitidos.contains('GENERAL_REGISTRO_ACTIVIDAD')}"
-                 th:classappend="${enabled} ? '' : ' choice-card-disabled'">
+                 th:if="${esAdmin or modulosPermitidos.contains('GENERAL_REGISTRO_ACTIVIDAD')}">
                 <div class="choice-left">
                     <h3 class="choice-title">Registro de Actividad</h3>
                     <p class="choice-sub">Consulta accesos, cambios de usuarios y movimientos recientes para mayor control del sistema.</p>
                 </div>
-                <a th:if="${enabled}" class="choice-pill" th:href="@{/general/actividad}">Entrar</a>
-                <span th:unless="${enabled}" class="choice-pill choice-pill-disabled">Sin acceso</span>
+                <a class="choice-pill" th:href="@{/general/actividad}">Entrar</a>
             </div>
 
             <div class="choice-card"
-                 th:with="enabled=${esAdmin or modulosPermitidos.contains('GENERAL_AUDITORIA')}"
-                 th:classappend="${enabled} ? '' : ' choice-card-disabled'">
+                 th:if="${esAdmin or modulosPermitidos.contains('GENERAL_AUDITORIA')}">
                 <div class="choice-left">
                     <h3 class="choice-title">Auditoría</h3>
                     <p class="choice-sub">Traza cambios críticos en habitaciones, emergencia y farmacia para investigar quién hizo cada modificación y sobre qué registro.</p>
                 </div>
-                <a th:if="${enabled}" class="choice-pill" th:href="@{/general/auditoria}">Entrar</a>
-                <span th:unless="${enabled}" class="choice-pill choice-pill-disabled">Sin acceso</span>
+                <a class="choice-pill" th:href="@{/general/auditoria}">Entrar</a>
             </div>
 
             <div class="choice-card"
-                 th:with="enabled=${esAdmin or modulosPermitidos.contains('GENERAL_BACKUP')}"
-                 th:classappend="${enabled} ? '' : ' choice-card-disabled'">
+                 th:if="${esAdmin or modulosPermitidos.contains('GENERAL_BACKUP')}">
                 <div class="choice-left">
                     <h3 class="choice-title">Backup General</h3>
                     <p class="choice-sub">Ejecuta un backup integral del sistema y administra puntos de restauración locales para recuperación segura.</p>
                 </div>
-                <a th:if="${enabled}" class="choice-pill" th:href="@{/general/backup}">Entrar</a>
-                <span th:unless="${enabled}" class="choice-pill choice-pill-disabled">Sin acceso</span>
+                <a class="choice-pill" th:href="@{/general/backup}">Entrar</a>
             </div>
 
+        </div>
+
+        <div class="choice-empty"
+             th:if="${!esAdmin and !modulosPermitidos.contains('CLINICAS') and !modulosPermitidos.contains('PROVEEDORES') and !modulosPermitidos.contains('GENERAL_DOCTORES') and !modulosPermitidos.contains('GENERAL_PERSONAL') and !modulosPermitidos.contains('GENERAL_REGISTRO_ACTIVIDAD') and !modulosPermitidos.contains('GENERAL_AUDITORIA') and !modulosPermitidos.contains('GENERAL_BACKUP')}">
+            No tienes submódulos de General asignados.
         </div>
 
     </div>

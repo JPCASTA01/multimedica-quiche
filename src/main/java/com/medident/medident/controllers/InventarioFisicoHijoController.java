@@ -13,6 +13,9 @@ import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +46,7 @@ public class InventarioFisicoHijoController {
     private static final long MAX_IMPORT_BYTES = 10L * 1024L * 1024L;
     private static final int MAX_IMPORT_ROWS = 5_000;
     private static final int MAX_ERROR_ROWS = 1_000;
+    private static final int INVENTORY_PAGE_SIZE = 20;
 
     private final InventarioFisicoHijoService inventarioService;
     private final UsuarioRepository usuarioRepository;
@@ -59,13 +63,30 @@ public class InventarioFisicoHijoController {
     @GetMapping
     public String listar(@PathVariable String slug,
                          @RequestParam(value = "q", required = false) String q,
+                         @RequestParam(defaultValue = "1") int page,
+                         @RequestParam(defaultValue = "20") int size,
                          @AuthenticationPrincipal UserDetails userDetails,
                          Model model) {
         TipoInventarioFisicoHijo tipo = TipoInventarioFisicoHijo.fromSlug(slug);
         Long clinicaId = obtenerClinicaId(userDetails);
-        List<InventarioFisicoHijoItem> items = inventarioService.listar(clinicaId, tipo, q);
-        configurarModelo(model, tipo, items, q);
+        int currentPage = Math.max(1, page);
+        int pageSize = INVENTORY_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize);
+        Page<InventarioFisicoHijoItem> itemsPage = inventarioService.listar(clinicaId, tipo, q, pageable);
+        configurarModelo(model, tipo, itemsPage.getContent(), q);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, itemsPage.getTotalPages()));
+        model.addAttribute("totalItems", itemsPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", querySuffix("q", q));
         return "inventario-fisico-hijo/lista";
+    }
+
+    private String querySuffix(String nombre, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return "";
+        }
+        return "&" + nombre + "=" + URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8);
     }
 
     @PostMapping("/{id}/agregar-stock")

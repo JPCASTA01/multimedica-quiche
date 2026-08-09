@@ -7,6 +7,9 @@ import com.medident.medident.repositories.InsumoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,11 +21,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Controller
 @RequestMapping("/medicamentos/insumos")
 public class InsumoController {
+
+    private static final int INVENTORY_PAGE_SIZE = 20;
 
     private final InsumoRepository insumoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -36,14 +43,36 @@ public class InsumoController {
     // LISTADO
     // =========================
     @GetMapping
-    public String lista(Model model, @AuthenticationPrincipal UserDetails userDetails) {
+    public String lista(@RequestParam(defaultValue = "1") int page,
+                        @RequestParam(defaultValue = "20") int size,
+                        @RequestParam(value = "q", required = false) String q,
+                        Model model,
+                        @AuthenticationPrincipal UserDetails userDetails) {
         Usuario u = usuario(userDetails);
         Long clinicaId = clinicaId(u);
 
-        List<Insumo> insumos = insumoRepository.findByClinica_IdOrderByTituloAsc(clinicaId);
+        int currentPage = Math.max(1, page);
+        int pageSize = INVENTORY_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize);
+        Page<Insumo> insumosPage = q != null && !q.isBlank()
+                ? insumoRepository.buscar(clinicaId, q.trim(), pageable)
+                : insumoRepository.findByClinica_IdOrderByTituloAsc(clinicaId, pageable);
 
-        model.addAttribute("insumos", insumos);
+        model.addAttribute("insumos", insumosPage.getContent());
+        model.addAttribute("q", q == null ? "" : q);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, insumosPage.getTotalPages()));
+        model.addAttribute("totalItems", insumosPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", querySuffix("q", q));
         return "medicamentos/insumos";
+    }
+
+    private String querySuffix(String nombre, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return "";
+        }
+        return "&" + nombre + "=" + URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8);
     }
 
     // =========================

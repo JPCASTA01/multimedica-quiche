@@ -17,6 +17,9 @@ import jakarta.servlet.http.HttpSession;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +35,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -55,6 +60,7 @@ public class InventarioSalaOperacionesController {
     private static final String FILE_SALA_OPERACIONES = "plantilla_sala_operaciones.xlsx";
     private static final String FILE_NO_IMPORTADOS = "items_no_importados_sala_operaciones.xlsx";
     private static final String SESSION_NO_IMPORTADOS = "sala_operaciones_no_importados";
+    private static final int INVENTORY_PAGE_SIZE = 20;
 
     private static final int FILA_HEADER = 3;
     private static final int FILA_EJEMPLO = 4;
@@ -87,24 +93,44 @@ public class InventarioSalaOperacionesController {
 
     @GetMapping
     public String listar(@RequestParam(value = "q", required = false) String q,
+                         @RequestParam(defaultValue = "1") int page,
+                         @RequestParam(defaultValue = "20") int size,
                          Model model,
                          HttpSession session,
                          @AuthenticationPrincipal UserDetails userDetails) {
 
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = usuario != null && usuario.getClinica() != null ? usuario.getClinica().getId() : null;
-        List<InventarioSalaOperaciones> items = filtrarItemsSala(clinicaId, q);
+        int currentPage = Math.max(1, page);
+        int pageSize = INVENTORY_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize);
+        Page<InventarioSalaOperaciones> itemsPage = q != null && !q.isBlank()
+                ? inventarioSalaOperacionesRepository.buscarEnInventarioPorClinica(clinicaId, q.trim(), pageable)
+                : inventarioSalaOperacionesRepository.findAllByClinicaId(clinicaId, pageable);
+        List<InventarioSalaOperaciones> items = itemsPage.getContent();
+        List<InventarioSalaOperaciones> itemsParaDuplicados = filtrarItemsSala(clinicaId, q);
 
         model.addAttribute("items", items);
         model.addAttribute("q", q == null ? "" : q);
-        model.addAttribute("totalItems", items.size());
-        model.addAttribute("duplicados", construirDuplicadosSala(items));
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, itemsPage.getTotalPages()));
+        model.addAttribute("totalItems", itemsPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", querySuffix("q", q));
+        model.addAttribute("duplicados", construirDuplicadosSala(itemsParaDuplicados));
         @SuppressWarnings("unchecked")
         List<NoImportadoDto> noImportados = (List<NoImportadoDto>) session.getAttribute(SESSION_NO_IMPORTADOS);
         model.addAttribute("hasNoImportados", noImportados != null && !noImportados.isEmpty());
         model.addAttribute("noImportadosCount", noImportados != null ? noImportados.size() : 0);
 
         return "inventario-sala-operaciones/interna";
+    }
+
+    private String querySuffix(String nombre, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return "";
+        }
+        return "&" + nombre + "=" + URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8);
     }
 
     @GetMapping("/nuevo")

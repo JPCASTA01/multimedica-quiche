@@ -1,6 +1,8 @@
 package com.medident.medident.repositories;
 
 import com.medident.medident.model.InventarioEnfermeriaItem;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -28,6 +30,23 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             order by m.nombre asc
             """)
     List<InventarioEnfermeriaItem> findAllConMedicamento(@Param("clinicaId") Long clinicaId);
+
+    @Query(value = """
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            left join fetch m.proveedor p
+            where m.clinica.id = :clinicaId
+            order by m.nombre asc, ie.id asc
+            """,
+            countQuery = """
+            select count(ie)
+            from InventarioEnfermeriaItem ie
+            join ie.medicamento m
+            where m.clinica.id = :clinicaId
+            """)
+    Page<InventarioEnfermeriaItem> findAllConMedicamento(@Param("clinicaId") Long clinicaId,
+                                                         Pageable pageable);
 
     @Query("""
             select ie
@@ -60,6 +79,28 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             order by m.nombre asc
             """)
     List<InventarioEnfermeriaItem> buscar(@Param("clinicaId") Long clinicaId, @Param("q") String q);
+
+    @Query(value = """
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            left join fetch m.proveedor p
+            where m.clinica.id = :clinicaId
+              and (lower(m.nombre) like lower(concat('%', :q, '%'))
+               or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%')))
+            order by m.nombre asc, ie.id asc
+            """,
+            countQuery = """
+            select count(ie)
+            from InventarioEnfermeriaItem ie
+            join ie.medicamento m
+            where m.clinica.id = :clinicaId
+              and (lower(m.nombre) like lower(concat('%', :q, '%'))
+               or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%')))
+            """)
+    Page<InventarioEnfermeriaItem> buscar(@Param("clinicaId") Long clinicaId,
+                                          @Param("q") String q,
+                                          Pageable pageable);
 
     boolean existsByMedicamento_IdAndMedicamento_Clinica_Id(Long medicamentoId, Long clinicaId);
 

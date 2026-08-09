@@ -7,6 +7,8 @@ import com.medident.medident.model.TipoInventarioFisicoHijo;
 import com.medident.medident.repositories.InventarioFisicoHijoItemRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,21 @@ public class InventarioFisicoHijoService {
             return itemRepository.findByClinica_IdAndTipoOrderByParentMedicamento_NombreAsc(clinicaId, tipo);
         }
         return itemRepository.buscar(clinicaId, tipo, buscar.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<InventarioFisicoHijoItem> listar(Long clinicaId,
+                                                 TipoInventarioFisicoHijo tipo,
+                                                 String buscar,
+                                                 Pageable pageable) {
+        if (buscar == null || buscar.isBlank()) {
+            return itemRepository.findByClinica_IdAndTipoOrderByParentMedicamento_NombreAsc(
+                    clinicaId,
+                    tipo,
+                    pageable
+            );
+        }
+        return itemRepository.buscar(clinicaId, tipo, buscar.trim(), pageable);
     }
 
     @Transactional(readOnly = true)

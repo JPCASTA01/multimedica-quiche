@@ -2,6 +2,8 @@ package com.medident.medident.repositories;
 
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +27,10 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
 
     List<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId, TipoFarmacia tipoFarmacia);
 
+    Page<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId,
+                                                      TipoFarmacia tipoFarmacia,
+                                                      Pageable pageable);
+
     List<Medicamento> findByTipoFarmaciaOrderByIdAsc(TipoFarmacia tipoFarmacia);
 
     @Query("""
@@ -40,6 +46,21 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
     List<Medicamento> buscarEnInventario(@Param("clinicaId") Long clinicaId,
                                          @Param("tipoFarmacia") TipoFarmacia tipoFarmacia,
                                          @Param("q") String q);
+
+    @Query("""
+            select m from Medicamento m
+            where (:clinicaId is null or m.clinica.id = :clinicaId)
+              and m.tipoFarmacia = :tipoFarmacia
+              and (
+                    lower(m.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            order by m.nombre asc
+            """)
+    Page<Medicamento> buscarEnInventario(@Param("clinicaId") Long clinicaId,
+                                         @Param("tipoFarmacia") TipoFarmacia tipoFarmacia,
+                                         @Param("q") String q,
+                                         Pageable pageable);
 
     @Query("""
             select m from Medicamento m

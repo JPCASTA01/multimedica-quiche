@@ -372,6 +372,7 @@
       <div class="inv-search-left">
         <input class="input" type="text" name="q" th:value="${q}"
                placeholder="Buscar por nombre, categoría o descripción...">
+        <input type="hidden" name="size" th:value="${pageSize}">
         <button type="submit" class="btn btn-primary">Buscar</button>
         <a class="btn btn-outline" th:href="@{/inventario/laboratorios}">Limpiar</a>
       </div>
@@ -441,6 +442,8 @@
     <div class="empty-box" th:if="${items == null or #lists.isEmpty(items)}">
       No hay registros en Laboratorios.
     </div>
+    <div th:if="${totalPages > 1}"
+         th:replace="~{layout/ui :: miniPager('/inventario/laboratorios', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
   </div>
 
   <div class="m-modal" id="importModalLab" aria-hidden="true">

@@ -518,6 +518,7 @@
                 <form class="ifh-search-left" method="get" th:action="${basePath}">
                     <input class="ifh-input" name="q" th:value="${q}"
                            placeholder="Buscar por nombre o presentación...">
+                    <input type="hidden" name="size" th:value="${pageSize}">
                     <button class="ifh-btn ifh-primary" type="submit">Buscar</button>
                     <a class="ifh-btn ifh-outline" th:href="${basePath}">Limpiar</a>
                 </form>
@@ -581,6 +582,9 @@
                     </table>
                 </form>
             </div>
+
+            <div th:if="${totalPages > 1}"
+                 th:replace="~{layout/ui :: miniPager(${basePath}, ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
         </div>
     </div>
 

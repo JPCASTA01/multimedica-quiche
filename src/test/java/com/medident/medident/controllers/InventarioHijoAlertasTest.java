@@ -1,6 +1,7 @@
 package com.medident.medident.controllers;
 
 import com.medident.medident.model.Clinica;
+import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.Usuario;
@@ -26,6 +27,37 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class InventarioHijoAlertasTest {
+
+    @Test
+    void accionMasivaExponeOrigenEstableParaFiltrarTopbar() {
+        GlobalUserModelAdvice.AlertaStockBulkActionVm accion =
+                new GlobalUserModelAdvice.AlertaStockBulkActionVm(
+                        AlertaStockDescartada.InventarioOrigen.ENFERMERIA,
+                        "Enfermeria",
+                        "/inventario/enfermeria/alertas/descartar-todas",
+                        4
+                );
+
+        assertThat(accion.getInventarioOrigen())
+                .isEqualTo(AlertaStockDescartada.InventarioOrigen.ENFERMERIA);
+        assertThat(accion.getLabel()).isEqualTo("Enfermeria");
+        assertThat(accion.getTotal()).isEqualTo(4);
+    }
+
+    @Test
+    void topbarRenderizaSelectorCompactoYOcultaItemsInicialmente() throws Exception {
+        String topbar = Files.readString(Path.of("src/main/resources/templates/layout/topbar.html"));
+
+        assertThat(topbar)
+                .contains("js-stock-alert-filter")
+                .contains("stock-alert-active-actions")
+                .contains("stock-alert-trash")
+                .contains("id=\"stockAlertsList\"")
+                .contains("setActiveStockOrigin")
+                .contains("resetStockSelection")
+                .contains("Ir al stock")
+                .doesNotContain("class=\"btn btn-sm btn-danger-soft\">Descartar</button>");
+    }
 
     @Test
     void enfermeriaMuestraFlashErrorCuandoUsoInternoNoTieneStock() {

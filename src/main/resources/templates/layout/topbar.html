@@ -401,6 +401,11 @@
       z-index:650;
     }
 
+    .stock-alerts-dropdown{
+      width:min(920px, calc(100vw - 24px));
+      max-width:920px;
+    }
+
     .stock-alerts[open] .stock-alerts-dropdown,
     .agenda-menu[open] .agenda-dropdown{
       display:block;
@@ -431,35 +436,133 @@
 
     .stock-alerts-bulk{
       margin-top:14px;
-      display:grid;
-      grid-template-columns:repeat(2, minmax(0, 1fr));
-      gap:10px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      overflow-x:auto;
+      overflow-y:hidden;
+      padding:2px 2px 6px;
+      white-space:nowrap;
+      scrollbar-width:thin;
+      scrollbar-color:rgba(15,23,42,.22) transparent;
     }
 
-    .btn-stock-bulk{
-      width:100%;
-      min-height:44px;
-      padding:10px 12px;
-      border-radius:12px;
-      border:1px solid #1f4d3a;
-      background:#1f4d3a;
-      color:#ffffff;
+    .stock-alert-group-control{
+      display:inline-flex;
+      align-items:center;
+      gap:5px;
+      flex:0 0 auto;
+    }
+
+    .stock-alert-chip{
+      min-height:32px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--stock-chip-border, #bfdbfe);
+      background:var(--stock-chip-bg, #eff6ff);
+      color:var(--stock-chip-color, #1d4ed8);
       font-weight:800;
-      font-size:13px;
+      font-size:11px;
+      line-height:1;
       text-align:center;
+      white-space:nowrap;
+      cursor:pointer;
+      box-shadow:0 3px 10px rgba(15,23,42,.08);
+    }
+
+    .stock-alert-group-control.is-active .stock-alert-chip{
+      box-shadow:0 0 0 2px var(--stock-chip-ring, rgba(29,78,216,.20)),
+                 0 5px 14px rgba(15,23,42,.12);
+      transform:translateY(-1px);
+    }
+
+    .stock-alert-group-control[data-stock-origin="FARMACIA_INTERNA"]{
+      --stock-chip-bg:#e8f2ec;
+      --stock-chip-border:#9fc3ae;
+      --stock-chip-color:#214535;
+      --stock-chip-ring:rgba(33,69,53,.22);
+    }
+
+    .stock-alert-group-control[data-stock-origin="FARMACIA_PUBLICO"]{
+      --stock-chip-bg:#eff6ff;
+      --stock-chip-border:#bfdbfe;
+      --stock-chip-color:#1d4ed8;
+      --stock-chip-ring:rgba(29,78,216,.20);
+    }
+
+    .stock-alert-group-control[data-stock-origin="ENFERMERIA"]{
+      --stock-chip-bg:#f3e8ff;
+      --stock-chip-border:#d8b4fe;
+      --stock-chip-color:#7e22ce;
+      --stock-chip-ring:rgba(126,34,206,.18);
+    }
+
+    .stock-alert-group-control[data-stock-origin="SALA_OPERACIONES"]{
+      --stock-chip-bg:#e8edf4;
+      --stock-chip-border:#a9b6c8;
+      --stock-chip-color:#0b1f3a;
+      --stock-chip-ring:rgba(11,31,58,.20);
+    }
+
+    .stock-alert-group-control[data-stock-origin="USO_PACIENTE_INTERNO"]{
+      --stock-chip-bg:#fff7ed;
+      --stock-chip-border:#fed7aa;
+      --stock-chip-color:#9a4d0b;
+      --stock-chip-ring:rgba(154,77,11,.18);
+    }
+
+    .stock-alert-group-control[data-stock-origin="CARRITO_ROJO"]{
+      --stock-chip-bg:#fef2f2;
+      --stock-chip-border:#fecaca;
+      --stock-chip-color:#991b1b;
+      --stock-chip-ring:rgba(153,27,27,.18);
+    }
+
+    .stock-alert-active-actions{
+      display:none;
+      align-items:center;
+      gap:5px;
+    }
+
+    .stock-alert-group-control.is-active .stock-alert-active-actions{
+      display:inline-flex;
+    }
+
+    .stock-alert-active-actions form{
+      display:flex;
+      margin:0;
+    }
+
+    .stock-alert-chip-separator{
+      color:#94a3b8;
+      font-size:15px;
+      font-weight:900;
+      line-height:1;
+    }
+
+    .stock-alert-trash{
+      width:30px;
+      height:30px;
+      min-width:30px;
+      padding:0;
+      border-radius:999px;
+      border:1px solid #fecaca;
+      background:#fef2f2;
+      color:#b91c1c;
+      display:inline-flex;
+      align-items:center;
       justify-content:center;
-      box-shadow:0 4px 12px rgba(31,77,58,.18);
+      cursor:pointer;
     }
 
-    .btn-stock-bulk:hover{
-      background:#183b2d;
-      border-color:#183b2d;
+    .stock-alert-trash:hover{
+      background:#fee2e2;
+      border-color:#fca5a5;
     }
 
-    @media (max-width: 760px){
-      .stock-alerts-bulk{
-        grid-template-columns:1fr;
-      }
+    .stock-alert-trash svg{
+      width:15px;
+      height:15px;
     }
 
     .agenda-stats{
@@ -505,6 +608,11 @@
       overflow:auto;
       display:grid;
       gap:10px;
+    }
+
+    .stock-alerts-list[hidden],
+    .stock-alert-item[hidden]{
+      display:none !important;
     }
 
     .stock-alert-item{
@@ -978,29 +1086,56 @@
           </div>
         </div>
 
-        <div class="stock-alerts-bulk" th:if="${alertasStockAccionesMasivas != null and !#lists.isEmpty(alertasStockAccionesMasivas)}">
-          <form th:if="${esAdmin}"
-                th:each="accion : ${alertasStockAccionesMasivas}"
-                th:action="${accion.actionUrl}"
-                method="post"
-                class="js-alert-dismiss-form"
-                th:attr="data-alert-name=${'todas las alertas de ' + accion.label}">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-            <button type="submit" class="btn btn-sm btn-stock-bulk">
-              <span th:text="${accion.label + ' (' + accion.total + ')'}">Inventario</span>
+        <div class="stock-alerts-bulk"
+             th:if="${alertasStockAccionesMasivas != null and !#lists.isEmpty(alertasStockAccionesMasivas)}"
+             aria-label="Inventarios con stock bajo">
+          <div class="stock-alert-group-control"
+               th:each="accion : ${alertasStockAccionesMasivas}"
+               th:attr="data-stock-origin=${accion.inventarioOrigen}">
+            <button type="button"
+                    class="stock-alert-chip js-stock-alert-filter"
+                    aria-expanded="false"
+                    th:attr="data-stock-origin=${accion.inventarioOrigen}"
+                    aria-controls="stockAlertsList"
+                    th:text="${accion.label + ' (' + accion.total + ')'}">
+              Inventario (0)
             </button>
-          </form>
-          <button th:if="${!esAdmin}"
-                  th:each="accion : ${alertasStockAccionesMasivas}"
-                  type="button"
-                  class="btn btn-sm btn-stock-bulk js-alert-admin-only"
-                  th:attr="data-alert-name=${'todas las alertas de ' + accion.label}">
-            <span th:text="${accion.label + ' (' + accion.total + ')'}">Inventario</span>
-          </button>
+
+            <div class="stock-alert-active-actions" aria-hidden="true">
+              <span class="stock-alert-chip-separator" aria-hidden="true">|</span>
+
+              <form th:if="${esAdmin}"
+                    th:action="${accion.actionUrl}"
+                    method="post"
+                    class="js-alert-dismiss-form"
+                    th:attr="data-alert-name=${'todas las alertas de ' + accion.label}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <button type="submit"
+                        class="stock-alert-trash"
+                        th:attr="aria-label=${'Descartar todas las alertas de ' + accion.label},title=${'Descartar todas las alertas de ' + accion.label}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 12H8L7 9zm3 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/>
+                  </svg>
+                </button>
+              </form>
+
+              <button th:if="${!esAdmin}"
+                      type="button"
+                      class="stock-alert-trash js-alert-admin-only"
+                      th:attr="data-alert-name=${'todas las alertas de ' + accion.label},aria-label=${'Descartar todas las alertas de ' + accion.label},title=${'Descartar todas las alertas de ' + accion.label}">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 12H8L7 9zm3 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div class="stock-alerts-list" th:if="${alertasStockCount > 0}">
-          <div class="stock-alert-item" th:each="a : ${alertasStock}">
+        <div class="stock-alerts-list" id="stockAlertsList" th:if="${alertasStockCount > 0}" hidden>
+          <div class="stock-alert-item"
+               th:each="a : ${alertasStock}"
+               th:attr="data-stock-origin=${a.inventarioOrigen},id=${'stock-alert-item-' + a.alertaKey}"
+               hidden>
             <div class="stock-alert-item-main">
               <div class="stock-alert-item-name" th:text="${a.nombre}">Item</div>
 
@@ -1023,21 +1158,6 @@
               <a class="btn btn-sm btn-outline" th:href="${a.editarUrl}">
                 Ir al stock
               </a>
-
-              <form th:if="${a.descartable and esAdmin}"
-                    th:action="${a.descartarUrl}"
-                    method="post"
-                    class="js-alert-dismiss-form"
-                    th:attr="data-alert-name=${'la alerta de ' + a.nombre}">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit" class="btn btn-sm btn-danger-soft">Descartar</button>
-              </form>
-              <button th:if="${a.descartable and !esAdmin}"
-                      type="button"
-                      class="btn btn-sm btn-danger-soft js-alert-admin-only"
-                      th:attr="data-alert-name=${'la alerta de ' + a.nombre}">
-                Descartar
-              </button>
             </div>
           </div>
         </div>
@@ -1134,6 +1254,10 @@
 
       const forms = topbar.querySelectorAll('.js-alert-dismiss-form');
       const adminOnlyButtons = topbar.querySelectorAll('.js-alert-admin-only');
+      const stockFilters = topbar.querySelectorAll('.js-stock-alert-filter');
+      const stockGroupControls = topbar.querySelectorAll('.stock-alert-group-control');
+      const stockAlertItems = topbar.querySelectorAll('.stock-alert-item[data-stock-origin]');
+      const stockAlertsList = topbar.querySelector('#stockAlertsList');
       const modal = topbar.querySelector('#stockConfirmModal');
       const btnCancel = topbar.querySelector('#stockConfirmCancel');
       const btnAccept = topbar.querySelector('#stockConfirmAccept');
@@ -1142,6 +1266,42 @@
       const adminAccept = topbar.querySelector('#stockAdminOnlyAccept');
 
       let pendingForm = null;
+      let activeStockOrigin = null;
+
+      function setActiveStockOrigin(origin) {
+        activeStockOrigin = activeStockOrigin === origin ? null : origin;
+
+        stockGroupControls.forEach(control => {
+          const isActive = activeStockOrigin !== null
+            && control.getAttribute('data-stock-origin') === activeStockOrigin;
+          control.classList.toggle('is-active', isActive);
+
+          const filter = control.querySelector('.js-stock-alert-filter');
+          if (filter) {
+            filter.setAttribute('aria-expanded', String(isActive));
+          }
+
+          const actions = control.querySelector('.stock-alert-active-actions');
+          if (actions) {
+            actions.setAttribute('aria-hidden', String(!isActive));
+          }
+        });
+
+        stockAlertItems.forEach(item => {
+          item.hidden = activeStockOrigin === null
+            || item.getAttribute('data-stock-origin') !== activeStockOrigin;
+        });
+
+        if (stockAlertsList) {
+          stockAlertsList.hidden = activeStockOrigin === null;
+        }
+      }
+
+      function resetStockSelection() {
+        if (activeStockOrigin !== null) {
+          setActiveStockOrigin(activeStockOrigin);
+        }
+      }
 
       function closeDetailsMenu(menu) {
         if (menu && menu.hasAttribute('open')) {
@@ -1194,6 +1354,16 @@
         btn.addEventListener('click', function (e) {
           e.preventDefault();
           openAdminOnly();
+        });
+      });
+
+      stockFilters.forEach(filter => {
+        filter.addEventListener('click', function (e) {
+          e.preventDefault();
+          const origin = filter.getAttribute('data-stock-origin');
+          if (origin) {
+            setActiveStockOrigin(origin);
+          }
         });
       });
 
@@ -1261,6 +1431,8 @@
           if (stockMenu.open) {
             closeDetailsMenu(agendaMenu);
             closeDetailsMenu(userMenu);
+          } else {
+            resetStockSelection();
           }
         });
       }

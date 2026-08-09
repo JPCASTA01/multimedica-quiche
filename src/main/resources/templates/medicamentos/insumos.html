@@ -354,17 +354,20 @@
       </div>
     </div>
 
-    <div class="inv-search">
+    <form class="inv-search" method="get" th:action="@{/medicamentos/insumos}">
       <div class="inv-search-left">
-        <input class="input" type="text" id="liveSearch"
+        <input class="input" type="text" id="liveSearch" name="q" th:value="${q}"
                placeholder="Buscar por título, descripción o costo...">
+        <input type="hidden" name="size" th:value="${pageSize}">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a class="btn btn-outline" th:href="@{/medicamentos/insumos}">Limpiar</a>
       </div>
 
       <div class="inv-total">
         Total de registros:
-        <strong th:text="${#lists.size(insumos)}">0</strong>
+        <strong th:text="${totalItems}">0</strong>
       </div>
-    </div>
+    </form>
 
     <div class="results-hint" id="resultsHint">
       Mostrando todos los registros.
@@ -444,6 +447,8 @@
     <div class="empty-box" th:if="${insumos == null or #lists.isEmpty(insumos)}">
       Aún no tienes insumos. Presiona “Nuevo registro” para agregar el primero.
     </div>
+    <div th:if="${totalPages > 1}"
+         th:replace="~{layout/ui :: miniPager('/medicamentos/insumos', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
   </div>
 
   <div class="m-modal" id="importModalInsumos" aria-hidden="true">

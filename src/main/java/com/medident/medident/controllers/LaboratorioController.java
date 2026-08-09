@@ -8,6 +8,9 @@ import com.medident.medident.repositories.UsuarioRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +25,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,6 +38,7 @@ public class LaboratorioController {
 
     private static final String SHEET_IMPORT = "laboratorios_import";
     private static final String FILE_LABORATORIOS = "plantilla_laboratorios.xlsx";
+    private static final int INVENTORY_PAGE_SIZE = 20;
 
     private final LaboratorioRepository laboratorioRepository;
     private final UsuarioRepository usuarioRepository;
@@ -47,24 +53,40 @@ public class LaboratorioController {
 
     @GetMapping
     public String listar(@RequestParam(value = "q", required = false) String q,
+                         @RequestParam(defaultValue = "1") int page,
+                         @RequestParam(defaultValue = "20") int size,
                          Model model,
                          @AuthenticationPrincipal UserDetails userDetails) {
 
         Usuario u = usuario(userDetails);
         Long clinicaId = clinicaId(u);
 
-        List<Laboratorio> items;
+        int currentPage = Math.max(1, page);
+        int pageSize = INVENTORY_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize);
+        Page<Laboratorio> itemsPage;
         if (q != null && !q.trim().isEmpty()) {
-            items = laboratorioRepository.buscarEnLaboratorios(clinicaId, q.trim());
+            itemsPage = laboratorioRepository.buscarEnLaboratorios(clinicaId, q.trim(), pageable);
         } else {
-            items = laboratorioRepository.findListado(clinicaId);
+            itemsPage = laboratorioRepository.findListado(clinicaId, pageable);
         }
 
-        model.addAttribute("items", items);
+        model.addAttribute("items", itemsPage.getContent());
         model.addAttribute("q", q == null ? "" : q);
-        model.addAttribute("totalItems", items.size());
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, itemsPage.getTotalPages()));
+        model.addAttribute("totalItems", itemsPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", querySuffix("q", q));
 
         return "laboratorios/interna";
+    }
+
+    private String querySuffix(String nombre, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return "";
+        }
+        return "&" + nombre + "=" + URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8);
     }
 
     @GetMapping("/nuevo")

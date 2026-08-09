@@ -549,6 +549,7 @@
                     <div id="ddPublico" class="inv-dd" aria-label="Sugerencias"></div>
                 </div>
 
+                <input type="hidden" name="size" th:value="${pageSize}">
                 <button class="btn btn-primary" type="submit">Buscar</button>
 
                 <a class="btn btn-outline" th:href="${rutaListado}">
@@ -558,7 +559,7 @@
 
             <div class="inv-total">
                 Total de registros:
-                <strong th:text="${#lists.size(medicamentos)}">0</strong>
+                <strong th:text="${totalItems}">0</strong>
             </div>
         </form>
 
@@ -649,6 +650,9 @@
             </table>
             </form>
         </div>
+
+        <div th:if="${totalPages > 1}"
+             th:replace="~{layout/ui :: miniPager(${rutaListado}, ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
 
     </div>
 

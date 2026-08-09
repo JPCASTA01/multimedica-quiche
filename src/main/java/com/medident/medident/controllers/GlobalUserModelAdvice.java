@@ -332,7 +332,7 @@ public class GlobalUserModelAdvice {
             return;
         }
 
-        acciones.add(new AlertaStockBulkActionVm(label, actionUrl, (int) total));
+        acciones.add(new AlertaStockBulkActionVm(origen, label, actionUrl, (int) total));
     }
 
     private Set<String> obtenerAlertasDescartadas(List<AlertaStockItemVm> items) {
@@ -387,14 +387,23 @@ public class GlobalUserModelAdvice {
     }
 
     public static class AlertaStockBulkActionVm {
+        private final AlertaStockDescartada.InventarioOrigen inventarioOrigen;
         private final String label;
         private final String actionUrl;
         private final int total;
 
-        public AlertaStockBulkActionVm(String label, String actionUrl, int total) {
+        public AlertaStockBulkActionVm(AlertaStockDescartada.InventarioOrigen inventarioOrigen,
+                                       String label,
+                                       String actionUrl,
+                                       int total) {
+            this.inventarioOrigen = inventarioOrigen;
             this.label = label;
             this.actionUrl = actionUrl;
             this.total = total;
+        }
+
+        public AlertaStockDescartada.InventarioOrigen getInventarioOrigen() {
+            return inventarioOrigen;
         }
 
         public String getLabel() {

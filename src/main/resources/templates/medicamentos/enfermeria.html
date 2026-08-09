@@ -668,13 +668,14 @@
             <div class="inv-search-left">
                 <input class="input" type="text" name="buscar" th:value="${buscar}"
                        placeholder="Buscar por nombre o presentacion...">
+                <input type="hidden" name="size" th:value="${pageSize}">
                 <button type="submit" class="btn btn-primary">Buscar</button>
                 <a class="btn btn-outline" th:href="@{/medicamentos/enfermeria}">Limpiar</a>
             </div>
 
             <div class="inv-total">
                 Total de registros:
-                <strong th:text="${#lists.size(items)}">0</strong>
+                <strong th:text="${totalItems}">0</strong>
             </div>
         </form>
 
@@ -753,6 +754,9 @@
             </table>
             </form>
         </div>
+
+        <div th:if="${totalPages > 1}"
+             th:replace="~{layout/ui :: miniPager('/medicamentos/enfermeria', ${currentPage}, ${totalPages}, ${pageSize}, ${pageQuerySuffix})}"></div>
 
     </div>
 

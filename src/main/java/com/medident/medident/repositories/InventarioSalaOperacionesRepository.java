@@ -1,6 +1,8 @@
 package com.medident.medident.repositories;
 
 import com.medident.medident.model.InventarioSalaOperaciones;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -55,6 +57,22 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             """)
     List<InventarioSalaOperaciones> findAllByClinicaId(@Param("clinicaId") Long clinicaId);
 
+    @Query(value = """
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+            order by i.nombre asc, i.id asc
+            """,
+            countQuery = """
+            select count(i) from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+            """)
+    Page<InventarioSalaOperaciones> findAllByClinicaId(@Param("clinicaId") Long clinicaId,
+                                                       Pageable pageable);
+
     @Query("""
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
@@ -68,6 +86,33 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             order by i.nombre asc
             """)
     List<InventarioSalaOperaciones> buscarEnInventarioPorClinica(@Param("clinicaId") Long clinicaId, @Param("q") String q);
+
+    @Query(value = """
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+              and (
+                    lower(i.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.presentacion, '')) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.lote, '')) like lower(concat('%', :q, '%'))
+              )
+            order by i.nombre asc, i.id asc
+            """,
+            countQuery = """
+            select count(i) from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+              and (
+                    lower(i.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.presentacion, '')) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.lote, '')) like lower(concat('%', :q, '%'))
+              )
+            """)
+    Page<InventarioSalaOperaciones> buscarEnInventarioPorClinica(@Param("clinicaId") Long clinicaId,
+                                                                 @Param("q") String q,
+                                                                 Pageable pageable);
 
     @Query("""
             select i from InventarioSalaOperaciones i

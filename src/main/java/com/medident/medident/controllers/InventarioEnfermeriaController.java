@@ -18,6 +18,9 @@ import jakarta.servlet.http.HttpSession;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +35,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -52,6 +57,7 @@ public class InventarioEnfermeriaController {
     private static final String FILE_EXPORT_ENFERMERIA = "inventario_enfermeria.xlsx";
     private static final String FILE_NO_IMPORTADOS = "items_no_importados_enfermeria.xlsx";
     private static final String SESSION_NO_IMPORTADOS = "enfermer\u00edados";
+    private static final int INVENTORY_PAGE_SIZE = 20;
 
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final MedicamentoRepository medicamentoRepository;
@@ -76,6 +82,8 @@ public class InventarioEnfermeriaController {
 
     @GetMapping
     public String listar(@RequestParam(required = false) String buscar,
+                         @RequestParam(defaultValue = "1") int page,
+                         @RequestParam(defaultValue = "20") int size,
                          Model model,
                          @AuthenticationPrincipal UserDetails userDetails,
                          HttpSession session) {
@@ -83,23 +91,42 @@ public class InventarioEnfermeriaController {
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = obtenerClinicaId(usuario);
 
-        List<InventarioEnfermeriaItem> items = filtrarItemsEnfermeria(clinicaId, buscar);
+        int currentPage = Math.max(1, page);
+        int pageSize = INVENTORY_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(currentPage - 1, pageSize);
+        Page<InventarioEnfermeriaItem> itemsPage = buscar != null && !buscar.isBlank()
+                ? inventarioEnfermeriaItemRepository.buscar(clinicaId, buscar.trim(), pageable)
+                : inventarioEnfermeriaItemRepository.findAllConMedicamento(clinicaId, pageable);
+        List<InventarioEnfermeriaItem> items = itemsPage.getContent();
+        List<InventarioEnfermeriaItem> itemsParaDuplicados = filtrarItemsEnfermeria(clinicaId, buscar);
 
         @SuppressWarnings("unchecked")
         List<NoImportadoDto> noImportados = (List<NoImportadoDto>) session.getAttribute(SESSION_NO_IMPORTADOS);
 
         model.addAttribute("items", items);
         model.addAttribute("buscar", buscar != null ? buscar : "");
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, itemsPage.getTotalPages()));
+        model.addAttribute("totalItems", itemsPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", querySuffix("buscar", buscar));
         model.addAttribute("tituloFarmacia", "Inventario de Enfermer\u00eda");
         model.addAttribute("tipoFarmacia", TipoFarmacia.ENFERMERIA);
         model.addAttribute("rutaListado", "/medicamentos/enfermeria");
         model.addAttribute("rutaPdf", "/medicamentos/enfermeria/pdf");
         model.addAttribute("tipoFarmaciaSlug", "enfermeria");
-        model.addAttribute("duplicados", construirDuplicadosEnfermeria(items));
+        model.addAttribute("duplicados", construirDuplicadosEnfermeria(itemsParaDuplicados));
         model.addAttribute("hasNoImportados", noImportados != null && !noImportados.isEmpty());
         model.addAttribute("noImportadosCount", noImportados != null ? noImportados.size() : 0);
 
         return "medicamentos/enfermeria";
+    }
+
+    private String querySuffix(String nombre, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return "";
+        }
+        return "&" + nombre + "=" + URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8);
     }
 
     @GetMapping("/template-excel")

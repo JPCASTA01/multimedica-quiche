@@ -25,6 +25,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -41,6 +45,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -59,6 +65,7 @@ public class MedicamentoController {
     private static final String FILE_INTERNA = "plantilla_farmacia_interna.xlsx";
     private static final String FILE_PUBLICO = "plantilla_farmacia_externa.xlsx";
     private static final String FILE_ENFERMERIA = "plantilla_inventario_enfermeria.xlsx";
+    private static final int INVENTORY_PAGE_SIZE = 20;
 
     private final MedicamentoRepository medicamentoRepository;
     private final ProveedorRepository proveedorRepository;
@@ -150,16 +157,20 @@ public class MedicamentoController {
 
     @GetMapping("/interna")
     public String listarInterna(@RequestParam(required = false) String buscar,
+                                @RequestParam(defaultValue = "1") int page,
+                                @RequestParam(defaultValue = "20") int size,
                                 org.springframework.ui.Model model,
                                 @AuthenticationPrincipal UserDetails userDetails) {
-        return renderListaPorTipo(model, userDetails, TipoFarmacia.INTERNA, buscar);
+        return renderListaPorTipo(model, userDetails, TipoFarmacia.INTERNA, buscar, page, size);
     }
 
     @GetMapping("/publico")
     public String listarPublico(@RequestParam(required = false) String buscar,
+                                @RequestParam(defaultValue = "1") int page,
+                                @RequestParam(defaultValue = "20") int size,
                                 org.springframework.ui.Model model,
                                 @AuthenticationPrincipal UserDetails userDetails) {
-        return renderListaPorTipo(model, userDetails, TipoFarmacia.PUBLICO, buscar);
+        return renderListaPorTipo(model, userDetails, TipoFarmacia.PUBLICO, buscar, page, size);
     }
 
     @GetMapping("/interna/historial")
@@ -1024,20 +1035,44 @@ public class MedicamentoController {
     private String renderListaPorTipo(org.springframework.ui.Model model,
                                       UserDetails userDetails,
                                       TipoFarmacia tipoFarmacia,
-                                      String buscar) {
+                                      String buscar,
+                                      int page,
+                                      int size) {
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
 
-        List<Medicamento> medicamentos;
+        int currentPage = Math.max(1, page);
+        int pageSize = INVENTORY_PAGE_SIZE;
+        Pageable pageable = PageRequest.of(
+                currentPage - 1,
+                pageSize,
+                Sort.by(Sort.Direction.ASC, "nombre").and(Sort.by(Sort.Direction.ASC, "id"))
+        );
+
+        Page<Medicamento> medicamentosPage;
         if (buscar != null && !buscar.isBlank()) {
-            medicamentos = medicamentoRepository.buscarEnInventario(clinicaId, tipoFarmacia, buscar.trim());
+            medicamentosPage = medicamentoRepository.buscarEnInventario(
+                    clinicaId,
+                    tipoFarmacia,
+                    buscar.trim(),
+                    pageable
+            );
         } else {
-            medicamentos = medicamentoRepository.findByClinica_IdAndTipoFarmacia(clinicaId, tipoFarmacia);
+            medicamentosPage = medicamentoRepository.findByClinica_IdAndTipoFarmacia(
+                    clinicaId,
+                    tipoFarmacia,
+                    pageable
+            );
         }
 
-        model.addAttribute("medicamentos", medicamentos);
+        model.addAttribute("medicamentos", medicamentosPage.getContent());
         model.addAttribute("tipoFarmacia", tipoFarmacia);
         model.addAttribute("tituloFarmacia", tituloPorTipo(tipoFarmacia));
         model.addAttribute("buscar", (buscar != null) ? buscar : "");
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", Math.max(1, medicamentosPage.getTotalPages()));
+        model.addAttribute("totalItems", medicamentosPage.getTotalElements());
+        model.addAttribute("pageQuerySuffix", querySuffix("buscar", buscar));
         model.addAttribute("rutaListado", rutaPorTipo(tipoFarmacia));
         model.addAttribute("rutaPdf", "/medicamentos/" + slugPorTipo(tipoFarmacia) + "/pdf");
         model.addAttribute("tipoFarmaciaSlug", slugPorTipo(tipoFarmacia));
@@ -1046,6 +1081,13 @@ public class MedicamentoController {
         return (tipoFarmacia == TipoFarmacia.PUBLICO)
                 ? "medicamentos/publico"
                 : "medicamentos/interna";
+    }
+
+    private String querySuffix(String nombre, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return "";
+        }
+        return "&" + nombre + "=" + URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8);
     }
 
     private static final int IMPORT_HEADER_ROW_INDEX = 3;
