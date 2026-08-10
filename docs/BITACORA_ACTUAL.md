@@ -1001,5 +1001,13 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Verificacion: `./mvnw.cmd -q '-Dtest=NavegacionPermisosTemplateTest,SecurityConfigApiAuthorizationTest' test` (OK); `./mvnw.cmd -q -DskipTests compile` (OK).
 - Pendientes: validacion visual opcional con cuentas reales ADMIN y restringida.
 
+### 2026-08-09 - Alertas descartadas: constraint compatible con inventarios hijos
+- Objetivo: corregir el fallo de produccion que impedia descartar alertas de Carrito Rojo y Uso de Paciente Interno.
+- Hallazgo: la prueba real de Carrito Rojo fue rechazada por PostgreSQL con `alertas_stock_descartadas_inventario_origen_check`; la restriccion legacy no admitia `CARRITO_ROJO` ni `USO_PACIENTE_INTERNO`.
+- Archivos tocados: `src/main/java/com/medident/medident/config/AlertaStockOrigenConstraintMigration.java`, `src/test/java/com/medident/medident/config/AlertaStockOrigenConstraintMigrationTest.java`.
+- Decisiones: se agrega migracion de arranque idempotente, protegida por existencia de tabla, que sincroniza el CHECK con todos los valores de `AlertaStockDescartada.InventarioOrigen`; no elimina alertas ni modifica stock. La semantica de descarte y reaparicion permanece sin cambios.
+- Verificacion: `./mvnw.cmd -q '-Dtest=AlertaStockOrigenConstraintMigrationTest,InventarioHijoAlertasTest' test` (OK); `./mvnw.cmd -q -DskipTests compile` (OK); arranque local contra PostgreSQL y puerto 10000 (OK).
+- Pendientes: desplegar la version y repetir el descarte masivo de Carrito Rojo en produccion.
+
 
 

@@ -212,5 +212,7 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 
 - 2026-08-09: Sidebar y tarjetas de ingreso ocultan modulos/submodulos no asignados, conservando Inicio para todos, visibilidad total ADMIN y autorizacion de servidor sin cambios.
 
+- 2026-08-09: Migracion idempotente actualiza el CHECK de alertas descartadas para admitir Carrito Rojo y Uso de Paciente Interno, corrigiendo el fallo PostgreSQL observado en produccion.
+
 
 
