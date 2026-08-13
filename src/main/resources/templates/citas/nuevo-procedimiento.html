@@ -945,16 +945,21 @@
             }
 
             function buscarPacientes(query){
-                const q = (query || '').trim().toLowerCase();
+                const q = normText(query);
                 if(q.length < 2) return [];
+                const terms = q.split(' ').filter(Boolean);
 
                 return pacientes.filter(p => {
-                    const nombre = (p.nombre || '').toLowerCase();
-                    const dpi = (p.dpi || '').toLowerCase();
-                    const telefono = (p.telefono || '').toLowerCase();
-                    const correo = (p.correo || '').toLowerCase();
-                    return nombre.includes(q) || dpi.includes(q) || telefono.includes(q) || correo.includes(q);
-                }).slice(0, 8);
+                    const searchable = normText([
+                        p.nombres,
+                        p.apellidos,
+                        p.nombre,
+                        p.dpi,
+                        p.telefono,
+                        p.correo
+                    ].filter(Boolean).join(' '));
+                    return terms.every(term => searchable.includes(term));
+                }).slice(0, 50);
             }
 
             function renderSuggest(items){

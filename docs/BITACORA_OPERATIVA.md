@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-08-13: Consultas, Cirugias, GM y Emergencias refuerzan la busqueda en vivo de pacientes por nombres con normalizacion de tildes/mayusculas, coincidencia por palabras y hasta 50 sugerencias.
+
 - 2026-08-09: Los ocho inventarios paginan server-side en bloques de 20, conservan busquedas y conteos globales, y evitan renderizar listados completos en una sola vista.
 
 - 2026-08-09: Topbar agrupa alertas de stock en etiquetas compactas por inventario, muestra solo el grupo seleccionado y concentra el descarte masivo en el basurero de la etiqueta activa.

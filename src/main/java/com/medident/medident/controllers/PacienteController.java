@@ -484,6 +484,8 @@ public class PacienteController {
 
         String texto = (q == null) ? "" : q.trim();
         if (texto.length() < 2) return List.of();
+        String textoNormalizado = normalizarBusquedaPaciente(texto);
+        if (textoNormalizado == null) return List.of();
 
         List<Paciente> encontrados;
         if (clinicaId == null) {
@@ -492,11 +494,11 @@ public class PacienteController {
                             texto, texto, texto
                     );
         } else {
-            encontrados = pacienteRepository.searchByClinica(clinicaId, texto);
+            encontrados = pacienteRepository.searchByClinica(clinicaId, textoNormalizado);
         }
 
         return encontrados.stream()
-                .limit(20)
+                .limit(50)
                 .map(p -> new SugPaciente(
                         p.getId(),
                         buildPacienteLabel(p),

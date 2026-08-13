@@ -441,7 +441,7 @@ public class EmergenciaHabitacionesController {
         ));
 
         List<PacienteLite> out = new ArrayList<>();
-        int max = Math.min(10, list.size());
+        int max = Math.min(50, list.size());
 
         for (int i = 0; i < max; i++) {
             Paciente p = list.get(i);

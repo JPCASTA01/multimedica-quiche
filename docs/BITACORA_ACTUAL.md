@@ -1,5 +1,11 @@
 # BITACORA_ACTUAL
 
+### 2026-08-13 - Busqueda en vivo reforzada de pacientes registrados
+- Objetivo: facilitar la seleccion de pacientes registrados por nombres en Consultas, Cirugias, Gastos Medicos y Emergencias, especialmente cuando existen muchas personas con nombres comunes.
+- Backend: el autocompletado compartido de Pacientes/GM normaliza mayusculas, tildes y espacios antes de consultar por clinica; GM y Emergencias amplian de 20/10 a 50 las coincidencias devueltas. Se conserva el aislamiento por la clinica del usuario autenticado y no cambian rutas, permisos ni datos persistidos.
+- Interfaz: Consultas y Cirugias comparan todas las palabras ingresadas contra nombres, apellidos, nombre completo, DPI, telefono y correo; ignoran tildes, mayusculas y espacios repetidos, y amplian de 8 a 50 las sugerencias navegables con el scroll existente.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK) y revision final de diff sin cambios en seguridad, SQL, esquema ni estaticos globales.
+
 ### 2026-08-09 - Inventarios: paginacion server-side de listados extensos
 - Objetivo: evitar que los listados grandes degraden el rendimiento del navegador al renderizar todos los registros y al desplazarse hasta el final.
 - Backend: Farmacia General, Farmacia al Publico, Enfermeria, Sala de Operaciones, Uso de Paciente Interno, Carrito Rojo, Hospitalizacion/Insumos y Laboratorios consultan paginas fijas de 20 elementos con conteo global, orden estable y aislamiento por clinica. Las busquedas se ejecutan en servidor y conservan su termino al cambiar de pagina; Insumos migra su filtro local a busqueda global por titulo o descripcion. Exportes, plantillas, importaciones, alertas y revision de duplicados siguen operando sobre el inventario completo.

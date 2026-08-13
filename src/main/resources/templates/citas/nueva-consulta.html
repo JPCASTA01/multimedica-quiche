@@ -526,7 +526,26 @@
             return (s || '')
                     .toString()
                     .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-                    .toLowerCase().trim();
+                    .toLowerCase().trim()
+                    .replace(/\s+/g, ' ');
+          }
+
+          function buscarPacientes(term){
+            const normalized = norm(term);
+            if (!normalized) return [];
+            const terms = normalized.split(' ').filter(Boolean);
+
+            return pacientes.filter(p => {
+              const searchable = norm([
+                p.nombres,
+                p.apellidos,
+                p.nombre,
+                p.dpi,
+                p.telefono,
+                p.correo
+              ].filter(Boolean).join(' '));
+              return terms.every(token => searchable.includes(token));
+            }).slice(0, 50);
           }
 
           function normRol(s){
@@ -793,13 +812,7 @@
                 return;
               }
 
-              const found = pacientes.filter(p => {
-                const nombre = norm(p.nombre);
-                const dpi = norm(p.dpi);
-                return nombre.includes(term) || dpi.includes(term);
-              }).slice(0, 8);
-
-              renderItems(found);
+              renderItems(buscarPacientes(term));
             });
 
             q.addEventListener('focus', function(){
@@ -808,13 +821,7 @@
               const term = norm(this.value);
               if (!term) return;
 
-              const found = pacientes.filter(p => {
-                const nombre = norm(p.nombre);
-                const dpi = norm(p.dpi);
-                return nombre.includes(term) || dpi.includes(term);
-              }).slice(0, 8);
-
-              renderItems(found);
+              renderItems(buscarPacientes(term));
             });
           }
 
