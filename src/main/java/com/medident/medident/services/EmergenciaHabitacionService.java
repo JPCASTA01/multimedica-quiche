@@ -998,7 +998,9 @@ public class EmergenciaHabitacionService {
     // =========================
     public void finalizarCuenta(Long id) {
         EmHabitacion h = getOrThrow(id);
-        limpiarHabitacion(h);
+        // El stock ya se descuenta al agregar cada item a la cuenta. Al cobrar,
+        // solo se limpia la habitacion; devolverlo aqui anulaba el consumo real.
+        limpiarHabitacion(h, false);
         persist(h);
     }
 
@@ -1027,8 +1029,17 @@ public class EmergenciaHabitacionService {
         db.put(credito.getId(), credito);
         persist(credito);
 
-        limpiarHabitacion(origen);
+        // La cuenta a credito conserva los cargos ya consumidos. Limpiar el
+        // origen no debe reingresar el stock, porque produciria existencias ficticias.
+        limpiarHabitacion(origen, false);
         persist(origen);
+    }
+
+    public void restaurarEnMemoriaTrasRollback(EmHabitacion snapshot) {
+        if (snapshot == null || snapshot.getId() == null) return;
+        ensureCollections(snapshot);
+        safeRecalcular(snapshot, "restaurarEnMemoriaTrasRollback");
+        db.put(snapshot.getId(), snapshot);
     }
 
     private EmHabitacion clonarParaCredito(EmHabitacion origen) {
@@ -1207,10 +1218,16 @@ public class EmergenciaHabitacionService {
     private void persist(EmHabitacion h) {
         if (h == null || h.getId() == null) return;
 
+        String payloadAnterior = null;
+        boolean existiaAntes = false;
         try {
             String json = objectMapper.writeValueAsString(h);
 
-            EmHabitacionStore row = storeRepo.findById(h.getId()).orElseGet(() -> {
+            Optional<EmHabitacionStore> existente = storeRepo.findById(h.getId());
+            existiaAntes = existente.isPresent();
+            payloadAnterior = existente.map(EmHabitacionStore::getPayloadJson).orElse(null);
+
+            EmHabitacionStore row = existente.orElseGet(() -> {
                 EmHabitacionStore r = new EmHabitacionStore();
                 r.setId(h.getId());
                 return r;
@@ -1218,10 +1235,30 @@ public class EmergenciaHabitacionService {
 
             row.setPayloadJson(json);
             row.setUpdatedAt(LocalDateTime.now());
-            storeRepo.save(row);
+            storeRepo.saveAndFlush(row);
 
         } catch (Exception ex) {
             log.error("No se pudo persistir EmHabitacion id={}: {}", h.getId(), ex.getMessage(), ex);
+            restaurarPayloadAnteriorEnMemoria(h.getId(), existiaAntes, payloadAnterior);
+            throw new IllegalStateException("No se pudo guardar el cambio de Emergencia.", ex);
+        }
+    }
+
+    private void restaurarPayloadAnteriorEnMemoria(Long id, boolean existiaAntes, String payloadAnterior) {
+        if (id == null) return;
+        if (!existiaAntes || payloadAnterior == null || payloadAnterior.isBlank()) {
+            db.remove(id);
+            return;
+        }
+        try {
+            EmHabitacion anterior = objectMapper.readValue(payloadAnterior, EmHabitacion.class);
+            if (anterior.getId() == null) anterior.setId(id);
+            ensureCollections(anterior);
+            safeRecalcular(anterior, "restaurarPayloadAnteriorEnMemoria");
+            db.put(id, anterior);
+        } catch (Exception restoreEx) {
+            log.error("No se pudo restaurar EmHabitacion id={} tras fallo de persistencia: {}",
+                    id, restoreEx.getMessage(), restoreEx);
         }
     }
 

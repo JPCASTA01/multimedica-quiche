@@ -1,5 +1,12 @@
 # BITACORA_ACTUAL
 
+### 2026-08-25 - Emergencia: cierre conserva consumo de inventarios y resumen diario consistente
+- Objetivo: corregir items de Enfermeria que reaparecian en stock al cerrar una cuenta y alinear el total inferior diario de Emergencia con el Historial Financiero.
+- Inventarios: el descuento sigue ocurriendo al agregar el item; cobrar o enviar a credito ahora limpia la cuenta sin devolver existencias. La regla cubre Enfermeria, Farmacia General, Farmacia al Publico, Sala de Operaciones, Uso de Paciente Interno y Carrito Rojo. La limpieza de una cuenta descartada conserva la devolucion de stock.
+- Finanzas y persistencia: historial, cobro, movimientos de cierre y limpieza se ejecutan en una unica transaccion; ante un fallo se marca rollback y se restaura el snapshot activo en memoria. El almacenamiento JSON fuerza `saveAndFlush`, propaga el error y recupera el payload anterior en vez de ocultar una escritura fallida. El resumen inferior diario usa `gm_resumen_historico`, la misma fuente consolidada del historial financiero, incluyendo el desglose de Farmacia General/Publico desde el JSON historico; asi los cierres parciales legacy dejan de reducir el total mostrado.
+- Seguridad y compatibilidad: no cambian permisos, rutas, esquema, SQL nativo ni namespaces. La skill recomendada por la matriz no esta instalada; la revision manual cubrio rollback, doble devolucion, credito y los seis origenes de inventario.
+- Verificacion: `EmergenciaHabitacionServiceCierreInventarioTest` valida cobro y credito sin devolucion para los seis inventarios (2 pruebas, 0 fallos); `./mvnw.cmd -q -DskipTests compile` (OK) y `git diff --check` sin errores.
+
 ### 2026-08-25 - GM/Emergencia: Farmacia General exclusiva para ADMIN y SECRETARIA
 - Objetivo: limitar en las cuentas de pacientes el consumo desde Farmacia General a usuarios con rol ADMIN o SECRETARIA, manteniendo disponibles los otros cuatro inventarios para los demas roles.
 - Interfaz: los desplegables de GM y Emergencia renderizan Farmacia General solo cuando la politica compartida autoriza el rol. ADMIN/SECRETARIA ven las cinco opciones; los demas ven Enfermeria, Sala de Operaciones, Uso de Paciente Interno y Carrito Rojo, con Enfermeria como origen inicial seguro. La lista permitida de JavaScript se deriva de las opciones realmente renderizadas para no recuperar `INTERNA` desde `sessionStorage` de una sesion anterior.

@@ -39,6 +39,8 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -1728,7 +1730,8 @@ public class EmergenciaHabitacionesController {
         }
     }
 
-        @PostMapping("/{id}/cobrar")
+    @PostMapping("/{id}/cobrar")
+    @Transactional(rollbackFor = Exception.class)
     public String cobrarCierreEmergencia(
             @PathVariable Long id,
             @RequestParam("metodoPago") MetodoPagoHospitalario metodoPago,
@@ -1739,8 +1742,10 @@ public class EmergenciaHabitacionesController {
             HttpSession session,
             RedirectAttributes ra
     ) {
+        EmHabitacion snapshot = null;
         try {
             EmHabitacion h = habitacionService.getOrThrow(id);
+            snapshot = copyHabitacionEm(h);
 
             Object obj = session.getAttribute(resumenSessionKey(id));
             if (!(obj instanceof ResumenCuenta resumen)) {
@@ -1777,12 +1782,6 @@ public class EmergenciaHabitacionesController {
 
             habitacionService.registrarMovimientosCierre(id, movimientoCuentaService);
 
-            if ("CREDITO".equalsIgnoreCase(resumen.tipoCierre)) {
-                habitacionService.enviarACredito(id);
-            } else {
-                habitacionService.finalizarCuenta(id);
-            }
-
             auditTrailService.registrarCambio(
                     "EMERGENCIA",
                     "HABITACIONES",
@@ -1794,6 +1793,12 @@ public class EmergenciaHabitacionesController {
                     construirCambiosCobroEmergencia(resumen, metodoPago, numeroTransaccion, pagosAplicados)
             );
 
+            if ("CREDITO".equalsIgnoreCase(resumen.tipoCierre)) {
+                habitacionService.enviarACredito(id);
+            } else {
+                habitacionService.finalizarCuenta(id);
+            }
+
             session.removeAttribute(pagosSessionKey(id));
             session.removeAttribute(resumenSessionKey(id));
 
@@ -1801,6 +1806,8 @@ public class EmergenciaHabitacionesController {
             return "redirect:/emergencia";
 
         } catch (Exception ex) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            habitacionService.restaurarEnMemoriaTrasRollback(snapshot);
             auditTrailService.registrarError(
                     "EMERGENCIA",
                     "HABITACIONES",
@@ -3937,41 +3944,29 @@ public class EmergenciaHabitacionesController {
         BigDecimal totalHonorarios = BigDecimal.ZERO;
         BigDecimal totalGeneral = BigDecimal.ZERO;
 
-        for (GmMovimientoCuenta mov : movimientoRepo.listarPorRango(desde, hasta, null)) {
-            if (mov == null || mov.getMonto() == null || mov.getTipo() == null) {
+        for (GmResumenHistorico resumen : resumenHistoricoRepository
+                .findByFechaFinalizacionBetweenOrderByHabitacionIdAscFechaFinalizacionDesc(desde, hasta)) {
+            if (resumen == null) {
                 continue;
             }
 
-            Long habitacionId = mov.getHabitacionId();
-            String nombre = mov.getHabitacionNombre() == null ? "" : mov.getHabitacionNombre().trim().toLowerCase(Locale.ROOT);
-
-            boolean esEmergencia = habitacionId != null
-                    && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET;
-
-            if (!esEmergencia && !nombre.startsWith("emergencia")) {
+            String nombre = resumen.getHabitacionNombre() == null
+                    ? ""
+                    : resumen.getHabitacionNombre().trim().toLowerCase(Locale.ROOT);
+            if (!nombre.startsWith("emergencia")) {
                 continue;
             }
 
-            BigDecimal monto = mov.getMonto();
-            totalGeneral = totalGeneral.add(monto);
+            BigDecimal farmaciaResumen = nz(resumen.getTotalFarmacia());
+            BigDecimal[] farmaciaPartes = splitFarmaciaHistorico(resumen, farmaciaResumen);
 
-            if (mov.getTipo() == TipoMovimientoCuenta.FARMACIA) {
-                totalFarmacia = totalFarmacia.add(monto);
-                if (isFarmaciaPublicoMovimiento(mov)) {
-                    totalFarmaciaPublico = totalFarmaciaPublico.add(monto);
-                } else {
-                    totalFarmaciaGlobal = totalFarmaciaGlobal.add(monto);
-                }
-            }
-            if (mov.getTipo() == TipoMovimientoCuenta.HOSPITALIZACION || mov.getTipo() == TipoMovimientoCuenta.INSUMO) {
-                totalHospInsumos = totalHospInsumos.add(monto);
-            }
-            if (mov.getTipo() == TipoMovimientoCuenta.LABORATORIO) {
-                totalLaboratorios = totalLaboratorios.add(monto);
-            }
-            if (mov.getTipo() == TipoMovimientoCuenta.HONORARIO) {
-                totalHonorarios = totalHonorarios.add(monto);
-            }
+            totalFarmacia = totalFarmacia.add(farmaciaResumen);
+            totalFarmaciaGlobal = totalFarmaciaGlobal.add(farmaciaPartes[0]);
+            totalFarmaciaPublico = totalFarmaciaPublico.add(farmaciaPartes[1]);
+            totalHospInsumos = totalHospInsumos.add(nz(resumen.getTotalInsumos()));
+            totalLaboratorios = totalLaboratorios.add(nz(resumen.getTotalLaboratorios()));
+            totalHonorarios = totalHonorarios.add(nz(resumen.getTotalHonorarios()));
+            totalGeneral = totalGeneral.add(nz(resumen.getTotalGeneral()));
         }
 
         model.addAttribute("rfFecha", fecha);
@@ -3991,6 +3986,32 @@ public class EmergenciaHabitacionesController {
 
         model.addAttribute("rfPdfUrl",
                 "/gastos-medicos/historial/pdf-todos?modulo=emergencia&periodo=dia&desde=" + fecha + "&hasta=" + fecha);
+    }
+
+    private BigDecimal[] splitFarmaciaHistorico(GmResumenHistorico resumen, BigDecimal totalFarmacia) {
+        BigDecimal global = BigDecimal.ZERO;
+        BigDecimal publico = BigDecimal.ZERO;
+        try {
+            ResumenFarmaciaItem[] items = objectMapper.readValue(
+                    resumen.getFarmaciaDetalleJson(),
+                    ResumenFarmaciaItem[].class
+            );
+            for (ResumenFarmaciaItem item : items) {
+                if (item == null) continue;
+                BigDecimal subtotal = nz(item.subtotal);
+                if (isFarmaciaPublicoOrigen(item.origen)) {
+                    publico = publico.add(subtotal);
+                } else {
+                    global = global.add(subtotal);
+                }
+            }
+            if (global.add(publico).compareTo(totalFarmacia) == 0) {
+                return new BigDecimal[]{global, publico};
+            }
+        } catch (Exception ignored) {
+            // Resumenes legacy pueden no tener detalle JSON compatible.
+        }
+        return new BigDecimal[]{totalFarmacia, BigDecimal.ZERO};
     }
 
     private LocalDate parseFechaOrHoy(String fechaStr) {
