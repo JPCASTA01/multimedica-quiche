@@ -1405,7 +1405,7 @@
                                         <label>Inventario origen</label>
                                         <select class="input" id="gmInventarioSelect">
                                             <option value="ENFERMERIA" selected>Enfermería</option>
-                                            <option value="INTERNA">Farmacia General</option>
+                                            <option value="INTERNA" th:if="${puedeUsarFarmaciaGeneral}">Farmacia General</option>
                                             <option value="SALA_OPERACIONES">Sala de Operaciones</option>
                                             <option value="USO_PACIENTE_INTERNO">Uso de Paciente Interno</option>
                                             <option value="CARRITO_ROJO">Carrito Rojo</option>
@@ -3018,8 +3018,8 @@
                     cantidadId: 'gmCantidad',
                     formId: 'gmFarmaciaForm',
                     storageKey: 'gm_farmacia_origen_em',
-                    defaultOrigen: 'ENFERMERIA',
-                    allowedOrigens: ['ENFERMERIA', 'INTERNA', 'SALA_OPERACIONES', 'USO_PACIENTE_INTERNO', 'CARRITO_ROJO']
+                    defaultOrigen: document.getElementById('gmInventarioSelect')?.value || 'ENFERMERIA',
+                    allowedOrigens: Array.from(document.getElementById('gmInventarioSelect')?.options || []).map(option => option.value)
                 });
 
                 setupFarmaciaPicker({

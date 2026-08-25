@@ -918,14 +918,17 @@ public class GmHabitacionService {
     // =========================
     // Farmacia global
     // =========================
+    @Transactional
     public void agregarGastoFarmacia(Long habitacionId, Long medicamentoId, int cantidad) {
         agregarGastoFarmacia(habitacionId, ORIGEN_INTERNA, medicamentoId, cantidad);
     }
 
+    @Transactional
     public void agregarGastoFarmacia(Long habitacionId, String origen, Long itemId, int cantidad) {
         agregarGastoFarmacia(habitacionId, origen, itemId, cantidad, null);
     }
 
+    @Transactional
     public void agregarGastoFarmacia(Long habitacionId, String origen, Long itemId, int cantidad, Long clinicaId) {
         if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
         if (itemId == null) throw new IllegalArgumentException("Selecciona un item antes de agregar.");
@@ -1029,6 +1032,7 @@ public class GmHabitacionService {
         }
     }
 
+    @Transactional
     public void eliminarGastoFarmacia(Long habitacionId, Long itemId) {
         if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
         if (itemId == null) throw new IllegalArgumentException("Item invalido.");
@@ -1069,6 +1073,7 @@ public class GmHabitacionService {
         persist(h);
     }
 
+    @Transactional
     public void ajustarCantidadGastoFarmacia(Long habitacionId, Long itemId, int delta) {
         if (habitacionId == null) throw new IllegalArgumentException("Habitacion invalida.");
         if (itemId == null) throw new IllegalArgumentException("Item invalido.");
@@ -1114,6 +1119,7 @@ public class GmHabitacionService {
         persist(h);
     }
 
+    @Transactional
     public void eliminarGastoFarmacia(Long habitacionId, Long itemId, Integer cantidadAEliminar) {
         if (cantidadAEliminar == null || cantidadAEliminar <= 0) {
             throw new IllegalArgumentException("Cantidad invalida.");
@@ -1179,7 +1185,7 @@ public class GmHabitacionService {
     }
 
     private InventarioEnfermeriaItem getInventarioEnfermeriaOrThrow(Long medicamentoId) {
-        return inventarioEnfermeriaItemRepository.findByMedicamento_Id(medicamentoId)
+        return inventarioEnfermeriaItemRepository.findForUpdateByMedicamentoId(medicamentoId)
                 .orElseThrow(() -> new IllegalArgumentException("Este item no existe en inventario de Enfermería."));
     }
 
@@ -1206,7 +1212,7 @@ public class GmHabitacionService {
     }
 
     private Medicamento consumirFarmaciaExterna(Long medicamentoId, int cantidad) {
-        Medicamento m = medicamentoRepository.findByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
+        Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Farmacia Externa."));
 
         int stock = m.getStockActual() == null ? 0 : m.getStockActual();
@@ -1221,7 +1227,7 @@ public class GmHabitacionService {
     private void devolverFarmaciaExterna(Long medicamentoId, int cantidad) {
         if (medicamentoId == null || cantidad <= 0) return;
 
-        Medicamento m = medicamentoRepository.findByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
+        Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Farmacia Externa."));
 
         int stock = m.getStockActual() == null ? 0 : m.getStockActual();
@@ -1230,7 +1236,7 @@ public class GmHabitacionService {
     }
 
     private InventarioSalaOperaciones consumirSalaOperaciones(Long itemId, int cantidad) {
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(itemId)
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findForUpdateById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Sala de Operaciones."));
 
         int stock = item.getStockActual() == null ? 0 : item.getStockActual();
@@ -1245,7 +1251,7 @@ public class GmHabitacionService {
     private void devolverSalaOperaciones(Long itemId, int cantidad) {
         if (itemId == null || cantidad <= 0) return;
 
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(itemId)
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findForUpdateById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Sala de Operaciones."));
 
         int stock = item.getStockActual() == null ? 0 : item.getStockActual();

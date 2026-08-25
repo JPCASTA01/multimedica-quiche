@@ -4,13 +4,20 @@ import com.medident.medident.model.InventarioSalaOperaciones;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface InventarioSalaOperacionesRepository extends JpaRepository<InventarioSalaOperaciones, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from InventarioSalaOperaciones i where i.id = :id")
+    Optional<InventarioSalaOperaciones> findForUpdateById(@Param("id") Long id);
 
     @Query("""
             select i from InventarioSalaOperaciones i

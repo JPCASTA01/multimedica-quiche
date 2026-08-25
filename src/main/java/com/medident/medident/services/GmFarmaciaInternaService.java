@@ -51,7 +51,7 @@ public class GmFarmaciaInternaService {
     public Medicamento consumir(Long medicamentoId, int cantidad) {
         if (cantidad <= 0) throw new IllegalArgumentException("Cantidad invalida.");
 
-        Medicamento m = medicamentoRepository.findById(medicamentoId)
+        Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.INTERNA)
                 .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));
         validarFarmaciaInterna(m);
 
@@ -68,7 +68,7 @@ public class GmFarmaciaInternaService {
     public Medicamento devolver(Long medicamentoId, int cantidad) {
         if (cantidad <= 0) throw new IllegalArgumentException("Cantidad invalida.");
 
-        Medicamento m = medicamentoRepository.findById(medicamentoId)
+        Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.INTERNA)
                 .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));
         validarFarmaciaInterna(m);
 

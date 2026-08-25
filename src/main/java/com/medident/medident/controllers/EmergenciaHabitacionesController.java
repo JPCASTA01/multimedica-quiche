@@ -31,6 +31,7 @@ import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.AuditTrailService;
 import com.medident.medident.services.AuditoriaHelper;
 import com.medident.medident.services.EmergenciaHabitacionService;
+import com.medident.medident.services.FarmaciaCuentaAccessPolicy;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
 import com.medident.medident.services.HonorarioDoctorMatcherService;
@@ -303,6 +304,8 @@ public class EmergenciaHabitacionesController {
             model.addAttribute("pagosParciales", pagos);
             model.addAttribute("totalPagado", totalPagado);
             model.addAttribute("gmPuedeLimpiarHabitacion", usuarioActualEsAdmin());
+            model.addAttribute("puedeUsarFarmaciaGeneral",
+                    FarmaciaCuentaAccessPolicy.puedeUsarFarmaciaGeneral(getUsuarioActual()));
 
             return VIEWS_BASE + "/habitacion";
 
@@ -920,6 +923,11 @@ public class EmergenciaHabitacionesController {
 
         try {
             Usuario usuarioActual = getUsuarioActual();
+            if ("INTERNA".equals(normalizeFarmaciaOrigen(inventarioOrigen, "ENFERMERIA"))
+                    && !FarmaciaCuentaAccessPolicy.puedeUsarFarmaciaGeneral(usuarioActual)) {
+                throw new IllegalArgumentException(
+                        "Solo usuarios con rol ADMIN o SECRETARIA pueden agregar items desde Farmacia General.");
+            }
             Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
                     ? usuarioActual.getClinica().getId()
                     : null;

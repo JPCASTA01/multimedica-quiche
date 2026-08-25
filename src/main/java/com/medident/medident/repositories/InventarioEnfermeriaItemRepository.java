@@ -4,8 +4,11 @@ import com.medident.medident.model.InventarioEnfermeriaItem;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -105,6 +108,10 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
     boolean existsByMedicamento_IdAndMedicamento_Clinica_Id(Long medicamentoId, Long clinicaId);
 
     Optional<InventarioEnfermeriaItem> findByMedicamento_Id(Long medicamentoId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select ie from InventarioEnfermeriaItem ie join fetch ie.medicamento where ie.medicamento.id = :medicamentoId")
+    Optional<InventarioEnfermeriaItem> findForUpdateByMedicamentoId(@Param("medicamentoId") Long medicamentoId);
 
     Optional<InventarioEnfermeriaItem> findByParentMedicamentoIdAndMedicamento_Clinica_Id(Long parentMedicamentoId, Long clinicaId);
 

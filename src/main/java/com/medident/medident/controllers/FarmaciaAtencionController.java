@@ -253,7 +253,8 @@ public class FarmaciaAtencionController {
 
                 int cant = (it.cantidad == null || it.cantidad <= 0) ? 1 : it.cantidad;
 
-                Medicamento m = medicamentoRepository.findById(it.medicamentoId)
+                Medicamento m = medicamentoRepository.findForUpdateByIdAndClinicaId(
+                                it.medicamentoId, clinica.getId())
                         .orElseThrow(() -> new RuntimeException("Medicamento no encontrado."));
 
                 if (m.getTipoFarmacia() != TipoFarmacia.PUBLICO) {
@@ -461,7 +462,8 @@ public class FarmaciaAtencionController {
 
                 int cant = (d.getCantidad() == null || d.getCantidad() < 0) ? 0 : d.getCantidad();
 
-                Medicamento fresh = medicamentoRepository.findById(m.getId())
+                Medicamento fresh = medicamentoRepository.findForUpdateByIdAndClinicaId(
+                                m.getId(), clinicaId(usuarioActual))
                         .orElse(null);
 
                 if (fresh != null) {

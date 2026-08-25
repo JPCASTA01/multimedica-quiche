@@ -1379,7 +1379,8 @@
                       th:action="@{|/gastos-medicos/habitaciones/${habitacion.id}/gastos-farmacia/agregar|}"
                       method="post" data-keep-hash="#farmacia">
 
-                    <input type="hidden" name="inventarioOrigen" id="gmInventarioOrigen" value="INTERNA">
+                    <input type="hidden" name="inventarioOrigen" id="gmInventarioOrigen"
+                           th:value="${puedeUsarFarmaciaGeneral} ? 'INTERNA' : 'ENFERMERIA'">
                     <input type="hidden" name="medicamentoId" id="gmMedicamentoId" value="">
                     <input type="hidden" name="idempotencyKey" class="js-idempotency-key" value="">
 
@@ -1390,8 +1391,8 @@
                                     <div>
                                         <label>Inventario origen</label>
                                         <select class="input" id="gmInventarioSelect">
-                                            <option value="INTERNA" selected>Farmacia General</option>
-                                            <option value="ENFERMERIA">Enfermería</option>
+                                            <option value="INTERNA" th:if="${puedeUsarFarmaciaGeneral}" selected>Farmacia General</option>
+                                            <option value="ENFERMERIA" th:selected="${!puedeUsarFarmaciaGeneral}">Enfermería</option>
                                             <option value="SALA_OPERACIONES">Sala de Operaciones</option>
                                             <option value="USO_PACIENTE_INTERNO">Uso de Paciente Interno</option>
                                             <option value="CARRITO_ROJO">Carrito Rojo</option>
@@ -2961,8 +2962,8 @@
                     cantidadId: 'gmCantidad',
                     formId: 'gmFarmaciaForm',
                     storageKey: 'gm_farmacia_origen_gm',
-                    defaultOrigen: 'INTERNA',
-                    allowedOrigens: ['INTERNA', 'ENFERMERIA', 'SALA_OPERACIONES', 'USO_PACIENTE_INTERNO', 'CARRITO_ROJO']
+                    defaultOrigen: document.getElementById('gmInventarioSelect')?.value || 'ENFERMERIA',
+                    allowedOrigens: Array.from(document.getElementById('gmInventarioSelect')?.options || []).map(option => option.value)
                 });
 
                 setupFarmaciaPicker({

@@ -10,6 +10,7 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -79,7 +80,7 @@ public class EmergenciaHabitacionService {
             throw new IllegalArgumentException("Medicamento requerido.");
         }
 
-        return inventarioEnfermeriaItemRepository.findByMedicamento_Id(medicamentoId)
+        return inventarioEnfermeriaItemRepository.findForUpdateByMedicamentoId(medicamentoId)
                 .orElseThrow(() -> new IllegalArgumentException("Este item no existe en inventario de Enfermería."));
     }
 
@@ -109,7 +110,7 @@ public class EmergenciaHabitacionService {
     }
 
     private Medicamento consumirMedicamentoExterna(Long medicamentoId, int cantidad) {
-        Medicamento m = medicamentoRepository.findByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
+        Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Farmacia Externa."));
 
         int stock = m.getStockActual() == null ? 0 : m.getStockActual();
@@ -124,7 +125,7 @@ public class EmergenciaHabitacionService {
     private void devolverMedicamentoExterna(Long medicamentoId, int cantidad) {
         if (medicamentoId == null || cantidad <= 0) return;
 
-        Medicamento m = medicamentoRepository.findByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
+        Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Farmacia Externa."));
 
         int stock = m.getStockActual() == null ? 0 : m.getStockActual();
@@ -133,7 +134,7 @@ public class EmergenciaHabitacionService {
     }
 
     private InventarioSalaOperaciones consumirSalaOperaciones(Long itemId, int cantidad) {
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(itemId)
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findForUpdateById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Sala de Operaciones."));
 
         int stock = item.getStockActual() == null ? 0 : item.getStockActual();
@@ -148,7 +149,7 @@ public class EmergenciaHabitacionService {
     private void devolverSalaOperaciones(Long itemId, int cantidad) {
         if (itemId == null || cantidad <= 0) return;
 
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(itemId)
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findForUpdateById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Sala de Operaciones."));
 
         int stock = item.getStockActual() == null ? 0 : item.getStockActual();
@@ -176,10 +177,12 @@ public class EmergenciaHabitacionService {
         };
     }
 
+    @Transactional
     public void agregarFarmacia(Long habitacionId, Long medicamentoId, Integer cantidad) {
         agregarFarmacia(habitacionId, ORIGEN_ENFERMERIA, medicamentoId, cantidad);
     }
 
+    @Transactional
     public void agregarFarmacia(
             Long habitacionId,
             String origen,
@@ -189,6 +192,7 @@ public class EmergenciaHabitacionService {
         agregarFarmacia(habitacionId, origen, itemId, cantidad, null);
     }
 
+    @Transactional
     public void agregarFarmacia(
             Long habitacionId,
             String origen,
@@ -261,6 +265,7 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
+    @Transactional
     public void eliminarFarmaciaItem(Long habitacionId, Long itemId) {
         EmHabitacion h = getOrThrow(habitacionId);
 
@@ -292,6 +297,7 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
+    @Transactional
     public void ajustarCantidadFarmacia(Long habitacionId, Long itemId, int delta) {
         if (delta == 0) return;
 
@@ -331,6 +337,7 @@ public class EmergenciaHabitacionService {
         persist(h);
     }
 
+    @Transactional
     public void eliminarFarmaciaItem(Long habitacionId, Long itemId, Integer cantidadAEliminar) {
         if (cantidadAEliminar == null || cantidadAEliminar <= 0) {
             throw new IllegalArgumentException("Cantidad invalida.");
@@ -392,14 +399,17 @@ public class EmergenciaHabitacionService {
         }
     }
 
+    @Transactional
     public void agregarGastoFarmacia(Long habitacionId, Long medicamentoId, Integer cantidad) {
         agregarFarmacia(habitacionId, ORIGEN_ENFERMERIA, medicamentoId, cantidad);
     }
 
+    @Transactional
     public void agregarGastoFarmacia(Long habitacionId, String origen, Long medicamentoId, Integer cantidad) {
         agregarFarmacia(habitacionId, origen, medicamentoId, cantidad);
     }
 
+    @Transactional
     public void eliminarGastoFarmacia(Long habitacionId, Long itemId) {
         eliminarFarmaciaItem(habitacionId, itemId);
     }

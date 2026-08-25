@@ -25,6 +25,11 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
 
     Optional<Medicamento> findByIdAndTipoFarmacia(Long id, TipoFarmacia tipoFarmacia);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Medicamento m where m.id = :id and m.tipoFarmacia = :tipoFarmacia")
+    Optional<Medicamento> findForUpdateByIdAndTipoFarmacia(@Param("id") Long id,
+                                                            @Param("tipoFarmacia") TipoFarmacia tipoFarmacia);
+
     List<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId, TipoFarmacia tipoFarmacia);
 
     Page<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId,
