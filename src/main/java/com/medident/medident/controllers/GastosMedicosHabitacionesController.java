@@ -1131,15 +1131,12 @@ public class GastosMedicosHabitacionesController {
 
         try {
             Usuario usuarioActual = getUsuarioActual();
-            if ("INTERNA".equals(normalizeFarmaciaOrigen(inventarioOrigen, "INTERNA"))
-                    && !FarmaciaCuentaAccessPolicy.puedeUsarFarmaciaGeneral(usuarioActual)) {
-                throw new IllegalArgumentException(
-                        "Solo usuarios con rol ADMIN o SECRETARIA pueden agregar items desde Farmacia General.");
-            }
+            String origenNormalizado = FarmaciaCuentaAccessPolicy
+                    .validarYNormalizarOrigenCuenta(usuarioActual, inventarioOrigen);
             Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
                     ? usuarioActual.getClinica().getId()
                     : null;
-            habitacionService.agregarGastoFarmacia(id, inventarioOrigen, medId, realQty, clinicaId);
+            habitacionService.agregarGastoFarmacia(id, origenNormalizado, medId, realQty, clinicaId);
             GmHabitacion actual = copyHabitacionGm(habitacionService.getOrThrow(id));
             GmGastoFarmaciaItem agregado = findLastGmFarmaciaItem(actual);
             auditTrailService.registrarCambio(

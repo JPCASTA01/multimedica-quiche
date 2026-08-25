@@ -925,15 +925,12 @@ public class EmergenciaHabitacionesController {
 
         try {
             Usuario usuarioActual = getUsuarioActual();
-            if ("INTERNA".equals(normalizeFarmaciaOrigen(inventarioOrigen, "ENFERMERIA"))
-                    && !FarmaciaCuentaAccessPolicy.puedeUsarFarmaciaGeneral(usuarioActual)) {
-                throw new IllegalArgumentException(
-                        "Solo usuarios con rol ADMIN o SECRETARIA pueden agregar items desde Farmacia General.");
-            }
+            String origenNormalizado = FarmaciaCuentaAccessPolicy
+                    .validarYNormalizarOrigenCuenta(usuarioActual, inventarioOrigen);
             Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
                     ? usuarioActual.getClinica().getId()
                     : null;
-            habitacionService.agregarFarmacia(id, inventarioOrigen, medId, realQty, clinicaId);
+            habitacionService.agregarFarmacia(id, origenNormalizado, medId, realQty, clinicaId);
             EmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
             EmGastoFarmaciaItem agregado = findLastEmFarmaciaItem(actual);
             auditTrailService.registrarCambio(

@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-08-25: GM/Emergencia permiten a todo rol con acceso al modulo agregar desde cinco inventarios y reservan visualmente y en servidor Farmacia General para ADMIN/SECRETARIA.
+
 - 2026-08-25: Emergencia conserva al cobrar/credito el consumo de sus seis inventarios, hace atomico el cierre y calcula el resumen diario desde el mismo historico financiero consolidado.
 
 - 2026-08-25: GM/Emergencia muestran Farmacia General solo a ADMIN y SECRETARIA y bloquean su uso directo en servidor para los demas roles, que conservan cuatro inventarios disponibles.

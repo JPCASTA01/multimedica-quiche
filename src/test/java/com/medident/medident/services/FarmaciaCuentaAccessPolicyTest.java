@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FarmaciaCuentaAccessPolicyTest {
 
@@ -19,6 +20,39 @@ class FarmaciaCuentaAccessPolicyTest {
         assertThat(FarmaciaCuentaAccessPolicy.puedeUsarFarmaciaGeneral(usuario("ENFERMERIA"))).isFalse();
         assertThat(FarmaciaCuentaAccessPolicy.puedeUsarFarmaciaGeneral(usuario("RECEPCION"))).isFalse();
         assertThat(FarmaciaCuentaAccessPolicy.puedeUsarFarmaciaGeneral(null)).isFalse();
+    }
+
+    @Test
+    void enfermeriaPuedeUsarTodosLosOrigenesExceptoFarmaciaGeneral() {
+        Usuario enfermeria = usuario("ENFERMERIA");
+
+        assertThat(FarmaciaCuentaAccessPolicy.validarYNormalizarOrigenCuenta(enfermeria, null))
+                .isEqualTo("ENFERMERIA");
+        assertThat(FarmaciaCuentaAccessPolicy.validarYNormalizarOrigenCuenta(enfermeria, "ENFERMERIA"))
+                .isEqualTo("ENFERMERIA");
+        assertThat(FarmaciaCuentaAccessPolicy.validarYNormalizarOrigenCuenta(enfermeria, "EXTERNA"))
+                .isEqualTo("EXTERNA");
+        assertThat(FarmaciaCuentaAccessPolicy.validarYNormalizarOrigenCuenta(enfermeria, "SALA_OPERACIONES"))
+                .isEqualTo("SALA_OPERACIONES");
+        assertThat(FarmaciaCuentaAccessPolicy.validarYNormalizarOrigenCuenta(enfermeria, "USO_PACIENTE_INTERNO"))
+                .isEqualTo("USO_PACIENTE_INTERNO");
+        assertThat(FarmaciaCuentaAccessPolicy.validarYNormalizarOrigenCuenta(enfermeria, "CARRITO_ROJO"))
+                .isEqualTo("CARRITO_ROJO");
+
+        assertThatThrownBy(() -> FarmaciaCuentaAccessPolicy
+                .validarYNormalizarOrigenCuenta(enfermeria, "INTERNA"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("ADMIN o SECRETARIA");
+    }
+
+    @Test
+    void adminYSecretariaPuedenUsarFarmaciaGeneral() {
+        assertThat(FarmaciaCuentaAccessPolicy
+                .validarYNormalizarOrigenCuenta(usuario("ADMIN"), "INTERNA"))
+                .isEqualTo("INTERNA");
+        assertThat(FarmaciaCuentaAccessPolicy
+                .validarYNormalizarOrigenCuenta(usuario("SECRETARIA"), "FARMACIA_INTERNA"))
+                .isEqualTo("INTERNA");
     }
 
     @Test

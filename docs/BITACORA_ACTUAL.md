@@ -1,5 +1,12 @@
 # BITACORA_ACTUAL
 
+### 2026-08-25 - GM/Emergencia: todos los roles del modulo pueden agregar items permitidos
+- Objetivo: corregir el rechazo al agregar items a cuentas con usuarios de rol Enfermeria y fijar la regla transversal por permiso de modulo.
+- Causa: la validacion reciente de Farmacia General interpretaba en GM un origen vacio/no normalizado como `INTERNA`; para roles distintos de ADMIN/SECRETARIA activaba el bloqueo aunque el selector seguro correspondiera a Enfermeria.
+- Cambio: `FarmaciaCuentaAccessPolicy` centraliza la lista de origenes, usa `ENFERMERIA` como fallback seguro y restringe por rol unicamente `INTERNA`. GM y Emergencia envian al servicio el origen validado; Enfermeria, Farmacia al Publico, Sala de Operaciones, Uso de Paciente Interno y Carrito Rojo quedan disponibles para cualquier rol que posea `MOD_GASTOS_MEDICOS` o `MOD_EMERGENCIA_247`.
+- Interfaz y seguridad: Farmacia General continua sin renderizarse para roles distintos de ADMIN/SECRETARIA y el servidor conserva el bloqueo ante POST manipulado. Las APIs de los cinco inventarios y los POST de agregar siguen protegidos por el permiso del modulo y CSRF; no se ampliaron accesos a usuarios sin GM/Emergencia.
+- Verificacion: `FarmaciaCuentaAccessPolicyTest` cubre los seis origenes para ROLE_ENFERMERIA y el acceso exclusivo a General; `SecurityConfigApiAuthorizationTest` valida APIs y POST con ambos permisos de cuenta. Conjunto focalizado: 13 pruebas, 0 fallos; `./mvnw.cmd -q -DskipTests compile` (OK).
+
 ### 2026-08-25 - Emergencia: cierre conserva consumo de inventarios y resumen diario consistente
 - Objetivo: corregir items de Enfermeria que reaparecian en stock al cerrar una cuenta y alinear el total inferior diario de Emergencia con el Historial Financiero.
 - Inventarios: el descuento sigue ocurriendo al agregar el item; cobrar o enviar a credito ahora limpia la cuenta sin devolver existencias. La regla cubre Enfermeria, Farmacia General, Farmacia al Publico, Sala de Operaciones, Uso de Paciente Interno y Carrito Rojo. La limpieza de una cuenta descartada conserva la devolucion de stock.

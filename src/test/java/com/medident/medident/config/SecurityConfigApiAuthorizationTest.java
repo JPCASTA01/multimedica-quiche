@@ -114,6 +114,36 @@ class SecurityConfigApiAuthorizationTest {
     }
 
     @Test
+    void permisosDeCuentaPermitenApisDeInventarioYPostDeAgregar() throws Exception {
+        var gastosMedicos = user("enfermeria-gm")
+                .authorities(new SimpleGrantedAuthority("ROLE_ENFERMERIA"),
+                        new SimpleGrantedAuthority("MOD_GASTOS_MEDICOS"));
+        var emergencia = user("enfermeria-em")
+                .authorities(new SimpleGrantedAuthority("ROLE_ENFERMERIA"),
+                        new SimpleGrantedAuthority("MOD_EMERGENCIA_247"));
+
+        mockMvc.perform(get("/api/enfermeria/inventario").with(gastosMedicos))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/inventario-sala-operaciones").with(gastosMedicos))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/inventario-uso-paciente-interno").with(emergencia))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/inventario-carrito-rojo").with(emergencia))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/emergencia/farmacia-externa/buscar").with(emergencia))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/gastos-medicos/habitaciones/1/gastos-farmacia/agregar")
+                        .with(gastosMedicos).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(post("/emergencia/1/gastos-farmacia/agregar")
+                        .with(emergencia).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+    }
+
+    @Test
     void modulosPadrePermitenPortadaPeroNoSubrutasSinSubmodulo() throws Exception {
         mockMvc.perform(get("/contabilidad")
                         .with(user("demo").authorities(new SimpleGrantedAuthority("MOD_CONTABILIDAD"))))
