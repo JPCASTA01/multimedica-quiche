@@ -154,8 +154,17 @@
             margin-top:10px;
         }
 
+        .gmh-room-acute{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(0,1fr));
+            gap:14px;
+        }
+
         @media(max-width: 980px){
             .gmh-room-layout{
+                grid-template-columns:1fr;
+            }
+            .gmh-room-acute{
                 grid-template-columns:1fr;
             }
         }
@@ -930,22 +939,39 @@
                         <input type="hidden" name="habitacionId" id="gmhHabitacionId" th:value="${habitacionId}" />
 
                         <div class="gmh-room-layout">
-                            <div class="gmh-room-section">
-                                <div class="gmh-room-section-title">EMERGENCIA</div>
+                            <div class="gmh-room-acute">
+                                <div class="gmh-room-section">
+                                    <div class="gmh-room-section-title">EMERGENCIA</div>
 
-                                <div class="gmh-room-grid"
-                                     th:if="${habitacionesEmergencia != null and !#lists.isEmpty(habitacionesEmergencia)}">
-                                    <a th:each="h : ${habitacionesEmergencia}"
-                                       class="gmh-room-btn"
-                                       th:classappend="${habitacionId != null and h.id == habitacionId} ? ' is-active' : ''"
-                                       th:text="${h.nombre != null ? h.nombre : ('Habitación ' + h.id)}"
-                                       th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo=${periodo}, desde=${desde}, hasta=${hasta}, habitacionId=${h.id})}">
-                                        Habitación
-                                    </a>
+                                    <div class="gmh-room-grid"
+                                         th:if="${habitacionesEmergencia != null and !#lists.isEmpty(habitacionesEmergencia)}">
+                                        <a th:each="h : ${habitacionesEmergencia}"
+                                           class="gmh-room-btn"
+                                           th:classappend="${habitacionId != null and h.id == habitacionId} ? ' is-active' : ''"
+                                           th:text="${h.nombre != null ? h.nombre : ('Emergencia ' + h.id)}"
+                                           th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo=${periodo}, desde=${desde}, hasta=${hasta}, habitacionId=${h.id})}">Emergencia</a>
+                                    </div>
+
+                                    <div class="muted" th:if="${habitacionesEmergencia == null or #lists.isEmpty(habitacionesEmergencia)}">
+                                        No hay espacios registrados.
+                                    </div>
                                 </div>
 
-                                <div class="muted" th:if="${habitacionesEmergencia == null or #lists.isEmpty(habitacionesEmergencia)}">
-                                    No hay habitaciones de emergencia registradas.
+                                <div class="gmh-room-section">
+                                    <div class="gmh-room-section-title">CIRUGÍA MENOR</div>
+
+                                    <div class="gmh-room-grid"
+                                         th:if="${habitacionesCirugiaMenor != null and !#lists.isEmpty(habitacionesCirugiaMenor)}">
+                                        <a th:each="h : ${habitacionesCirugiaMenor}"
+                                           class="gmh-room-btn"
+                                           th:classappend="${habitacionId != null and h.id == habitacionId} ? ' is-active' : ''"
+                                           th:text="${h.nombre != null ? h.nombre : ('Cirugía Menor ' + h.id)}"
+                                           th:href="@{/gastos-medicos/historial(vista='habitaciones', periodo=${periodo}, desde=${desde}, hasta=${hasta}, habitacionId=${h.id})}">Cirugía Menor</a>
+                                    </div>
+
+                                    <div class="muted" th:if="${habitacionesCirugiaMenor == null or #lists.isEmpty(habitacionesCirugiaMenor)}">
+                                        No hay espacios registrados.
+                                    </div>
                                 </div>
                             </div>
 
@@ -1091,6 +1117,42 @@
                                             <span class="gmh-cell-sep">|</span>
                                         </div>
                                     </td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
+                                    <td class="center"><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalGeneral,1,'COMMA',2,'POINT')}">0.00</span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="gmh-section-card">
+                            <div class="gmh-section-head">
+                                <div class="gmh-section-title">CIRUGÍA MENOR</div>
+                                <div class="gmh-section-total">
+                                    Total sección:
+                                    <b>Q. <span th:text="${#numbers.formatDecimal(subtotalCirugiaMenor,1,'COMMA',2,'POINT')}">0.00</span></b>
+                                </div>
+                            </div>
+
+                            <table class="gmh-table">
+                                <thead><tr>
+                                    <th><span class="gmh-th-wrap"><span>Espacio</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia Global</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Farmacia al Público</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Hospitalización</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Labs</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Honorarios</span><span class="gmh-th-sep">|</span></span></th>
+                                    <th><span class="gmh-th-wrap"><span>Total</span></span></th>
+                                </tr></thead>
+                                <tbody>
+                                <tr th:if="${filasCirugiaMenor == null || #lists.isEmpty(filasCirugiaMenor)}">
+                                    <td colspan="7" class="muted center">No hay movimientos de cirugía menor para mostrar.</td>
+                                </tr>
+                                <tr th:each="r : ${filasCirugiaMenor}">
+                                    <td class="center"><div class="gmh-cell-wrap"><span th:text="${r.habitacionNombre != null ? r.habitacionNombre : '-'}">Cirugía Menor</span><span class="gmh-cell-sep">|</span></div></td>
                                     <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
                                     <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>
                                     <td class="center"><div class="gmh-cell-wrap"><span><span class="gmh-q">Q.</span> <span class="gmh-num" th:text="${#numbers.formatDecimal(r.totalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></span><span class="gmh-cell-sep">|</span></div></td>

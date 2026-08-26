@@ -27,6 +27,7 @@ import java.util.TreeMap;
 public class ContabilidadReporteMensualService {
 
     private static final long MODULO_EMERGENCIA_OFFSET = EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET;
+    private static final long MODULO_CIRUGIA_MENOR_OFFSET = CirugiaMenorHabitacionService.MOVIMIENTO_ID_OFFSET;
     private static final Set<String> CIRUGIA_KEYWORDS = Set.of(
             "CIRUG", "CESAREA", "LAPAROS", "COLECIST", "APENDIC", "QUIRURG", "PROCEDIM"
     );
@@ -166,6 +167,7 @@ public class ContabilidadReporteMensualService {
         BigDecimal totalFarmaciaPublico = BigDecimal.ZERO;
         int consultas = 0;
         int cirugias = 0;
+        int cirugiasMenores = 0;
         int emergencias = 0;
         int hospitalizaciones = 0;
 
@@ -192,6 +194,7 @@ public class ContabilidadReporteMensualService {
             }
 
             switch (fila.tipoAtencion()) {
+                case CIRUGIA_MENOR -> cirugiasMenores++;
                 case CIRUGIA -> cirugias++;
                 case EMERGENCIA -> emergencias++;
                 case CONSULTA -> consultas++;
@@ -263,6 +266,7 @@ public class ContabilidadReporteMensualService {
                 ticketPromedio,
                 consultas,
                 cirugias,
+                cirugiasMenores,
                 emergencias,
                 hospitalizaciones,
                 serieEscalada,
@@ -271,6 +275,9 @@ public class ContabilidadReporteMensualService {
     }
 
     private TipoAtencion clasificarTipoAtencion(String procedimiento, String modulo) {
+        if ("cirugia-menor".equalsIgnoreCase(modulo)) {
+            return TipoAtencion.CIRUGIA_MENOR;
+        }
         if ("emergencia".equalsIgnoreCase(modulo)) {
             return TipoAtencion.EMERGENCIA;
         }
@@ -361,15 +368,22 @@ public class ContabilidadReporteMensualService {
     }
 
     private String resolverModulo(Long habitacionId) {
-        return (habitacionId != null && habitacionId >= MODULO_EMERGENCIA_OFFSET)
-                ? "emergencia"
-                : "gastos-medicos";
+        if (habitacionId != null && habitacionId >= MODULO_CIRUGIA_MENOR_OFFSET) {
+            return "cirugia-menor";
+        }
+        if (habitacionId != null && habitacionId >= MODULO_EMERGENCIA_OFFSET) {
+            return "emergencia";
+        }
+        return "gastos-medicos";
     }
 
     private String normalizeModulo(String modulo) {
         String val = normalizeText(modulo);
         if (val == null) {
             return "gastos-medicos";
+        }
+        if (val.contains("CIRUGIA") && val.contains("MENOR")) {
+            return "cirugia-menor";
         }
         if (val.contains("EMERGENCIA")) {
             return "emergencia";
@@ -475,6 +489,7 @@ public class ContabilidadReporteMensualService {
     public enum TipoAtencion {
         CONSULTA,
         CIRUGIA,
+        CIRUGIA_MENOR,
         EMERGENCIA
     }
 
@@ -534,6 +549,7 @@ public class ContabilidadReporteMensualService {
             BigDecimal ticketPromedio,
             int consultas,
             int cirugias,
+            int cirugiasMenores,
             int emergencias,
             int hospitalizaciones,
             List<SerieDiaria> ingresosPorDia,
@@ -565,6 +581,7 @@ public class ContabilidadReporteMensualService {
             Map<String, Integer> out = new LinkedHashMap<>();
             out.put("CONSULTAS", 0);
             out.put("CIRUGÍAS", 0);
+            out.put("CIRUGÍAS MENORES", 0);
             out.put("EMERGENCIAS", 0);
             for (ReporteMensualFila fila : filas) {
                 if (fila == null) {
@@ -573,6 +590,7 @@ public class ContabilidadReporteMensualService {
                 switch (fila.tipoAtencion()) {
                     case CONSULTA -> out.put("CONSULTAS", out.get("CONSULTAS") + 1);
                     case CIRUGIA -> out.put("CIRUGÍAS", out.get("CIRUGÍAS") + 1);
+                    case CIRUGIA_MENOR -> out.put("CIRUGÍAS MENORES", out.get("CIRUGÍAS MENORES") + 1);
                     case EMERGENCIA -> out.put("EMERGENCIAS", out.get("EMERGENCIAS") + 1);
                 }
             }

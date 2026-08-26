@@ -80,6 +80,7 @@ class ContabilidadControllerReporteMensualExcelTest {
                 1,
                 1,
                 0,
+                0,
                 2,
                 List.of(),
                 List.of(

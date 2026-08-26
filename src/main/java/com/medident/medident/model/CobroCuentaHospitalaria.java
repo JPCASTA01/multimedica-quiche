@@ -11,7 +11,8 @@ public class CobroCuentaHospitalaria {
 
     public enum ModuloCuentaHospitalaria {
         GASTOS_MEDICOS,
-        EMERGENCIA
+        EMERGENCIA,
+        CIRUGIA_MENOR
     }
 
     public enum AccionCuentaHospitalaria {

@@ -2,6 +2,7 @@ package com.medident.medident.controllers;
 
 import com.medident.medident.model.CobroCuentaHospitalaria;
 import com.medident.medident.model.CobroCuentaHospitalariaPagoDetalle;
+import com.medident.medident.model.CmHabitacion;
 import com.medident.medident.model.EmHabitacion;
 import com.medident.medident.model.GmHabitacion;
 import com.medident.medident.model.GmMovimientoCuenta;
@@ -11,6 +12,7 @@ import com.medident.medident.repositories.CobroCuentaHospitalariaRepository;
 import com.medident.medident.repositories.GmMovimientoCuentaRepository;
 import com.medident.medident.repositories.GmResumenHistoricoRepository;
 import com.medident.medident.services.EmergenciaHabitacionService;
+import com.medident.medident.services.CirugiaMenorHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -73,6 +75,7 @@ public class GastosMedicosHistorialController {
     private final GmMovimientoCuentaRepository movimientoRepo;
     private final GmHabitacionService gmHabitacionService;
     private final EmergenciaHabitacionService emHabitacionService;
+    private final CirugiaMenorHabitacionService cmHabitacionService;
     private final GmResumenHistoricoRepository resumenHistoricoRepository;
     private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
@@ -83,12 +86,14 @@ public class GastosMedicosHistorialController {
             GmMovimientoCuentaRepository movimientoRepo,
             GmHabitacionService gmHabitacionService,
             EmergenciaHabitacionService emHabitacionService,
+            CirugiaMenorHabitacionService cmHabitacionService,
             GmResumenHistoricoRepository resumenHistoricoRepository,
             CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository
     ) {
         this.movimientoRepo = movimientoRepo;
         this.gmHabitacionService = gmHabitacionService;
         this.emHabitacionService = emHabitacionService;
+        this.cmHabitacionService = cmHabitacionService;
         this.resumenHistoricoRepository = resumenHistoricoRepository;
         this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
     }
@@ -182,8 +187,8 @@ public class GastosMedicosHistorialController {
         }
 
         GmResumenHistorico resumen = resumenOpt.get();
-        if (isEmergenciaId(resumen.getHabitacionId())) {
-            ra.addFlashAttribute("error", "La restauracion solo esta disponible para historial por habitacion de gastos medicos.");
+        if (isEmergenciaId(resumen.getHabitacionId()) || isCirugiaMenorId(resumen.getHabitacionId())) {
+            ra.addFlashAttribute("error", "La restauración solo está disponible para historial por habitación de gastos médicos.");
             return redirectUrl;
         }
 
@@ -322,6 +327,42 @@ public class GastosMedicosHistorialController {
 
         model.addAttribute("resumen", buildResumenEmergenciaDesdeHistorico(historico));
         return "emergencia/resumen-pdf";
+    }
+
+    @GetMapping("/gastos-medicos/historial/cirugia-menor/resumen/pdf")
+    public String historialResumenCirugiaMenorPdf(
+            @RequestParam("habitacionId") Long habitacionId,
+            @RequestParam(value = "resumenUuid", required = false) String resumenUuid,
+            @RequestParam(value = "periodo", required = false, defaultValue = "dia") String periodo,
+            @RequestParam(value = "desde", required = false) String desdeStr,
+            @RequestParam(value = "hasta", required = false) String hastaStr,
+            @RequestParam(value = "pacienteNombre", required = false) String pacienteNombre,
+            @RequestParam(value = "pacienteEdad", required = false) Integer pacienteEdad,
+            @RequestParam(value = "diagnostico", required = false) String diagnostico,
+            Model model
+    ) {
+        String periodoNorm = normalizePeriodo(periodo);
+        LocalDate hoy = LocalDate.now();
+        LocalDate desde = parseDateOrDefault(desdeStr, hoy);
+        LocalDate hasta = "rango".equalsIgnoreCase(periodoNorm)
+                ? parseDateOrDefault(hastaStr, hoy)
+                : desde;
+        if (hasta.isBefore(desde)) {
+            LocalDate tmp = desde;
+            desde = hasta;
+            hasta = tmp;
+        }
+
+        GmResumenHistorico historico = resolveResumenHistorico(
+                resumenUuid, habitacionId, pacienteNombre, pacienteEdad, diagnostico, desde, hasta
+        );
+        if (historico == null) {
+            return "redirect:/gastos-medicos/historial?vista=habitaciones&periodo="
+                    + periodoNorm + "&desde=" + desde + "&hasta=" + hasta + "&habitacionId=" + habitacionId;
+        }
+
+        model.addAttribute("resumen", buildResumenEmergenciaDesdeHistorico(historico));
+        return "cirugia-menor/resumen-pdf";
     }
 
     @GetMapping("/gastos-medicos/historial/pdf-todos")
@@ -773,6 +814,7 @@ public class GastosMedicosHistorialController {
             workbook.write(out);
 
             String prefijoExcel = switch (moduloNorm) {
+                case "cirugia-menor" -> "historial_cirugia_menor_";
                 case "emergencia" -> "historial_emergencia_";
                 case "gastos-medicos" -> "historial_gastos_medicos_";
                 default -> "historial_financiero_";
@@ -1079,10 +1121,12 @@ public class GastosMedicosHistorialController {
         model.addAttribute("habitacionLabel", vm.habitacionLabel);
         model.addAttribute("habitacionesDisponibles", vm.habitacionesDisponibles);
         model.addAttribute("habitacionesEmergencia", vm.habitacionesEmergencia);
+        model.addAttribute("habitacionesCirugiaMenor", vm.habitacionesCirugiaMenor);
         model.addAttribute("habitacionesGastosMedicos", vm.habitacionesGastosMedicos);
 
         model.addAttribute("filas", vm.filas);
         model.addAttribute("filasEmergencia", vm.filasEmergencia);
+        model.addAttribute("filasCirugiaMenor", vm.filasCirugiaMenor);
         model.addAttribute("filasGastosMedicos", vm.filasGastosMedicos);
 
         model.addAttribute("filasCobro", vm.filasCobro);
@@ -1099,6 +1143,7 @@ public class GastosMedicosHistorialController {
         model.addAttribute("totalGeneral", vm.totalGeneral);
 
         model.addAttribute("subtotalEmergencia", vm.subtotalEmergencia);
+        model.addAttribute("subtotalCirugiaMenor", vm.subtotalCirugiaMenor);
         model.addAttribute("subtotalGastosMedicos", vm.subtotalGastosMedicos);
         model.addAttribute("esAdmin", usuarioActualEsAdmin());
     }
@@ -1134,8 +1179,9 @@ public class GastosMedicosHistorialController {
         List<HabitacionOpt> opts = buildHabitacionOptionsUnion(movsRangoFiltrados);
 
         List<HabitacionOpt> habitacionesEmergencia = new ArrayList<>();
+        List<HabitacionOpt> habitacionesCirugiaMenor = new ArrayList<>();
         List<HabitacionOpt> habitacionesGastosMedicos = new ArrayList<>();
-        splitHabitacionOptions(opts, habitacionesEmergencia, habitacionesGastosMedicos);
+        splitHabitacionOptions(opts, habitacionesEmergencia, habitacionesCirugiaMenor, habitacionesGastosMedicos);
 
         Long filtroHabitacion = ("habitaciones".equals(vistaNorm) && habitacionId != null) ? habitacionId : null;
         List<GmMovimientoCuenta> movs = movimientoRepo.listarPorRango(desdeDT, hastaDT, filtroHabitacion);
@@ -1155,10 +1201,12 @@ public class GastosMedicosHistorialController {
 
         List<Fila> filas;
         List<Fila> filasEmergencia = Collections.emptyList();
+        List<Fila> filasCirugiaMenor = Collections.emptyList();
         List<Fila> filasGastosMedicos = Collections.emptyList();
         List<FilaCobro> filasCobro = Collections.emptyList();
 
         BigDecimal subtotalEmergencia = BigDecimal.ZERO;
+        BigDecimal subtotalCirugiaMenor = BigDecimal.ZERO;
         BigDecimal subtotalGastosMedicos = BigDecimal.ZERO;
 
         if ("general".equals(vistaNorm)) {
@@ -1234,6 +1282,7 @@ public class GastosMedicosHistorialController {
             }
 
             List<Fila> em = new ArrayList<>();
+            List<Fila> cm = new ArrayList<>();
             List<Fila> gm = new ArrayList<>();
 
             for (Fila f : byId.values()) {
@@ -1243,7 +1292,10 @@ public class GastosMedicosHistorialController {
 
                 f.habitacionNombre = fallbackHabitacionNombre(f.habitacionId, f.habitacionNombre);
 
-                if (isEmergenciaId(f.habitacionId)) {
+                if (isCirugiaMenorId(f.habitacionId)) {
+                    cm.add(f);
+                    subtotalCirugiaMenor = subtotalCirugiaMenor.add(zeroIfNull(f.totalGeneral));
+                } else if (isEmergenciaId(f.habitacionId)) {
                     em.add(f);
                     subtotalEmergencia = subtotalEmergencia.add(zeroIfNull(f.totalGeneral));
                 } else {
@@ -1253,13 +1305,16 @@ public class GastosMedicosHistorialController {
             }
 
             em.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
+            cm.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
             gm.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
 
             filas = new ArrayList<>();
             filas.addAll(em);
+            filas.addAll(cm);
             filas.addAll(gm);
 
             filasEmergencia = em;
+            filasCirugiaMenor = cm;
             filasGastosMedicos = gm;
 
         } else {
@@ -1397,7 +1452,7 @@ public class GastosMedicosHistorialController {
 
                 CobroCuentaHospitalaria cobro = isBlank(r.resumenUuid) ? null : cobroPorResumenUuid.get(r.resumenUuid);
                 applyCobroToFila(r, cobro);
-                r.permiteRestaurar = !isEmergenciaId(h.getHabitacionId());
+                r.permiteRestaurar = !isEmergenciaId(h.getHabitacionId()) && !isCirugiaMenorId(h.getHabitacionId());
 
                 totalFarmacia = totalFarmacia.add(r.totalFarmacia);
                 totalFarmaciaGlobal = totalFarmaciaGlobal.add(r.totalFarmaciaGlobal);
@@ -1488,10 +1543,12 @@ public class GastosMedicosHistorialController {
         vm.habitacionLabel = filtroHabitacion == null ? "Todas las habitaciones" : buildHabitacionLabel(filtroHabitacion, opts);
         vm.habitacionesDisponibles = opts;
         vm.habitacionesEmergencia = habitacionesEmergencia;
+        vm.habitacionesCirugiaMenor = habitacionesCirugiaMenor;
         vm.habitacionesGastosMedicos = habitacionesGastosMedicos;
 
         vm.filas = filas;
         vm.filasEmergencia = filasEmergencia;
+        vm.filasCirugiaMenor = filasCirugiaMenor;
         vm.filasGastosMedicos = filasGastosMedicos;
         vm.filasCobro = filasCobro;
 
@@ -1508,6 +1565,7 @@ public class GastosMedicosHistorialController {
         vm.totalTransferencia = totalTransferencia;
 
         vm.subtotalEmergencia = subtotalEmergencia;
+        vm.subtotalCirugiaMenor = subtotalCirugiaMenor;
         vm.subtotalGastosMedicos = subtotalGastosMedicos;
 
         return vm;
@@ -1532,11 +1590,14 @@ public class GastosMedicosHistorialController {
                 continue;
             }
 
+            boolean esCirugiaMenor = perteneceACirugiaMenor(mov);
             boolean esEmergencia = perteneceAEmergencia(mov);
 
-            if ("emergencia".equals(moduloNorm) && esEmergencia) {
+            if ("cirugia-menor".equals(moduloNorm) && esCirugiaMenor) {
                 out.add(mov);
-            } else if ("gastos-medicos".equals(moduloNorm) && !esEmergencia) {
+            } else if ("emergencia".equals(moduloNorm) && esEmergencia) {
+                out.add(mov);
+            } else if ("gastos-medicos".equals(moduloNorm) && !esEmergencia && !esCirugiaMenor) {
                 out.add(mov);
             }
         }
@@ -1557,6 +1618,14 @@ public class GastosMedicosHistorialController {
             }
 
             map.putIfAbsent(movId, fallbackHabitacionNombre(movId, h.getNombre()));
+        }
+
+        for (CmHabitacion h : safeList(cmHabitacionService.listar())) {
+            if (h == null || h.getId() == null) continue;
+            Long movId = cmHabitacionService.toMovimientoHabitacionId(h.getId());
+            if (movId != null) {
+                map.putIfAbsent(movId, fallbackHabitacionNombre(movId, h.getNombre()));
+            }
         }
 
         for (GmHabitacion h : safeList(gmHabitacionService.listar())) {
@@ -1582,11 +1651,10 @@ public class GastosMedicosHistorialController {
         }
 
         out.sort((a, b) -> {
-            boolean aEmergencia = a != null && isEmergenciaId(a.id);
-            boolean bEmergencia = b != null && isEmergenciaId(b.id);
-
-            if (aEmergencia != bEmergencia) {
-                return aEmergencia ? -1 : 1;
+            int aGrupo = grupoModulo(a == null ? null : a.id);
+            int bGrupo = grupoModulo(b == null ? null : b.id);
+            if (aGrupo != bGrupo) {
+                return Integer.compare(aGrupo, bGrupo);
             }
 
             String aKey = a == null ? "" : sortKeyText(a.nombre);
@@ -1599,12 +1667,15 @@ public class GastosMedicosHistorialController {
 
     private void splitHabitacionOptions(List<HabitacionOpt> source,
                                         List<HabitacionOpt> emergencias,
+                                        List<HabitacionOpt> cirugiasMenores,
                                         List<HabitacionOpt> gastosMedicos) {
         for (HabitacionOpt opt : safeList(source)) {
             if (opt == null) {
                 continue;
             }
-            if (isEmergenciaId(opt.id)) {
+            if (isCirugiaMenorId(opt.id)) {
+                cirugiasMenores.add(opt);
+            } else if (isEmergenciaId(opt.id)) {
                 emergencias.add(opt);
             } else {
                 gastosMedicos.add(opt);
@@ -1664,6 +1735,7 @@ public class GastosMedicosHistorialController {
 
     private String normalizeModulo(String modulo) {
         String x = (modulo == null) ? "todos" : modulo.trim().toLowerCase(Locale.ROOT);
+        if ("cirugia-menor".equals(x) || "cirugia_menor".equals(x)) return "cirugia-menor";
         if ("emergencia".equals(x)) return "emergencia";
         if ("gastos-medicos".equals(x) || "gastos_medicos".equals(x) || "gm".equals(x)) return "gastos-medicos";
         return "todos";
@@ -1707,9 +1779,14 @@ public class GastosMedicosHistorialController {
 
         String moduloNorm = normalizeModulo(modulo);
 
-        String basePath = ("emergencia".equals(moduloNorm) || isEmergenciaId(habitacionId))
-                ? "/gastos-medicos/historial/emergencia/resumen/pdf"
-                : "/gastos-medicos/historial/resumen/pdf";
+        String basePath;
+        if ("cirugia-menor".equals(moduloNorm) || isCirugiaMenorId(habitacionId)) {
+            basePath = "/gastos-medicos/historial/cirugia-menor/resumen/pdf";
+        } else if ("emergencia".equals(moduloNorm) || isEmergenciaId(habitacionId)) {
+            basePath = "/gastos-medicos/historial/emergencia/resumen/pdf";
+        } else {
+            basePath = "/gastos-medicos/historial/resumen/pdf";
+        }
 
         StringBuilder sb = new StringBuilder(basePath);
         sb.append("?habitacionId=").append(habitacionId);
@@ -1782,11 +1859,10 @@ public class GastosMedicosHistorialController {
 
         List<Fila> out = new ArrayList<>(rows.values());
         out.sort((a, b) -> {
-            boolean aEmergencia = a != null && isEmergenciaId(a.habitacionId);
-            boolean bEmergencia = b != null && isEmergenciaId(b.habitacionId);
-
-            if (aEmergencia != bEmergencia) {
-                return aEmergencia ? -1 : 1;
+            int aGrupo = grupoModulo(a == null ? null : a.habitacionId);
+            int bGrupo = grupoModulo(b == null ? null : b.habitacionId);
+            if (aGrupo != bGrupo) {
+                return Integer.compare(aGrupo, bGrupo);
             }
 
             int byRoom = String.CASE_INSENSITIVE_ORDER.compare(sortKeyFila(a), sortKeyFila(b));
@@ -1859,6 +1935,7 @@ public class GastosMedicosHistorialController {
 
         return switch (cobro.getModulo()) {
             case EMERGENCIA -> "emergencia".equals(moduloNorm);
+            case CIRUGIA_MENOR -> "cirugia-menor".equals(moduloNorm);
             case GASTOS_MEDICOS -> "gastos-medicos".equals(moduloNorm);
         };
     }
@@ -1874,14 +1951,19 @@ public class GastosMedicosHistorialController {
 
         Long habitacionId = resumen.getHabitacionId();
         String nombre = cleanDisplayName(resumen.getHabitacionNombre());
+        boolean esCirugiaMenor = isCirugiaMenorId(habitacionId)
+                || (!isBlank(nombre) && startsWithCirugiaMenor(nombre));
         boolean esEmergencia = isEmergenciaId(habitacionId)
                 || (!isBlank(nombre) && startsWithEmergencia(nombre));
 
+        if ("cirugia-menor".equals(moduloNorm)) {
+            return esCirugiaMenor;
+        }
         if ("emergencia".equals(moduloNorm)) {
             return esEmergencia;
         }
         if ("gastos-medicos".equals(moduloNorm)) {
-            return !esEmergencia;
+            return !esEmergencia && !esCirugiaMenor;
         }
         return true;
     }
@@ -2683,6 +2765,11 @@ public class GastosMedicosHistorialController {
             if (habitacionRealEmergencia != null && !idsABuscar.contains(habitacionRealEmergencia)) {
                 idsABuscar.add(habitacionRealEmergencia);
             }
+        } else if (isCirugiaMenorId(habitacionId)) {
+            Long habitacionReal = cmHabitacionService.fromMovimientoHabitacionId(habitacionId);
+            if (habitacionReal != null && !idsABuscar.contains(habitacionReal)) {
+                idsABuscar.add(habitacionReal);
+            }
         }
         return idsABuscar;
     }
@@ -2739,8 +2826,30 @@ public class GastosMedicosHistorialController {
         return !isBlank(catalogo) && startsWithEmergencia(catalogo);
     }
 
+    private boolean perteneceACirugiaMenor(GmMovimientoCuenta mov) {
+        if (mov == null) return false;
+        Long habitacionId = mov.getHabitacionId();
+        if (isCirugiaMenorId(habitacionId)) return true;
+        String nombre = cleanDisplayName(mov.getHabitacionNombre());
+        if (!isBlank(nombre) && startsWithCirugiaMenor(nombre)) return true;
+        String catalogo = cleanDisplayName(findCatalogHabitacionNombre(habitacionId));
+        return !isBlank(catalogo) && startsWithCirugiaMenor(catalogo);
+    }
+
     private boolean isEmergenciaId(Long habitacionId) {
-        return habitacionId != null && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET;
+        return habitacionId != null
+                && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET
+                && habitacionId < CirugiaMenorHabitacionService.MOVIMIENTO_ID_OFFSET;
+    }
+
+    private boolean isCirugiaMenorId(Long habitacionId) {
+        return habitacionId != null && habitacionId >= CirugiaMenorHabitacionService.MOVIMIENTO_ID_OFFSET;
+    }
+
+    private int grupoModulo(Long habitacionId) {
+        if (isEmergenciaId(habitacionId)) return 0;
+        if (isCirugiaMenorId(habitacionId)) return 1;
+        return 2;
     }
 
     private boolean startsWithEmergencia(String s) {
@@ -2748,6 +2857,14 @@ public class GastosMedicosHistorialController {
             return false;
         }
         return s.toLowerCase(Locale.ROOT).startsWith("emergencia");
+    }
+
+    private boolean startsWithCirugiaMenor(String s) {
+        if (s == null) return false;
+        String normalized = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+        return normalized.startsWith("cirugia menor");
     }
 
     private String emergenciaLabel(String nombre, Long emId) {
@@ -2795,6 +2912,11 @@ public class GastosMedicosHistorialController {
             return limpio;
         }
 
+        if (habitacionId != null && isCirugiaMenorId(habitacionId)) {
+            Long cmId = cmHabitacionService.fromMovimientoHabitacionId(habitacionId);
+            return cmId == null ? "Cirugía Menor" : "Cirugía Menor No." + cmId;
+        }
+
         if (habitacionId != null && isEmergenciaId(habitacionId)) {
             Long emId = emHabitacionService.fromMovimientoHabitacionId(habitacionId);
             if (emId != null) {
@@ -2812,6 +2934,16 @@ public class GastosMedicosHistorialController {
 
     private String findCatalogHabitacionNombre(Long habitacionId) {
         if (habitacionId == null) {
+            return null;
+        }
+
+        if (isCirugiaMenorId(habitacionId)) {
+            for (CmHabitacion h : safeList(cmHabitacionService.listar())) {
+                if (h == null || h.getId() == null) continue;
+                if (Objects.equals(cmHabitacionService.toMovimientoHabitacionId(h.getId()), habitacionId)) {
+                    return h.getNombre();
+                }
+            }
             return null;
         }
 
@@ -2849,6 +2981,11 @@ public class GastosMedicosHistorialController {
         String catalogo = cleanDisplayName(findCatalogHabitacionNombre(habitacionId));
         if (!isBlank(catalogo)) {
             return catalogo;
+        }
+
+        if (habitacionId != null && isCirugiaMenorId(habitacionId)) {
+            Long cmId = cmHabitacionService.fromMovimientoHabitacionId(habitacionId);
+            return cmId == null ? "Cirugía Menor" : "Cirugía Menor No." + cmId;
         }
 
         if (habitacionId != null && isEmergenciaId(habitacionId)) {
@@ -3003,10 +3140,12 @@ public class GastosMedicosHistorialController {
         String habitacionLabel;
         List<HabitacionOpt> habitacionesDisponibles;
         List<HabitacionOpt> habitacionesEmergencia;
+        List<HabitacionOpt> habitacionesCirugiaMenor;
         List<HabitacionOpt> habitacionesGastosMedicos;
 
         List<Fila> filas;
         List<Fila> filasEmergencia;
+        List<Fila> filasCirugiaMenor;
         List<Fila> filasGastosMedicos;
         List<FilaCobro> filasCobro;
 
@@ -3023,6 +3162,7 @@ public class GastosMedicosHistorialController {
         BigDecimal totalTransferencia;
 
         BigDecimal subtotalEmergencia;
+        BigDecimal subtotalCirugiaMenor;
         BigDecimal subtotalGastosMedicos;
     }
 

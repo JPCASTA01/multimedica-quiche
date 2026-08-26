@@ -23,6 +23,14 @@ modulos:
     riesgo: alto
     validacion: "compile + flujo cama/cobro/finalizar"
 
+  - modulo: cirugia_menor
+    paths_criticos:
+      - src/main/java/com/medident/medident/controllers/CirugiaMenorHabitacionesController.java
+      - src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java
+      - src/main/resources/templates/cirugia-menor/habitacion.html
+    riesgo: alto
+    validacion: "compile + permisos + flujo cuenta/cobro/traslado GM + reportes"
+
   - modulo: reportes_contabilidad
     paths_criticos:
       - src/main/java/com/medident/medident/controllers/ContabilidadController.java

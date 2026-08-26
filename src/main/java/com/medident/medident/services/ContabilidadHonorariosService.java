@@ -77,9 +77,9 @@ public class ContabilidadHonorariosService {
         for (GmResumenHistorico resumen : resumenes) {
             if (resumen == null) continue;
 
-            String modulo = isEmergencia(resumen.getHabitacionId())
-                    ? "Emergencia"
-                    : "Gastos Medicos";
+            String modulo = isCirugiaMenor(resumen.getHabitacionId())
+                    ? "Cirugía Menor"
+                    : (isEmergencia(resumen.getHabitacionId()) ? "Emergencia" : "Gastos Médicos");
 
             List<Map<String, Object>> honorarios = readJsonList(resumen.getHonorariosDetalleJson());
             for (Map<String, Object> h : honorarios) {
@@ -173,7 +173,13 @@ public class ContabilidadHonorariosService {
     }
 
     private boolean isEmergencia(Long habitacionId) {
-        return habitacionId != null && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET;
+        return habitacionId != null
+                && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET
+                && habitacionId < CirugiaMenorHabitacionService.MOVIMIENTO_ID_OFFSET;
+    }
+
+    private boolean isCirugiaMenor(Long habitacionId) {
+        return habitacionId != null && habitacionId >= CirugiaMenorHabitacionService.MOVIMIENTO_ID_OFFSET;
     }
 
     private String firstText(Map<String, Object> row, String... keys) {

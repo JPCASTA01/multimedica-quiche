@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Cirugía Menor - Habitaciones', 'Cirugía Menor', 'cirugia-menor', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+    <style>
+        .em-wrap{
+            display: grid;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .gm-room-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            align-items: stretch;
+        }
+        @media (max-width: 1100px) {
+            .gm-room-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 720px) {
+            .gm-room-grid { grid-template-columns: 1fr; }
+        }
+
+        .gm-room-card {
+            background: #fff;
+            color: #0f172a;
+            border-radius: 18px;
+            padding: 20px 20px 18px;
+            border: 0.7mm solid #0B1F3A;
+            box-shadow:
+                inset 0 0 0 0.35mm rgba(11, 31, 58, 0.92),
+                0 12px 34px rgba(15,23,42,.08);
+            transition: transform .15s ease, box-shadow .15s ease, background .15s ease, color .15s ease;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 290px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gm-room-card:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: #0f172a;
+            box-shadow:
+                inset 0 0 0 0.35mm rgba(11, 31, 58, 0.92),
+                0 0 0 3px rgba(96, 165, 250, 0.28),
+                0 20px 52px rgba(59, 130, 246, 0.20);
+        }
+
+        .gm-room-card.is-selected {
+            transform: translateY(-2px);
+            background: #fff;
+            color: #0f172a;
+            box-shadow:
+                inset 0 0 0 0.35mm rgba(11, 31, 58, 0.92),
+                0 0 0 3px rgba(96, 165, 250, 0.34),
+                0 20px 52px rgba(59, 130, 246, 0.24);
+        }
+
+        .gm-room-head {
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .gm-room-title-wrap{
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .gm-room-title {
+            font-size: 20px;
+            font-weight: 950;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+            color:#0f172a;
+            display:inline-block;
+            padding-bottom:3px;
+            border-bottom:1px solid rgba(11,31,58,.35);
+        }
+
+        .gm-room-meta {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.35;
+            margin-top: 0;
+            display: grid;
+            gap: 8px;
+        }
+
+        .gm-meta-top{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            min-width:0;
+            white-space:nowrap;
+            overflow:hidden;
+        }
+
+        .gm-meta-separator{
+            color:#94a3b8;
+            font-weight:700;
+            flex:0 0 auto;
+        }
+
+        .gm-doctor-ellipsis{
+            min-width:0;
+            max-width:150px;
+            flex:1 1 auto;
+        }
+
+        .gm-badge {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(15,23,42,.12);
+            background: #f8fafc;
+            color: #0f172a;
+            white-space: nowrap;
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+        }
+
+        .gm-badge.ocupada {
+            background: rgba(127,29,29,.14);
+            border-color: rgba(127,29,29,.30);
+            color: #7f1d1d;
+        }
+        .gm-badge.disponible {
+            background: rgba(33,69,53,.14);
+            border-color: rgba(33,69,53,.30);
+            color: #214535;
+        }
+
+        .gm-badge.credito{
+            background: rgba(245, 158, 11, .14);
+            border-color: rgba(245, 158, 11, .28);
+            color: #92400e;
+        }
+
+        .gm-ellipsis{
+            display:inline-block;
+            max-width: 280px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+
+        .gm-room-total {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-top: auto;
+            margin-left: -20px;
+            margin-right: -20px;
+            margin-bottom: -18px;
+            padding: 10px 12px;
+            border-top: 0;
+            border-radius: 0 0 16px 16px;
+            background:#0B1F3A;
+            color:#fff;
+            font-weight: 900;
+            gap: 10px;
+        }
+        .gm-room-total .v{
+            font-weight: 950;
+            font-size: 18px;
+            color:#fff;
+        }
+
+        .gm-room-head-right{
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:8px;
+            position:absolute;
+            top:20px;
+            right:20px;
+            z-index: 2;
+        }
+
+        .gm-circle-icon{
+            width:30px;
+            height:30px;
+            border-radius:999px;
+            border:1px solid transparent;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            text-decoration:none;
+            cursor:pointer;
+            font-weight:900;
+            line-height:1;
+        }
+
+        .gm-bed-circle{
+            background:#dcfce7;
+            border-color:#bbf7d0;
+            color:#166534;
+            font-size:14px;
+        }
+        .gm-edit-circle{
+            background:#dbeafe;
+            border-color:#bfdbfe;
+            color:#1e40af;
+            font-size:13px;
+        }
+        .gm-delete-circle{
+            background:#fee2e2;
+            border-color:#fecaca;
+            color:#991b1b;
+            font-size:13px;
+        }
+
+        .gm-note-circle{
+            background:#fef3c7;
+            border-color:#fde68a;
+            color:#92400e;
+            font-size:13px;
+        }
+
+        .gm-note-sticky{
+            position:absolute;
+            top:10px;
+            right:10px;
+            width:164px;
+            min-height:108px;
+            padding:14px 14px 12px;
+            background:linear-gradient(180deg, #fff7c2 0%, #fde68a 100%);
+            border:1px solid rgba(146,64,14,.18);
+            border-radius:14px 14px 16px 14px;
+            box-shadow:0 14px 30px rgba(146,64,14,.18);
+            transform:rotate(3deg);
+            z-index:3;
+            cursor:pointer;
+            transition:transform .16s ease, box-shadow .16s ease;
+        }
+
+        .gm-note-sticky:hover,
+        .gm-note-sticky:focus-visible{
+            transform:rotate(3deg) translateY(-2px);
+            box-shadow:0 18px 36px rgba(146,64,14,.24);
+        }
+
+        .gm-note-sticky:focus-visible{
+            outline:2px solid rgba(146,64,14,.45);
+            outline-offset:2px;
+        }
+
+        .gm-note-text{
+            font-size:12px;
+            line-height:1.35;
+            color:#78350f;
+            font-weight:700;
+            display:-webkit-box;
+            -webkit-line-clamp:4;
+            -webkit-box-orient:vertical;
+            overflow:hidden;
+            white-space:normal;
+            margin-right:18px;
+        }
+
+        .gm-note-date{
+            margin-top:8px;
+            font-size:11px;
+            color:#92400e;
+            font-weight:800;
+        }
+
+        .gm-note-remove{
+            position:absolute;
+            top:8px;
+            right:8px;
+            width:20px;
+            height:20px;
+            border:none;
+            border-radius:999px;
+            background:rgba(120,53,15,.12);
+            color:#78350f;
+            font-weight:900;
+            cursor:pointer;
+        }
+
+        .gm-bed-circle:hover,
+        .gm-bed-circle:focus-visible{
+            box-shadow:0 0 0 3px rgba(22,101,52,.24);
+        }
+        .gm-edit-circle:hover,
+        .gm-edit-circle:focus-visible{
+            box-shadow:0 0 0 3px rgba(30,64,175,.24);
+        }
+        .gm-delete-circle:hover,
+        .gm-delete-circle:focus-visible{
+            box-shadow:0 0 0 3px rgba(153,27,27,.24);
+        }
+
+        .gm-btn-new-room{
+            background:#214535 !important;
+            border-color:#214535 !important;
+            color:#fff !important;
+        }
+        .gm-btn-new-room:hover,
+        .gm-btn-new-room:focus{
+            background:#1b3a2f !important;
+            border-color:#1b3a2f !important;
+            color:#fff !important;
+        }
+
+        .gm-modal{
+            position:fixed;
+            inset:0;
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:9999;
+        }
+        .gm-modal.show{ display:flex; }
+        .gm-modal-backdrop{
+            position:absolute;
+            inset:0;
+            background:rgba(15,23,42,.40);
+            backdrop-filter:blur(7px);
+            -webkit-backdrop-filter:blur(7px);
+        }
+        .gm-modal-card{
+            position:relative;
+            width:min(520px, calc(100% - 32px));
+            background:#fff;
+            border-radius:16px;
+            border:1px solid rgba(15,23,42,.12);
+            box-shadow:0 24px 60px rgba(2,6,23,.30);
+            overflow:hidden;
+        }
+        .gm-modal-head{
+            padding:14px 16px;
+            border-bottom:1px solid #eef2f7;
+            font-weight:900;
+            color:#0f172a;
+        }
+        .gm-modal-body{
+            padding:14px 16px;
+            color:#334155;
+            line-height:1.4;
+        }
+        .gm-modal-actions{
+            padding:14px 16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            border-top:1px solid #eef2f7;
+        }
+
+        /* resumen financiero */
+        .rf-wrap{
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:16px;
+            padding:14px;
+            background:#fff;
+            box-shadow: var(--shadow);
+        }
+
+        .rf-grid{
+            display:grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap:10px;
+            align-items:end;
+        }
+
+        @media(max-width: 980px){
+            .rf-grid{ grid-template-columns: 1fr; }
+        }
+
+        .rf-actions{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            justify-content:flex-end;
+            align-items:center;
+        }
+
+        .rf-btn-excel{
+            background:#0b3b2e !important;
+            border-color:#0b3b2e !important;
+            color:#fff !important;
+        }
+
+        .rf-btn-excel:hover,
+        .rf-btn-excel:focus{
+            background:#0a3328 !important;
+            border-color:#0a3328 !important;
+            color:#fff !important;
+        }
+
+        .rf-status{
+            margin-top:10px;
+            padding-top:10px;
+            border-top:1px solid rgba(15,23,42,.06);
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+            color:#64748b;
+            font-size:12px;
+            line-height:1.35;
+        }
+
+        .rf-status b{
+            color:#0f172a;
+            font-weight:900;
+        }
+
+        .rf-day-nav{
+            display:flex;
+            gap:8px;
+        }
+
+        .rf-day-nav .btn{
+            padding:8px 12px;
+            border-radius:12px;
+            font-weight:900;
+        }
+
+        .rf-toolbar-left{
+            display:flex;
+            align-items:end;
+            gap:10px;
+        }
+
+        .rf-date-box{
+            width: 250px;
+            flex: 0 0 250px;
+        }
+
+        .rf-date-box [data-md-date-picker]{
+            width:100%;
+        }
+        .rf-date-box .md-date-trigger{
+            min-height:44px;
+            border-radius:12px;
+            box-shadow:none;
+        }
+
+        .rf-grid{
+            display:grid;
+            grid-template-columns: auto 1fr;
+            gap:10px;
+            align-items:end;
+        }
+
+        .rf-actions{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            justify-content:flex-end;
+            align-items:center;
+        }
+
+        @media(max-width: 980px){
+            .rf-grid{
+                grid-template-columns:1fr;
+            }
+
+            .rf-toolbar-left{
+                width:100%;
+                justify-content:flex-start;
+                flex-wrap:wrap;
+            }
+
+            .rf-date-box{
+                width:100%;
+                flex: 1 1 100%;
+            }
+
+            .rf-actions{
+                justify-content:flex-start;
+            }
+        }
+
+        .rf-tiles{
+            display:grid;
+            grid-template-columns: repeat(5, minmax(0,1fr));
+            gap:14px;
+            margin-top: 14px;
+        }
+
+        @media(max-width: 1100px){
+            .rf-tiles{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+        }
+
+        @media(max-width: 700px){
+            .rf-tiles{ grid-template-columns:1fr; }
+        }
+
+        .rf-tile{
+            background:#fff;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:16px;
+            box-shadow: var(--shadow);
+            padding:14px;
+            text-align:center;
+        }
+
+        .rf-k{
+            font-size:12px;
+            color:#64748b;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+        }
+
+        .rf-v{
+            margin-top:8px;
+            font-size:22px;
+            color:#0f172a;
+            font-weight:900;
+        }
+
+        .rf-tile-total{
+            grid-column: 1 / -1;
+            background:#0b3b2e;
+            border-color: rgba(11,59,46,.35);
+        }
+
+        .rf-tile-total .rf-k{
+            color: rgba(255,255,255,.85);
+        }
+
+        .rf-tile-total .rf-v{
+            color:#fff;
+            font-size:26px;
+        }
+
+    </style>
+
+    <div class="page-container">
+        <div class="card card-xl">
+
+            <div class="card-header">
+                <div class="header-left">
+                    <div>
+                        <h1 class="page-title">Cirugía Menor</h1>
+                        <p class="page-subtitle">Habitaciones activas y control operativo de cuentas de Cirugía Menor.</p>
+                    </div>
+                </div>
+
+                <div class="module-actions">
+                    <a class="btn gm-btn-new-room" th:href="@{/cirugia-menor/nueva}">+ Nueva Habitación</a>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="em-wrap">
+
+                    <div th:if="${#lists.isEmpty(habitaciones)}" class="empty-state">
+                        <p class="empty-title">Aún no hay habitaciones creadas.</p>
+                        <p class="empty-subtitle">Crea una habitación para empezar.</p>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(habitaciones)}" class="gm-room-grid">
+                        <div th:each="h : ${habitaciones}" class="gm-room-card js-room-card"
+                             th:attr="data-open-url=@{|/cirugia-menor/${h.id}|}">
+
+                            <div class="gm-room-head">
+                                <div class="gm-room-title-wrap">
+                                    <h2 class="gm-room-title" th:text="${h.nombre}">CIRUGÍA MENOR 001</h2>
+                                </div>
+                                <div class="gm-room-head-right">
+                                    <form th:if="${h.mostrarBotonEliminarEnLista and esAdmin}"
+                                          th:id="${'emDelRoomForm-' + h.id}"
+                                          th:action="@{|/cirugia-menor/${h.id}/eliminar-base|}"
+                                          method="post"
+                                          style="margin:0;">
+                                        <button type="button"
+                                                class="gm-circle-icon gm-delete-circle js-em-room-delete"
+                                                th:attr="data-form-id=${'emDelRoomForm-' + h.id},
+                                                         data-room=${h.nombre}"
+                                                title="Eliminar habitación"
+                                                aria-label="Eliminar habitación">
+                                            X
+                                        </button>
+                                    </form>
+                                    <a class="gm-circle-icon gm-edit-circle"
+                                       th:href="@{|/cirugia-menor/${h.id}/editar|}"
+                                       title="Editar habitación"
+                                       aria-label="Editar habitación">
+                                        ✎
+                                    </a>
+                                    <a class="gm-circle-icon gm-bed-circle"
+                                       th:if="${h.estado != null and h.estado.name() == 'OCUPADA'}"
+                                       th:href="@{|/cirugia-menor/${h.id}#encamamiento|}"
+                                       title="Trasladar cuenta"
+                                       aria-label="Trasladar cuenta">
+                                        &#128719;
+                                    </a>
+                                    <button type="button"
+                                            class="gm-circle-icon gm-note-circle js-em-note-edit"
+                                            title="Agregar nota"
+                                            aria-label="Agregar nota"
+                                            th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note=${h.notaImportante != null and !#strings.isEmpty(h.notaImportante) ? '1' : '0'}">
+                                        &#128221;
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="gm-room-meta">
+                                <div class="gm-meta-top">
+                                    <span>Estado:</span>
+                                    <span class="gm-badge"
+                                          th:classappend="${h.estado != null and h.estado.name() == 'OCUPADA' ? ' ocupada' : ' disponible'}"
+                                          th:text="${h.estado != null ? h.estado.name() : 'DISPONIBLE'}">DISPONIBLE</span>
+                                    <th:block th:if="${h.doctorAsignado != null and !#strings.isEmpty(h.doctorAsignado)}">
+                                        <span class="gm-meta-separator" aria-hidden="true">|</span>
+                                        <span>Dr.:</span>
+                                        <b class="gm-ellipsis gm-doctor-ellipsis" th:text="${h.doctorAsignado}">Doctor asignado</b>
+                                    </th:block>
+                                </div>
+
+                                <div th:if="${h.pacienteNombre != null and !#strings.isEmpty(h.pacienteNombre)}">
+                                    Paciente:
+                                    <b class="gm-ellipsis" th:text="${h.pacienteNombre}">Paciente</b>
+                                </div>
+
+                                <div th:if="${h.pacienteEdad != null}">
+                                    Edad:
+                                    <b th:text="${h.pacienteEdad}">0</b>
+                                </div>
+
+                                <div th:if="${h.diagnostico != null and !#strings.isEmpty(h.diagnostico)}">
+                                    Diagnóstico:
+                                    <b class="gm-ellipsis" th:text="${h.diagnostico}">Diagnóstico</b>
+                                </div>
+                            </div>
+
+                            <div class="gm-note-sticky js-em-note-open"
+                                 th:if="${h.notaImportante != null and !#strings.isEmpty(h.notaImportante)}"
+                                 role="button"
+                                 tabindex="0"
+                                 title="Ver o editar nota"
+                                 aria-label="Ver o editar nota importante"
+                                 th:attr="data-room-id=${h.id},data-room=${h.nombre},data-note=${h.notaImportante},data-has-note='1'">
+                                <button type="button"
+                                        class="gm-note-remove js-em-note-delete"
+                                        th:attr="data-room-id=${h.id},data-room=${h.nombre}"
+                                        aria-label="Eliminar nota importante">x</button>
+                                <div class="gm-note-text" th:text="${h.notaImportante}">Nota importante</div>
+                                <div class="gm-note-date"
+                                     th:text="${h.notaImportanteFecha != null ? #temporals.format(h.notaImportanteFecha, 'dd/MM HH:mm') : ''}">08/06 10:30</div>
+                            </div>
+
+                            <div class="gm-room-total">
+                                <div>Total:</div>
+                                <div class="v">
+                                    Q.
+                                    <span th:text="${h.totalCuenta != null ? #numbers.formatDecimal(h.totalCuenta,1,'COMMA',2,'POINT') : '0.00'}">0.00</span>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- RESUMEN FINANCIERO DEL DIA -->
+                    <form class="rf-wrap" th:action="@{/cirugia-menor}" method="get">
+                        <div class="rf-grid">
+                            <div class="rf-toolbar-left">
+                                <div class="rf-date-box">
+                                    <label>Fecha</label>
+                                    <div data-md-date-picker data-target-input="#emRfFecha" data-submit-form="nearest">
+                                        <input type="hidden" id="emRfFecha" name="fecha" th:value="${rfFecha}" />
+                                        <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                                        <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
+                                        <div class="md-date-popover" data-md-date-popover hidden>
+                                            <div class="md-date-head">
+                                                <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">?</button>
+                                                <div class="md-date-title" data-md-date-title>Mes</div>
+                                                <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">?</button>
+                                            </div>
+                                            <div class="md-date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                                            <div class="md-date-grid" data-md-date-grid></div>
+                                            <div class="md-date-actions">
+                                                <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                                                <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rf-day-nav">
+                                    <a class="btn btn-secondary"
+                                       th:href="@{/cirugia-menor(fecha=${rfFechaAnterior})}">◀</a>
+                                    <a class="btn btn-secondary"
+                                       th:href="@{/cirugia-menor(fecha=${rfFechaSiguiente})}">▶</a>
+                                </div>
+                            </div>
+
+                            <div class="rf-actions">
+                                <a class="btn btn-secondary"
+                                   th:href="@{/cirugia-menor}">
+                                    Hoy
+                                </a>
+
+                                <a class="btn rf-btn-excel"
+                                   th:href="@{${rfExcelUrl}}">
+                                    Exportar a Excel
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="rf-tiles">
+                            <div class="rf-tile">
+                                <div class="rf-k">Farmacia global</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalFarmaciaGlobal,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Farmacia al publico</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalFarmaciaPublico,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Hosp. + Insumos</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalHospInsumos,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Laboratorios</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalLaboratorios,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile">
+                                <div class="rf-k">Honorarios</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalHonorarios,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+
+                            <div class="rf-tile rf-tile-total">
+                                <div class="rf-k">Total general</div>
+                                <div class="rf-v">Q. <span th:text="${#numbers.formatDecimal(rfTotalGeneral,1,'COMMA',2,'POINT')}">0.00</span></div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div style="display:none;">
+                        <div class="em-credit-head">
+                            <div>
+                                <h3 class="em-credit-title">Cuentas por cobrar</h3>
+                                <p class="em-credit-sub">Créditos por cerrar</p>
+                            </div>
+                            <div class="em-count"
+                                 th:text="${creditos != null ? (#lists.size(creditos) + ' registro(s)') : '0 registro(s)'}">0 registro(s)</div>
+                        </div>
+
+                        <div th:if="${creditos == null or #lists.isEmpty(creditos)}" class="empty-state" style="padding: 6px 4px;">
+                            <p class="empty-title">No hay créditos pendientes.</p>
+                            <p class="empty-subtitle">Cuando envíes una cuenta a crédito, aparecerá aquí.</p>
+                        </div>
+
+                        <div th:if="${creditos != null and !#lists.isEmpty(creditos)}" class="em-credit-grid">
+
+                            <div th:each="c : ${creditos}" class="em-credit-item">
+
+                                <div class="em-credit-item-top">
+                                    <div>
+                                        <h4 class="em-credit-name"
+                                            th:text="${c.nombre != null ? c.nombre : 'Cirugía Menor'}">
+                                            CIRUGÍA MENOR 001
+                                        </h4>
+
+                                        <div class="em-credit-meta">
+                                            <div>
+                                                Paciente:
+                                                <b th:text="${(c.pacienteNombre != null and !#strings.isEmpty(c.pacienteNombre)) ? c.pacienteNombre : '—'}">—</b>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <span class="gm-badge credito">Crédito</span>
+                                </div>
+
+                                <div class="em-credit-total">
+                                    <div>Total:</div>
+                                    <div>
+                                        Q.
+                                        <span th:text="${c.totalCuenta != null ? #numbers.formatDecimal(c.totalCuenta,1,'COMMA',2,'POINT') : '0.00'}">0.00</span>
+                                    </div>
+                                </div>
+
+                                <div class="em-credit-actions">
+                                    <a class="btn btn-secondary"
+                                       th:href="@{|/cirugia-menor/${c.id}/resumen|}">
+                                        Ver resumen
+                                    </a>
+
+                                    <form th:action="@{|/cirugia-menor/${c.id}/finalizar|}"
+                                          method="post" style="margin:0; flex:1 1 0;">
+                                        <button type="submit" class="btn btn-primary" style="width:100%;">
+                                            Finalizar
+                                        </button>
+                                    </form>
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="gm-modal" id="emModalDeleteRoom" aria-hidden="true">
+        <div class="gm-modal-backdrop"></div>
+        <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="emDeleteRoomTitle">
+            <div class="gm-modal-head" id="emDeleteRoomTitle">Confirmar eliminación</div>
+            <div class="gm-modal-body" id="emDeleteRoomText">
+                Se eliminará esta habitación.
+            </div>
+            <div class="gm-modal-actions">
+                <button type="button" class="btn btn-outline" id="emDeleteRoomCancel">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="emDeleteRoomOk">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="emModalSoloAdmin" aria-hidden="true">
+        <div class="gm-modal-backdrop"></div>
+        <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="emSoloAdminTitle">
+            <div class="gm-modal-head" id="emSoloAdminTitle">Acción restringida</div>
+            <div class="gm-modal-body">
+                No es posible esta acción sin Administrador.
+            </div>
+            <div class="gm-modal-actions">
+                <button type="button" class="btn btn-primary" id="emSoloAdminClose">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="emModalNotaImportante" aria-hidden="true">
+        <div class="gm-modal-backdrop"></div>
+        <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="emNotaTitle">
+            <div class="gm-modal-head" id="emNotaTitle">Nota importante</div>
+            <form id="emNotaForm" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="gm-modal-body">
+                    <div style="font-weight:800; color:#0f172a; margin-bottom:8px;" id="emNotaRoomName">Habitacion</div>
+                    <textarea name="notaImportante" id="emNotaInput" class="input" rows="5" maxlength="280" placeholder="Escribe una nota importante para esta habitacion..." style="width:100%; resize:vertical;"></textarea>
+                </div>
+                <div class="gm-modal-actions">
+                    <button type="button" class="btn btn-danger" id="emNotaDeleteAction" hidden>Eliminar nota</button>
+                    <button type="button" class="btn btn-outline" id="emNotaCancel">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar nota</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="gm-modal" id="emModalDeleteNota" aria-hidden="true">
+        <div class="gm-modal-backdrop"></div>
+        <div class="gm-modal-card" role="dialog" aria-modal="true" aria-labelledby="emDeleteNotaTitle">
+            <div class="gm-modal-head" id="emDeleteNotaTitle">Eliminar nota importante</div>
+            <div class="gm-modal-body" id="emDeleteNotaText">Se eliminara la nota importante.</div>
+            <div class="gm-modal-actions">
+                <button type="button" class="btn btn-outline" id="emDeleteNotaCancel">Cancelar</button>
+                <form id="emDeleteNotaForm" method="post" style="margin:0;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-danger">Eliminar nota</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            const cards = Array.from(document.querySelectorAll('.js-room-card'));
+            function clearSelection(){
+                cards.forEach(c => c.classList.remove('is-selected'));
+            }
+            clearSelection();
+            window.addEventListener('pageshow', clearSelection);
+            cards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('a, button, form')) return;
+                    clearSelection();
+                    card.classList.add('is-selected');
+                    const url = card.getAttribute('data-open-url');
+                    if (url) window.location.href = url;
+                });
+            });
+        })();
+
+        (function(){
+            const modalDelete = document.getElementById('emModalDeleteRoom');
+            const modalAdmin = document.getElementById('emModalSoloAdmin');
+            const modalNota = document.getElementById('emModalNotaImportante');
+            const modalDeleteNota = document.getElementById('emModalDeleteNota');
+            const deleteText = document.getElementById('emDeleteRoomText');
+            const deleteOk = document.getElementById('emDeleteRoomOk');
+            const deleteCancel = document.getElementById('emDeleteRoomCancel');
+            const adminClose = document.getElementById('emSoloAdminClose');
+            const notaForm = document.getElementById('emNotaForm');
+            const notaInput = document.getElementById('emNotaInput');
+            const notaRoomName = document.getElementById('emNotaRoomName');
+            const notaCancel = document.getElementById('emNotaCancel');
+            const notaDeleteAction = document.getElementById('emNotaDeleteAction');
+            const deleteNotaText = document.getElementById('emDeleteNotaText');
+            const deleteNotaCancel = document.getElementById('emDeleteNotaCancel');
+            const deleteNotaForm = document.getElementById('emDeleteNotaForm');
+            let pendingFormId = null;
+
+            function openModal(modal){
+                if (!modal) return;
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+            }
+            function closeModal(modal){
+                if (!modal) return;
+                modal.classList.remove('show');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+
+            function openNoteModal(trigger){
+                if (!trigger) return;
+                const roomId = trigger.getAttribute('data-room-id');
+                const roomName = trigger.getAttribute('data-room') || 'Habitacion';
+                const note = trigger.getAttribute('data-note') || '';
+                const hasNote = trigger.getAttribute('data-has-note') === '1' || note.trim().length > 0;
+                if (notaForm && roomId) notaForm.action = '/cirugia-menor/' + roomId + '/nota-importante';
+                if (notaInput) notaInput.value = note;
+                if (notaRoomName) notaRoomName.textContent = roomName;
+                if (notaDeleteAction) {
+                    notaDeleteAction.hidden = !hasNote;
+                    notaDeleteAction.setAttribute('data-room-id', roomId || '');
+                    notaDeleteAction.setAttribute('data-room', roomName);
+                }
+                openModal(modalNota);
+            }
+
+            document.querySelectorAll('.js-em-room-delete').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    pendingFormId = btn.getAttribute('data-form-id');
+                    const room = btn.getAttribute('data-room') || 'esta habitación';
+                    if (deleteText) {
+                        deleteText.textContent = `¿Eliminar ${room}? Solo se permite si está disponible.`;
+                    }
+                    openModal(modalDelete);
+                });
+            });
+
+            document.querySelectorAll('.js-em-admin-only').forEach(btn => {
+                btn.addEventListener('click', () => openModal(modalAdmin));
+            });
+
+            document.querySelectorAll('.js-em-note-edit').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openNoteModal(btn);
+                });
+            });
+
+            document.querySelectorAll('.js-em-note-open').forEach(note => {
+                note.addEventListener('click', (e) => {
+                    if (e.target.closest('.js-em-note-delete')) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openNoteModal(note);
+                });
+                note.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    openNoteModal(note);
+                });
+            });
+
+            document.querySelectorAll('.js-em-note-delete').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (deleteNotaForm) deleteNotaForm.action = '/cirugia-menor/' + btn.getAttribute('data-room-id') + '/nota-importante/eliminar';
+                    if (deleteNotaText) deleteNotaText.textContent = 'Se eliminara la nota importante de ' + (btn.getAttribute('data-room') || 'esta habitacion') + '.';
+                    closeModal(modalNota);
+                    openModal(modalDeleteNota);
+                });
+            });
+
+            if (deleteCancel) {
+                deleteCancel.addEventListener('click', () => {
+                    pendingFormId = null;
+                    closeModal(modalDelete);
+                });
+            }
+
+            if (deleteOk) {
+                deleteOk.addEventListener('click', () => {
+                    const form = pendingFormId ? document.getElementById(pendingFormId) : null;
+                    pendingFormId = null;
+                    closeModal(modalDelete);
+                    if (form) form.submit();
+                });
+            }
+
+            if (adminClose) {
+                adminClose.addEventListener('click', () => closeModal(modalAdmin));
+            }
+            if (notaCancel) {
+                notaCancel.addEventListener('click', () => closeModal(modalNota));
+            }
+            if (notaDeleteAction) {
+                notaDeleteAction.addEventListener('click', () => {
+                    const roomId = notaDeleteAction.getAttribute('data-room-id');
+                    const roomName = notaDeleteAction.getAttribute('data-room') || 'esta habitacion';
+                    if (deleteNotaForm && roomId) deleteNotaForm.action = '/cirugia-menor/' + roomId + '/nota-importante/eliminar';
+                    if (deleteNotaText) deleteNotaText.textContent = 'Se eliminara la nota importante de ' + roomName + '.';
+                    closeModal(modalNota);
+                    openModal(modalDeleteNota);
+                });
+            }
+            if (deleteNotaCancel) {
+                deleteNotaCancel.addEventListener('click', () => closeModal(modalDeleteNota));
+            }
+
+            [modalDelete, modalAdmin, modalNota, modalDeleteNota].forEach(modal => {
+                if (!modal) return;
+                const backdrop = modal.querySelector('.gm-modal-backdrop');
+                if (backdrop) {
+                    backdrop.addEventListener('click', () => closeModal(modal));
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                closeModal(modalDelete);
+                closeModal(modalAdmin);
+                closeModal(modalNota);
+                closeModal(modalDeleteNota);
+            });
+        })();
+    </script>
+
+</div>
+</body>
+</html>

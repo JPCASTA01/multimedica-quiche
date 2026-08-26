@@ -679,6 +679,7 @@ public class RegistroActividadService {
             case "recetas" -> "Recetas";
             case "gastos-medicos" -> "Gastos Medicos";
             case "emergencia" -> "Emergencia";
+            case "cirugia-menor" -> "Cirugía Menor";
             case "historial-financiero" -> "Historial Financiero";
             case "agenda-hospital" -> "Agenda Hospital";
             case "perfil" -> "Perfil";

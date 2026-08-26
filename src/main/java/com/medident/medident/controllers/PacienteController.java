@@ -2925,7 +2925,9 @@ public class PacienteController {
                 : java.time.LocalDate.now();
 
         String basePath;
-        if (cobro.getModulo() == CobroCuentaHospitalaria.ModuloCuentaHospitalaria.EMERGENCIA) {
+        if (cobro.getModulo() == CobroCuentaHospitalaria.ModuloCuentaHospitalaria.CIRUGIA_MENOR) {
+            basePath = "/gastos-medicos/historial/cirugia-menor/resumen/pdf";
+        } else if (cobro.getModulo() == CobroCuentaHospitalaria.ModuloCuentaHospitalaria.EMERGENCIA) {
             basePath = "/gastos-medicos/historial/emergencia/resumen/pdf";
         } else {
             basePath = "/gastos-medicos/historial/resumen/pdf";
@@ -3178,6 +3180,9 @@ public class PacienteController {
         }
 
         public String getModuloLabel() {
+            if ("CIRUGIA_MENOR".equalsIgnoreCase(modulo)) {
+                return "Cirugía Menor";
+            }
             if ("EMERGENCIA".equalsIgnoreCase(modulo)) {
                 return "Emergencia";
             }

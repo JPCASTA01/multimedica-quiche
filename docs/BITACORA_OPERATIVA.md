@@ -1,5 +1,9 @@
 # BITACORA_OPERATIVA
 
+- 2026-08-25: Backup General reduce picos de RAM al liberar tablas ya exportadas, leer restauraciones sin copia binaria y transmitir descargas ZIP desde disco; OneDrive/rclone permanece inactivo y fuera de la imagen Render.
+
+- 2026-08-25: Se incorpora Cirugía Menor como módulo independiente de Emergencia, con permiso, correlativos, cobros, traslado a GM, históricos y reportes contables propios.
+
 - 2026-08-25: GM/Emergencia permiten a todo rol con acceso al modulo agregar desde cinco inventarios y reservan visualmente y en servidor Farmacia General para ADMIN/SECRETARIA.
 
 - 2026-08-25: Emergencia conserva al cobrar/credito el consumo de sus seis inventarios, hace atomico el cierre y calcula el resumen diario desde el mismo historico financiero consolidado.

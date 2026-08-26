@@ -126,6 +126,69 @@ public class GmHabitacionService {
         recibirDesdeEmergencia(gmHabitacionId, em, null);
     }
 
+    public void recibirDesdeCirugiaMenor(Long gmHabitacionId, CmHabitacion cm) {
+        if (cm == null) {
+            throw new IllegalArgumentException("Espacio de Cirugía Menor requerido.");
+        }
+        EmHabitacion adapter = new EmHabitacion();
+        adapter.setPacienteNombre(cm.getPacienteNombre());
+        adapter.setPacienteEdad(cm.getPacienteEdad());
+        adapter.setPacienteEdadMeses(cm.getPacienteEdadMeses());
+        adapter.setPacienteDpi(cm.getPacienteDpi());
+        adapter.setPacienteTelefono(cm.getPacienteTelefono());
+        adapter.setPacienteCorreo(cm.getPacienteCorreo());
+        adapter.setDiagnostico(cm.getDiagnostico());
+        adapter.setPlanTratamiento(cm.getPlanTratamiento());
+        adapter.setFechaHoraIngreso(cm.getFechaHoraIngreso());
+        adapter.setFechaHoraEgreso(cm.getFechaHoraEgreso());
+
+        List<EmGastoFarmaciaItem> farmacia = new ArrayList<>();
+        for (CmGastoFarmaciaItem src : cm.getGastosFarmacia()) {
+            if (src == null) continue;
+            EmGastoFarmaciaItem dst = new EmGastoFarmaciaItem();
+            dst.setMedicamentoId(src.getMedicamentoId());
+            dst.setNombre(src.getNombre());
+            dst.setPresentacion(src.getPresentacion());
+            dst.setPrecioUnitario(src.getPrecioUnitario());
+            dst.setCantidad(src.getCantidad());
+            dst.setOrigen(src.getOrigen());
+            dst.setFechaAgregado(src.getFechaAgregado());
+            farmacia.add(dst);
+        }
+        adapter.setGastosFarmacia(farmacia);
+
+        List<EmHonorarioMedicoItem> honorarios = new ArrayList<>();
+        for (CmHonorarioMedicoItem src : cm.getHonorariosMedicos()) {
+            if (src == null) continue;
+            EmHonorarioMedicoItem dst = new EmHonorarioMedicoItem();
+            dst.setDoctorId(src.getDoctorId());
+            dst.setDoctorNombre(src.getDoctorNombre());
+            dst.setCargo(src.getCargo());
+            dst.setOrigen(src.getOrigen());
+            dst.setMonto(src.getMonto());
+            dst.setFechaAgregado(src.getFechaAgregado());
+            honorarios.add(dst);
+        }
+        adapter.setHonorariosMedicos(honorarios);
+
+        List<EmHabitacion.CargoExtra> extras = new ArrayList<>();
+        for (CmHabitacion.CargoExtra src : cm.getCargosExtras()) {
+            if (src == null) continue;
+            EmHabitacion.CargoExtra dst = new EmHabitacion.CargoExtra();
+            dst.setTipo(src.getTipo() == CmHabitacion.TipoCargoExtra.LABORATORIO
+                    ? EmHabitacion.TipoCargoExtra.LABORATORIO
+                    : EmHabitacion.TipoCargoExtra.INSUMO);
+            dst.setNombre(src.getNombre());
+            dst.setDescripcion(src.getDescripcion());
+            dst.setCantidad(src.getCantidad());
+            dst.setPrecioUnitario(src.getPrecioUnitario());
+            dst.setFechaAgregado(src.getFechaAgregado());
+            extras.add(dst);
+        }
+        adapter.setCargosExtras(extras);
+        recibirDesdeEmergencia(gmHabitacionId, adapter, null);
+    }
+
     public void recibirDesdeEmergencia(
             Long gmHabitacionId,
             EmHabitacion em,

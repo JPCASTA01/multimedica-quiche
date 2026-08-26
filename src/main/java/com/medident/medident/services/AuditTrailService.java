@@ -221,7 +221,7 @@ public class AuditTrailService {
     }
 
     public List<String> modulosDisponibles() {
-        return List.of("GASTOS MEDICOS", "EMERGENCIA", "FARMACIA");
+        return List.of("GASTOS MEDICOS", "EMERGENCIA", "CIRUGIA_MENOR", "FARMACIA");
     }
 
     public List<String> accionesDisponibles() {
@@ -257,7 +257,7 @@ public class AuditTrailService {
     }
 
     public List<String> entidadesDisponibles() {
-        return List.of("GM_HABITACION", "EM_HABITACION", "CAJA_FARMACIA", "VENTA_FARMACIA", "CUENTA_BANCARIA");
+        return List.of("GM_HABITACION", "EM_HABITACION", "CM_HABITACION", "CAJA_FARMACIA", "VENTA_FARMACIA", "CUENTA_BANCARIA");
     }
 
     public List<String> resultadosDisponibles() {

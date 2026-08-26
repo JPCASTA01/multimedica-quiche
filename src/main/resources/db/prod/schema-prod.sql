@@ -75,3 +75,9 @@ CREATE INDEX IF NOT EXISTS ix_inventario_requerimiento_clinica_fecha
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_inventario_requerimiento_item_medicamento
     ON public.inventario_requerimiento_item (requerimiento_id, medicamento_padre_id);
+
+CREATE TABLE IF NOT EXISTS public.cm_habitacion_store (
+    id BIGINT PRIMARY KEY,
+    payload_json TEXT,
+    updated_at TIMESTAMP NULL
+);

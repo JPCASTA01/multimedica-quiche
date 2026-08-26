@@ -27,6 +27,7 @@ public enum ModuloSistema {
     INV_LABORATORIOS("Laboratorios", INVENTARIO_GENERAL),
 
     HISTORIAL_FINANCIERO("Historial financiero"),
+    CIRUGIA_MENOR("Cirugía Menor"),
     EMERGENCIA_247("Emergencia 24/7"),
     GASTOS_MEDICOS("Gastos médicos"),
     GENERAL("General"),
@@ -121,6 +122,7 @@ public enum ModuloSistema {
                 FARMACIA,
                 INVENTARIO_GENERAL,
                 HISTORIAL_FINANCIERO,
+                CIRUGIA_MENOR,
                 EMERGENCIA_247,
                 GASTOS_MEDICOS,
                 CONTABILIDAD,

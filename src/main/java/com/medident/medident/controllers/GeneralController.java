@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.medident.medident.services.GeneralBackupService;
-import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -183,18 +184,18 @@ public class GeneralController {
     }
 
     @GetMapping("/backup/download")
-    public ResponseEntity<ByteArrayResource> downloadBackup(@RequestParam("archiveName") String archiveName) throws IOException {
+    public ResponseEntity<Resource> downloadBackup(@RequestParam("archiveName") String archiveName) throws IOException {
         BackupPaths backupPaths = resolveBackupPaths();
         Path archivePath = backupPaths.localArchivesPath().resolve(archiveName).normalize();
         if (!archivePath.startsWith(backupPaths.localArchivesPath()) || !Files.exists(archivePath) || !Files.isRegularFile(archivePath)) {
             return ResponseEntity.notFound().build();
         }
 
-        byte[] bytes = Files.readAllBytes(archivePath);
-        ByteArrayResource resource = new ByteArrayResource(bytes);
+        long contentLength = Files.size(archivePath);
+        FileSystemResource resource = new FileSystemResource(archivePath);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .contentLength(bytes.length)
+                .contentLength(contentLength)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + archivePath.getFileName() + "\"")
                 .body(resource);
     }

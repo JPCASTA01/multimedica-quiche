@@ -51,6 +51,13 @@ public class GeneralBackupService {
     private static final String FORMAT_VERSION = "1.0";
     private static final DateTimeFormatter DATE_FOLDER_FORMAT = DateTimeFormatter.ofPattern("ddMMyyyy");
     private static final Pattern NAME_PATTERN = Pattern.compile("^BackupGeneral(\\d{8})No(\\d+)\\.zip$");
+    private static final Set<String> PATIENT_BUNDLE_TABLES = Set.of(
+            "pacientes",
+            "historias_clinicas",
+            "historiales_medicos",
+            "imagenes_paciente",
+            "recetas"
+    );
 
     private static final List<String> MODULE_ORDER = List.of(
             "Pacientes",
@@ -69,7 +76,7 @@ public class GeneralBackupService {
         tmp.put("Pacientes", List.of("pacientes", "historias_clinicas", "historiales_medicos", "imagenes_paciente", "recetas"));
         tmp.put("Consultas", List.of("citas"));
         tmp.put("Cirugias", List.of("cal_procedimiento", "cirugia_nota_entry", "cirugia_documento", "nota_operatoria_cuenta", "nota_operatoria_cuenta_entry", "nota_operatoria_cuenta_documento"));
-        tmp.put("EmergenciaHabitaciones", List.of("gm_habitacion", "gm_habitacion_store", "gm_movimiento_cuenta", "gm_honorario_medico_item", "gm_gasto_farmacia_item", "gm_resumen_historico", "em_habitacion", "em_habitacion_store", "em_honorario_medico_item", "em_gasto_farmacia_item", "cobro_cuenta_hospitalaria", "cobro_cuenta_hospitalaria_pago_detalle"));
+        tmp.put("EmergenciaHabitaciones", List.of("gm_habitacion", "gm_habitacion_store", "gm_movimiento_cuenta", "gm_honorario_medico_item", "gm_gasto_farmacia_item", "gm_resumen_historico", "em_habitacion", "em_habitacion_store", "em_honorario_medico_item", "em_gasto_farmacia_item", "cm_habitacion_store", "cobro_cuenta_hospitalaria", "cobro_cuenta_hospitalaria_pago_detalle"));
         tmp.put("Inventarios", List.of("medicamentos", "inventario_enfermeria_items", "inventario_sala_operaciones", "insumos", "laboratorios", "proveedores", "venta_farmacia", "venta_farmacia_detalle", "venta_farmacia_pago_detalle", "caja_farmacia"));
         tmp.put("Contabilidad", List.of("contabilidad_gasto_interno_categoria", "contabilidad_gasto_interno_item", "nomina_pago_historial"));
         tmp.put("DocumentosAdjuntos", List.of("archivo_storage", "consentimientos_informados"));
@@ -108,7 +115,9 @@ public class GeneralBackupService {
 
                 for (String table : selectedTables) {
                     List<Map<String, Object>> rows = queryTable(table);
-                    rowsByTable.put(table, rows);
+                    if (PATIENT_BUNDLE_TABLES.contains(table)) {
+                        rowsByTable.put(table, rows);
+                    }
                     moduleRowCount += rows.size();
 
                     String exportPath = rootFolder + module + "/tablas/" + table + ".json";
@@ -191,7 +200,7 @@ public class GeneralBackupService {
                 if (!filePath.startsWith(tempDir) || !Files.exists(filePath)) {
                     continue;
                 }
-                List<Map<String, Object>> rows = objectMapper.readValue(Files.readAllBytes(filePath), new TypeReference<>() {});
+                List<Map<String, Object>> rows = objectMapper.readValue(filePath.toFile(), new TypeReference<>() {});
                 payloadByTable.put(table, rows);
             }
 

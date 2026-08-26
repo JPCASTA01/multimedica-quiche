@@ -2,6 +2,9 @@ package com.medident.medident.services;
 
 import com.medident.medident.model.CajaFarmacia;
 import com.medident.medident.model.CuentaBancariaFarmacia;
+import com.medident.medident.model.CmGastoFarmaciaItem;
+import com.medident.medident.model.CmHabitacion;
+import com.medident.medident.model.CmHonorarioMedicoItem;
 import com.medident.medident.model.EmGastoFarmaciaItem;
 import com.medident.medident.model.EmHabitacion;
 import com.medident.medident.model.EmHonorarioMedicoItem;
@@ -128,6 +131,32 @@ public final class AuditoriaHelper {
         return snapshot;
     }
 
+    public static Map<String, Object> snapshotCmBase(CmHabitacion h) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        if (h == null) return snapshot;
+        snapshot.put("numeroHabitacion", h.getNumeroHabitacion());
+        snapshot.put("aliasHabitacion", h.getAliasHabitacion());
+        snapshot.put("nombre", h.getNombre());
+        snapshot.put("mostrarBotonEliminarEnLista", h.isMostrarBotonEliminarEnLista());
+        return snapshot;
+    }
+
+    public static Map<String, Object> snapshotCmPaciente(CmHabitacion h) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        if (h == null) return snapshot;
+        snapshot.put("pacienteNombre", h.getPacienteNombre());
+        snapshot.put("pacienteEdad", h.getPacienteEdad());
+        snapshot.put("pacienteEdadMeses", h.getPacienteEdadMeses());
+        snapshot.put("pacienteDpi", h.getPacienteDpi());
+        snapshot.put("pacienteTelefono", h.getPacienteTelefono());
+        snapshot.put("pacienteCorreo", h.getPacienteCorreo());
+        snapshot.put("diagnostico", h.getDiagnostico());
+        snapshot.put("planTratamiento", h.getPlanTratamiento());
+        snapshot.put("fechaHoraIngreso", formatDateTime(h.getFechaHoraIngreso()));
+        snapshot.put("fechaHoraEgreso", formatDateTime(h.getFechaHoraEgreso()));
+        return snapshot;
+    }
+
     public static Map<String, Object> snapshotCaja(CajaFarmacia caja) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         if (caja == null) {
@@ -201,6 +230,11 @@ public final class AuditoriaHelper {
         return "Emergencia " + safe(h.getNombre()) + " (#" + h.getId() + ")";
     }
 
+    public static String labelCmHabitacion(CmHabitacion h) {
+        if (h == null) return "Cirugía Menor";
+        return "Cirugía Menor " + safe(h.getNombre()) + " (#" + h.getId() + ")";
+    }
+
     public static String labelCaja(CajaFarmacia caja) {
         if (caja == null) {
             return "Caja farmacia";
@@ -229,6 +263,11 @@ public final class AuditoriaHelper {
         return cargo.getNombre() + " | " + safe(cargo.getDescripcion()) + " | x" + nzInt(cargo.getCantidad()) + " | Q. " + money(cargo.getPrecioUnitario());
     }
 
+    public static String describeCmCargo(CmHabitacion.CargoExtra cargo) {
+        if (cargo == null) return "-";
+        return cargo.getNombre() + " | " + safe(cargo.getDescripcion()) + " | x" + nzInt(cargo.getCantidad()) + " | Q. " + money(cargo.getPrecioUnitario());
+    }
+
     public static String describeGmFarmacia(GmGastoFarmaciaItem item) {
         if (item == null) {
             return "-";
@@ -243,6 +282,11 @@ public final class AuditoriaHelper {
         return safe(item.getNombre()) + " | " + safe(item.getPresentacion()) + " | x" + nzInt(item.getCantidad()) + " | " + safe(item.getOrigen()) + " | Q. " + money(item.getPrecioUnitario());
     }
 
+    public static String describeCmFarmacia(CmGastoFarmaciaItem item) {
+        if (item == null) return "-";
+        return safe(item.getNombre()) + " | " + safe(item.getPresentacion()) + " | x" + nzInt(item.getCantidad()) + " | " + safe(item.getOrigen()) + " | Q. " + money(item.getPrecioUnitario());
+    }
+
     public static String describeGmHonorario(GmHonorarioMedicoItem item) {
         if (item == null) {
             return "-";
@@ -254,6 +298,11 @@ public final class AuditoriaHelper {
         if (item == null) {
             return "-";
         }
+        return safe(item.getDoctorNombre()) + " | " + safe(item.getCargo()) + " | " + safe(item.getOrigen()) + " | Q. " + money(item.getMonto());
+    }
+
+    public static String describeCmHonorario(CmHonorarioMedicoItem item) {
+        if (item == null) return "-";
         return safe(item.getDoctorNombre()) + " | " + safe(item.getCargo()) + " | " + safe(item.getOrigen()) + " | Q. " + money(item.getMonto());
     }
 

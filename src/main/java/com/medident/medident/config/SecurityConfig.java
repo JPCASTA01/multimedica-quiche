@@ -389,6 +389,7 @@ public class SecurityConfig {
                                 "MOD_FARMACIA",
                                 "MOD_INVENTARIO_GENERAL",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -397,6 +398,7 @@ public class SecurityConfig {
                                 "ROLE_ADMIN",
                                 "MOD_INV_ENFERMERIA",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -406,6 +408,7 @@ public class SecurityConfig {
                                 "MOD_FARMACIA",
                                 "MOD_INV_FARMACIA_PUBLICA",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -414,6 +417,7 @@ public class SecurityConfig {
                                 "ROLE_ADMIN",
                                 "MOD_INV_HOSPITALIZACION_INSUMOS",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -422,6 +426,7 @@ public class SecurityConfig {
                                 "ROLE_ADMIN",
                                 "MOD_INV_LABORATORIOS",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -430,20 +435,24 @@ public class SecurityConfig {
                                 "ROLE_ADMIN",
                                 "MOD_INV_SALA_OPERACIONES",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
                         .requestMatchers("/api/inventario-uso-paciente-interno/**")
-                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_USO_PACIENTE_INTERNO", "MOD_EMERGENCIA_247", "MOD_GASTOS_MEDICOS")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_USO_PACIENTE_INTERNO", "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR", "MOD_GASTOS_MEDICOS")
 
                         .requestMatchers("/api/inventario-carrito-rojo/**")
-                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_CARRITO_ROJO", "MOD_EMERGENCIA_247", "MOD_GASTOS_MEDICOS")
+                        .hasAnyAuthority("ROLE_ADMIN", "MOD_INV_CARRITO_ROJO", "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR", "MOD_GASTOS_MEDICOS")
 
                         .requestMatchers("/api/pacientes")
                         .hasAnyAuthority(
                                 "ROLE_ADMIN",
                                 "MOD_PACIENTES",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -453,6 +462,7 @@ public class SecurityConfig {
                                 "MOD_CITAS",
                                 "MOD_CIRUGIAS",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -462,6 +472,7 @@ public class SecurityConfig {
                                 "MOD_FARMACIA",
                                 "MOD_INV_FARMACIA_PUBLICA",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
 
@@ -475,6 +486,7 @@ public class SecurityConfig {
                                 "ROLE_ADMIN",
                                 "MOD_PACIENTES",
                                 "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
                         )
                         .requestMatchers("/citas/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CITAS")
@@ -484,7 +496,8 @@ public class SecurityConfig {
                                 "ROLE_ADMIN",
                                 "MOD_FARMACIA",
                                 "MOD_GASTOS_MEDICOS",
-                                "MOD_EMERGENCIA_247"
+                                "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR"
                         )
                         .requestMatchers("/farmacia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_FARMACIA")
 
@@ -542,11 +555,18 @@ public class SecurityConfig {
                                 "/emergencia/*/editar"
                         ).hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers(
+                                HttpMethod.GET,
+                                "/cirugia-menor/nueva",
+                                "/cirugia-menor/*/editar"
+                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIA_MENOR")
+                        .requestMatchers(
                                 HttpMethod.POST,
                                 "/gastos-medicos/habitaciones/*/eliminar",
                                 "/gastos-medicos/habitaciones/*/eliminar-base",
                                 "/emergencia/*/eliminar",
-                                "/emergencia/*/eliminar-base"
+                                "/emergencia/*/eliminar-base",
+                                "/cirugia-menor/*/eliminar",
+                                "/cirugia-menor/*/eliminar-base"
                         ).hasAuthority("ROLE_ADMIN")
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -561,6 +581,14 @@ public class SecurityConfig {
                                 "/emergencia/habitaciones"
                         ).hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
                         .requestMatchers("/emergencia/**").hasAnyAuthority("ROLE_ADMIN", "MOD_EMERGENCIA_247")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/cirugia-menor",
+                                "/cirugia-menor/",
+                                "/cirugia-menor/nueva",
+                                "/cirugia-menor/habitaciones"
+                        ).hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIA_MENOR")
+                        .requestMatchers("/cirugia-menor/**").hasAnyAuthority("ROLE_ADMIN", "MOD_CIRUGIA_MENOR")
                         .requestMatchers("/gastos-medicos/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GASTOS_MEDICOS")
                         .requestMatchers("/general").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL")
                         .requestMatchers("/general/actividad/**").hasAnyAuthority("ROLE_ADMIN", "MOD_GENERAL_REGISTRO_ACTIVIDAD")
@@ -731,6 +759,7 @@ public class SecurityConfig {
             case INV_LABORATORIOS -> "/inventario/laboratorios";
 
             case HISTORIAL_FINANCIERO -> "/historial-financiero";
+            case CIRUGIA_MENOR -> "/cirugia-menor";
             case EMERGENCIA_247 -> "/emergencia";
             case GASTOS_MEDICOS -> "/gastos-medicos/habitaciones";
             case GENERAL -> "/general";

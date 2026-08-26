@@ -200,6 +200,34 @@ class SecurityConfigApiAuthorizationTest {
     }
 
     @Test
+    void cirugiaMenorTienePermisoIndependienteYApisCompartidas() throws Exception {
+        var cirugiaMenor = user("cirugia-menor")
+                .authorities(new SimpleGrantedAuthority("MOD_CIRUGIA_MENOR"));
+        var emergencia = user("emergencia")
+                .authorities(new SimpleGrantedAuthority("MOD_EMERGENCIA_247"));
+
+        mockMvc.perform(get("/cirugia-menor").with(cirugiaMenor))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inicio"));
+        mockMvc.perform(get("/api/pacientes").with(cirugiaMenor))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/inventario-sala-operaciones").with(cirugiaMenor))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/emergencia/farmacia-externa/buscar").with(cirugiaMenor))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/emergencia").with(cirugiaMenor))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(get("/cirugia-menor").with(emergencia))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(post("/cirugia-menor/1/eliminar-base").with(cirugiaMenor).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+    }
+
+    @Test
     void configuracionBasePermiteModuloPeroEliminarRequiereAdmin() throws Exception {
         var usuarioEmergencia = user("emergencia")
                 .authorities(new SimpleGrantedAuthority("MOD_EMERGENCIA_247"));

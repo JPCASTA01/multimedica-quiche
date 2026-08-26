@@ -19,13 +19,13 @@
         .rm-btn-excel{ background:#214535 !important; color:#fff !important; border-color:#214535 !important; min-height:50px; min-width:130px; font-size:16px; font-weight:900; border-radius:14px; }
         .rm-btn-pdf{ background:#7f1d1d !important; color:#fff !important; border-color:#7f1d1d !important; min-height:50px; min-width:130px; font-size:16px; font-weight:900; border-radius:14px; }
 
-        .rm-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:6px; }
+        .rm-grid{ display:grid; grid-template-columns:180px 130px minmax(0,1fr); gap:12px; margin-top:6px; }
         .rm-field label{ display:block; font-size:13px; font-weight:900; margin-bottom:6px; color:#0f172a; }
         .input{ width:100%; border-radius:14px; padding:10px 12px; border:1px solid rgba(15,23,42,.14); background:#fff; min-height:44px; }
         .input:focus{ outline:none; border-color:#0B1F3A; box-shadow:0 0 0 3px rgba(11,31,58,.18); }
         select.input option:checked{ background:#0B1F3A; color:#fff; }
 
-        .rm-module-switch{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        .rm-module-switch{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
         .rm-module-option{ display:block; margin:0; }
         .rm-module-input{ display:none; }
         .rm-module-btn{
@@ -66,6 +66,7 @@
         .rm-rubro-val{ font-size:12px; font-weight:900; color:#0f172a; }
 
         .rm-vol{ margin-top:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+        .rm-vol-four{ grid-template-columns:repeat(4,minmax(0,1fr)); }
         .rm-pill{ border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; padding:10px; text-align:center; }
         .rm-pill b{ font-size:18px; color:#0b1f3a; }
         .rm-pill span{ display:block; font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:.08em; font-weight:900; line-height:1.2; }
@@ -142,6 +143,10 @@
                                 <span class="rm-module-btn"><span class="rm-module-dot"></span>Gastos Médicos</span>
                             </label>
                             <label class="rm-module-option">
+                                <input class="rm-module-input" type="radio" name="modulo" value="cirugia-menor" th:checked="${moduloSeleccionado == 'cirugia-menor'}">
+                                <span class="rm-module-btn"><span class="rm-module-dot"></span>Cirugía Menor</span>
+                            </label>
+                            <label class="rm-module-option">
                                 <input class="rm-module-input" type="radio" name="modulo" value="emergencia" th:checked="${moduloSeleccionado == 'emergencia'}">
                                 <span class="rm-module-btn"><span class="rm-module-dot"></span>Emergencia</span>
                             </label>
@@ -182,9 +187,10 @@
                             </div>
                         </div>
                     </div>
-                    <div class="rm-vol">
+                    <div class="rm-vol rm-vol-four">
                         <div class="rm-pill"><b th:text="${dashboard.consultas}">0</b><span>Consultas</span></div>
                         <div class="rm-pill"><b th:text="${dashboard.cirugias}">0</b><span>Cirugias</span></div>
+                        <div class="rm-pill"><b th:text="${dashboard.cirugiasMenores}">0</b><span>Cirugías Menores</span></div>
                         <div class="rm-pill"><b th:text="${dashboard.emergencias}">0</b><span>Emergencias</span></div>
                     </div>
                 </div>

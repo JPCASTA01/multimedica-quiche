@@ -873,6 +873,7 @@ public class ContabilidadController {
             @RequestParam(value = "tf3", required = false) String tf3,
             @RequestParam(value = "tf4", required = false) String tf4,
             @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6,
             Model model
     ) {
         LocalDate hoy = LocalDate.now();
@@ -887,10 +888,10 @@ public class ContabilidadController {
         ContabilidadReporteInsumosFarmaciaService.ReporteResultado reporte =
                 contabilidadReporteInsumosFarmaciaService.generarReporte(desde, hasta);
         List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filasFiltradas =
-                applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5);
+                applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6);
         List<ReporteInsumosFarmaciaVistaRow> filasVista = buildReporteInsumosFarmaciaVistaRows(filasFiltradas);
         BigDecimal totalFiltrado = sumCantidadReporteInsumosFarmacia(filasFiltradas);
-        Map<String, String> filtrosTabla = buildTableFiltersMapReporteInsumosFarmacia(tf0, tf1, tf2, tf3, tf4, tf5);
+        Map<String, String> filtrosTabla = buildTableFiltersMapReporteInsumosFarmacia(tf0, tf1, tf2, tf3, tf4, tf5, tf6);
 
         model.addAttribute("desde", desde);
         model.addAttribute("hasta", hasta);
@@ -912,7 +913,8 @@ public class ContabilidadController {
             @RequestParam(value = "tf2", required = false) String tf2,
             @RequestParam(value = "tf3", required = false) String tf3,
             @RequestParam(value = "tf4", required = false) String tf4,
-            @RequestParam(value = "tf5", required = false) String tf5
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6
     ) {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             LocalDate hoy = LocalDate.now();
@@ -927,7 +929,7 @@ public class ContabilidadController {
             ContabilidadReporteInsumosFarmaciaService.ReporteResultado reporte =
                     contabilidadReporteInsumosFarmaciaService.generarReporte(desde, hasta);
             List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filasFiltradas =
-                    applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5);
+                    applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6);
             List<ReporteInsumosFarmaciaVistaRow> filasVista = buildReporteInsumosFarmaciaVistaRows(filasFiltradas);
 
             CellStyle headerStyle = workbook.createCellStyle();
@@ -974,7 +976,7 @@ public class ContabilidadController {
             subtotalQtyStyle.setAlignment(HorizontalAlignment.CENTER);
 
             var sheet = workbook.createSheet("Detalle");
-            String[] headers = {"Fecha", "Paciente", "Habitacion", "Inventario viene", "Nombre", "Cantidad"};
+            String[] headers = {"Fecha", "Módulo", "Paciente", "Habitación", "Inventario viene", "Nombre", "Cantidad"};
             var headerRow = sheet.createRow(0);
             for (int i = 0; i < headers.length; i++) {
                 headerRow.createCell(i).setCellValue(headers[i]);
@@ -987,24 +989,25 @@ public class ContabilidadController {
                 if (fila.subtotal()) {
                     row.createCell(0).setCellValue("Subtotal paciente: " + nonNull(fila.paciente()));
                     row.getCell(0).setCellStyle(subtotalLabelStyle);
-                    sheet.addMergedRegion(new CellRangeAddress(row.getRowNum(), row.getRowNum(), 0, 4));
-                    setQuantityCell(row, 5, fila.cantidad(), subtotalQtyStyle);
+                    sheet.addMergedRegion(new CellRangeAddress(row.getRowNum(), row.getRowNum(), 0, 5));
+                    setQuantityCell(row, 6, fila.cantidad(), subtotalQtyStyle);
                     continue;
                 }
 
                 row.createCell(0).setCellValue(fila.mostrarContexto() ? formatDateTime(fila.fecha()) : "");
-                row.createCell(1).setCellValue(fila.mostrarContexto() ? nonNull(fila.paciente()) : "");
-                row.createCell(2).setCellValue(fila.mostrarContexto() ? nonNull(fila.habitacion()) : "");
-                row.createCell(3).setCellValue(nonNull(fila.tipo()));
-                row.createCell(4).setCellValue(nonNull(fila.nombre()));
-                setQuantityCell(row, 5, fila.cantidad(), qtyStyle);
+                row.createCell(1).setCellValue(fila.mostrarContexto() ? nonNull(fila.modulo()) : "");
+                row.createCell(2).setCellValue(fila.mostrarContexto() ? nonNull(fila.paciente()) : "");
+                row.createCell(3).setCellValue(fila.mostrarContexto() ? nonNull(fila.habitacion()) : "");
+                row.createCell(4).setCellValue(nonNull(fila.tipo()));
+                row.createCell(5).setCellValue(nonNull(fila.nombre()));
+                setQuantityCell(row, 6, fila.cantidad(), qtyStyle);
 
-                for (int i = 0; i <= 4; i++) {
+                for (int i = 0; i <= 5; i++) {
                     row.getCell(i).setCellStyle(fila.mostrarContexto() ? boldTextCellStyle : textCellStyle);
                 }
             }
 
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 7; i++) {
                 sheet.autoSizeColumn(i);
             }
 
@@ -1028,7 +1031,8 @@ public class ContabilidadController {
             @RequestParam(value = "tf2", required = false) String tf2,
             @RequestParam(value = "tf3", required = false) String tf3,
             @RequestParam(value = "tf4", required = false) String tf4,
-            @RequestParam(value = "tf5", required = false) String tf5
+            @RequestParam(value = "tf5", required = false) String tf5,
+            @RequestParam(value = "tf6", required = false) String tf6
     ) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             LocalDate hoy = LocalDate.now();
@@ -1043,7 +1047,7 @@ public class ContabilidadController {
             ContabilidadReporteInsumosFarmaciaService.ReporteResultado reporte =
                     contabilidadReporteInsumosFarmaciaService.generarReporte(desde, hasta);
             List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filasFiltradas =
-                    applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5);
+                    applyTableFiltersReporteInsumosFarmacia(reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6);
             List<ReporteInsumosFarmaciaVistaRow> filasVista = buildReporteInsumosFarmaciaVistaRows(filasFiltradas);
             BigDecimal totalFiltrado = sumCantidadReporteInsumosFarmacia(filasFiltradas);
 
@@ -1066,21 +1070,22 @@ public class ContabilidadController {
             subtitle.setSpacingAfter(8f);
             document.add(subtitle);
 
-            PdfPTable table = new PdfPTable(new float[]{1.4f, 2.4f, 1.4f, 1.4f, 2.5f, 1f});
+            PdfPTable table = new PdfPTable(new float[]{1.3f, 1.3f, 2.1f, 1.4f, 1.4f, 2.3f, 1f});
             table.setWidthPercentage(100f);
-            String[] headers = {"Fecha", "Paciente", "Habitacion", "Inventario viene", "Nombre", "Cantidad"};
+            String[] headers = {"Fecha", "Módulo", "Paciente", "Habitación", "Inventario viene", "Nombre", "Cantidad"};
             for (String h : headers) {
                 addPdfHeader(table, h, headerFont);
             }
 
             for (ReporteInsumosFarmaciaVistaRow fila : filasVista) {
                 if (fila.subtotal()) {
-                    addPdfSpanCell(table, "Subtotal paciente: " + nonNull(fila.paciente()), cellBoldFont, Element.ALIGN_LEFT, 5, null);
+                    addPdfSpanCell(table, "Subtotal paciente: " + nonNull(fila.paciente()), cellBoldFont, Element.ALIGN_LEFT, 6, null);
                     addPdfCell(table, formatQuantityNumber(fila.cantidad()), cellBoldFont, Element.ALIGN_CENTER, null);
                     continue;
                 }
                 com.itextpdf.text.Font font = fila.mostrarContexto() ? cellBoldFont : cellFont;
                 addPdfCell(table, fila.mostrarContexto() ? formatDateTime(fila.fecha()) : "", font, Element.ALIGN_LEFT);
+                addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.modulo()) : "", font, Element.ALIGN_LEFT);
                 addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.paciente()) : "", font, Element.ALIGN_LEFT);
                 addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.habitacion()) : "", font, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.tipo()), cellFont, Element.ALIGN_LEFT);
@@ -2066,6 +2071,7 @@ public class ContabilidadController {
         return switch (tipoAtencion) {
             case CONSULTA -> "Consulta";
             case CIRUGIA -> "Cirugía";
+            case CIRUGIA_MENOR -> "Cirugía Menor";
             case EMERGENCIA -> "Emergencia";
         };
     }
@@ -2198,6 +2204,9 @@ public class ContabilidadController {
     private String reporteMensualModuloLabel(String modulo) {
         if (modulo == null) {
             return "";
+        }
+        if ("cirugia-menor".equalsIgnoreCase(modulo)) {
+            return "Cirugía Menor";
         }
         return "emergencia".equalsIgnoreCase(modulo) ? "Emergencia" : "Gastos Médicos";
     }
@@ -2560,6 +2569,7 @@ public class ContabilidadController {
         for (ContabilidadReporteInsumosFarmaciaService.ReporteFila fila : filas) {
             String[] values = new String[]{
                     normalizeFilterText(formatDateTime(fila.fecha())),
+                    normalizeFilterText(nonNull(fila.modulo())),
                     normalizeFilterText(nonNull(fila.paciente())),
                     normalizeFilterText(nonNull(fila.habitacion())),
                     normalizeFilterText(nonNull(fila.tipo())),
@@ -2597,7 +2607,7 @@ public class ContabilidadController {
             if (fila == null) {
                 continue;
             }
-            String key = formatDateTime(fila.fecha()) + "|" + nonNull(fila.paciente()) + "|" + nonNull(fila.habitacion());
+            String key = formatDateTime(fila.fecha()) + "|" + nonNull(fila.modulo()) + "|" + nonNull(fila.paciente()) + "|" + nonNull(fila.habitacion());
             grupos.computeIfAbsent(key, ignored -> new ArrayList<>()).add(fila);
         }
 
@@ -2607,6 +2617,7 @@ public class ContabilidadController {
             ContabilidadReporteInsumosFarmaciaService.ReporteFila first = group.getFirst();
             out.add(new ReporteInsumosFarmaciaVistaRow(
                     first.fecha(),
+                    first.modulo(),
                     first.paciente(),
                     first.habitacion(),
                     "",
@@ -2621,6 +2632,7 @@ public class ContabilidadController {
                 subtotal = subtotal.add(nvl(fila.cantidad()));
                 ReporteInsumosFarmaciaVistaRow detailRow = new ReporteInsumosFarmaciaVistaRow(
                         fila.fecha(),
+                        fila.modulo(),
                         fila.paciente(),
                         fila.habitacion(),
                         fila.tipo(),
@@ -2634,6 +2646,7 @@ public class ContabilidadController {
             int subtotalIndex = out.size() - group.size() - 1;
             out.set(subtotalIndex, new ReporteInsumosFarmaciaVistaRow(
                     first.fecha(),
+                    first.modulo(),
                     first.paciente(),
                     first.habitacion(),
                     "",
@@ -3054,6 +3067,7 @@ public class ContabilidadController {
 
     private record ReporteInsumosFarmaciaVistaRow(
             LocalDateTime fecha,
+            String modulo,
             String paciente,
             String habitacion,
             String tipo,

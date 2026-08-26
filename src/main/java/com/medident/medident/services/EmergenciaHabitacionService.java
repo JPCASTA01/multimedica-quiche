@@ -1135,7 +1135,9 @@ public class EmergenciaHabitacionService {
     }
 
     public boolean isMovimientoHabitacionIdDeEmergencia(Long movimientoHabitacionId) {
-        return movimientoHabitacionId != null && movimientoHabitacionId >= MOVIMIENTO_ID_OFFSET;
+        return movimientoHabitacionId != null
+                && movimientoHabitacionId >= MOVIMIENTO_ID_OFFSET
+                && movimientoHabitacionId < CirugiaMenorHabitacionService.MOVIMIENTO_ID_OFFSET;
     }
 
     private String buildEmergenciaDisplayName(EmHabitacion h) {

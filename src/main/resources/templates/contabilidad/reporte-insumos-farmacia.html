@@ -135,6 +135,7 @@
                     <thead>
                     <tr>
                         <th>Fecha</th>
+                        <th>Módulo</th>
                         <th>Paciente</th>
                         <th>Habitacion</th>
                         <th>Inventario viene</th>
@@ -143,21 +144,23 @@
                     </tr>
                     <tr class="rif-filter-row">
                         <th><input class="rif-filter-input" type="text" placeholder="Fecha" data-col-filter="0"></th>
-                        <th><input class="rif-filter-input" type="text" placeholder="Paciente" data-col-filter="1"></th>
-                        <th><input class="rif-filter-input" type="text" placeholder="Habitacion" data-col-filter="2"></th>
-                        <th><input class="rif-filter-input" type="text" placeholder="Tipo" data-col-filter="3"></th>
-                        <th><input class="rif-filter-input" type="text" placeholder="Nombre" data-col-filter="4"></th>
-                        <th><input class="rif-filter-input" type="text" placeholder="Cantidad" data-col-filter="5"></th>
+                        <th><input class="rif-filter-input" type="text" placeholder="Módulo" data-col-filter="1"></th>
+                        <th><input class="rif-filter-input" type="text" placeholder="Paciente" data-col-filter="2"></th>
+                        <th><input class="rif-filter-input" type="text" placeholder="Habitación" data-col-filter="3"></th>
+                        <th><input class="rif-filter-input" type="text" placeholder="Tipo" data-col-filter="4"></th>
+                        <th><input class="rif-filter-input" type="text" placeholder="Nombre" data-col-filter="5"></th>
+                        <th><input class="rif-filter-input" type="text" placeholder="Cantidad" data-col-filter="6"></th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr id="rifEmptyRow" th:if="${filas == null or #lists.isEmpty(filas)}">
-                        <td colspan="6" class="rif-empty">No hay movimientos en el periodo seleccionado.</td>
+                        <td colspan="7" class="rif-empty">No hay movimientos en el periodo seleccionado.</td>
                     </tr>
                     <tr th:each="f : ${filas}"
                         class="rif-data-row"
                         th:classappend="${f.subtotal} ? ' rif-subtotal-row' : (${f.mostrarContexto} ? ' rif-context-strong' : '')">
                         <td th:text="${f.subtotal ? 'Subtotal paciente: ' + f.paciente : (f.mostrarContexto ? #temporals.format(f.fecha, 'dd/MM/yyyy HH:mm') : '')}"></td>
+                        <td th:text="${f.subtotal ? '' : (f.mostrarContexto ? f.modulo : '')}"></td>
                         <td th:text="${f.subtotal ? '' : (f.mostrarContexto ? f.paciente : '')}"></td>
                         <td th:text="${f.subtotal ? '' : (f.mostrarContexto ? f.habitacion : '')}"></td>
                         <td th:text="${f.subtotal ? '' : f.tipo}"></td>

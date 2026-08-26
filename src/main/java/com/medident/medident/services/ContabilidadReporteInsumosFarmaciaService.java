@@ -55,6 +55,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
 
         filas.sort(Comparator
                 .comparing(ReporteFila::fecha, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(ReporteFila::modulo, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ReporteFila::paciente, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ReporteFila::habitacion, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ReporteFila::tipo, String.CASE_INSENSITIVE_ORDER)
@@ -84,6 +85,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
                 continue;
             }
             String key = safe(fila.fecha() == null ? "" : fila.fecha().toString())
+                    + "|" + normalizeText(fila.modulo())
                     + "|" + normalizeText(fila.paciente())
                     + "|" + normalizeText(fila.habitacion())
                     + "|" + normalizeText(fila.tipo())
@@ -96,6 +98,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
             }
             agrupadas.put(key, new ReporteFila(
                     existente.fecha(),
+                    existente.modulo(),
                     existente.paciente(),
                     existente.habitacion(),
                     existente.tipo(),
@@ -112,7 +115,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
         }
         java.util.Set<String> unicos = new java.util.HashSet<>();
         for (ReporteFila fila : filas) {
-            String key = normalizeText(fila.paciente()) + "|" + normalizeText(fila.habitacion());
+            String key = normalizeText(fila.modulo()) + "|" + normalizeText(fila.paciente()) + "|" + normalizeText(fila.habitacion());
             unicos.add(key);
         }
         return unicos.size();
@@ -133,6 +136,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
             String nombre = firstText(row, "nombre", "medicamento", "item", "descripcion", "titulo");
             out.add(new ReporteFila(
                     resumen.getFechaFinalizacion(),
+                    resolverModulo(resumen.getHabitacionId()),
                     safe(resumen.getPacienteNombre()),
                     safe(resumen.getHabitacionNombre()),
                     tipo,
@@ -158,6 +162,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
             String nombre = firstText(row, "nombre", "insumo", "item", "descripcion", "titulo");
             out.add(new ReporteFila(
                     resumen.getFechaFinalizacion(),
+                    resolverModulo(resumen.getHabitacionId()),
                     safe(resumen.getPacienteNombre()),
                     safe(resumen.getHabitacionNombre()),
                     tipo,
@@ -189,6 +194,16 @@ public class ContabilidadReporteInsumosFarmaciaService {
             return "SALA DE OPERACIONES";
         }
         return fallback;
+    }
+
+    private String resolverModulo(Long habitacionId) {
+        if (habitacionId != null && habitacionId >= CirugiaMenorHabitacionService.MOVIMIENTO_ID_OFFSET) {
+            return "Cirugía Menor";
+        }
+        if (habitacionId != null && habitacionId >= EmergenciaHabitacionService.MOVIMIENTO_ID_OFFSET) {
+            return "Emergencia";
+        }
+        return "Gastos Médicos";
     }
 
     private String normalizeText(String value) {
@@ -292,6 +307,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
 
     public record ReporteFila(
             LocalDateTime fecha,
+            String modulo,
             String paciente,
             String habitacion,
             String tipo,
