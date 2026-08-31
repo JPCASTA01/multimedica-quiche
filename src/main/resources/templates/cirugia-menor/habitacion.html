@@ -4255,6 +4255,50 @@
                 });
             });
 
+            const singleSubmitForms = document.querySelectorAll(
+                '#gmFarmaciaForm, #gmInsumosAgregarForm, #gmHonorarioForm'
+            );
+
+            singleSubmitForms.forEach((form) => {
+                form.addEventListener('submit', (event) => {
+                    if (form.dataset.singleSubmitting === 'true') {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    const lockAfterValidation = () => {
+                        if (event.defaultPrevented || form.dataset.singleSubmitting === 'true') return;
+
+                        form.dataset.singleSubmitting = 'true';
+                        const submitButton = event.submitter || form.querySelector('button[type="submit"]');
+                        if (!submitButton) return;
+
+                        submitButton.disabled = true;
+                        submitButton.setAttribute('aria-busy', 'true');
+                        submitButton.dataset.originalText = submitButton.textContent || '';
+                        submitButton.textContent = 'Agregando...';
+                    };
+
+                    if (typeof window.queueMicrotask === 'function') {
+                        window.queueMicrotask(lockAfterValidation);
+                    } else {
+                        Promise.resolve().then(lockAfterValidation);
+                    }
+                });
+            });
+
+            window.addEventListener('pageshow', (event) => {
+                if (!event.persisted) return;
+                singleSubmitForms.forEach((form) => {
+                    form.dataset.singleSubmitting = 'false';
+                    form.querySelectorAll('button[type="submit"][aria-busy="true"]').forEach((button) => {
+                        button.disabled = false;
+                        button.removeAttribute('aria-busy');
+                        if (button.dataset.originalText) button.textContent = button.dataset.originalText;
+                    });
+                });
+            });
+
             let activeQtyEditor = null;
 
             document.querySelectorAll('[data-qty-stepper]').forEach((stepper) => {
