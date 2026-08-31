@@ -3796,6 +3796,31 @@
                 const apiCoincidenciaHonorario = '/emergencia/api/honorarios/coincidencia-doctor';
                 let pendingHonorarioMatch = null;
                 let allowHonorarioSubmit = false;
+                let honorarioSubmitting = false;
+
+                function lockHonorarioSubmit() {
+                    if (honorarioSubmitting) return false;
+                    honorarioSubmitting = true;
+
+                    const submitButton = form.querySelector('button[type="submit"]');
+                    if (submitButton) {
+                        submitButton.disabled = true;
+                        submitButton.setAttribute('aria-busy', 'true');
+                        submitButton.dataset.originalText = submitButton.textContent || '';
+                        submitButton.textContent = 'Agregando...';
+                    }
+                    return true;
+                }
+
+                window.addEventListener('pageshow', (event) => {
+                    if (!event.persisted) return;
+                    honorarioSubmitting = false;
+                    const submitButton = form.querySelector('button[type="submit"][aria-busy="true"]');
+                    if (!submitButton) return;
+                    submitButton.disabled = false;
+                    submitButton.removeAttribute('aria-busy');
+                    if (submitButton.dataset.originalText) submitButton.textContent = submitButton.dataset.originalText;
+                });
 
                 const closeDoctorPanel = () => {
                     if (!panelDoctorSug) return;
@@ -3959,7 +3984,7 @@
                 function requestManualSubmitConfirmed() {
                     setConfirmarExterno(true);
                     closeModal(modalMatch);
-                    form.requestSubmit();
+                    submitHonorarioForm();
                 }
 
                 function submitHonorarioForm() {
@@ -3969,6 +3994,7 @@
                         return;
                     }
                     allowHonorarioSubmit = false;
+                    lockHonorarioSubmit();
                     form.submit();
                 }
 
@@ -4090,14 +4116,23 @@
                 });
 
                 form.addEventListener('submit', async (ev) => {
+                    if (honorarioSubmitting) {
+                        ev.preventDefault();
+                        return;
+                    }
+
                     if (allowHonorarioSubmit) {
                         allowHonorarioSubmit = false;
+                        lockHonorarioSubmit();
                         return;
                     }
 
                     if (getMode() === 'BD') {
                         const doctorId = String(hiddenDoctorId.value || '').trim();
-                        if (doctorId) return;
+                        if (doctorId) {
+                            lockHonorarioSubmit();
+                            return;
+                        }
 
                         ev.preventDefault();
                         alert('Selecciona un doctor de la lista antes de agregar el honorario.');
@@ -4109,6 +4144,7 @@
                     }
 
                     if (String(hiddenConfirmarExterno.value || '').trim().toLowerCase() === 'true') {
+                        lockHonorarioSubmit();
                         return;
                     }
 
@@ -4256,7 +4292,7 @@
             });
 
             const singleSubmitForms = document.querySelectorAll(
-                '#gmFarmaciaForm, #gmInsumosAgregarForm, #gmHonorarioForm'
+                '#gmFarmaciaForm, #gmInsumosAgregarForm'
             );
 
             singleSubmitForms.forEach((form) => {

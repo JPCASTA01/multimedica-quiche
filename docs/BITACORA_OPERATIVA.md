@@ -1,6 +1,6 @@
 # BITACORA_OPERATIVA
 
-- 2026-08-31: GM, Emergencia y Cirugía Menor bloquean el botón tras el primer envío válido de Enfermería/Farmacia, insumos y honorarios para contener duplicaciones por doble clic, sin cambiar todavía la idempotencia del servidor.
+- 2026-08-31: GM, Emergencia y Cirugía Menor contienen dobles envíos en Enfermería/Farmacia, insumos y honorarios; el guard específico de honorarios respeta el modal y permite confirmar `guardar como externo` antes de bloquear el envío final.
 
 - 2026-08-27: Emergencia reemplaza atomicamente la cuenta `#1988` por la corregida `#1995`, conserva paciente, fecha/hora y efectivo, excluye `Ac. Anti Chlamydia Trachomatis` y ajusta el total de `Q1,490.00` a `Q1,330.00`.
 
