@@ -195,10 +195,14 @@ public class SecurityConfig {
         return new OncePerRequestFilter() {
             @Override
             protected boolean shouldNotFilter(HttpServletRequest request) {
+                String path = request.getRequestURI();
+                if (path != null && path.startsWith("/api/cuentas-cerradas/")
+                        && HttpMethod.POST.matches(request.getMethod())) {
+                    return false;
+                }
                 if (!HttpMethod.GET.matches(request.getMethod())) {
                     return true;
                 }
-                String path = request.getRequestURI();
                 return path == null || !(path.startsWith("/api/pacientes")
                         || path.startsWith("/api/doctores")
                         || path.startsWith("/api/honorarios/coincidencia-doctor")
@@ -474,6 +478,22 @@ public class SecurityConfig {
                                 "MOD_EMERGENCIA_247",
                                 "MOD_CIRUGIA_MENOR",
                                 "MOD_GASTOS_MEDICOS"
+                        )
+
+                        .requestMatchers("/api/cuentas-cerradas/farmacia/**")
+                        .hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_HISTORIAL_FINANCIERO",
+                                "MOD_FARMACIA"
+                        )
+
+                        .requestMatchers("/api/cuentas-cerradas/hospitalaria/**")
+                        .hasAnyAuthority(
+                                "ROLE_ADMIN",
+                                "MOD_HISTORIAL_FINANCIERO",
+                                "MOD_GASTOS_MEDICOS",
+                                "MOD_EMERGENCIA_247",
+                                "MOD_CIRUGIA_MENOR"
                         )
 
                         .requestMatchers("/api/**").denyAll()

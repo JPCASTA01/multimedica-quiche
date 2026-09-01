@@ -1,5 +1,11 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-01: GM, Emergencia y Cirugía Menor renuevan la clave de idempotencia al volver desde el historial del navegador, evitando que Enfermería/Farmacia, Farmacia al Público e insumos descarten silenciosamente el siguiente item válido.
+
+- 2026-08-31: GM, Emergencia, Cirugia Menor y Farmacia permiten corregir cantidades de cuentas cerradas con autorizacion ADMIN, ajuste atomico de inventario/pagos, control concurrente, auditoria antes/despues y retorno seguro a habitaciones disponibles.
+
+- 2026-08-31: Historial Financiero ordena habitaciones por su numero natural (1, 2, ..., 10) y Cirugia Menor suma los cierres diarios identificandolos por su ID interno estable, evitando totales en cero por diferencias de nombre.
+
 - 2026-08-31: GM, Emergencia y Cirugía Menor contienen dobles envíos en Enfermería/Farmacia, insumos y honorarios; el guard específico de honorarios respeta el modal y permite confirmar `guardar como externo` antes de bloquear el envío final.
 
 - 2026-08-27: Emergencia reemplaza atomicamente la cuenta `#1988` por la corregida `#1995`, conserva paciente, fecha/hora y efectivo, excluye `Ac. Anti Chlamydia Trachomatis` y ajusta el total de `Q1,490.00` a `Q1,330.00`.

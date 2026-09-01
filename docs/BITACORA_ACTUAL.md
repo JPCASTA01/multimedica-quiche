@@ -1,5 +1,12 @@
 # BITACORA_ACTUAL
 
+### 2026-09-01 - GM, Emergencia y Cirugía Menor: idempotencia renovada al volver desde historial
+- Objetivo: evitar que Enfermería/Farmacia, Farmacia al Público e insumos aparenten aceptar un nuevo consumo, pero el servidor lo descarte como duplicado después de regresar a la cuenta con Atrás/Adelante del navegador.
+- Causa: el evento `pageshow` rehabilitaba los botones cuando la página volvía desde la back-forward cache, pero conservaba en el campo oculto la clave de idempotencia del envío anterior. El siguiente POST reutilizaba esa clave y los controladores retornaban silenciosamente sin persistir el item.
+- Cambio: los tres templates agrupan explícitamente todos los formularios idempotentes y, cuando `pageshow.persisted` es verdadero, limpian la clave usada antes de desbloquear los controles. El siguiente submit genera una clave nueva; se conserva intacta la contención de doble clic, la confirmación de duplicados y el guard específico de honorarios.
+- Alcance seguro: no cambian endpoints, permisos, roles, CSRF, inventarios, descuentos de stock, laboratorios, servicios ni persistencia. El JavaScript es inline, por lo que no requiere subir `staticVersion`.
+- Verificación: `IdempotencyBackForwardCacheTemplateTest` valida el reinicio de clave en GM, Emergencia y Cirugía Menor; junto con `HonorarioExternoTemplateTest` ejecuta 3 pruebas, 0 fallos. `git diff --check` sin errores y `./mvnw.cmd -q -DskipTests compile` (OK).
+
 ### 2026-08-31 - GM, Emergencia y Cirugía Menor: contención visual de doble envío
 - Objetivo: reducir duplicaciones accidentales al agregar consumos de Enfermería/Farmacia, insumos y honorarios médicos, sin cambiar todavía la idempotencia ni las reglas de negocio del servidor.
 - Cambio: Farmacia e insumos bloquean nuevos submits después del primer envío válido, deshabilitan el botón activado, exponen `aria-busy` y muestran `Agregando...`. Honorarios usa una protección propia que se activa únicamente en el envío final: la confirmación `No, guardar como externo` conserva la bandera `confirmarHonorarioExterno`, pasa por el helper final y luego bloquea el botón. Así el primer intento puede consultar coincidencias y abrir el modal sin quedar interceptado por el bloqueo genérico. Al restaurar una página desde el historial del navegador se rehabilitan los controles.
@@ -1076,6 +1083,23 @@ Historico mensual: `docs/bitacora-archivo/`.
 - Decisiones: se agrega migracion de arranque idempotente, protegida por existencia de tabla, que sincroniza el CHECK con todos los valores de `AlertaStockDescartada.InventarioOrigen`; no elimina alertas ni modifica stock. La semantica de descarte y reaparicion permanece sin cambios.
 - Verificacion: `./mvnw.cmd -q '-Dtest=AlertaStockOrigenConstraintMigrationTest,InventarioHijoAlertasTest' test` (OK); `./mvnw.cmd -q -DskipTests compile` (OK); arranque local contra PostgreSQL y puerto 10000 (OK).
 - Pendientes: desplegar la version y repetir el descarte masivo de Carrito Rojo en produccion.
+
+### 2026-08-31 - Historial financiero y Cirugia Menor: orden natural y totales diarios
+- Objetivo: recuperar el orden vertical numerico de las habitaciones en el Historial Financiero y mostrar en Cirugia Menor los totales de las cuentas cerradas durante la fecha seleccionada.
+- Hallazgos: el historial comparaba los nombres como texto, colocando `Habitacion No.10` antes de `Habitacion No.2`; el resumen diario de Cirugia Menor filtraba por el literal `cirugia-menor`, aunque los cierres persisten el nombre visible de la habitacion.
+- Archivos tocados: `src/main/java/com/medident/medident/controllers/GastosMedicosHistorialController.java`, `src/main/java/com/medident/medident/controllers/CirugiaMenorHabitacionesController.java`.
+- Decisiones: las habitaciones se ordenan por el primer numero de su nombre, con nombre e ID como desempates deterministas; Cirugia Menor identifica sus resumenes historicos mediante `isMovimientoHabitacionIdDeCirugiaMenor`, el mismo rango interno estable usado por el historial consolidado.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK); arranque local con perfil `dev` en puerto 10000 (OK); la ruta protegida redirige correctamente a Login. No se modificaron SQL, migraciones, autenticacion ni autorizacion. El plugin `codex-security` exigido por la matriz no estaba instalado/invocable en esta sesion.
+- Pendientes: validacion visual autenticada con cierres reales del 31-08-2026 para confirmar montos y orden en ambas pantallas.
+
+### 2026-08-31 - Correccion auditable de cuentas cerradas
+- Objetivo: permitir corregir cantidades en cuentas cerradas de GM, Emergencia, Cirugia Menor y Farmacia sin alterar precios ni admitir productos nuevos.
+- Implementacion: se agregan editor modal con blur y recalculo en vivo, endpoints DTO protegidos, autorizacion puntual por credenciales de un ADMIN activo de la misma clinica, bloqueo pesimista y versionado optimista, ajuste transaccional de existencias/caja/pagos y auditoria completa antes/despues. El historial muestra solo la ultima etiqueta `Editado: ADMIN | operador`; PDF, Excel y acumulados consumen los valores historicos ya corregidos.
+- Retornos: Emergencia y Cirugia Menor incorporan `Retornar a la habitacion` cuando su espacio esta libre, restaurando el ultimo estado corregido sin repetir movimientos de inventario; GM conserva el flujo existente.
+- Persistencia y seguridad: `schema-prod.sql` agrega de forma idempotente las versiones y `correccion_cuenta_cerrada`; las solicitudes no aceptan precios/productos y las contrasenas no se persisten ni registran. Se agrego limite especifico de reintentos, CSRF y autorizacion por modulo tanto en Spring Security como en servicio.
+- Verificacion: `./mvnw.cmd -q -DskipTests compile` (OK); `./mvnw.cmd -q "-Dtest=CorreccionCuentaCerradaServiceTest,SecurityConfigApiAuthorizationTest" test` (OK, incluye Farmacia, cuenta hospitalaria, stock, credenciales, concurrencia/version, CSRF y rate limit). La suite completa conserva fallos ajenos al cambio en `HabitacionesDuplicadoConfirmacionControllerTest`, `NavegacionPermisosTemplateTest` y `PacienteRepositorySearchByClinicaTest` (esta ultima por SQL PostgreSQL preexistente no compatible con H2).
+- Gate: se solicito instalar/invocar `codex-security`, pero el plugin no quedo disponible en esta sesion. Se realizo revision manual de autenticacion, autorizacion, CSRF, aislamiento por clinica, concurrencia, DTOs, secretos y transaccionalidad; durante ella se reforzo el acceso cruzado por modulo.
+- Pendientes: ejecutar el gate oficial `codex-security` cuando el plugin este disponible y hacer validacion UI autenticada con datos reales y respaldo previo en ambiente controlado antes de desplegar a produccion.
 
 
 

@@ -5,6 +5,8 @@ import com.medident.medident.model.Usuario;
 import com.medident.medident.model.VentaFarmacia;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.repositories.VentaFarmaciaRepository;
+import com.medident.medident.services.CorreccionCuentaCerradaService;
+import com.medident.medident.model.CorreccionCuentaCerrada;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -33,11 +35,14 @@ public class HistorialFinancieroController {
 
     private final UsuarioRepository usuarioRepository;
     private final VentaFarmaciaRepository ventaFarmaciaRepository;
+    private final CorreccionCuentaCerradaService correccionCuentaCerradaService;
 
     public HistorialFinancieroController(UsuarioRepository usuarioRepository,
-                                         VentaFarmaciaRepository ventaFarmaciaRepository) {
+                                         VentaFarmaciaRepository ventaFarmaciaRepository,
+                                         CorreccionCuentaCerradaService correccionCuentaCerradaService) {
         this.usuarioRepository = usuarioRepository;
         this.ventaFarmaciaRepository = ventaFarmaciaRepository;
+        this.correccionCuentaCerradaService = correccionCuentaCerradaService;
     }
 
     @GetMapping
@@ -114,6 +119,10 @@ public class HistorialFinancieroController {
         model.addAttribute("hasta", hasta);
 
         model.addAttribute("ventas", ventas);
+        model.addAttribute("edicionesFarmacia", correccionCuentaCerradaService.ultimasEtiquetas(
+                CorreccionCuentaCerrada.TipoCuenta.FARMACIA,
+                ventas == null ? List.of() : ventas.stream().map(v -> String.valueOf(v.getId())).toList()
+        ));
         model.addAttribute("totalVentas", totalVentas);
         model.addAttribute("totalEfectivo", totalEfectivo);
         model.addAttribute("totalTarjeta", totalTarjeta);

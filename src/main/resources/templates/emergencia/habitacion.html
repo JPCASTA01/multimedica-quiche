@@ -4282,7 +4282,11 @@
                 return 'em-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
             }
 
-            document.querySelectorAll('#gmFarmaciaForm, #gmFarmaciaPublicoForm, #gmInsumosAgregarForm').forEach((form) => {
+            const idempotentForms = document.querySelectorAll(
+                '#gmFarmaciaForm, #gmFarmaciaPublicoForm, #gmInsumosAgregarForm'
+            );
+
+            idempotentForms.forEach((form) => {
                 form.addEventListener('submit', () => {
                     const input = form.querySelector('.js-idempotency-key');
                     if (input && !input.value) {
@@ -4325,6 +4329,10 @@
 
             window.addEventListener('pageshow', (event) => {
                 if (!event.persisted) return;
+                idempotentForms.forEach((form) => {
+                    const idempotencyInput = form.querySelector('.js-idempotency-key');
+                    if (idempotencyInput) idempotencyInput.value = '';
+                });
                 singleSubmitForms.forEach((form) => {
                     form.dataset.singleSubmitting = 'false';
                     form.querySelectorAll('button[type="submit"][aria-busy="true"]').forEach((button) => {

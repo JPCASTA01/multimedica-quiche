@@ -2541,6 +2541,7 @@ public class GastosMedicosHabitacionesController {
             if (it == null) continue;
 
             ResumenFarmaciaItem x = new ResumenFarmaciaItem();
+            x.medicamentoId = it.getMedicamentoId();
             x.nombre = it.getNombre();
             x.presentacion = it.getPresentacion();
             x.origen = it.getOrigen();
@@ -3563,6 +3564,7 @@ public class GastosMedicosHabitacionesController {
             }
 
             ResumenFarmaciaItem item = new ResumenFarmaciaItem();
+            item.medicamentoId = firstLong(row, "medicamentoId", "itemId", "productoId");
             item.nombre = firstText(row, "nombre", "item", "medicamento", "producto", "descripcion");
             item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
             item.origen = firstText(row, "origen", "source", "tipoOrigen");
@@ -4031,12 +4033,15 @@ public class GastosMedicosHabitacionesController {
     }
 
     public static class ResumenFarmaciaItem {
+        private Long medicamentoId;
         private String nombre;
         private String presentacion;
         private String origen;
         private BigDecimal precioUnitario;
         private Integer cantidad;
         private BigDecimal subtotal;
+
+        public Long getMedicamentoId() { return medicamentoId; }
 
         public String getNombre() {
             return nombre;

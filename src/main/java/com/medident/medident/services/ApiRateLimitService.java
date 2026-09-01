@@ -25,6 +25,7 @@ public class ApiRateLimitService {
     private final int limiteDoctores;
     private final int limiteHonorariosDoctor;
     private final int limiteFarmaciaExterna;
+    private final int limiteCuentasCerradas;
 
     public ApiRateLimitService(
             LoginRateLimitRepository loginRateLimitRepository,
@@ -33,7 +34,8 @@ public class ApiRateLimitService {
             @Value("${security.api-rate-limit.endpoints.pacientes.requests:90}") int limitePacientes,
             @Value("${security.api-rate-limit.endpoints.doctores.requests:120}") int limiteDoctores,
             @Value("${security.api-rate-limit.endpoints.honorarios-doctor.requests:80}") int limiteHonorariosDoctor,
-            @Value("${security.api-rate-limit.endpoints.farmacia-externa.requests:120}") int limiteFarmaciaExterna
+            @Value("${security.api-rate-limit.endpoints.farmacia-externa.requests:120}") int limiteFarmaciaExterna,
+            @Value("${security.api-rate-limit.endpoints.cuentas-cerradas.requests:10}") int limiteCuentasCerradas
     ) {
         this.loginRateLimitRepository = loginRateLimitRepository;
         this.limiteDefault = Math.max(1, limiteDefault);
@@ -42,6 +44,7 @@ public class ApiRateLimitService {
         this.limiteDoctores = Math.max(1, limiteDoctores);
         this.limiteHonorariosDoctor = Math.max(1, limiteHonorariosDoctor);
         this.limiteFarmaciaExterna = Math.max(1, limiteFarmaciaExterna);
+        this.limiteCuentasCerradas = Math.max(1, limiteCuentasCerradas);
     }
 
     @Transactional
@@ -117,7 +120,10 @@ public class ApiRateLimitService {
             return null;
         }
 
-        String baseRaw = ip.trim() + "|" + path.trim();
+        String normalizedPath = path.trim().startsWith("/api/cuentas-cerradas/")
+                ? "/api/cuentas-cerradas"
+                : path.trim();
+        String baseRaw = ip.trim() + "|" + normalizedPath;
         String base = PREFIJO_API + baseRaw;
         if (base.length() <= MAX_CLAVE) {
             return base;
@@ -141,6 +147,9 @@ public class ApiRateLimitService {
         }
         if ("/api/farmacia-externa/medicamentos".equals(p)) {
             return limiteFarmaciaExterna;
+        }
+        if (p.startsWith("/api/cuentas-cerradas/")) {
+            return limiteCuentasCerradas;
         }
         return limiteDefault;
     }

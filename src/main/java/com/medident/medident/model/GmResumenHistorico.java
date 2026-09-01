@@ -13,6 +13,10 @@ public class GmResumenHistorico {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    @Column(nullable = false)
+    private Long version = 0L;
+
     @Column(nullable = false, unique = true, length = 80)
     private String resumenUuid;
 
@@ -84,6 +88,8 @@ public class GmResumenHistorico {
     public Long getId() {
         return id;
     }
+
+    public Long getVersion() { return version == null ? 0L : version; }
 
     public String getResumenUuid() {
         return resumenUuid;

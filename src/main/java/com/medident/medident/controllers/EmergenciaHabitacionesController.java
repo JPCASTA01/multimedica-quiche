@@ -2534,6 +2534,7 @@ public class EmergenciaHabitacionesController {
             if (cant <= 0) continue;
 
             ResumenFarmaciaItem dto = new ResumenFarmaciaItem();
+            dto.medicamentoId = it.getMedicamentoId();
             dto.nombre = it.getNombre();
             dto.presentacion = it.getPresentacion();
             dto.origen = it.getOrigen();
@@ -3471,6 +3472,7 @@ public class EmergenciaHabitacionesController {
     }
 
     public static class ResumenFarmaciaItem {
+        public Long medicamentoId;
         public String nombre;
         public String presentacion;
         public String origen;

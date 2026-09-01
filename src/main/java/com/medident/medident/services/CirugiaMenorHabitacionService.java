@@ -1,6 +1,7 @@
 package com.medident.medident.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.CmHabitacionStoreRepository;
 import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
@@ -1011,6 +1012,79 @@ public class CirugiaMenorHabitacionService {
     public void finalizar(Long id) {
         finalizarCuenta(id);
     }
+
+    @Transactional
+    public void restaurarCuentaFinalizada(GmResumenHistorico historico) {
+        if (historico == null || historico.getHabitacionId() == null) {
+            throw new IllegalArgumentException("No se encontro la cuenta historica de Cirugia Menor.");
+        }
+        Long id = fromMovimientoHabitacionId(historico.getHabitacionId());
+        CmHabitacion h = getOrThrow(id);
+        if (h.getEstado() != null && h.getEstado() != CmHabitacion.Estado.DISPONIBLE) {
+            throw new IllegalStateException("No se puede retornar la cuenta porque " + safe(h.getNombre()) + " no esta disponible.");
+        }
+        limpiarHabitacion(h, false);
+        h.setEstado(CmHabitacion.Estado.OCUPADA);
+        h.setPacienteNombre(historico.getPacienteNombre());
+        h.setPacienteEdad(historico.getPacienteEdad());
+        h.setPacienteDpi(historico.getPacienteDpi());
+        h.setPacienteTelefono(historico.getPacienteTelefono());
+        h.setPacienteCorreo(historico.getPacienteCorreo());
+        h.setDiagnostico(historico.getDiagnostico());
+        h.setPlanTratamiento(historico.getPlanTratamiento());
+        h.setGastosFarmacia(restaurarFarmaciaCirugia(historico.getFarmaciaDetalleJson()));
+        h.setHonorariosMedicos(restaurarHonorariosCirugia(historico.getHonorariosDetalleJson()));
+        h.setCargosExtras(restaurarCargosCirugia(historico.getInsumosDetalleJson(), historico.getLaboratoriosDetalleJson()));
+        safeRecalcular(h, "restaurarCuentaFinalizada");
+        persist(h);
+    }
+
+    private List<CmGastoFarmaciaItem> restaurarFarmaciaCirugia(String json) {
+        List<CmGastoFarmaciaItem> out = new ArrayList<>();
+        for (Map<String, Object> row : filasHistoricas(json)) {
+            CmGastoFarmaciaItem i = new CmGastoFarmaciaItem();
+            i.setId(itemSeq.getAndIncrement()); i.setMedicamentoId(longHistorico(row, "medicamentoId"));
+            i.setNombre(textoHistorico(row, "nombre")); i.setPresentacion(textoHistorico(row, "presentacion"));
+            i.setOrigen(textoHistorico(row, "origen")); i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario"));
+            i.setCantidad(enteroHistorico(row, "cantidad")); out.add(i);
+        }
+        return out;
+    }
+
+    private List<CmHonorarioMedicoItem> restaurarHonorariosCirugia(String json) {
+        List<CmHonorarioMedicoItem> out = new ArrayList<>();
+        for (Map<String, Object> row : filasHistoricas(json)) {
+            CmHonorarioMedicoItem i = new CmHonorarioMedicoItem();
+            i.setId(itemSeq.getAndIncrement()); i.setDoctorId(longHistorico(row, "doctorId"));
+            i.setDoctorNombre(textoHistorico(row, "doctorNombre")); i.setCargo(textoHistorico(row, "cargo"));
+            i.setOrigen(textoHistorico(row, "origen")); i.setMonto(decimalHistorico(row, "monto")); out.add(i);
+        }
+        return out;
+    }
+
+    private List<CmHabitacion.CargoExtra> restaurarCargosCirugia(String insumos, String laboratorios) {
+        List<CmHabitacion.CargoExtra> out = new ArrayList<>();
+        agregarCargosCirugia(out, insumos, CmHabitacion.TipoCargoExtra.INSUMO);
+        agregarCargosCirugia(out, laboratorios, CmHabitacion.TipoCargoExtra.LABORATORIO);
+        return out;
+    }
+
+    private void agregarCargosCirugia(List<CmHabitacion.CargoExtra> out, String json, CmHabitacion.TipoCargoExtra tipo) {
+        for (Map<String, Object> row : filasHistoricas(json)) {
+            CmHabitacion.CargoExtra i = new CmHabitacion.CargoExtra(); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
+            i.setNombre(textoHistorico(row, "nombre")); i.setDescripcion(textoHistorico(row, "presentacion", "descripcion"));
+            i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario")); i.setCantidad(enteroHistorico(row, "cantidad")); out.add(i);
+        }
+    }
+
+    private List<Map<String, Object>> filasHistoricas(String json) {
+        try { return objectMapper.readValue(json == null || json.isBlank() ? "[]" : json, new TypeReference<>() {}); }
+        catch (Exception ex) { throw new IllegalArgumentException("El detalle historico de Cirugia Menor no se puede restaurar."); }
+    }
+    private String textoHistorico(Map<String,Object> row, String... keys) { for(String k:keys){Object v=row.get(k);if(v!=null&&!String.valueOf(v).isBlank())return String.valueOf(v);}return null; }
+    private Long longHistorico(Map<String,Object> row, String key) { try{return row.get(key)==null?null:new BigDecimal(String.valueOf(row.get(key))).longValue();}catch(Exception e){return null;} }
+    private int enteroHistorico(Map<String,Object> row, String key) { try{return Math.max(1,new BigDecimal(String.valueOf(row.get(key))).intValue());}catch(Exception e){return 1;} }
+    private BigDecimal decimalHistorico(Map<String,Object> row, String... keys) { for(String k:keys){try{if(row.get(k)!=null)return new BigDecimal(String.valueOf(row.get(k)));}catch(Exception ignored){}}return BigDecimal.ZERO; }
 
     public void limpiarDespuesDeEncamamiento(Long id) {
         CmHabitacion h = getOrThrow(id);

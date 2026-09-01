@@ -14,6 +14,7 @@ import com.medident.medident.repositories.GmResumenHistoricoRepository;
 import com.medident.medident.services.EmergenciaHabitacionService;
 import com.medident.medident.services.CirugiaMenorHabitacionService;
 import com.medident.medident.services.GmHabitacionService;
+import com.medident.medident.services.CorreccionCuentaCerradaService;
 import com.medident.medident.services.pdf.PdfEstiloInstitucional;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -78,6 +79,7 @@ public class GastosMedicosHistorialController {
     private final CirugiaMenorHabitacionService cmHabitacionService;
     private final GmResumenHistoricoRepository resumenHistoricoRepository;
     private final CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository;
+    private final CorreccionCuentaCerradaService correccionCuentaCerradaService;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
     private static final Pattern FIRST_NUMBER = Pattern.compile("(\\d+)");
@@ -88,7 +90,8 @@ public class GastosMedicosHistorialController {
             EmergenciaHabitacionService emHabitacionService,
             CirugiaMenorHabitacionService cmHabitacionService,
             GmResumenHistoricoRepository resumenHistoricoRepository,
-            CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository
+            CobroCuentaHospitalariaRepository cobroCuentaHospitalariaRepository,
+            CorreccionCuentaCerradaService correccionCuentaCerradaService
     ) {
         this.movimientoRepo = movimientoRepo;
         this.gmHabitacionService = gmHabitacionService;
@@ -96,6 +99,7 @@ public class GastosMedicosHistorialController {
         this.cmHabitacionService = cmHabitacionService;
         this.resumenHistoricoRepository = resumenHistoricoRepository;
         this.cobroCuentaHospitalariaRepository = cobroCuentaHospitalariaRepository;
+        this.correccionCuentaCerradaService = correccionCuentaCerradaService;
     }
 
     @GetMapping("/gastos-medicos/historial")
@@ -187,13 +191,14 @@ public class GastosMedicosHistorialController {
         }
 
         GmResumenHistorico resumen = resumenOpt.get();
-        if (isEmergenciaId(resumen.getHabitacionId()) || isCirugiaMenorId(resumen.getHabitacionId())) {
-            ra.addFlashAttribute("error", "La restauración solo está disponible para historial por habitación de gastos médicos.");
-            return redirectUrl;
-        }
-
         try {
-            gmHabitacionService.restaurarCuentaFinalizada(resumen);
+            if (isEmergenciaId(resumen.getHabitacionId())) {
+                emHabitacionService.restaurarCuentaFinalizada(resumen);
+            } else if (isCirugiaMenorId(resumen.getHabitacionId())) {
+                cmHabitacionService.restaurarCuentaFinalizada(resumen);
+            } else {
+                gmHabitacionService.restaurarCuentaFinalizada(resumen);
+            }
             eliminarRastrosCuentaFinalizada(uuid, resumen);
             ra.addFlashAttribute(
                     "success",
@@ -1304,9 +1309,9 @@ public class GastosMedicosHistorialController {
                 }
             }
 
-            em.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
-            cm.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
-            gm.sort(Comparator.comparing(this::sortKeyFila, String.CASE_INSENSITIVE_ORDER));
+            em.sort(this::compareFilasPorHabitacion);
+            cm.sort(this::compareFilasPorHabitacion);
+            gm.sort(this::compareFilasPorHabitacion);
 
             filas = new ArrayList<>();
             filas.addAll(em);
@@ -1452,7 +1457,11 @@ public class GastosMedicosHistorialController {
 
                 CobroCuentaHospitalaria cobro = isBlank(r.resumenUuid) ? null : cobroPorResumenUuid.get(r.resumenUuid);
                 applyCobroToFila(r, cobro);
-                r.permiteRestaurar = !isEmergenciaId(h.getHabitacionId()) && !isCirugiaMenorId(h.getHabitacionId());
+                r.permiteRestaurar = true;
+                r.editadoPor = isBlank(r.resumenUuid) ? null : correccionCuentaCerradaService.ultimaEtiqueta(
+                        com.medident.medident.model.CorreccionCuentaCerrada.TipoCuenta.HOSPITALARIA,
+                        r.resumenUuid
+                );
 
                 totalFarmacia = totalFarmacia.add(r.totalFarmacia);
                 totalFarmaciaGlobal = totalFarmaciaGlobal.add(r.totalFarmaciaGlobal);
@@ -1657,9 +1666,12 @@ public class GastosMedicosHistorialController {
                 return Integer.compare(aGrupo, bGrupo);
             }
 
-            String aKey = a == null ? "" : sortKeyText(a.nombre);
-            String bKey = b == null ? "" : sortKeyText(b.nombre);
-            return String.CASE_INSENSITIVE_ORDER.compare(aKey, bKey);
+            return compareHabitacionesNaturales(
+                    a == null ? null : a.id,
+                    a == null ? null : a.nombre,
+                    b == null ? null : b.id,
+                    b == null ? null : b.nombre
+            );
         });
 
         return out;
@@ -3018,6 +3030,44 @@ public class GastosMedicosHistorialController {
         return sortKeyText(fila.habitacionNombre);
     }
 
+    private int compareFilasPorHabitacion(Fila a, Fila b) {
+        return compareHabitacionesNaturales(
+                a == null ? null : a.habitacionId,
+                a == null ? null : a.habitacionNombre,
+                b == null ? null : b.habitacionId,
+                b == null ? null : b.habitacionNombre
+        );
+    }
+
+    private int compareHabitacionesNaturales(Long idA, String nombreA, Long idB, String nombreB) {
+        Integer numeroA = extractFirstNumber(nombreA);
+        Integer numeroB = extractFirstNumber(nombreB);
+
+        if (numeroA != null && numeroB != null) {
+            int porNumero = Integer.compare(numeroA, numeroB);
+            if (porNumero != 0) {
+                return porNumero;
+            }
+        } else if (numeroA != null) {
+            return -1;
+        } else if (numeroB != null) {
+            return 1;
+        }
+
+        int porNombre = String.CASE_INSENSITIVE_ORDER.compare(
+                sortKeyText(nombreA),
+                sortKeyText(nombreB)
+        );
+        if (porNombre != 0) {
+            return porNombre;
+        }
+
+        if (idA == null && idB == null) return 0;
+        if (idA == null) return 1;
+        if (idB == null) return -1;
+        return idA.compareTo(idB);
+    }
+
     private String sortKeyText(String value) {
         String limpio = cleanDisplayName(value);
         return limpio == null ? "" : limpio.toLowerCase(Locale.ROOT);
@@ -3249,6 +3299,7 @@ public class GastosMedicosHistorialController {
 
         public String pdfUrl;
         public boolean permiteRestaurar;
+        public String editadoPor;
     }
 
     private static class CleanupCuentaResult {

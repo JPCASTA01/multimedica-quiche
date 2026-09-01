@@ -1309,6 +1309,11 @@
                                                th:href="@{${r.pdfUrl}}">
                                                 PDF
                                             </a>
+                                            <button type="button"
+                                                    th:if="${r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                    class="cc-edit-btn js-edit-closed-account"
+                                                    th:attr="data-type='HOSPITALARIA',data-key=${r.resumenUuid},data-title=${r.pacienteNombre}"
+                                                    title="Editar cuenta cerrada" aria-label="Editar cuenta cerrada">&#9998;</button>
                                             <form th:if="${r.permiteRestaurar and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
                                                   th:id="${'gmhRestoreCuentaForm-' + r.resumenUuid}"
                                                   th:action="@{/gastos-medicos/historial/cuentas/{resumenUuid}/restaurar(resumenUuid=${r.resumenUuid})}"
@@ -1360,6 +1365,7 @@
                                                 <span class="delete-x">X</span>
                                             </button>
                                         </div>
+                                        <span class="cc-edit-label" th:if="${r.editadoPor != null}" th:text="${r.editadoPor}">Editado: ADMIN | ADMIN</span>
                                     </td>
                                 </tr>
 
@@ -1440,6 +1446,11 @@
                                                th:href="@{${r.pdfUrl}}">
                                                 PDF
                                             </a>
+                                            <button type="button"
+                                                    th:if="${r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
+                                                    class="cc-edit-btn js-edit-closed-account"
+                                                    th:attr="data-type='HOSPITALARIA',data-key=${r.resumenUuid},data-title=${r.pacienteNombre}"
+                                                    title="Editar cuenta cerrada" aria-label="Editar cuenta cerrada">&#9998;</button>
                                             <form th:if="${r.permiteRestaurar and r.resumenUuid != null and !#strings.isEmpty(r.resumenUuid)}"
                                                   th:id="${'gmhRestoreCuentaForm-all-' + r.resumenUuid}"
                                                   th:action="@{/gastos-medicos/historial/cuentas/{resumenUuid}/restaurar(resumenUuid=${r.resumenUuid})}"
@@ -1489,6 +1500,7 @@
                                                 <span class="delete-x">X</span>
                                             </button>
                                         </div>
+                                        <span class="cc-edit-label" th:if="${r.editadoPor != null}" th:text="${r.editadoPor}">Editado: ADMIN | ADMIN</span>
                                     </td>
                                 </tr>
                                 </th:block>
@@ -1595,6 +1607,8 @@
             </div>
         </div>
     </div>
+
+    <th:block th:replace="~{fragments/correccion-cuenta-modal :: editor}"></th:block>
 
     <div class="gmh-modal no-print" id="gmhModalDeleteCuenta" aria-hidden="true">
         <div class="gmh-modal-backdrop"></div>

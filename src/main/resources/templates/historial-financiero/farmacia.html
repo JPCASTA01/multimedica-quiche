@@ -458,6 +458,10 @@
                    target="_blank" rel="noopener">
                   PDF
                 </a>
+                <button type="button"
+                        class="cc-edit-btn js-edit-closed-account"
+                        th:attr="data-type='FARMACIA',data-key=${v.id},data-title=${v.cliente != null ? v.cliente : 'C/F'}"
+                        title="Editar venta cerrada" aria-label="Editar venta cerrada">&#9998;</button>
                 <a th:if="${v.voucherImagen != null}"
                    th:href="@{|/farmacia/venta/${v.id}/voucher|}"
                    class="btn btn-secondary"
@@ -471,10 +475,15 @@
                   &times;
                 </button>
               </div>
+              <span class="cc-edit-label"
+                    th:if="${edicionesFarmacia != null and edicionesFarmacia.get(v.id.toString()) != null}"
+                    th:text="${edicionesFarmacia.get(v.id.toString())}">Editado: ADMIN | ADMIN</span>
             </td>
           </tr>
           </tbody>
         </table>
+
+        <th:block th:replace="~{fragments/correccion-cuenta-modal :: editor}"></th:block>
 
         <!-- Form hidden para eliminar (con CSRF) -->
         <form id="delForm" th:action="@{/farmacia/venta/0/eliminar}" method="post" style="display:none;">

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="editor">
+  <style>
+    .cc-edit-btn{width:34px;height:34px;border:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#0f3b63;color:#fff;cursor:pointer;font-size:17px;font-weight:900;box-shadow:0 2px 6px rgba(15,59,99,.22)}
+    .cc-edit-btn:hover{background:#0a2c4a}.cc-edit-label{display:block;margin-top:5px;font-size:10px;line-height:1.2;color:#64748b;font-weight:800;white-space:normal;text-align:center}
+    .cc-modal{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px}.cc-modal.is-open{display:flex}
+    .cc-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.48);backdrop-filter:blur(7px)}
+    .cc-card{position:relative;width:min(920px,96vw);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 24px 80px rgba(15,23,42,.32);padding:20px}
+    .cc-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid #e2e8f0;padding-bottom:12px}.cc-title{font-size:20px;font-weight:950;color:#0f172a}.cc-subtitle{font-size:12px;color:#64748b;margin-top:3px}
+    .cc-close{border:0;border-radius:9px;background:#e2e8f0;color:#0f172a;padding:8px 12px;font-weight:850;cursor:pointer}.cc-loading,.cc-error{padding:18px;text-align:center;font-weight:800}.cc-error{color:#991b1b;background:#fee2e2;border-radius:10px;margin-top:12px;display:none}
+    .cc-section{margin-top:16px}.cc-section h4{margin:0 0 8px;color:#0f3b63;font-size:13px;letter-spacing:.06em}.cc-line{display:grid;grid-template-columns:minmax(220px,1fr) auto 120px;gap:12px;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:11px;margin-bottom:7px}.cc-line.is-deleted{opacity:.55;background:#f8fafc}.cc-line-name{font-weight:900;color:#0f172a}.cc-line-meta{font-size:11px;color:#64748b;margin-top:3px}.cc-qty{display:flex;align-items:center;gap:6px}.cc-qty button{width:30px;height:30px;border:0;border-radius:7px;background:#dbeafe;color:#0f3b63;font-weight:950;cursor:pointer}.cc-qty input{width:58px;text-align:center;border:1px solid #cbd5e1;border-radius:7px;padding:6px;font-weight:900}.cc-remove{background:#fee2e2!important;color:#991b1b!important}.cc-subtotal{text-align:right;font-weight:950;color:#0f172a}
+    .cc-total{display:flex;justify-content:flex-end;gap:10px;font-size:18px;font-weight:950;color:#0f3b63;border-top:2px solid #dbeafe;padding-top:12px;margin-top:14px}.cc-payments,.cc-auth{margin-top:16px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}.cc-pay-grid,.cc-auth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cc-field label{display:block;font-size:11px;font-weight:900;color:#475569;margin-bottom:4px}.cc-field input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:9px;background:#fff}.cc-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}.cc-save{border:0;border-radius:9px;background:#176b3a;color:#fff;padding:10px 16px;font-weight:900;cursor:pointer}.cc-save:disabled{opacity:.55;cursor:wait}
+    @media(max-width:680px){.cc-card{padding:14px}.cc-line{grid-template-columns:1fr}.cc-subtotal{text-align:left}.cc-pay-grid,.cc-auth-grid{grid-template-columns:1fr}}
+  </style>
+
+  <div class="cc-modal no-print" id="ccModal" aria-hidden="true"
+       th:attr="data-csrf-token=${_csrf != null ? _csrf.token : ''},data-csrf-header=${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}">
+    <div class="cc-backdrop" data-cc-close></div>
+    <div class="cc-card" role="dialog" aria-modal="true" aria-labelledby="ccTitle">
+      <div class="cc-head"><div><div class="cc-title" id="ccTitle">Editar cuenta cerrada</div><div class="cc-subtitle" id="ccSubtitle"></div></div><button type="button" class="cc-close" data-cc-close>Cerrar</button></div>
+      <div class="cc-loading" id="ccLoading">Cargando detalle...</div>
+      <div class="cc-error" id="ccError"></div>
+      <div id="ccBody" hidden>
+        <div id="ccLines"></div>
+        <div class="cc-total"><span>Total corregido:</span><span>Q. <span id="ccTotal">0.00</span></span></div>
+        <div class="cc-payments" id="ccPayments" hidden><strong>Desglose de pago mixto</strong><div class="cc-pay-grid" id="ccPayGrid"></div></div>
+        <div class="cc-auth"><strong>Autorización administrativa</strong><div class="cc-auth-grid" style="margin-top:9px"><div class="cc-field"><label for="ccAdminUser">Usuario ADMIN</label><input id="ccAdminUser" autocomplete="username" maxlength="80"></div><div class="cc-field"><label for="ccAdminPass">Contraseña ADMIN</label><input id="ccAdminPass" type="password" autocomplete="current-password"></div></div></div>
+        <div class="cc-actions"><button type="button" class="cc-close" data-cc-close>Cancelar</button><button type="button" class="cc-save" id="ccSave">Confirmar corrección</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const modal=document.getElementById('ccModal'); if(!modal || modal.dataset.ready==='1') return; modal.dataset.ready='1';
+    const loading=document.getElementById('ccLoading'), body=document.getElementById('ccBody'), linesEl=document.getElementById('ccLines'), errorEl=document.getElementById('ccError'), totalEl=document.getElementById('ccTotal'), paymentsEl=document.getElementById('ccPayments'), payGrid=document.getElementById('ccPayGrid'), save=document.getElementById('ccSave');
+    let state=null, endpoint=null;
+    const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const money=v=>(Number(v||0)).toFixed(2);
+    function showError(message){errorEl.textContent=message||'No se pudo completar la operación.';errorEl.style.display='block'}
+    function hideError(){errorEl.textContent='';errorEl.style.display='none'}
+    function close(){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');state=null;document.body.style.overflow=''}
+    function recalc(){if(!state)return;let total=0;state.lineas.forEach(l=>{total+=Number(l.precioUnitario||0)*Number(l.cantidad||0)});state.calculatedTotal=Number(total.toFixed(2));totalEl.textContent=money(state.calculatedTotal);document.querySelectorAll('.cc-line').forEach(row=>row.classList.toggle('is-deleted',Number(row.querySelector('input').value)===0))}
+    function render(){
+      const groups={};state.lineas.forEach(l=>(groups[l.seccion]??=[]).push(l));linesEl.innerHTML='';
+      Object.entries(groups).forEach(([section,items])=>{const wrap=document.createElement('div');wrap.className='cc-section';wrap.innerHTML='<h4>'+esc(section.replaceAll('_',' '))+'</h4>'+items.map(l=>`<div class="cc-line" data-key="${esc(l.clave)}"><div><div class="cc-line-name">${esc(l.nombre||'Sin nombre')}</div><div class="cc-line-meta">${esc(l.presentacion||'')} ${l.origen?' | '+esc(l.origen):''} | Q. ${money(l.precioUnitario)}</div></div><div class="cc-qty"><button type="button" data-step="-1" aria-label="Reducir">−</button><input type="number" min="0" max="9999" step="1" value="${l.cantidad}" ${l.soloEliminar?'readonly':''}><button type="button" data-step="1" aria-label="Aumentar" ${l.soloEliminar?'disabled':''}>+</button><button type="button" class="cc-remove" data-remove aria-label="Eliminar línea">×</button></div><div class="cc-subtotal">Q. <span>${money(Number(l.precioUnitario)*l.cantidad)}</span></div></div>`).join('');linesEl.appendChild(wrap)});
+      linesEl.querySelectorAll('.cc-line').forEach(row=>{const input=row.querySelector('input'), key=row.dataset.key, item=state.lineas.find(l=>l.clave===key);const sync=()=>{let q=Math.max(0,Math.min(9999,parseInt(input.value||'0',10)||0));if(item.soloEliminar)q=Math.min(1,q);input.value=q;item.cantidad=q;row.querySelector('.cc-subtotal span').textContent=money(Number(item.precioUnitario)*q);recalc()};input.addEventListener('change',sync);row.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{input.value=Number(input.value||0)+Number(b.dataset.step);sync()}));row.querySelector('[data-remove]').addEventListener('click',()=>{input.value=0;sync()})});
+      paymentsEl.hidden=!state.pagoMixto;payGrid.innerHTML='';if(state.pagoMixto)state.pagos.forEach((p,i)=>{const f=document.createElement('div');f.className='cc-field';f.innerHTML=`<label>${esc(p.metodo)}</label><input type="number" min="0" step="0.01" value="${money(p.monto)}" data-pay="${i}">`;payGrid.appendChild(f)});recalc();
+    }
+    async function open(btn){
+      hideError();state=null;loading.hidden=false;body.hidden=true;modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+      endpoint='/api/cuentas-cerradas/'+(btn.dataset.type==='FARMACIA'?'farmacia/':'hospitalaria/')+encodeURIComponent(btn.dataset.key);document.getElementById('ccTitle').textContent='Editar cuenta cerrada';document.getElementById('ccSubtitle').textContent=btn.dataset.title||'';document.getElementById('ccAdminUser').value='';document.getElementById('ccAdminPass').value='';
+      try{const res=await fetch(endpoint,{headers:{'Accept':'application/json'}});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'No se pudo cargar la cuenta.');state=data;state.lineas=(state.lineas||[]).map(l=>({...l,cantidad:Number(l.cantidad||0)}));document.getElementById('ccSubtitle').textContent=state.titulo||'';render();loading.hidden=true;body.hidden=false}catch(e){loading.hidden=true;showError(e.message)}
+    }
+    async function submit(){
+      hideError();if(!state)return;const lineas=state.lineas.map(l=>({clave:l.clave,cantidad:Number(l.cantidad||0)}));if(lineas.every(l=>l.cantidad===0)){showError('La cuenta debe conservar al menos una línea.');return}
+      const pagos=state.pagoMixto?state.pagos.map((p,i)=>({metodo:p.metodo,monto:Number(payGrid.querySelector(`[data-pay="${i}"]`).value||0)})):state.pagos;
+      const payload={version:state.version,lineas,pagos,adminUsername:document.getElementById('ccAdminUser').value.trim(),adminPassword:document.getElementById('ccAdminPass').value};save.disabled=true;
+      try{const headers={'Content-Type':'application/json','Accept':'application/json'};if(modal.dataset.csrfToken)headers[modal.dataset.csrfHeader]=modal.dataset.csrfToken;const res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify(payload)});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'No se pudo guardar la corrección.');save.textContent='Corrección guardada';setTimeout(()=>window.location.reload(),650)}catch(e){showError(e.message);save.disabled=false;save.textContent='Confirmar corrección'}
+    }
+    document.addEventListener('click',e=>{const b=e.target.closest('.js-edit-closed-account');if(b){e.preventDefault();open(b)}});modal.querySelectorAll('[data-cc-close]').forEach(b=>b.addEventListener('click',close));save.addEventListener('click',submit);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))close()});
+  })();
+  </script>
+</th:block>
+</body>
+</html>

@@ -84,6 +84,26 @@ class SecurityConfigApiAuthorizationTest {
     }
 
     @Test
+    void correccionCuentaExigeModuloCsrfYAplicaRateLimit() throws Exception {
+        var historial = user("historial").authorities(new SimpleGrantedAuthority("MOD_HISTORIAL_FINANCIERO"));
+        var sinPermiso = user("citas").authorities(new SimpleGrantedAuthority("MOD_CITAS"));
+
+        mockMvc.perform(get("/api/cuentas-cerradas/hospitalaria/demo").with(historial))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/cuentas-cerradas/hospitalaria/demo").with(sinPermiso))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/acceso-denegado"));
+        mockMvc.perform(post("/api/cuentas-cerradas/hospitalaria/demo").with(historial).with(csrf()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/cuentas-cerradas/hospitalaria/demo").with(historial))
+                .andExpect(status().is3xxRedirection());
+
+        when(apiRateLimitService.permitido(any(), any())).thenReturn(false);
+        mockMvc.perform(post("/api/cuentas-cerradas/hospitalaria/demo").with(historial).with(csrf()))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
     void rateLimitApiResponde429CuandoSeSuperaLimite() throws Exception {
         when(apiRateLimitService.permitido(any(), any())).thenReturn(false);
 

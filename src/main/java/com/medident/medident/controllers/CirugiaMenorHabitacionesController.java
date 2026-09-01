@@ -2536,6 +2536,7 @@ public class CirugiaMenorHabitacionesController {
             if (cant <= 0) continue;
 
             ResumenFarmaciaItem dto = new ResumenFarmaciaItem();
+            dto.medicamentoId = it.getMedicamentoId();
             dto.nombre = it.getNombre();
             dto.presentacion = it.getPresentacion();
             dto.origen = it.getOrigen();
@@ -3473,6 +3474,7 @@ public class CirugiaMenorHabitacionesController {
     }
 
     public static class ResumenFarmaciaItem {
+        public Long medicamentoId;
         public String nombre;
         public String presentacion;
         public String origen;
@@ -3949,10 +3951,7 @@ public class CirugiaMenorHabitacionesController {
                 continue;
             }
 
-            String nombre = resumen.getHabitacionNombre() == null
-                    ? ""
-                    : resumen.getHabitacionNombre().trim().toLowerCase(Locale.ROOT);
-            if (!nombre.startsWith("cirugia-menor")) {
+            if (!habitacionService.isMovimientoHabitacionIdDeCirugiaMenor(resumen.getHabitacionId())) {
                 continue;
             }
 

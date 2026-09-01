@@ -15,6 +15,10 @@ public class VentaFarmacia {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    @Column(nullable = false)
+    private Long version = 0L;
+
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "clinica_id", nullable = false)
     private Clinica clinica;
@@ -68,6 +72,7 @@ public class VentaFarmacia {
     private List<VentaFarmaciaPagoDetalle> pagosDetalle = new ArrayList<>();
 
     public Long getId() { return id; }
+    public Long getVersion() { return version == null ? 0L : version; }
 
     public Clinica getClinica() { return clinica; }
     public void setClinica(Clinica clinica) { this.clinica = clinica; }

@@ -81,3 +81,34 @@ CREATE TABLE IF NOT EXISTS public.cm_habitacion_store (
     payload_json TEXT,
     updated_at TIMESTAMP NULL
 );
+
+ALTER TABLE IF EXISTS public.gm_resumen_historico
+    ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE IF EXISTS public.venta_farmacia
+    ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS public.correccion_cuenta_cerrada (
+    id BIGSERIAL PRIMARY KEY,
+    tipo_cuenta VARCHAR(24) NOT NULL,
+    cuenta_clave VARCHAR(80) NOT NULL,
+    estado_antes_json TEXT NOT NULL,
+    estado_despues_json TEXT NOT NULL,
+    diferencia_json TEXT NOT NULL,
+    total_antes NUMERIC(14,2) NOT NULL DEFAULT 0,
+    total_despues NUMERIC(14,2) NOT NULL DEFAULT 0,
+    admin_usuario_id BIGINT NOT NULL REFERENCES public.usuarios(id),
+    operador_usuario_id BIGINT NOT NULL REFERENCES public.usuarios(id),
+    admin_nombre VARCHAR(120) NOT NULL,
+    operador_nombre VARCHAR(120) NOT NULL,
+    fecha_hora TIMESTAMP NOT NULL DEFAULT now()
+);
+
+ALTER TABLE IF EXISTS public.correccion_cuenta_cerrada
+    DROP CONSTRAINT IF EXISTS correccion_cuenta_cerrada_tipo_check;
+ALTER TABLE IF EXISTS public.correccion_cuenta_cerrada
+    ADD CONSTRAINT correccion_cuenta_cerrada_tipo_check
+    CHECK (tipo_cuenta IN ('HOSPITALARIA', 'FARMACIA'));
+
+CREATE INDEX IF NOT EXISTS ix_correccion_cuenta_origen
+    ON public.correccion_cuenta_cerrada (tipo_cuenta, cuenta_clave, fecha_hora DESC);
