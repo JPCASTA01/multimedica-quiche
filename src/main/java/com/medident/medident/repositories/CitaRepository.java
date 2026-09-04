@@ -30,4 +30,6 @@ public interface CitaRepository extends JpaRepository<Cita, Long>, JpaSpecificat
 
     @EntityGraph(attributePaths = {"paciente", "doctorAgenda", "doctor"})
     List<Cita> findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(Long clinicaId, LocalDateTime start, LocalDateTime end);
+
+    long countByClinica_IdAndFechaHoraBetween(Long clinicaId, LocalDateTime start, LocalDateTime end);
 }

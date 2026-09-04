@@ -8,7 +8,9 @@ import com.medident.medident.model.AuditoriaEvento;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.AuditoriaEventoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
+import com.medident.medident.security.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -22,7 +24,6 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.net.InetAddress;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -45,13 +46,23 @@ public class AuditTrailService {
     private final AuditoriaEventoRepository auditoriaEventoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ObjectMapper objectMapper;
+    private final ClientIpResolver clientIpResolver;
+
+    @Autowired
+    public AuditTrailService(AuditoriaEventoRepository auditoriaEventoRepository,
+                             UsuarioRepository usuarioRepository,
+                             ObjectMapper objectMapper,
+                             ClientIpResolver clientIpResolver) {
+        this.auditoriaEventoRepository = auditoriaEventoRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.objectMapper = objectMapper;
+        this.clientIpResolver = clientIpResolver;
+    }
 
     public AuditTrailService(AuditoriaEventoRepository auditoriaEventoRepository,
                              UsuarioRepository usuarioRepository,
                              ObjectMapper objectMapper) {
-        this.auditoriaEventoRepository = auditoriaEventoRepository;
-        this.usuarioRepository = usuarioRepository;
-        this.objectMapper = objectMapper;
+        this(auditoriaEventoRepository, usuarioRepository, objectMapper, new ClientIpResolver("shadow"));
     }
 
     public void registrarCreacion(String modulo,
@@ -451,28 +462,7 @@ public class AuditTrailService {
 
     private String extraerIpActual() {
         HttpServletRequest request = requestActual();
-        if (request == null) {
-            return null;
-        }
-
-        String remoteAddr = request.getRemoteAddr();
-        if (!esProxyConfiable(remoteAddr)) {
-            return remoteAddr;
-        }
-
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (StringUtils.hasText(forwarded)) {
-            String candidate = forwarded.split(",")[0].trim();
-            if (esIpValida(candidate)) {
-                return candidate;
-            }
-        }
-
-        String realIp = request.getHeader("X-Real-IP");
-        if (StringUtils.hasText(realIp) && esIpValida(realIp.trim())) {
-            return realIp.trim();
-        }
-        return remoteAddr;
+        return request == null ? null : clientIpResolver.resolve(request);
     }
 
     private HttpServletRequest requestActual() {
@@ -481,33 +471,6 @@ public class AuditTrailService {
             return servletRequestAttributes.getRequest();
         }
         return null;
-    }
-
-    private boolean esProxyConfiable(String remoteAddr) {
-        if (!StringUtils.hasText(remoteAddr)) {
-            return false;
-        }
-        try {
-            InetAddress ip = InetAddress.getByName(remoteAddr.trim());
-            return ip.isLoopbackAddress()
-                    || ip.isSiteLocalAddress()
-                    || ip.isLinkLocalAddress()
-                    || ip.isAnyLocalAddress();
-        } catch (Exception ex) {
-            return false;
-        }
-    }
-
-    private boolean esIpValida(String raw) {
-        if (!StringUtils.hasText(raw)) {
-            return false;
-        }
-        try {
-            InetAddress.getByName(raw.trim());
-            return true;
-        } catch (Exception ex) {
-            return false;
-        }
     }
 
     private String normalizarComparacion(Object value) {

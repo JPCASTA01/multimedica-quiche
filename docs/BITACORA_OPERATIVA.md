@@ -1,5 +1,17 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-04: GM, Emergencia y Cirugía Menor limitan y compactan en PostgreSQL sus buscadores, cancelan/cachéan solicitudes repetidas, optimizan conteos del topbar y convierten la limpieza de actividad en un `DELETE` masivo transaccional para reducir Egress de Supabase.
+
+- 2026-09-03: GM, Emergencia y Cirugía Menor aclaran que un medicamento repetido crea otra dosis con ID y fecha/hora propios; el modal usa texto clínico y mantiene la acumulación únicamente para insumos.
+
+- 2026-09-03: ADMIN puede editar o eliminar requerimientos desde Farmacia General con modales responsive, autorización por clínica, movimientos atómicos y devolución segura desde los cuatro inventarios destino.
+
+- 2026-09-03: Supabase revierte atómicamente el requerimiento de Enfermería `#253`, devuelve sus 6 artículos (34 unidades) a Farmacia General y elimina el encabezado con sus ítems.
+
+- 2026-09-02: La suite completa queda estable en 107 pruebas sin fallos: se restaura la confirmación de duplicados en farmacia de GM/Emergencia/Cirugía Menor, se protege Pacientes en el topbar y se aísla de SQL productivo la prueba JPA con H2.
+
+- 2026-09-02: Seguridad bloquea temprano sondeos WordPress, centraliza IP en modo shadow, corrige la limpieza transaccional de actividad y revoca en Supabase la ejecución pública de `rls_auto_enable()` sin desactivar su evento RLS.
+
 - 2026-09-01: GM, Emergencia y Cirugía Menor renuevan la clave de idempotencia al volver desde el historial del navegador, evitando que Enfermería/Farmacia, Farmacia al Público e insumos descarten silenciosamente el siguiente item válido.
 
 - 2026-08-31: GM, Emergencia, Cirugia Menor y Farmacia permiten corregir cantidades de cuentas cerradas con autorizacion ADMIN, ajuste atomico de inventario/pagos, control concurrente, auditoria antes/despues y retorno seguro a habitaciones disponibles.

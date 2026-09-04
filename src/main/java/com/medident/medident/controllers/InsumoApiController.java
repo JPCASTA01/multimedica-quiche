@@ -27,13 +27,14 @@ public class InsumoApiController {
     @GetMapping
     public List<SuggestDto> buscar(
             @RequestParam(value = "q", required = false, defaultValue = "") String q,
+            @RequestParam(value = "limit", required = false, defaultValue = "15") Integer limit,
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         Usuario usuario = usuario(userDetails);
         Long clinicaId = clinicaId(usuario);
 
         String query = q == null ? "" : q.trim();
-        int limite = 15;
+        int limite = limitar(limit, 15);
 
         return insumoService.buscar(clinicaId, query, limite)
                 .stream()
@@ -71,5 +72,10 @@ public class InsumoApiController {
             throw new RuntimeException("Usuario sin clínica.");
         }
         return u.getClinica().getId();
+    }
+
+    private int limitar(Integer solicitado, int maximo) {
+        if (solicitado == null) return maximo;
+        return Math.max(1, Math.min(solicitado, maximo));
     }
 }

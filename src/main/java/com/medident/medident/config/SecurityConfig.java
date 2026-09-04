@@ -7,6 +7,8 @@ import com.medident.medident.services.LoginRateLimitService;
 import com.medident.medident.services.ApiRateLimitService;
 import com.medident.medident.services.RegistroActividadService;
 import com.medident.medident.services.UserDetailsServiceImpl;
+import com.medident.medident.security.BlockedProbePathFilter;
+import com.medident.medident.security.ClientIpResolver;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -14,6 +16,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -39,13 +43,13 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -78,19 +82,40 @@ public class SecurityConfig {
     private final RegistroActividadService registroActividadService;
     private final LoginRateLimitService loginRateLimitService;
     private final ApiRateLimitService apiRateLimitService;
+    private final ClientIpResolver clientIpResolver;
+    private final boolean blockedProbePathsEnabled;
 
     private final SessionRegistry sessionRegistry = new SessionRegistryImpl();
+
+    @Autowired
+    public SecurityConfig(UserDetailsServiceImpl userDetailsService,
+                          UsuarioRepository usuarioRepository,
+                          RegistroActividadService registroActividadService,
+                          LoginRateLimitService loginRateLimitService,
+                          ApiRateLimitService apiRateLimitService,
+                          @Value("${medident.security.client-ip.mode:shadow}") String clientIpMode,
+                          @Value("${medident.security.blocked-probe-paths.enabled:true}") boolean blockedProbePathsEnabled) {
+        this.userDetailsService = userDetailsService;
+        this.usuarioRepository = usuarioRepository;
+        this.registroActividadService = registroActividadService;
+        this.loginRateLimitService = loginRateLimitService;
+        this.apiRateLimitService = apiRateLimitService;
+        this.clientIpResolver = new ClientIpResolver(clientIpMode);
+        this.blockedProbePathsEnabled = blockedProbePathsEnabled;
+    }
 
     public SecurityConfig(UserDetailsServiceImpl userDetailsService,
                           UsuarioRepository usuarioRepository,
                           RegistroActividadService registroActividadService,
                           LoginRateLimitService loginRateLimitService,
                           ApiRateLimitService apiRateLimitService) {
-        this.userDetailsService = userDetailsService;
-        this.usuarioRepository = usuarioRepository;
-        this.registroActividadService = registroActividadService;
-        this.loginRateLimitService = loginRateLimitService;
-        this.apiRateLimitService = apiRateLimitService;
+        this(userDetailsService, usuarioRepository, registroActividadService, loginRateLimitService,
+                apiRateLimitService, "shadow", true);
+    }
+
+    @Bean
+    public ClientIpResolver clientIpResolver() {
+        return clientIpResolver;
     }
 
     @Bean
@@ -365,6 +390,10 @@ public class SecurityConfig {
 
         http
                 .authenticationProvider(authenticationProvider())
+                .addFilterBefore(
+                        new BlockedProbePathFilter(clientIpResolver, blockedProbePathsEnabled),
+                        CsrfFilter.class
+                )
                 .addFilterBefore(staticResourcesCacheFilter(), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loginRateLimitPreAuthFilter(), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(apiRateLimitFilter(), UsernamePasswordAuthenticationFilter.class)
@@ -814,52 +843,7 @@ public class SecurityConfig {
     }
 
     private String extraerIp(HttpServletRequest request) {
-        String remoteAddr = request.getRemoteAddr();
-        if (!esProxyConfiable(remoteAddr)) {
-            return remoteAddr;
-        }
-
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            String candidate = forwarded.split(",")[0].trim();
-            if (esIpValida(candidate)) {
-                return candidate;
-            }
-        }
-
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank() && esIpValida(realIp.trim())) {
-            return realIp.trim();
-        }
-
-        return remoteAddr;
-    }
-
-    private boolean esProxyConfiable(String remoteAddr) {
-        if (remoteAddr == null || remoteAddr.isBlank()) {
-            return false;
-        }
-        try {
-            InetAddress ip = InetAddress.getByName(remoteAddr.trim());
-            return ip.isLoopbackAddress()
-                    || ip.isSiteLocalAddress()
-                    || ip.isLinkLocalAddress()
-                    || ip.isAnyLocalAddress();
-        } catch (Exception ex) {
-            return false;
-        }
-    }
-
-    private boolean esIpValida(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return false;
-        }
-        try {
-            InetAddress.getByName(raw.trim());
-            return true;
-        } catch (Exception ex) {
-            return false;
-        }
+        return clientIpResolver.resolve(request);
     }
 
     private String safeInternalRedirectFromReferer(HttpServletRequest request, String referer) {

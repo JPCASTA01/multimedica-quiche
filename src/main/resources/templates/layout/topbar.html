@@ -984,6 +984,7 @@
 
   <nav class="tb-center" aria-label="Modulos">
     <a class="topbar-pill"
+       th:if="${esAdmin or modulosPermitidos.contains('PACIENTES')}"
        th:href="@{/pacientes}"
        title="Pacientes">
       <span class="topbar-pill-ico" aria-hidden="true">

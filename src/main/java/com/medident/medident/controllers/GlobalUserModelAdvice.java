@@ -99,13 +99,12 @@ public class GlobalUserModelAdvice {
         Long clinicaId = usuario.getClinica().getId();
         Range rango = dayRange(LocalDate.now());
 
-        List<Cita> citas = citaRepository.findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
+        long total = citaRepository.countByClinica_IdAndFechaHoraBetween(
                 clinicaId,
                 rango.start(),
                 rango.endInclusive()
         );
-
-        return citas != null ? citas.size() : 0;
+        return Math.toIntExact(total);
     }
 
     @ModelAttribute("cirugiasHoyCount")
@@ -118,14 +117,12 @@ public class GlobalUserModelAdvice {
         Long clinicaId = usuario.getClinica().getId();
         Range rango = dayRange(LocalDate.now());
 
-        List<CalProcedimiento> procedimientos =
-                calProcedimientoRepository.findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
+        long total = calProcedimientoRepository.countByClinica_IdAndFechaHoraBetween(
                         clinicaId,
                         rango.start(),
                         rango.endInclusive()
                 );
-
-        return procedimientos != null ? procedimientos.size() : 0;
+        return Math.toIntExact(total);
     }
 
     @ModelAttribute("agendaHoyCount")
@@ -288,22 +285,25 @@ public class GlobalUserModelAdvice {
             }
         }
 
-        for (InventarioEnfermeriaItem ie : inventarioEnfermeriaItemRepository.findAllConMedicamento()) {
-            Medicamento m = ie.getMedicamento();
-            if (m == null) {
-                continue;
+        if (usuario.getClinica() != null && usuario.getClinica().getId() != null) {
+            Long clinicaId = usuario.getClinica().getId();
+            for (InventarioEnfermeriaItem ie : inventarioEnfermeriaItemRepository.findAllConMedicamento(clinicaId)) {
+                Medicamento m = ie.getMedicamento();
+                if (m == null) {
+                    continue;
+                }
+
+                int stockEnfermeria = ie.getStockEnfermeria() != null ? ie.getStockEnfermeria() : 0;
+                int stockMinimo = m.getStockMinimo() != null ? m.getStockMinimo() : 0;
+
+                if (stockMinimo > 0 && stockEnfermeria <= stockMinimo) {
+                    items.add(AlertaStockItemVm.fromEnfermeria(ie));
+                }
             }
 
-            int stockEnfermeria = ie.getStockEnfermeria() != null ? ie.getStockEnfermeria() : 0;
-            int stockMinimo = m.getStockMinimo() != null ? m.getStockMinimo() : 0;
-
-            if (stockMinimo > 0 && stockEnfermeria <= stockMinimo) {
-                items.add(AlertaStockItemVm.fromEnfermeria(ie));
+            for (InventarioSalaOperaciones so : inventarioSalaOperacionesRepository.findAlertasStockActivas(clinicaId)) {
+                items.add(AlertaStockItemVm.fromSalaOperaciones(so));
             }
-        }
-
-        for (InventarioSalaOperaciones so : inventarioSalaOperacionesRepository.findAlertasStockActivas()) {
-            items.add(AlertaStockItemVm.fromSalaOperaciones(so));
         }
 
         return items;

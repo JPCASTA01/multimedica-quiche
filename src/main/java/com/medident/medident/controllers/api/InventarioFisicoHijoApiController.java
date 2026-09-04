@@ -8,6 +8,7 @@ import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.InventarioFisicoHijoService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,11 +34,21 @@ public class InventarioFisicoHijoApiController {
     @GetMapping
     public List<InventarioFisicoHijoDto> listar(@PathVariable String slug,
                                                 @RequestParam(value = "q", required = false) String q,
+                                                @RequestParam(value = "limit", required = false) Integer limit,
                                                 @AuthenticationPrincipal UserDetails userDetails) {
         TipoInventarioFisicoHijo tipo = TipoInventarioFisicoHijo.fromSlug(slug);
         Long clinicaId = obtenerClinicaId(userDetails);
-        return inventarioService.listar(clinicaId, tipo, q).stream()
-                .filter(item -> item.getParentMedicamento() != null && item.getParentMedicamento().isActivo())
+        String query = q == null ? "" : q.trim();
+        if (limit == null) {
+            return inventarioService.listar(clinicaId, tipo, query)
+                    .stream()
+                    .map(InventarioFisicoHijoDto::from)
+                    .toList();
+        }
+        int limite = Math.max(1, Math.min(limit, 15));
+        return inventarioService.listarDisponiblesParaCuenta(
+                        clinicaId, tipo, query, PageRequest.of(0, limite))
+                .stream()
                 .map(InventarioFisicoHijoDto::from)
                 .toList();
     }

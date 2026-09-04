@@ -97,6 +97,66 @@ public class InventarioPadreHijoService {
     }
 
     @Transactional
+    public void validarDevolucionDesdeDestino(Long clinicaId,
+                                               Long parentMedicamentoId,
+                                               int cantidad,
+                                               HistorialEnvioInventarioDestino destino) {
+        if (cantidad <= 0) return;
+        if (destino == null) {
+            throw new IllegalArgumentException("El requerimiento no tiene inventario destino.");
+        }
+        switch (destino) {
+            case ENFERMERIA -> {
+                InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository
+                        .findForUpdateByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "No existe vínculo de Enfermería con ese medicamento."));
+                int actual = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
+                if (actual < cantidad) {
+                    throw new IllegalArgumentException(
+                            "Stock insuficiente en Enfermería. Requerido: " + cantidad
+                                    + ", disponible: " + actual + ".");
+                }
+            }
+            case SALA_OPERACIONES -> {
+                InventarioSalaOperaciones item = inventarioSalaOperacionesRepository
+                        .findForUpdateByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "No existe vínculo de Sala de Operaciones con ese medicamento."));
+                int actual = item.getStockActual() != null ? item.getStockActual() : 0;
+                if (actual < cantidad) {
+                    throw new IllegalArgumentException(
+                            "Stock insuficiente en Sala de Operaciones. Requerido: " + cantidad
+                                    + ", disponible: " + actual + ".");
+                }
+            }
+            case USO_PACIENTE_INTERNO -> inventarioFisicoHijoService.validarDevolucionAFarmaciaGeneral(
+                    clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, cantidad);
+            case CARRITO_ROJO -> inventarioFisicoHijoService.validarDevolucionAFarmaciaGeneral(
+                    clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.CARRITO_ROJO, cantidad);
+        }
+    }
+
+    @Transactional
+    public void devolverHaciaInternaSinHistorial(Long clinicaId,
+                                                  Long parentMedicamentoId,
+                                                  int cantidad,
+                                                  HistorialEnvioInventarioDestino destino) {
+        if (cantidad <= 0) return;
+        if (destino == null) {
+            throw new IllegalArgumentException("El requerimiento no tiene inventario destino.");
+        }
+        switch (destino) {
+            case ENFERMERIA -> devolverDesdeEnfermeria(clinicaId, parentMedicamentoId, cantidad);
+            case SALA_OPERACIONES -> devolverDesdeSala(clinicaId, parentMedicamentoId, cantidad);
+            case USO_PACIENTE_INTERNO -> inventarioFisicoHijoService.devolverAFarmaciaGeneral(
+                    clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, cantidad);
+            case CARRITO_ROJO -> inventarioFisicoHijoService.devolverAFarmaciaGeneral(
+                    clinicaId, parentMedicamentoId, TipoInventarioFisicoHijo.CARRITO_ROJO, cantidad);
+        }
+    }
+
+    @Transactional
     public InventarioEnfermeriaItem moverHaciaEnfermeria(Long clinicaId, Long parentMedicamentoId, int cantidad) {
         if (cantidad <= 0) {
             throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
@@ -231,8 +291,11 @@ public class InventarioPadreHijoService {
     @Transactional
     public void devolverDesdeEnfermeria(Long clinicaId, Long parentMedicamentoId, int cantidad) {
         if (cantidad <= 0) return;
+        Medicamento parent = medicamentoRepository.findForUpdateByIdAndClinicaId(parentMedicamentoId, clinicaId)
+                .filter(m -> Objects.equals(m.getTipoFarmacia(), TipoFarmacia.INTERNA))
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre."));
         InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository
-                .findByParentMedicamentoIdAndMedicamento_Clinica_Id(parentMedicamentoId, clinicaId)
+                .findForUpdateByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseThrow(() -> new IllegalArgumentException("No existe vínculo de enfermería con ese padre."));
         int actual = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
         if (actual < cantidad) {
@@ -245,8 +308,6 @@ public class InventarioPadreHijoService {
         }
         inventarioEnfermeriaItemRepository.save(item);
 
-        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre."));
         int parentStock = parent.getStockActual() != null ? parent.getStockActual() : 0;
         parent.setStockActual(parentStock + cantidad);
         medicamentoRepository.save(parent);
@@ -255,7 +316,11 @@ public class InventarioPadreHijoService {
     @Transactional
     public void devolverDesdeSala(Long clinicaId, Long parentMedicamentoId, int cantidad) {
         if (cantidad <= 0) return;
-        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
+        Medicamento parent = medicamentoRepository.findForUpdateByIdAndClinicaId(parentMedicamentoId, clinicaId)
+                .filter(m -> Objects.equals(m.getTipoFarmacia(), TipoFarmacia.INTERNA))
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre."));
+        InventarioSalaOperaciones item = inventarioSalaOperacionesRepository
+                .findForUpdateByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseThrow(() -> new IllegalArgumentException("No existe vínculo de sala con ese padre."));
         int actual = item.getStockActual() != null ? item.getStockActual() : 0;
         if (actual < cantidad) {
@@ -264,8 +329,6 @@ public class InventarioPadreHijoService {
         item.setStockActual(actual - cantidad);
         inventarioSalaOperacionesRepository.save(item);
 
-        Medicamento parent = medicamentoRepository.findByIdAndClinica_Id(parentMedicamentoId, clinicaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el medicamento padre."));
         int parentStock = parent.getStockActual() != null ? parent.getStockActual() : 0;
         parent.setStockActual(parentStock + cantidad);
         medicamentoRepository.save(parent);

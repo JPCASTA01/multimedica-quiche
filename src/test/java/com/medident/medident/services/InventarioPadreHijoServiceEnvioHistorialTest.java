@@ -15,6 +15,8 @@ import com.medident.medident.repositories.InventarioSalaOperacionesRepository;
 import com.medident.medident.repositories.MedicamentoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 import java.util.Optional;
@@ -164,6 +166,60 @@ class InventarioPadreHijoServiceEnvioHistorialTest {
                 .asegurarVinculo(8L, 55L, TipoInventarioFisicoHijo.CARRITO_ROJO);
         verify(inventarioFisicoHijoService, never())
                 .asegurarVinculo(8L, 55L, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO);
+    }
+
+    @ParameterizedTest
+    @EnumSource(HistorialEnvioInventarioDestino.class)
+    void devolucionSinHistorialCubreLosCuatroInventarios(HistorialEnvioInventarioDestino destino) {
+        Clinica clinica = clinica(8L);
+        Medicamento parent = medicamentoInterna(55L, clinica, "Medicamento", "Unidad", 6);
+        when(medicamentoRepository.findByIdAndClinica_Id(55L, 8L)).thenReturn(Optional.of(parent));
+        when(medicamentoRepository.findForUpdateByIdAndClinicaId(55L, 8L)).thenReturn(Optional.of(parent));
+
+        if (destino == HistorialEnvioInventarioDestino.ENFERMERIA) {
+            Medicamento child = medicamentoInterna(155L, clinica, "Medicamento", "Unidad", 4);
+            child.setTipoFarmacia(TipoFarmacia.ENFERMERIA);
+            InventarioEnfermeriaItem item = new InventarioEnfermeriaItem(child, 4);
+            item.setParentMedicamentoId(55L);
+            when(inventarioEnfermeriaItemRepository.findForUpdateByParentMedicamentoIdAndClinicaId(55L, 8L))
+                    .thenReturn(Optional.of(item));
+        } else if (destino == HistorialEnvioInventarioDestino.SALA_OPERACIONES) {
+            InventarioSalaOperaciones item = new InventarioSalaOperaciones();
+            item.setParentMedicamentoId(55L);
+            item.setStockActual(4);
+            when(inventarioSalaOperacionesRepository.findForUpdateByParentMedicamentoIdAndClinicaId(55L, 8L))
+                    .thenReturn(Optional.of(item));
+        }
+
+        service.validarDevolucionDesdeDestino(8L, 55L, 3, destino);
+        service.devolverHaciaInternaSinHistorial(8L, 55L, 3, destino);
+
+        switch (destino) {
+            case ENFERMERIA -> {
+                InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository
+                        .findForUpdateByParentMedicamentoIdAndClinicaId(55L, 8L).orElseThrow();
+                assertThat(item.getStockEnfermeria()).isEqualTo(1);
+                assertThat(parent.getStockActual()).isEqualTo(9);
+            }
+            case SALA_OPERACIONES -> {
+                InventarioSalaOperaciones item = inventarioSalaOperacionesRepository
+                        .findForUpdateByParentMedicamentoIdAndClinicaId(55L, 8L).orElseThrow();
+                assertThat(item.getStockActual()).isEqualTo(1);
+                assertThat(parent.getStockActual()).isEqualTo(9);
+            }
+            case USO_PACIENTE_INTERNO -> {
+                verify(inventarioFisicoHijoService).validarDevolucionAFarmaciaGeneral(
+                        8L, 55L, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, 3);
+                verify(inventarioFisicoHijoService).devolverAFarmaciaGeneral(
+                        8L, 55L, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO, 3);
+            }
+            case CARRITO_ROJO -> {
+                verify(inventarioFisicoHijoService).validarDevolucionAFarmaciaGeneral(
+                        8L, 55L, TipoInventarioFisicoHijo.CARRITO_ROJO, 3);
+                verify(inventarioFisicoHijoService).devolverAFarmaciaGeneral(
+                        8L, 55L, TipoInventarioFisicoHijo.CARRITO_ROJO, 3);
+            }
+        }
     }
 
     private Medicamento medicamentoInterna(Long id, Clinica clinica, String nombre, String presentacion, int stockActual) {

@@ -105,6 +105,38 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
                                           @Param("q") String q,
                                           Pageable pageable);
 
+    @Query(value = """
+            select ie
+            from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            where m.clinica.id = :clinicaId
+              and m.activo = true
+              and coalesce(ie.stockEnfermeria, 0) > 0
+              and (
+                    :q = ''
+                 or lower(m.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            order by m.nombre asc, ie.id asc
+            """,
+            countQuery = """
+            select count(ie)
+            from InventarioEnfermeriaItem ie
+            join ie.medicamento m
+            where m.clinica.id = :clinicaId
+              and m.activo = true
+              and coalesce(ie.stockEnfermeria, 0) > 0
+              and (
+                    :q = ''
+                 or lower(m.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            """)
+    List<InventarioEnfermeriaItem> buscarDisponiblesParaCuenta(
+            @Param("clinicaId") Long clinicaId,
+            @Param("q") String q,
+            Pageable pageable);
+
     boolean existsByMedicamento_IdAndMedicamento_Clinica_Id(Long medicamentoId, Long clinicaId);
 
     Optional<InventarioEnfermeriaItem> findByMedicamento_Id(Long medicamentoId);
@@ -114,6 +146,17 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
     Optional<InventarioEnfermeriaItem> findForUpdateByMedicamentoId(@Param("medicamentoId") Long medicamentoId);
 
     Optional<InventarioEnfermeriaItem> findByParentMedicamentoIdAndMedicamento_Clinica_Id(Long parentMedicamentoId, Long clinicaId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select ie from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            where ie.parentMedicamentoId = :parentMedicamentoId
+              and m.clinica.id = :clinicaId
+            """)
+    Optional<InventarioEnfermeriaItem> findForUpdateByParentMedicamentoIdAndClinicaId(
+            @Param("parentMedicamentoId") Long parentMedicamentoId,
+            @Param("clinicaId") Long clinicaId);
 
     @Query("""
             select distinct ie.parentMedicamentoId

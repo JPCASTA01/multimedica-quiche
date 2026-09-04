@@ -145,6 +145,99 @@ class InventarioRequerimientoConcurrencyTest {
     }
 
     @Test
+    void editarYEliminarRequerimientoMantieneConservacionDeStock() {
+        var requerimiento = requerimientoService.crear(
+                clinicaId,
+                HistorialEnvioInventarioDestino.USO_PACIENTE_INTERNO,
+                "Encargado",
+                List.of(parentId),
+                List.of(4),
+                UUID.randomUUID().toString(),
+                usuario()
+        );
+
+        requerimientoService.editar(
+                clinicaId, requerimiento.getId(), List.of(parentId), List.of(7), usuario());
+        assertStocks(3, 7, 10);
+
+        requerimientoService.editar(
+                clinicaId, requerimiento.getId(), List.of(parentId), List.of(2), usuario());
+        assertStocks(8, 2, 10);
+
+        var resultado = requerimientoService.editar(
+                clinicaId, requerimiento.getId(), null, null, usuario());
+
+        assertThat(resultado.eliminado()).isTrue();
+        assertStocks(10, 0, 10);
+        assertThat(requerimientoRepository.findById(requerimiento.getId())).isEmpty();
+    }
+
+    @Test
+    void stockConsumidoEnDestinoBloqueaEliminacionSinAlterarRequerimiento() {
+        var requerimiento = requerimientoService.crear(
+                clinicaId,
+                HistorialEnvioInventarioDestino.USO_PACIENTE_INTERNO,
+                "Encargado",
+                List.of(parentId),
+                List.of(4),
+                UUID.randomUUID().toString(),
+                usuario()
+        );
+        InventarioFisicoHijoItem hijo = itemRepository
+                .findByParentMedicamento_IdAndClinica_IdAndTipo(
+                        parentId, clinicaId, TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO)
+                .orElseThrow();
+        hijo.setStockActual(1);
+        itemRepository.saveAndFlush(hijo);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> requerimientoService.eliminar(clinicaId, requerimiento.getId(), usuario()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Medicamento concurrente")
+                .hasMessageContaining("disponible: 1");
+
+        assertStocks(6, 1, 7);
+        assertThat(requerimientoRepository.findById(requerimiento.getId())).isPresent();
+        assertThat(requerimientoRepository.findById(requerimiento.getId()).orElseThrow().getCantidadTotal())
+                .isEqualTo(4);
+    }
+
+    @Test
+    void dosEdicionesConElMismoEstadoFinalNoDuplicanMovimientos() throws Exception {
+        var requerimiento = requerimientoService.crear(
+                clinicaId,
+                HistorialEnvioInventarioDestino.USO_PACIENTE_INTERNO,
+                "Encargado",
+                List.of(parentId),
+                List.of(2),
+                UUID.randomUUID().toString(),
+                usuario()
+        );
+
+        CountDownLatch inicio = new CountDownLatch(1);
+        Callable<Boolean> editarASeis = () -> {
+            if (!inicio.await(5, TimeUnit.SECONDS)) return false;
+            requerimientoService.editar(
+                    clinicaId, requerimiento.getId(), List.of(parentId), List.of(6), usuario());
+            return true;
+        };
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> primero = executor.submit(editarASeis);
+            Future<Boolean> segundo = executor.submit(editarASeis);
+            inicio.countDown();
+            assertThat(primero.get(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(segundo.get(10, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertStocks(4, 6, 10);
+        assertThat(requerimientoRepository.findById(requerimiento.getId()).orElseThrow().getCantidadTotal())
+                .isEqualTo(6);
+    }
+
+    @Test
     void numeracionEsGlobalYElResumenQuedaAisladoPorClinica() {
         var primero = requerimientoService.crear(
                 clinicaId,
@@ -202,5 +295,19 @@ class InventarioRequerimientoConcurrencyTest {
         usuario.setClinica(clinica);
         usuario.setRol("ADMIN");
         return usuario;
+    }
+
+    private void assertStocks(int parentEsperado, int hijoEsperado, int totalEsperado) {
+        Medicamento parentActual = medicamentoRepository.findById(parentId).orElseThrow();
+        InventarioFisicoHijoItem hijoActual = itemRepository
+                .findByParentMedicamento_IdAndClinica_IdAndTipo(
+                        parentId,
+                        clinicaId,
+                        TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO
+                )
+                .orElseThrow();
+        assertThat(parentActual.getStockActual()).isEqualTo(parentEsperado);
+        assertThat(hijoActual.getStockActual()).isEqualTo(hijoEsperado);
+        assertThat(parentActual.getStockActual() + hijoActual.getStockActual()).isEqualTo(totalEsperado);
     }
 }

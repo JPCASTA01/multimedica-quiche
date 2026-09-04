@@ -121,6 +121,56 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
                                                                  @Param("q") String q,
                                                                  Pageable pageable);
 
+    @Query(value = """
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m
+                where m.clinica.id = :clinicaId
+                  and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+              and i.activo = true
+              and coalesce(i.stockActual, 0) > 0
+              and (
+                    :q = ''
+                 or lower(i.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            order by i.nombre asc, i.id asc
+            """,
+            countQuery = """
+            select count(i) from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m
+                where m.clinica.id = :clinicaId
+                  and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+              and i.activo = true
+              and coalesce(i.stockActual, 0) > 0
+              and (
+                    :q = ''
+                 or lower(i.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            """)
+    List<InventarioSalaOperaciones> buscarDisponiblesParaCuenta(
+            @Param("clinicaId") Long clinicaId,
+            @Param("q") String q,
+            Pageable pageable);
+
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m
+                where m.clinica.id = :clinicaId
+                  and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+              and i.activo = true
+              and coalesce(i.stockActual, 0) <= coalesce(i.stockMinimo, 0)
+              and coalesce(i.stockMinimo, 0) > 0
+            order by coalesce(i.stockActual, 0) asc, i.nombre asc
+            """)
+    List<InventarioSalaOperaciones> findAlertasStockActivas(@Param("clinicaId") Long clinicaId);
+
     @Query("""
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId = :parentMedicamentoId
@@ -130,6 +180,18 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             """)
     Optional<InventarioSalaOperaciones> findByParentMedicamentoIdAndClinicaId(@Param("parentMedicamentoId") Long parentMedicamentoId,
                                                                                @Param("clinicaId") Long clinicaId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select i from InventarioSalaOperaciones i
+            where i.parentMedicamentoId = :parentMedicamentoId
+              and i.parentMedicamentoId in (
+                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+              )
+            """)
+    Optional<InventarioSalaOperaciones> findForUpdateByParentMedicamentoIdAndClinicaId(
+            @Param("parentMedicamentoId") Long parentMedicamentoId,
+            @Param("clinicaId") Long clinicaId);
 
     @Query("""
             select distinct i.parentMedicamentoId

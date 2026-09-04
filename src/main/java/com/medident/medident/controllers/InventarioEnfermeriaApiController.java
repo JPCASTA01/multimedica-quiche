@@ -9,6 +9,7 @@ import com.medident.medident.repositories.MedicamentoRepository;
 import com.medident.medident.repositories.UsuarioRepository;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,8 +35,20 @@ public class InventarioEnfermeriaApiController {
     }
 
     @GetMapping("/inventario")
-    public List<InventarioEnfermeriaDto> inventario(@AuthenticationPrincipal UserDetails userDetails) {
+    public List<?> inventario(
+            @RequestParam(value = "q", required = false, defaultValue = "") String q,
+            @RequestParam(value = "limit", required = false) Integer limit,
+            @AuthenticationPrincipal UserDetails userDetails) {
         Long clinicaId = obtenerClinicaId(userDetails);
+        if (limit != null) {
+            int limite = Math.max(1, Math.min(limit, 15));
+            String query = q == null ? "" : q.trim();
+            return inventarioEnfermeriaItemRepository
+                    .buscarDisponiblesParaCuenta(clinicaId, query, PageRequest.of(0, limite))
+                    .stream()
+                    .map(InventarioEnfermeriaPickerDto::from)
+                    .toList();
+        }
         return inventarioEnfermeriaItemRepository.findAllConMedicamento(clinicaId)
                 .stream()
                 .map(InventarioEnfermeriaDto::from)
@@ -101,6 +114,26 @@ public class InventarioEnfermeriaApiController {
             dto.proveedor = m.getProveedor() != null ? m.getProveedor().getNombre() : null;
             dto.precioVenta = m.getPrecioVenta();
             return dto;
+        }
+
+    }
+
+    public record InventarioEnfermeriaPickerDto(
+            Long medicamentoId,
+            String nombre,
+            String presentacion,
+            Integer stockActual,
+            BigDecimal precioVenta
+    ) {
+        public static InventarioEnfermeriaPickerDto from(InventarioEnfermeriaItem item) {
+            Medicamento m = item.getMedicamento();
+            return new InventarioEnfermeriaPickerDto(
+                    m.getId(),
+                    m.getNombre(),
+                    m.getPresentacion(),
+                    item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0,
+                    m.getPrecioVenta()
+            );
         }
     }
 

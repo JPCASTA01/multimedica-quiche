@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface InsumoRepository extends JpaRepository<Insumo, Long> {
 
@@ -35,6 +36,31 @@ public interface InsumoRepository extends JpaRepository<Insumo, Long> {
     Page<Insumo> buscar(@Param("clinicaId") Long clinicaId,
                         @Param("q") String q,
                         Pageable pageable);
+
+    @Query(value = """
+            select i from Insumo i
+            where i.clinica.id = :clinicaId
+              and i.activo = true
+              and (
+                    lower(coalesce(i.titulo, '')) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.descripcion, '')) like lower(concat('%', :q, '%'))
+              )
+            order by lower(coalesce(i.titulo, '')) asc, i.id asc
+            """,
+            countQuery = """
+            select count(i) from Insumo i
+            where i.clinica.id = :clinicaId
+              and i.activo = true
+              and (
+                    lower(coalesce(i.titulo, '')) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.descripcion, '')) like lower(concat('%', :q, '%'))
+              )
+            """)
+    List<Insumo> buscarActivos(@Param("clinicaId") Long clinicaId,
+                               @Param("q") String q,
+                               Pageable pageable);
+
+    List<Insumo> findByClinica_IdAndActivoTrueAndIdIn(Long clinicaId, Collection<Long> ids);
     List<Insumo> findByClinica_IdAndActivoTrueOrderByTituloAsc(Long clinicaId);
     List<Insumo> findByActivoTrueOrderByTituloAsc();
 

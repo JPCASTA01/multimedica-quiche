@@ -177,6 +177,7 @@ public class MedicamentoController {
     public String historialInterna(org.springframework.ui.Model model,
                                    @AuthenticationPrincipal UserDetails userDetails) {
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         List<HistorialEnvioView> historial = new ArrayList<>();
         for (HistorialEnvioInventario envio : inventarioPadreHijoService.listarHistorialEnvios(clinicaId)) {
             historial.add(HistorialEnvioView.desdeEnvio(envio));
@@ -189,6 +190,7 @@ public class MedicamentoController {
                 .thenComparing(HistorialEnvioView::ordenId)
                 .reversed());
         model.addAttribute("historialEnvios", historial);
+        model.addAttribute("esAdmin", usuario != null && usuario.esAdmin());
         model.addAttribute("pageTitle", "Historial de envios");
         return "medicamentos/interna-historial";
     }
@@ -246,6 +248,69 @@ public class MedicamentoController {
             @AuthenticationPrincipal UserDetails userDetails) {
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
         return ResponseEntity.of(inventarioRequerimientoService.obtenerResumen(clinicaId, numero));
+    }
+
+    @PostMapping("/interna/requerimientos/{numero}/editar")
+    public String editarRequerimiento(
+            @PathVariable Long numero,
+            @RequestParam(name = "medicamentoIds", required = false) List<Long> medicamentoIds,
+            @RequestParam(name = "cantidades", required = false) List<Integer> cantidades,
+            @AuthenticationPrincipal UserDetails userDetails,
+            RedirectAttributes ra) {
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        try {
+            InventarioRequerimientoService.ResultadoActualizacion resultado =
+                    inventarioRequerimientoService.editar(
+                            clinicaId, numero, medicamentoIds, cantidades, usuario);
+            if (resultado.eliminado()) {
+                ra.addFlashAttribute(
+                        "msgOk",
+                        "Requerimiento #" + numero + " eliminado y artículos devueltos a Farmacia General."
+                );
+            } else {
+                ra.addFlashAttribute(
+                        "msgOk",
+                        "Requerimiento #" + numero + " actualizado correctamente."
+                );
+            }
+            log.info("Requerimiento actualizado. Numero={}, ClinicaId={}, Usuario={}, Eliminado={}, Total={}",
+                    numero,
+                    clinicaId,
+                    usuario != null ? usuario.getUsername() : "-",
+                    resultado.eliminado(),
+                    resultado.cantidadTotal());
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("msgError", e.getMessage());
+        } catch (Exception e) {
+            log.error("Error editando requerimiento. Numero={}, ClinicaId={}", numero, clinicaId, e);
+            ra.addFlashAttribute("msgError", "No se pudo actualizar el requerimiento.");
+        }
+        return "redirect:/medicamentos/interna/historial";
+    }
+
+    @PostMapping("/interna/requerimientos/{numero}/eliminar")
+    public String eliminarRequerimiento(
+            @PathVariable Long numero,
+            @AuthenticationPrincipal UserDetails userDetails,
+            RedirectAttributes ra) {
+        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
+        Usuario usuario = obtenerUsuarioAutenticado(userDetails);
+        try {
+            inventarioRequerimientoService.eliminar(clinicaId, numero, usuario);
+            ra.addFlashAttribute(
+                    "msgOk",
+                    "Requerimiento #" + numero + " eliminado y artículos devueltos a Farmacia General."
+            );
+            log.info("Requerimiento eliminado. Numero={}, ClinicaId={}, Usuario={}",
+                    numero, clinicaId, usuario != null ? usuario.getUsername() : "-");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("msgError", e.getMessage());
+        } catch (Exception e) {
+            log.error("Error eliminando requerimiento. Numero={}, ClinicaId={}", numero, clinicaId, e);
+            ra.addFlashAttribute("msgError", "No se pudo eliminar el requerimiento.");
+        }
+        return "redirect:/medicamentos/interna/historial";
     }
 
     @PostMapping("/{id}/agregar-stock")

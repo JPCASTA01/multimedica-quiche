@@ -33,12 +33,13 @@ public class LaboratorioApiController {
 
     @GetMapping
     public List<LaboratorioDto> listar(@RequestParam(value = "q", required = false) String q,
+                                       @RequestParam(value = "limit", required = false, defaultValue = "10") Integer limit,
                                        @AuthenticationPrincipal UserDetails userDetails) {
         Usuario u = usuario(userDetails);
         Long clinicaId = clinicaId(u);
         String query = q == null ? "" : q.trim();
 
-        List<Laboratorio> items = laboratorioService.buscar(clinicaId, query, 10);
+        List<Laboratorio> items = laboratorioService.buscar(clinicaId, query, limitar(limit, 10));
 
         return items.stream()
                 .map(LaboratorioDto::from)
@@ -205,5 +206,10 @@ public class LaboratorioApiController {
         }
         String v = value.trim();
         return v.isEmpty() ? null : v;
+    }
+
+    private int limitar(Integer solicitado, int maximo) {
+        if (solicitado == null) return maximo;
+        return Math.max(1, Math.min(solicitado, maximo));
     }
 }

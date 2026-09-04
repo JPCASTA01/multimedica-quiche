@@ -28,6 +28,8 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -61,6 +63,15 @@ class SecurityConfigApiAuthorizationTest {
     void setUp() {
         when(usuarioRepository.findByUsername(anyString())).thenReturn(Optional.empty());
         when(apiRateLimitService.permitido(any(), any())).thenReturn(true);
+    }
+
+    @Test
+    void sondeoWordpressResponde404AntesDeCsrfSinAuditoriaPersistente() throws Exception {
+        mockMvc.perform(post("/blog/wordpress/wp-json/batch/v1"))
+                .andExpect(status().isNotFound());
+
+        verify(registroActividadService, never())
+                .registrarAccesoDenegado(any(), anyString(), anyString());
     }
 
     @Test

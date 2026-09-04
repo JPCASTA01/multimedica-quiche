@@ -2247,7 +2247,8 @@
                 </th:block>
                 <div class="gm-dialog-actions">
                     <button class="btn btn-outline" type="button" data-item-duplicate-close>Cancelar</button>
-                    <button class="btn btn-primary" type="submit">Si, sumar cantidad</button>
+                    <button class="btn btn-primary" type="submit"
+                            th:text="${duplicateItemConfirmLabel != null ? duplicateItemConfirmLabel : 'Sí, sumar cantidad'}">Sí, sumar cantidad</button>
                 </div>
             </form>
         </div>
@@ -2536,8 +2537,8 @@
             });
             }
 
-                async function fetchJsonSafe(url) {
-                const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                async function fetchJsonSafe(url, signal) {
+                const resp = await fetch(url, { headers: { 'Accept': 'application/json' }, signal });
                 if (!resp.ok) return [];
                 const ct = (resp.headers.get('content-type') || '').toLowerCase();
                 if (!ct.includes('application/json')) return [];
@@ -2565,11 +2566,12 @@
             }));
             }
 
-            async function preloadTop(fetcher, normalizer, limit = 10) {
+            async function preloadTop(fetcher, normalizer, limit = 10, signal) {
                 try {
-                    const raw = await fetcher('');
+                    const raw = await fetcher('', signal);
                     return normalizer(raw).slice(0, limit);
                 } catch (e) {
+                    if (e && e.name === 'AbortError') throw e;
                     return [];
                 }
             }
@@ -2580,33 +2582,40 @@
                 const insumoInput = document.getElementById('gmInsumoBuscar');
                 const insumoScroll = document.getElementById('gmInsumosScroll');
                 let insumoTimer = null;
+                let insumoAbortController = null;
+                let insumoLastQuery = null;
 
-                async function fetchInsumosRaw(q) {
-                return await fetchJsonSafe('/api/insumos?q=' + encodeURIComponent(q || ''));
+                async function fetchInsumosRaw(q, signal) {
+                return await fetchJsonSafe('/api/insumos?q=' + encodeURIComponent(q || '') + '&limit=15', signal);
             }
 
                 async function loadInsumos(q) {
                 if (!insumoScroll) return;
+                const query = String(q || '').trim();
+                if (query === insumoLastQuery) return;
+                if (insumoAbortController) insumoAbortController.abort();
+                insumoAbortController = new AbortController();
+                const signal = insumoAbortController.signal;
                 insumoScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">Cargando insumos...</div>';
 
                 try {
                 let items;
 
-                if (!q || !q.trim()) {
-                items = await preloadTop(fetchInsumosRaw, normalizeInsumos, INSUMOS_VISIBLE_LIMIT);
+                if (!query) {
+                items = await preloadTop(fetchInsumosRaw, normalizeInsumos, INSUMOS_VISIBLE_LIMIT, signal);
             } else {
-                items = normalizeInsumos(await fetchInsumosRaw(q));
+                items = normalizeInsumos(await fetchInsumosRaw(query, signal));
             }
 
+                insumoLastQuery = query;
                 renderSelectableList(insumoScroll, items, 'insumoIds', 'No se encontraron insumos.', INSUMOS_VISIBLE_LIMIT);
             } catch (e) {
+                if (e && e.name === 'AbortError') return;
                 insumoScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">Error consultando insumos.</div>';
             }
             }
 
                 if (insumoInput && insumoScroll) {
-                loadInsumos('');
-
                 insumoInput.addEventListener('input', () => {
                 if (insumoTimer) clearTimeout(insumoTimer);
                 insumoTimer = setTimeout(() => loadInsumos((insumoInput.value || '').trim()), 180);
@@ -2625,33 +2634,40 @@
                 const labInput = document.getElementById('gmLaboratorioBuscar');
                 const labScroll = document.getElementById('gmLaboratoriosScroll');
                 let labTimer = null;
+                let labAbortController = null;
+                let labLastQuery = null;
 
-                async function fetchLaboratoriosRaw(q) {
-                return await fetchJsonSafe('/api/laboratorios?q=' + encodeURIComponent(q || ''));
+                async function fetchLaboratoriosRaw(q, signal) {
+                return await fetchJsonSafe('/api/laboratorios?q=' + encodeURIComponent(q || '') + '&limit=10', signal);
             }
 
                 async function loadLaboratorios(q) {
                 if (!labScroll) return;
+                const query = String(q || '').trim();
+                if (query === labLastQuery) return;
+                if (labAbortController) labAbortController.abort();
+                labAbortController = new AbortController();
+                const signal = labAbortController.signal;
                 labScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">Cargando laboratorios...</div>';
 
                 try {
                 let items;
 
-                if (!q || !q.trim()) {
-                items = await preloadTop(fetchLaboratoriosRaw, normalizeLaboratorios, 10);
+                if (!query) {
+                items = await preloadTop(fetchLaboratoriosRaw, normalizeLaboratorios, 10, signal);
             } else {
-                items = normalizeLaboratorios(await fetchLaboratoriosRaw(q));
+                items = normalizeLaboratorios(await fetchLaboratoriosRaw(query, signal));
             }
 
+                labLastQuery = query;
                 renderSelectableList(labScroll, items, 'laboratorioIds', 'No se encontraron laboratorios.', 10);
             } catch (e) {
+                if (e && e.name === 'AbortError') return;
                 labScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">Error consultando laboratorios.</div>';
             }
             }
 
                 if (labInput && labScroll) {
-                loadLaboratorios('');
-
                 labInput.addEventListener('input', () => {
                 if (labTimer) clearTimeout(labTimer);
                 labTimer = setTimeout(() => loadLaboratorios((labInput.value || '').trim()), 180);
@@ -2670,9 +2686,9 @@
             const INVENTARIO_CONFIG = {
                 INTERNA: {
                     label: 'Farmacia General',
-                    fetcher: async (q) => {
-                        const resp = await fetch('/api/farmacia-interna/medicamentos?q=' + encodeURIComponent(q || ''), {
-                            headers: { 'Accept': 'application/json' }
+                    fetcher: async (q, signal) => {
+                        const resp = await fetch('/api/farmacia-interna/medicamentos?q=' + encodeURIComponent(q || '') + '&limit=15', {
+                            headers: { 'Accept': 'application/json' }, signal
                         });
                         if (!resp.ok) return [];
                         const data = await resp.json();
@@ -2688,9 +2704,9 @@
                 },
                 ENFERMERIA: {
                     label: 'Enfermería',
-                    fetcher: async (q) => {
-                        const resp = await fetch('/api/enfermeria/inventario', {
-                            headers: { 'Accept': 'application/json' }
+                    fetcher: async (q, signal) => {
+                        const resp = await fetch('/api/enfermeria/inventario?q=' + encodeURIComponent(q || '') + '&limit=15', {
+                            headers: { 'Accept': 'application/json' }, signal
                         });
                         if (!resp.ok) return [];
                         const data = await resp.json();
@@ -2714,9 +2730,9 @@
                 },
                 EXTERNA: {
                     label: 'Farmacia al público',
-                    fetcher: async (q) => {
-                        const resp = await fetch('/api/emergencia/farmacia-externa/buscar?q=' + encodeURIComponent(q || ''), {
-                            headers: { 'Accept': 'application/json' }
+                    fetcher: async (q, signal) => {
+                        const resp = await fetch('/api/emergencia/farmacia-externa/buscar?q=' + encodeURIComponent(q || '') + '&limit=15', {
+                            headers: { 'Accept': 'application/json' }, signal
                         });
                         if (!resp.ok) return [];
                         const data = await resp.json();
@@ -2732,9 +2748,9 @@
                 },
                 SALA_OPERACIONES: {
                     label: 'Sala de operaciones',
-                    fetcher: async (q) => {
-                        const resp = await fetch('/api/inventario-sala-operaciones?q=' + encodeURIComponent(q || ''), {
-                            headers: { 'Accept': 'application/json' }
+                    fetcher: async (q, signal) => {
+                        const resp = await fetch('/api/inventario-sala-operaciones?q=' + encodeURIComponent(q || '') + '&limit=15', {
+                            headers: { 'Accept': 'application/json' }, signal
                         });
                         if (!resp.ok) return [];
                         const data = await resp.json();
@@ -2750,16 +2766,18 @@
                 },
                 USO_PACIENTE_INTERNO: {
                     label: 'Uso de Paciente Interno',
-                    fetcher: async (q) => fetchInventarioFisicoHijo('/api/inventario-uso-paciente-interno', 'USO_PACIENTE_INTERNO', q)
+                    fetcher: async (q, signal) => fetchInventarioFisicoHijo('/api/inventario-uso-paciente-interno', 'USO_PACIENTE_INTERNO', q, signal)
                 },
                 CARRITO_ROJO: {
                     label: 'Carrito Rojo',
-                    fetcher: async (q) => fetchInventarioFisicoHijo('/api/inventario-carrito-rojo', 'CARRITO_ROJO', q)
+                    fetcher: async (q, signal) => fetchInventarioFisicoHijo('/api/inventario-carrito-rojo', 'CARRITO_ROJO', q, signal)
                 }
             };
 
-            async function fetchInventarioFisicoHijo(endpoint, origen, q) {
-                const resp = await fetch(endpoint + '?q=' + encodeURIComponent(q || ''), { headers: { 'Accept': 'application/json' } });
+            async function fetchInventarioFisicoHijo(endpoint, origen, q, signal) {
+                const resp = await fetch(endpoint + '?q=' + encodeURIComponent(q || '') + '&limit=15', {
+                    headers: { 'Accept': 'application/json' }, signal
+                });
                 if (!resp.ok) return [];
                 const data = await resp.json();
                 return (Array.isArray(data) ? data : []).map(it => ({
@@ -2786,6 +2804,8 @@
                 let timer = null;
                 let selectedId = null;
                 let cacheItems = [];
+                let activeSearchController = null;
+                const searchCache = new Map();
 
                 const empty = (msg) => {
                     scroll.innerHTML = '<div class="gm-muted" style="padding:12px;">' + msg + '</div>';
@@ -2857,28 +2877,32 @@
                         return;
                     }
 
-                    const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
-                        const t = window.setTimeout(() => reject(new Error('timeout')), ms);
-                        Promise.resolve(promise)
-                            .then((value) => {
-                                window.clearTimeout(t);
-                                resolve(value);
-                            })
-                            .catch((error) => {
-                                window.clearTimeout(t);
-                                reject(error);
-                            });
-                    });
+                    const normalizedQuery = String(query || '').trim().toLowerCase();
+                    const cacheKey = origen + '|' + normalizedQuery;
+                    if (searchCache.has(cacheKey)) {
+                        cacheItems = searchCache.get(cacheKey);
+                        render(cacheItems, isTop);
+                        return;
+                    }
 
+                    if (activeSearchController) activeSearchController.abort();
+                    activeSearchController = new AbortController();
+                    const controller = activeSearchController;
                     empty(isTop ? 'Cargando items...' : 'Buscando...');
+                    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
                     try {
-                        const items = await withTimeout(config.fetcher(query || ''), 10000);
+                        const items = await config.fetcher(normalizedQuery, controller.signal);
                         cacheItems = (items || []).filter(it => Number(it.stockActual || 0) > 0);
+                        searchCache.set(cacheKey, cacheItems);
                         render(cacheItems, isTop);
                     } catch (error) {
+                        if (error && error.name === 'AbortError') return;
                         console.error('Error cargando items de farmacia GM:', origen, error);
                         cacheItems = [];
                         empty('No se pudieron cargar los items.');
+                    } finally {
+                        window.clearTimeout(timeoutId);
+                        if (activeSearchController === controller) activeSearchController = null;
                     }
                 };
 
@@ -2916,6 +2940,7 @@
                     const q = (input.value || '').trim();
                     clearSelection(false);
                     if (timer) clearTimeout(timer);
+                    if (activeSearchController) activeSearchController.abort();
                     timer = setTimeout(() => {
                         if (!q) {
                             search('', true).catch(() => empty('No se pudieron cargar los items.'));

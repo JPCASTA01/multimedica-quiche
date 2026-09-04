@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,16 +37,46 @@ public class InventarioSalaOperacionesApiController {
     }
 
     @GetMapping
-    public List<InventarioSalaOperaciones> listar(
+    public List<?> listar(
             @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "limit", required = false) Integer limit,
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         Long clinicaId = obtenerClinicaId(userDetails);
+        if (limit != null) {
+            int limite = Math.max(1, Math.min(limit, 15));
+            String query = q == null ? "" : q.trim();
+            return inventarioSalaOperacionesRepository
+                    .buscarDisponiblesParaCuenta(clinicaId, query, PageRequest.of(0, limite))
+                    .stream()
+                    .map(InventarioSalaPickerDto::from)
+                    .toList();
+        }
         if (q != null && !q.trim().isEmpty()) {
             return inventarioSalaOperacionesRepository.buscarEnInventarioPorClinica(clinicaId, q.trim());
         }
 
         return inventarioSalaOperacionesRepository.findAllByClinicaId(clinicaId);
+    }
+
+    public record InventarioSalaPickerDto(
+            Long id,
+            String nombre,
+            String presentacion,
+            Integer stockActual,
+            BigDecimal precioVenta,
+            BigDecimal costo
+    ) {
+        static InventarioSalaPickerDto from(InventarioSalaOperaciones item) {
+            return new InventarioSalaPickerDto(
+                    item.getId(),
+                    item.getNombre(),
+                    item.getPresentacion(),
+                    item.getStockActual() != null ? item.getStockActual() : 0,
+                    item.getPrecioVenta() != null ? item.getPrecioVenta() : BigDecimal.ZERO,
+                    item.getCosto() != null ? item.getCosto() : BigDecimal.ZERO
+            );
+        }
     }
 
     @GetMapping("/{id}")

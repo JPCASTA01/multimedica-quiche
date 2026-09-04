@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface LaboratorioRepository extends JpaRepository<Laboratorio, Long> {
 
@@ -89,6 +90,37 @@ public interface LaboratorioRepository extends JpaRepository<Laboratorio, Long> 
     Page<Laboratorio> buscarEnLaboratorios(@Param("clinicaId") Long clinicaId,
                                            @Param("q") String q,
                                            Pageable pageable);
+
+    @Query(value = """
+           select l
+           from Laboratorio l
+           where l.clinica.id = :clinicaId
+             and l.activo = true
+             and (
+                  lower(coalesce(l.nombre, '')) like lower(concat('%', :q, '%'))
+                  or lower(coalesce(l.descripcion, '')) like lower(concat('%', :q, '%'))
+                  or lower(coalesce(l.categoria, '')) like lower(concat('%', :q, '%'))
+             )
+           order by lower(coalesce(l.categoria, '')) asc,
+                    lower(coalesce(l.nombre, '')) asc,
+                    l.id asc
+           """,
+           countQuery = """
+           select count(l)
+           from Laboratorio l
+           where l.clinica.id = :clinicaId
+             and l.activo = true
+             and (
+                  lower(coalesce(l.nombre, '')) like lower(concat('%', :q, '%'))
+                  or lower(coalesce(l.descripcion, '')) like lower(concat('%', :q, '%'))
+                  or lower(coalesce(l.categoria, '')) like lower(concat('%', :q, '%'))
+             )
+           """)
+    List<Laboratorio> buscarActivos(@Param("clinicaId") Long clinicaId,
+                                    @Param("q") String q,
+                                    Pageable pageable);
+
+    List<Laboratorio> findByClinica_IdAndActivoTrueAndIdIn(Long clinicaId, Collection<Long> ids);
 
     @Query("""
            select l

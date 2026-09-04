@@ -13,11 +13,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 
 @Service
@@ -138,14 +142,147 @@ public class InventarioRequerimientoService {
                 .map(this::construirResumen);
     }
 
+    @Transactional
+    public ResultadoActualizacion editar(Long clinicaId,
+                                          Long numero,
+                                          List<Long> medicamentoIds,
+                                          List<Integer> cantidades,
+                                          Usuario usuario) {
+        validarAdmin(clinicaId, usuario);
+        InventarioRequerimiento requerimiento = obtenerBloqueado(clinicaId, numero);
+        Map<Long, Integer> estadoFinal = consolidarLineasEdicion(medicamentoIds, cantidades);
+        return aplicarEstadoFinal(clinicaId, requerimiento, estadoFinal);
+    }
+
+    @Transactional
+    public void eliminar(Long clinicaId, Long numero, Usuario usuario) {
+        validarAdmin(clinicaId, usuario);
+        InventarioRequerimiento requerimiento = obtenerBloqueado(clinicaId, numero);
+        aplicarEstadoFinal(clinicaId, requerimiento, Map.of());
+    }
+
+    private InventarioRequerimiento obtenerBloqueado(Long clinicaId, Long numero) {
+        if (numero == null) {
+            throw new IllegalArgumentException("No se encontró el requerimiento solicitado.");
+        }
+        InventarioRequerimiento requerimiento = requerimientoRepository
+                .findForUpdateByIdAndClinicaId(numero, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el requerimiento solicitado."));
+        requerimiento.getItems().size();
+        return requerimiento;
+    }
+
+    private ResultadoActualizacion aplicarEstadoFinal(Long clinicaId,
+                                                       InventarioRequerimiento requerimiento,
+                                                       Map<Long, Integer> estadoFinal) {
+        Map<Long, InventarioRequerimientoItem> itemsActuales = new HashMap<>();
+        Map<Long, Integer> cantidadesActuales = new HashMap<>();
+        for (InventarioRequerimientoItem item : requerimiento.getItems()) {
+            itemsActuales.put(item.getMedicamentoPadreId(), item);
+            cantidadesActuales.put(item.getMedicamentoPadreId(), item.getCantidad());
+        }
+
+        Set<Long> medicamentosAfectados = new TreeSet<>();
+        medicamentosAfectados.addAll(cantidadesActuales.keySet());
+        medicamentosAfectados.addAll(estadoFinal.keySet());
+
+        Map<Long, Medicamento> medicamentosBloqueados = new HashMap<>();
+        for (Long medicamentoId : medicamentosAfectados) {
+            Medicamento medicamento = medicamentoRepository
+                    .findForUpdateByIdAndClinicaId(medicamentoId, clinicaId)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "No se encontró uno de los medicamentos en Farmacia General."));
+            if (medicamento.getTipoFarmacia() != TipoFarmacia.INTERNA) {
+                throw new IllegalArgumentException(
+                        "El medicamento '" + medicamento.getNombre() + "' no pertenece a Farmacia General.");
+            }
+            int cantidadActual = cantidadesActuales.getOrDefault(medicamentoId, 0);
+            int cantidadFinal = estadoFinal.getOrDefault(medicamentoId, 0);
+            int delta = cantidadFinal - cantidadActual;
+            if (delta > 0) {
+                int disponible = medicamento.getStockActual() != null ? medicamento.getStockActual() : 0;
+                if (disponible < delta) {
+                    throw new IllegalArgumentException(
+                            "Stock insuficiente en Farmacia General para '" + medicamento.getNombre()
+                                    + "'. Adicional requerido: " + delta + ", disponible: " + disponible + ".");
+                }
+            } else if (delta < 0) {
+                try {
+                    inventarioPadreHijoService.validarDevolucionDesdeDestino(
+                            clinicaId, medicamentoId, Math.abs(delta), requerimiento.getDestino());
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(
+                            "No se puede devolver '" + medicamento.getNombre() + "': " + e.getMessage());
+                }
+            }
+            medicamentosBloqueados.put(medicamentoId, medicamento);
+        }
+
+        for (Long medicamentoId : medicamentosAfectados) {
+            int cantidadActual = cantidadesActuales.getOrDefault(medicamentoId, 0);
+            int cantidadFinal = estadoFinal.getOrDefault(medicamentoId, 0);
+            int delta = cantidadFinal - cantidadActual;
+            if (delta > 0) {
+                inventarioPadreHijoService.moverDesdeInternaSinHistorial(
+                        clinicaId, medicamentoId, delta, requerimiento.getDestino());
+            } else if (delta < 0) {
+                inventarioPadreHijoService.devolverHaciaInternaSinHistorial(
+                        clinicaId, medicamentoId, Math.abs(delta), requerimiento.getDestino());
+            }
+        }
+
+        if (estadoFinal.isEmpty()) {
+            Long numero = requerimiento.getId();
+            requerimientoRepository.delete(requerimiento);
+            return new ResultadoActualizacion(numero, true, 0);
+        }
+
+        Iterator<InventarioRequerimientoItem> iterator = requerimiento.getItems().iterator();
+        while (iterator.hasNext()) {
+            InventarioRequerimientoItem item = iterator.next();
+            if (!estadoFinal.containsKey(item.getMedicamentoPadreId())) {
+                iterator.remove();
+            }
+        }
+
+        int total = 0;
+        for (Map.Entry<Long, Integer> linea : new TreeMap<>(estadoFinal).entrySet()) {
+            Long medicamentoId = linea.getKey();
+            Integer cantidad = linea.getValue();
+            Medicamento medicamento = medicamentosBloqueados.get(medicamentoId);
+            InventarioRequerimientoItem item = itemsActuales.get(medicamentoId);
+            if (item == null) {
+                item = new InventarioRequerimientoItem();
+                item.setMedicamentoPadreId(medicamentoId);
+                requerimiento.agregarItem(item);
+            }
+            item.setMedicamentoNombre(medicamento.getNombre());
+            item.setMedicamentoPresentacion(medicamento.getPresentacion());
+            item.setCantidad(cantidad);
+            total = sumarSeguro(total, cantidad);
+        }
+        requerimiento.setCantidadTotal(total);
+        requerimientoRepository.save(requerimiento);
+        return new ResultadoActualizacion(requerimiento.getId(), false, total);
+    }
+
     private ResumenRequerimiento construirResumen(InventarioRequerimiento requerimiento) {
         List<ResumenItem> items = requerimiento.getItems().stream()
-                .map(item -> new ResumenItem(
-                        item.getMedicamentoPadreId(),
-                        item.getMedicamentoNombre(),
-                        item.getMedicamentoPresentacion(),
-                        item.getCantidad()
-                ))
+                .map(item -> {
+                    int stockGeneral = medicamentoRepository
+                            .findByIdAndClinica_Id(item.getMedicamentoPadreId(), requerimiento.getClinica().getId())
+                            .map(m -> m.getStockActual() != null ? m.getStockActual() : 0)
+                            .orElse(0);
+                    long maximo = (long) stockGeneral + item.getCantidad();
+                    return new ResumenItem(
+                            item.getMedicamentoPadreId(),
+                            item.getMedicamentoNombre(),
+                            item.getMedicamentoPresentacion(),
+                            item.getCantidad(),
+                            stockGeneral,
+                            (int) Math.min(maximo, Integer.MAX_VALUE)
+                    );
+                })
                 .toList();
         return new ResumenRequerimiento(
                 requerimiento.getId(),
@@ -186,6 +323,15 @@ public class InventarioRequerimientoService {
         return consolidadas;
     }
 
+    private Map<Long, Integer> consolidarLineasEdicion(List<Long> medicamentoIds, List<Integer> cantidades) {
+        boolean idsVacios = medicamentoIds == null || medicamentoIds.isEmpty();
+        boolean cantidadesVacias = cantidades == null || cantidades.isEmpty();
+        if (idsVacios && cantidadesVacias) {
+            return Map.of();
+        }
+        return consolidarLineas(medicamentoIds, cantidades);
+    }
+
     private void validarUsuario(Long clinicaId, Usuario usuario) {
         if (clinicaId == null || usuario == null || usuario.getClinica() == null
                 || usuario.getClinica().getId() == null) {
@@ -196,6 +342,13 @@ public class InventarioRequerimientoService {
         }
         if (normalizarTexto(usuario.getUsername()) == null) {
             throw new IllegalArgumentException("No se encontró el usuario que envía el requerimiento.");
+        }
+    }
+
+    private void validarAdmin(Long clinicaId, Usuario usuario) {
+        validarUsuario(clinicaId, usuario);
+        if (!usuario.esAdmin()) {
+            throw new IllegalArgumentException("Solo un usuario ADMIN puede editar o eliminar requerimientos.");
         }
     }
 
@@ -240,7 +393,16 @@ public class InventarioRequerimientoService {
             Long medicamentoId,
             String nombre,
             String presentacion,
-            Integer cantidad
+            Integer cantidad,
+            Integer stockFarmaciaGeneral,
+            Integer cantidadMaximaEditable
+    ) {
+    }
+
+    public record ResultadoActualizacion(
+            Long numero,
+            boolean eliminado,
+            Integer cantidadTotal
     ) {
     }
 }

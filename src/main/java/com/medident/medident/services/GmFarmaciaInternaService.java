@@ -3,6 +3,7 @@ package com.medident.medident.services;
 import com.medident.medident.model.Medicamento;
 import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.repositories.MedicamentoRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,15 +26,16 @@ public class GmFarmaciaInternaService {
     public List<Medicamento> buscar(Long clinicaId, String q, int limit) {
         String query = (q == null) ? "" : q.trim();
 
-        List<Medicamento> list = medicamentoRepository.buscarEnInventarioPorUso(
+        int safeLimit = Math.max(1, Math.min(limit, 15));
+        List<Medicamento> list = medicamentoRepository.buscarDisponiblesEnInventarioPorUso(
                 clinicaId,
                 TipoFarmacia.INTERNA,
-                query
+                query,
+                PageRequest.of(0, safeLimit)
         );
 
         if (list == null || list.isEmpty()) return Collections.emptyList();
-        if (limit <= 0 || list.size() <= limit) return list;
-        return list.subList(0, limit);
+        return list;
     }
 
     // =========================================================

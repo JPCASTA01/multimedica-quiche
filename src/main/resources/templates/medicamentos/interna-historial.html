@@ -48,21 +48,22 @@
 
         .inv-table-wrap{
             margin-top:16px;
-            overflow-x:auto;
+            overflow:hidden;
         }
 
         .inv-table{
             width:100%;
             border-collapse:collapse;
-            min-width:1020px;
+            table-layout:fixed;
         }
 
         .inv-table th,
         .inv-table td{
-            padding:18px 16px;
+            padding:14px 8px;
             border-bottom:1px solid var(--border);
             vertical-align:middle;
             text-align:left;
+            overflow-wrap:anywhere;
         }
 
         .inv-table th{
@@ -71,13 +72,11 @@
             letter-spacing:.04em;
             color:var(--muted);
             background:rgba(0,0,0,0.02);
-            white-space:nowrap;
+            white-space:normal;
         }
 
         .col-sep{
-            width:28px;
-            min-width:28px;
-            max-width:28px;
+            width:1%;
             text-align:center !important;
             color:#94a3b8;
             padding-left:0 !important;
@@ -87,8 +86,66 @@
 
         .td-name{
             font-weight:800;
-            font-size:16px;
-            min-width:220px;
+            font-size:15px;
+        }
+
+        .col-date{ width:14%; }
+        .col-name{ width:19%; }
+        .col-presentation{ width:11%; }
+        .col-quantity{ width:7%; text-align:center !important; }
+        .col-person{ width:17%; }
+        .col-destination{ width:18%; }
+        .col-actions{ width:8%; text-align:center !important; }
+
+        .history-row-actions{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:6px;
+        }
+
+        .history-action-btn{
+            width:30px;
+            height:30px;
+            min-width:30px;
+            border:1px solid transparent;
+            border-radius:999px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:0;
+            cursor:pointer;
+            transition:transform .15s ease, filter .15s ease;
+        }
+
+        .history-action-btn:hover{
+            transform:translateY(-1px);
+            filter:brightness(.97);
+        }
+
+        .history-action-btn:focus-visible{
+            outline:3px solid rgba(37,99,235,.24);
+            outline-offset:2px;
+        }
+
+        .history-action-edit{
+            background:#e8eef8;
+            border-color:#cbd8eb;
+            color:#0b2a6f;
+        }
+
+        .history-action-edit svg{
+            width:15px;
+            height:15px;
+        }
+
+        .history-action-delete{
+            background:#fee2e2;
+            border-color:#fecaca;
+            color:#991b1b;
+            font-size:21px;
+            font-weight:900;
+            line-height:1;
         }
 
         .history-request-link{
@@ -226,6 +283,170 @@
             color:#fff;
         }
 
+        .btn-history-cancel{
+            border:none;
+            background:#334155;
+            color:#fff;
+        }
+
+        .btn-history-delete{
+            border:1px solid #fecaca;
+            background:#fee2e2;
+            color:#991b1b;
+            font-weight:800;
+        }
+
+        .history-dialog-sm{
+            width:min(500px, calc(100vw - 32px));
+        }
+
+        .history-confirm-box{
+            margin-top:14px;
+            padding:14px;
+            border:1px solid #fecaca;
+            border-radius:14px;
+            background:#fff7f7;
+        }
+
+        .history-confirm-box strong{
+            display:block;
+            margin-bottom:5px;
+            color:#7f1d1d;
+            font-size:17px;
+        }
+
+        .history-modal-actions{
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+            margin-top:14px;
+        }
+
+        .history-edit-meta{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            gap:10px;
+            margin-top:14px;
+        }
+
+        .history-edit-search{
+            position:relative;
+            margin-top:14px;
+        }
+
+        .history-edit-search label{
+            display:block;
+            margin-bottom:6px;
+            font-weight:800;
+        }
+
+        .history-edit-suggestions{
+            position:absolute;
+            z-index:8;
+            left:0;
+            right:0;
+            top:calc(100% + 5px);
+            display:none;
+            max-height:230px;
+            overflow-y:auto;
+            border:1px solid var(--border);
+            border-radius:12px;
+            background:#fff;
+            box-shadow:0 14px 34px rgba(15,23,42,.18);
+        }
+
+        .history-edit-suggestions.open{ display:block; }
+
+        .history-edit-suggestion{
+            width:100%;
+            border:0;
+            border-bottom:1px solid var(--border);
+            background:#fff;
+            padding:10px 12px;
+            text-align:left;
+            cursor:pointer;
+        }
+
+        .history-edit-suggestion:last-child{ border-bottom:0; }
+        .history-edit-suggestion:hover{ background:#f8fafc; }
+        .history-edit-suggestion:disabled{ cursor:not-allowed; opacity:.55; }
+        .history-edit-suggestion b,
+        .history-edit-suggestion small{ display:block; }
+        .history-edit-suggestion small{ margin-top:3px; color:var(--muted); }
+
+        .history-edit-items{
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        .history-edit-items th,
+        .history-edit-items td{
+            padding:10px 8px;
+            border-bottom:1px solid var(--border);
+            text-align:left;
+        }
+
+        .history-edit-items .input{
+            min-width:72px;
+            padding:8px;
+        }
+
+        .history-edit-remove{
+            border:1px solid #fecaca;
+            border-radius:9px;
+            background:#fff1f2;
+            color:#991b1b;
+            padding:7px 9px;
+            cursor:pointer;
+            font-weight:800;
+        }
+
+        .history-edit-empty{
+            padding:18px;
+            text-align:center;
+            color:var(--muted);
+        }
+
+        @media (max-width: 900px){
+            .inv-table-wrap{ overflow:visible; }
+            .inv-table,
+            .inv-table tbody,
+            .inv-table tr,
+            .inv-table td{
+                display:block;
+                width:100%;
+            }
+            .inv-table thead{ display:none; }
+            .inv-table tr.history-data-row{
+                margin-bottom:12px;
+                padding:10px 12px;
+                border:1px solid var(--border);
+                border-radius:14px;
+                background:#fff;
+            }
+            .inv-table tr.history-data-row td{
+                display:grid;
+                grid-template-columns:minmax(120px, 38%) 1fr;
+                gap:10px;
+                padding:8px 0;
+                border-bottom:1px solid #eef2f7;
+                text-align:left !important;
+            }
+            .inv-table tr.history-data-row td:last-child{ border-bottom:0; }
+            .inv-table tr.history-data-row td::before{
+                content:attr(data-label);
+                color:var(--muted);
+                font-size:11px;
+                font-weight:900;
+                letter-spacing:.03em;
+                text-transform:uppercase;
+            }
+            .inv-table .col-sep{ display:none !important; }
+            .history-row-actions{ justify-content:flex-start; }
+            .history-empty-row td{ display:block; }
+        }
+
         @media (max-width: 700px){
             .history-modal{
                 padding:12px;
@@ -238,6 +459,33 @@
 
             .history-summary{
                 grid-template-columns:1fr;
+            }
+
+            .history-edit-meta{
+                grid-template-columns:1fr;
+            }
+
+            .history-detail-wrap{
+                overflow-x:visible;
+            }
+
+            .history-edit-items,
+            .history-edit-items tbody,
+            .history-edit-items tr,
+            .history-edit-items td{
+                display:block;
+                width:100%;
+            }
+
+            .history-edit-items thead{ display:none; }
+            .history-edit-items tr{
+                padding:9px 0;
+                border-bottom:1px solid var(--border);
+            }
+
+            .history-edit-items td{
+                border:0;
+                padding:5px 8px;
             }
         }
     </style>
@@ -258,27 +506,31 @@
             <table class="inv-table">
                 <thead>
                 <tr>
-                    <th>Fecha/Hora</th>
+                    <th class="col-date">Fecha/Hora</th>
                     <th class="col-sep">|</th>
-                    <th>Medicamento</th>
+                    <th class="col-name">Medicamento</th>
                     <th class="col-sep">|</th>
-                    <th>Presentacion</th>
+                    <th class="col-presentation">Presentacion</th>
                     <th class="col-sep">|</th>
-                    <th>Cantidad</th>
+                    <th class="col-quantity">Cantidad</th>
                     <th class="col-sep">|</th>
-                    <th>Persona encargada</th>
+                    <th class="col-person">Persona encargada</th>
                     <th class="col-sep">|</th>
-                    <th>Inventario asignado</th>
+                    <th class="col-destination">Inventario asignado</th>
+                    <th class="col-sep" th:if="${esAdmin}">|</th>
+                    <th class="col-actions" th:if="${esAdmin}">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:if="${#lists.isEmpty(historialEnvios)}">
-                    <td colspan="11" class="empty-box">No hay envios registrados todavia.</td>
+                <tr class="history-empty-row" th:if="${#lists.isEmpty(historialEnvios)}">
+                    <td class="empty-box"
+                        th:attr="colspan=${esAdmin ? 13 : 11}">No hay envios registrados todavia.</td>
                 </tr>
-                <tr th:each="item : ${historialEnvios}">
-                    <td th:text="${#temporals.format(item.fechaEnvio, 'dd/MM/yyyy HH:mm')}">28/06/2026 20:30</td>
+                <tr class="history-data-row" th:each="item : ${historialEnvios}">
+                    <td class="col-date" data-label="Fecha/Hora"
+                        th:text="${#temporals.format(item.fechaEnvio, 'dd/MM/yyyy HH:mm')}">28/06/2026 20:30</td>
                     <td class="col-sep">|</td>
-                    <td class="td-name">
+                    <td class="td-name col-name" data-label="Medicamento">
                         <a th:if="${item.requerimiento}"
                            class="history-request-link"
                            href="#"
@@ -293,17 +545,40 @@
                         </span>
                     </td>
                     <td class="col-sep">|</td>
-                    <td th:text="${item.medicamentoPresentacion != null && !#strings.isEmpty(item.medicamentoPresentacion) ? item.medicamentoPresentacion : '—'}">Ampollas</td>
+                    <td class="col-presentation" data-label="Presentación"
+                        th:text="${item.medicamentoPresentacion != null && !#strings.isEmpty(item.medicamentoPresentacion) ? item.medicamentoPresentacion : '—'}">Ampollas</td>
                     <td class="col-sep">|</td>
-                    <td th:text="${item.cantidad}">3</td>
+                    <td class="col-quantity" data-label="Cantidad" th:text="${item.cantidad}">3</td>
                     <td class="col-sep">|</td>
-                    <td th:text="${item.personaRecibe}">Lic. Andrea</td>
+                    <td class="col-person" data-label="Persona encargada" th:text="${item.personaRecibe}">Lic. Andrea</td>
                     <td class="col-sep">|</td>
-                    <td th:switch="${item.destino.name()}">
+                    <td class="col-destination" data-label="Inventario asignado" th:switch="${item.destino.name()}">
                         <span th:case="'ENFERMERIA'">Enfermería</span>
                         <span th:case="'SALA_OPERACIONES'">Sala de Operaciones</span>
                         <span th:case="'USO_PACIENTE_INTERNO'">Uso de Paciente Interno</span>
                         <span th:case="'CARRITO_ROJO'">Carrito Rojo</span>
+                    </td>
+                    <td class="col-sep" th:if="${esAdmin}">|</td>
+                    <td class="col-actions" data-label="Acciones" th:if="${esAdmin}">
+                        <div class="history-row-actions" th:if="${item.requerimiento}">
+                            <button type="button"
+                                    class="history-action-btn history-action-edit"
+                                    title="Editar requerimiento"
+                                    th:attr="data-numero=${item.requerimientoNumero}"
+                                    onclick="HistorialInv.openEdit(event, this)"
+                                    aria-label="Editar requerimiento">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="currentColor" d="M4 17.25V20h2.75L17.81 8.94l-2.75-2.75L4 17.25Zm15.71-10.04a1 1 0 0 0 0-1.42l-1.5-1.5a1 1 0 0 0-1.42 0l-1.17 1.17 2.75 2.75 1.34-1Z"/>
+                                </svg>
+                            </button>
+                            <button type="button"
+                                    class="history-action-btn history-action-delete"
+                                    title="Eliminar requerimiento"
+                                    th:attr="data-numero=${item.requerimientoNumero}"
+                                    onclick="HistorialInv.openDelete(event, this)"
+                                    aria-label="Eliminar requerimiento">×</button>
+                        </div>
+                        <span th:unless="${item.requerimiento}">—</span>
                     </td>
                 </tr>
                 </tbody>
@@ -365,14 +640,121 @@
         </div>
     </div>
 
+    <div class="history-modal" id="historyEditModal" aria-hidden="true">
+        <div class="history-backdrop" onclick="HistorialInv.closeEdit()"></div>
+        <div class="history-dialog" role="dialog" aria-modal="true" aria-labelledby="historyEditTitle">
+            <h3 id="historyEditTitle">Editar Requerimiento</h3>
+            <div class="history-dialog-sub" id="historyEditSubtitle">Cargando información...</div>
+
+            <form id="historyEditForm" method="post" style="min-height:0; display:flex; flex-direction:column;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <div class="history-dialog-scroll">
+                    <div class="history-edit-meta" id="historyEditMeta" hidden>
+                        <div class="history-summary-item">
+                            <small>Inventario asignado</small>
+                            <strong id="historyEditDestination">-</strong>
+                        </div>
+                        <div class="history-summary-item">
+                            <small>Persona encargada</small>
+                            <strong id="historyEditPerson">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="history-edit-search" id="historyEditSearchWrap" hidden>
+                        <label for="historyEditSearch">Agregar medicamento</label>
+                        <input id="historyEditSearch"
+                               class="input"
+                               type="search"
+                               autocomplete="off"
+                               placeholder="Busca por nombre o presentación...">
+                        <div class="history-edit-suggestions"
+                             id="historyEditSuggestions"
+                             role="listbox"
+                             aria-label="Medicamentos encontrados"></div>
+                    </div>
+
+                    <div class="history-detail-wrap" id="historyEditItemsWrap" hidden>
+                        <div class="history-edit-empty" id="historyEditEmpty" hidden>
+                            No quedan medicamentos. Al aceptar se solicitará confirmar la eliminación completa.
+                        </div>
+                        <table class="history-edit-items" id="historyEditItemsTable">
+                            <thead>
+                            <tr>
+                                <th>Medicamento</th>
+                                <th>Presentación</th>
+                                <th>Disponible en General</th>
+                                <th>Cantidad</th>
+                                <th>Acción</th>
+                            </tr>
+                            </thead>
+                            <tbody id="historyEditItems"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="history-modal-error" id="historyEditError" role="alert"></div>
+                </div>
+
+                <div class="history-modal-actions">
+                    <button type="button" class="btn btn-history-cancel" onclick="HistorialInv.closeEdit()">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-history-accept" id="historyEditAccept" disabled>
+                        Aceptar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="history-modal" id="historyDeleteModal" aria-hidden="true">
+        <div class="history-backdrop" onclick="HistorialInv.closeDelete()"></div>
+        <div class="history-dialog history-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="historyDeleteTitle">
+            <h3 id="historyDeleteTitle">Eliminar Requerimiento</h3>
+            <div class="history-dialog-sub" id="historyDeleteSubtitle">Cargando información...</div>
+
+            <div class="history-confirm-box" id="historyDeleteDetail" hidden>
+                <strong id="historyDeleteName">Requerimiento</strong>
+                <span id="historyDeleteDescription"></span>
+            </div>
+            <div class="history-modal-error" id="historyDeleteError" role="alert"></div>
+
+            <form id="historyDeleteForm" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <div class="history-modal-actions">
+                    <button type="button" class="btn btn-history-cancel" onclick="HistorialInv.closeDelete()">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-history-delete" id="historyDeleteAccept" disabled>
+                        Aceptar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         const HistorialInv = (() => {
             const modal = () => document.getElementById('historyRequestModal');
             const summary = () => document.getElementById('historyRequestSummary');
             const itemsWrap = () => document.getElementById('historyRequestItemsWrap');
             const errorBox = () => document.getElementById('historyRequestError');
+            const editModal = () => document.getElementById('historyEditModal');
+            const editForm = () => document.getElementById('historyEditForm');
+            const editItemsBody = () => document.getElementById('historyEditItems');
+            const editSuggestions = () => document.getElementById('historyEditSuggestions');
+            const editError = () => document.getElementById('historyEditError');
+            const deleteModal = () => document.getElementById('historyDeleteModal');
+            const deleteForm = () => document.getElementById('historyDeleteForm');
+            const deleteError = () => document.getElementById('historyDeleteError');
             let lastTrigger = null;
             let requestVersion = 0;
+            let editVersion = 0;
+            let deleteVersion = 0;
+            let editSearchVersion = 0;
+            let editSearchTimer = null;
+            let editData = null;
+            const editItems = new Map();
 
             const destinationLabel = (value) => ({
                 ENFERMERIA: 'Enfermería',
@@ -397,6 +779,22 @@
             const setError = (message) => {
                 errorBox().textContent = message || '';
                 errorBox().classList.toggle('open', Boolean(message));
+            };
+
+            const setBoxError = (box, message) => {
+                box.textContent = message || '';
+                box.classList.toggle('open', Boolean(message));
+            };
+
+            const fetchRequest = async (numero) => {
+                const response = await fetch(
+                    `/medicamentos/interna/requerimientos/${encodeURIComponent(numero)}`,
+                    { headers: { Accept: 'application/json' } }
+                );
+                if (!response.ok) {
+                    throw new Error('No se encontró el requerimiento solicitado.');
+                }
+                return response.json();
             };
 
             const renderItems = (items) => {
@@ -447,14 +845,7 @@
                 modal().classList.add('open');
                 modal().setAttribute('aria-hidden', 'false');
                 try {
-                    const response = await fetch(
-                        `/medicamentos/interna/requerimientos/${encodeURIComponent(numero)}`,
-                        { headers: { Accept: 'application/json' } }
-                    );
-                    if (!response.ok) {
-                        throw new Error('No se encontró el requerimiento solicitado.');
-                    }
-                    const data = await response.json();
+                    const data = await fetchRequest(numero);
                     if (version === requestVersion) {
                         renderRequest(data);
                     }
@@ -467,6 +858,287 @@
                 }
             };
 
+            const closeEditSuggestions = () => {
+                editSuggestions().classList.remove('open');
+                editSuggestions().replaceChildren();
+            };
+
+            const renderEditItems = () => {
+                const body = editItemsBody();
+                body.replaceChildren();
+                editItems.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.dataset.id = String(item.id);
+
+                    const nameCell = document.createElement('td');
+                    const name = document.createElement('strong');
+                    name.textContent = item.nombre || 'Medicamento';
+                    const hiddenId = document.createElement('input');
+                    hiddenId.type = 'hidden';
+                    hiddenId.name = 'medicamentoIds';
+                    hiddenId.value = String(item.id);
+                    nameCell.append(name, hiddenId);
+
+                    const presentation = document.createElement('td');
+                    presentation.textContent = item.presentacion || '—';
+
+                    const stock = document.createElement('td');
+                    stock.textContent = String(item.stockFarmaciaGeneral);
+
+                    const quantityCell = document.createElement('td');
+                    const quantity = document.createElement('input');
+                    quantity.type = 'number';
+                    quantity.className = 'input history-edit-qty';
+                    quantity.name = 'cantidades';
+                    quantity.min = '1';
+                    quantity.max = String(item.cantidadMaximaEditable);
+                    quantity.required = true;
+                    quantity.value = String(item.cantidad);
+                    quantity.setAttribute('aria-label', `Cantidad de ${item.nombre}`);
+                    quantity.addEventListener('input', () => {
+                        item.cantidad = Number.parseInt(quantity.value || '', 10) || 0;
+                        setBoxError(editError(), '');
+                    });
+                    quantityCell.appendChild(quantity);
+
+                    const actionCell = document.createElement('td');
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'history-edit-remove';
+                    remove.textContent = 'Quitar';
+                    remove.addEventListener('click', () => {
+                        editItems.delete(item.id);
+                        renderEditItems();
+                    });
+                    actionCell.appendChild(remove);
+
+                    row.append(nameCell, presentation, stock, quantityCell, actionCell);
+                    body.appendChild(row);
+                });
+
+                const empty = editItems.size === 0;
+                document.getElementById('historyEditEmpty').hidden = !empty;
+                document.getElementById('historyEditItemsTable').hidden = empty;
+                setBoxError(editError(), '');
+            };
+
+            const renderEdit = (data) => {
+                editData = data;
+                editItems.clear();
+                (data.items || []).forEach(item => {
+                    editItems.set(Number(item.medicamentoId), {
+                        id: Number(item.medicamentoId),
+                        nombre: item.nombre || 'Medicamento',
+                        presentacion: item.presentacion || '',
+                        cantidad: Number(item.cantidad) || 0,
+                        cantidadOriginal: Number(item.cantidad) || 0,
+                        stockFarmaciaGeneral: Number(item.stockFarmaciaGeneral) || 0,
+                        cantidadMaximaEditable: Number(item.cantidadMaximaEditable) || Number(item.cantidad) || 0
+                    });
+                });
+                document.getElementById('historyEditTitle').textContent =
+                    `Editar Requerimiento #${data.numero}`;
+                document.getElementById('historyEditSubtitle').textContent =
+                    'Agrega, ajusta o quita medicamentos. El destino y la persona se conservan.';
+                document.getElementById('historyEditDestination').textContent = destinationLabel(data.destino);
+                document.getElementById('historyEditPerson').textContent = data.personaRecibe || '-';
+                document.getElementById('historyEditMeta').hidden = false;
+                document.getElementById('historyEditSearchWrap').hidden = false;
+                document.getElementById('historyEditItemsWrap').hidden = false;
+                editForm().action = `/medicamentos/interna/requerimientos/${encodeURIComponent(data.numero)}/editar`;
+                document.getElementById('historyEditAccept').disabled = false;
+                renderEditItems();
+                window.setTimeout(() => document.getElementById('historyEditSearch').focus(), 0);
+            };
+
+            const addEditItem = (medicine) => {
+                const id = Number(medicine.id);
+                const stockGeneral = Number(medicine.stockActual) || 0;
+                if (!Number.isInteger(id)) return;
+                const existing = editItems.get(id);
+                if (existing) {
+                    if (existing.cantidad >= existing.cantidadMaximaEditable) {
+                        setBoxError(editError(), `No hay más stock disponible para ${existing.nombre}.`);
+                        return;
+                    }
+                    existing.cantidad += 1;
+                } else {
+                    if (stockGeneral <= 0) {
+                        setBoxError(editError(), 'El medicamento seleccionado no tiene stock disponible.');
+                        return;
+                    }
+                    editItems.set(id, {
+                        id,
+                        nombre: medicine.nombre || 'Medicamento',
+                        presentacion: medicine.presentacion || '',
+                        cantidad: 1,
+                        cantidadOriginal: 0,
+                        stockFarmaciaGeneral: stockGeneral,
+                        cantidadMaximaEditable: stockGeneral
+                    });
+                }
+                renderEditItems();
+                closeEditSuggestions();
+                document.getElementById('historyEditSearch').value = '';
+                const input = editItemsBody().querySelector(`tr[data-id="${id}"] .history-edit-qty`);
+                input?.focus();
+                input?.select();
+            };
+
+            const renderEditSuggestions = (medicines) => {
+                const box = editSuggestions();
+                box.replaceChildren();
+                if (!Array.isArray(medicines) || medicines.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'history-edit-empty';
+                    empty.textContent = 'No se encontraron medicamentos.';
+                    box.appendChild(empty);
+                    box.classList.add('open');
+                    return;
+                }
+                medicines.forEach(medicine => {
+                    const id = Number(medicine.id);
+                    const generalStock = Number(medicine.stockActual) || 0;
+                    const existing = editItems.get(id);
+                    const additional = existing
+                        ? Math.max(existing.cantidadMaximaEditable - existing.cantidad, 0)
+                        : generalStock;
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'history-edit-suggestion';
+                    button.disabled = additional <= 0;
+                    const title = document.createElement('b');
+                    title.textContent = medicine.nombre || 'Medicamento';
+                    const detail = document.createElement('small');
+                    detail.textContent = `${medicine.presentacion || 'Sin presentación'} · Disponible adicional: ${additional}`;
+                    button.append(title, detail);
+                    button.addEventListener('click', () => addEditItem(medicine));
+                    box.appendChild(button);
+                });
+                box.classList.add('open');
+            };
+
+            const searchEditMedicines = async () => {
+                const query = document.getElementById('historyEditSearch').value.trim();
+                const version = ++editSearchVersion;
+                if (query.length < 2) {
+                    closeEditSuggestions();
+                    return;
+                }
+                try {
+                    const response = await fetch(
+                        `/medicamentos/suggest?tipoFarmacia=INTERNA&q=${encodeURIComponent(query)}`,
+                        { headers: { Accept: 'application/json' } }
+                    );
+                    if (!response.ok) throw new Error('No se pudo buscar medicamentos.');
+                    const medicines = await response.json();
+                    if (version === editSearchVersion) renderEditSuggestions(medicines);
+                } catch (error) {
+                    if (version === editSearchVersion) {
+                        closeEditSuggestions();
+                        setBoxError(editError(), error.message || 'No se pudo completar la búsqueda.');
+                    }
+                }
+            };
+
+            const openEdit = async (event, trigger) => {
+                event?.preventDefault();
+                const numero = trigger?.getAttribute('data-numero');
+                if (!numero) return;
+                lastTrigger = trigger;
+                const version = ++editVersion;
+                editData = null;
+                editItems.clear();
+                closeEditSuggestions();
+                document.getElementById('historyEditTitle').textContent = `Editar Requerimiento #${numero}`;
+                document.getElementById('historyEditSubtitle').textContent = 'Cargando información...';
+                document.getElementById('historyEditMeta').hidden = true;
+                document.getElementById('historyEditSearchWrap').hidden = true;
+                document.getElementById('historyEditItemsWrap').hidden = true;
+                document.getElementById('historyEditAccept').disabled = true;
+                setBoxError(editError(), '');
+                editModal().classList.add('open');
+                editModal().setAttribute('aria-hidden', 'false');
+                try {
+                    const data = await fetchRequest(numero);
+                    if (version === editVersion) renderEdit(data);
+                } catch (error) {
+                    if (version === editVersion) {
+                        document.getElementById('historyEditSubtitle').textContent =
+                            'No fue posible cargar el requerimiento.';
+                        setBoxError(editError(), error.message || 'No se pudo cargar el requerimiento.');
+                    }
+                }
+            };
+
+            const closeEdit = () => {
+                editVersion++;
+                editSearchVersion++;
+                window.clearTimeout(editSearchTimer);
+                editModal().classList.remove('open');
+                editModal().setAttribute('aria-hidden', 'true');
+                closeEditSuggestions();
+                editItems.clear();
+                editData = null;
+                if (lastTrigger) lastTrigger.focus();
+            };
+
+            const renderDelete = (data) => {
+                document.getElementById('historyDeleteSubtitle').textContent =
+                    'Los artículos volverán a Farmacia General si el destino conserva stock suficiente.';
+                document.getElementById('historyDeleteName').textContent = `Requerimiento #${data.numero}`;
+                document.getElementById('historyDeleteDescription').textContent =
+                    `${data.cantidadTotal ?? 0} unidades · ${destinationLabel(data.destino)} · ${data.personaRecibe || '-'}`;
+                document.getElementById('historyDeleteDetail').hidden = false;
+                deleteForm().action = `/medicamentos/interna/requerimientos/${encodeURIComponent(data.numero)}/eliminar`;
+                document.getElementById('historyDeleteAccept').disabled = false;
+                setBoxError(deleteError(), '');
+            };
+
+            const openDeleteWithData = (data, trigger) => {
+                if (trigger) lastTrigger = trigger;
+                deleteVersion++;
+                document.getElementById('historyDeleteTitle').textContent = 'Eliminar Requerimiento';
+                document.getElementById('historyDeleteDetail').hidden = true;
+                document.getElementById('historyDeleteAccept').disabled = true;
+                setBoxError(deleteError(), '');
+                deleteModal().classList.add('open');
+                deleteModal().setAttribute('aria-hidden', 'false');
+                renderDelete(data);
+            };
+
+            const openDelete = async (event, trigger) => {
+                event?.preventDefault();
+                const numero = trigger?.getAttribute('data-numero');
+                if (!numero) return;
+                lastTrigger = trigger;
+                const version = ++deleteVersion;
+                document.getElementById('historyDeleteTitle').textContent = `Eliminar Requerimiento #${numero}`;
+                document.getElementById('historyDeleteSubtitle').textContent = 'Cargando información...';
+                document.getElementById('historyDeleteDetail').hidden = true;
+                document.getElementById('historyDeleteAccept').disabled = true;
+                setBoxError(deleteError(), '');
+                deleteModal().classList.add('open');
+                deleteModal().setAttribute('aria-hidden', 'false');
+                try {
+                    const data = await fetchRequest(numero);
+                    if (version === deleteVersion) renderDelete(data);
+                } catch (error) {
+                    if (version === deleteVersion) {
+                        document.getElementById('historyDeleteSubtitle').textContent =
+                            'No fue posible cargar el requerimiento.';
+                        setBoxError(deleteError(), error.message || 'No se pudo cargar el requerimiento.');
+                    }
+                }
+            };
+
+            const closeDelete = () => {
+                deleteVersion++;
+                deleteModal().classList.remove('open');
+                deleteModal().setAttribute('aria-hidden', 'true');
+                if (lastTrigger) lastTrigger.focus();
+            };
+
             const closeRequest = () => {
                 requestVersion++;
                 modal().classList.remove('open');
@@ -476,14 +1148,79 @@
                 }
             };
 
+            document.getElementById('historyEditSearch').addEventListener('input', () => {
+                window.clearTimeout(editSearchTimer);
+                editSearchTimer = window.setTimeout(searchEditMedicines, 220);
+            });
+
+            editForm().addEventListener('submit', event => {
+                if (!editData) {
+                    event.preventDefault();
+                    return;
+                }
+                if (editItems.size === 0) {
+                    event.preventDefault();
+                    const data = editData;
+                    const trigger = lastTrigger;
+                    closeEdit();
+                    openDeleteWithData(data, trigger);
+                    return;
+                }
+                for (const item of editItems.values()) {
+                    const input = editItemsBody().querySelector(
+                        `tr[data-id="${item.id}"] .history-edit-qty`
+                    );
+                    const quantity = Number.parseInt(input?.value || '', 10);
+                    if (!Number.isInteger(quantity) || quantity <= 0) {
+                        event.preventDefault();
+                        setBoxError(editError(), `La cantidad de ${item.nombre} debe ser mayor a 0.`);
+                        input?.focus();
+                        return;
+                    }
+                    if (quantity > item.cantidadMaximaEditable) {
+                        event.preventDefault();
+                        setBoxError(
+                            editError(),
+                            `La cantidad de ${item.nombre} supera el máximo editable (${item.cantidadMaximaEditable}).`
+                        );
+                        input?.focus();
+                        return;
+                    }
+                    item.cantidad = quantity;
+                }
+                const accept = document.getElementById('historyEditAccept');
+                accept.disabled = true;
+                accept.textContent = 'Guardando...';
+            });
+
+            deleteForm().addEventListener('submit', () => {
+                const accept = document.getElementById('historyDeleteAccept');
+                accept.disabled = true;
+                accept.textContent = 'Eliminando...';
+            });
+
             document.addEventListener('keydown', event => {
-                if (event.key === 'Escape' && modal().classList.contains('open')) {
+                if (event.key !== 'Escape') return;
+                if (deleteModal().classList.contains('open')) {
+                    event.preventDefault();
+                    closeDelete();
+                } else if (editModal().classList.contains('open')) {
+                    event.preventDefault();
+                    closeEdit();
+                } else if (modal().classList.contains('open')) {
                     event.preventDefault();
                     closeRequest();
                 }
             });
 
-            return { openRequest, closeRequest };
+            return {
+                openRequest,
+                closeRequest,
+                openEdit,
+                closeEdit,
+                openDelete,
+                closeDelete
+            };
         })();
     </script>
 

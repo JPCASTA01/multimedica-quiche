@@ -17,6 +17,7 @@ import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.text.Normalizer;
@@ -522,6 +523,7 @@ public class RegistroActividadService {
                 .sum();
     }
 
+    @Transactional
     public long eliminarRegistrosAnterioresA(LocalDateTime fechaHora) {
         return registroActividadRepository.deleteByFechaHoraBefore(fechaHora);
     }

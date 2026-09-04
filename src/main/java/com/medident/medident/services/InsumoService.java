@@ -12,7 +12,10 @@ import com.medident.medident.repositories.GmResumenHistoricoRepository;
 import com.medident.medident.repositories.InsumoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -22,15 +25,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class InsumoService {
+
+    private static final Duration RANKING_TTL = Duration.ofHours(6);
+    private static final long CLINICA_GLOBAL_KEY = Long.MIN_VALUE;
 
     private final InsumoRepository insumoRepository;
     private final GmResumenHistoricoRepository resumenHistoricoRepository;
     private final GmHabitacionStoreRepository gmHabitacionStoreRepository;
     private final EmHabitacionStoreRepository emHabitacionStoreRepository;
     private final ObjectMapper objectMapper;
+    private final ConcurrentMap<Long, RankingCache> rankingCache = new ConcurrentHashMap<>();
 
     public InsumoService(InsumoRepository insumoRepository,
                          GmResumenHistoricoRepository resumenHistoricoRepository,
@@ -47,30 +58,56 @@ public class InsumoService {
     @Transactional(readOnly = true)
     public List<Insumo> buscar(Long clinicaId, String q, int limit) {
         String query = (q == null) ? "" : q.trim();
+        int safeLimit = Math.max(1, Math.min(limit, 15));
 
-        List<Insumo> list;
-
-        if (query.isEmpty()) {
-            if (clinicaId != null) {
-                list = insumoRepository.findByClinica_IdAndActivoTrueOrderByTituloAsc(clinicaId);
-            } else {
-                list = insumoRepository.findByActivoTrueOrderByTituloAsc();
-            }
-        } else {
-            if (clinicaId != null) {
-                list = insumoRepository
-                        .findByClinica_IdAndActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(clinicaId, query);
-            } else {
-                list = insumoRepository
-                        .findByActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(query);
-            }
+        if (!query.isEmpty() && clinicaId != null) {
+            return insumoRepository.buscarActivos(
+                    clinicaId,
+                    query,
+                    PageRequest.of(0, safeLimit)
+            );
         }
 
-        list = ordenarPorUsoDeterministico(list);
+        if (clinicaId == null) {
+            List<Insumo> fallback = query.isEmpty()
+                    ? insumoRepository.findTop10ByActivoTrueOrderByTituloAsc()
+                    : insumoRepository.findTop10ByActivoTrueAndTituloContainingIgnoreCaseOrderByTituloAsc(query);
+            return fallback.stream().limit(safeLimit).toList();
+        }
 
-        if (list == null || list.isEmpty()) return Collections.emptyList();
-        if (limit <= 0 || list.size() <= limit) return list;
-        return list.subList(0, limit);
+        List<Long> ids = rankingIds(clinicaId).stream().limit(safeLimit).toList();
+        if (ids.isEmpty()) return Collections.emptyList();
+
+        Map<Long, Insumo> porId = insumoRepository
+                .findByClinica_IdAndActivoTrueAndIdIn(clinicaId, ids)
+                .stream()
+                .collect(Collectors.toMap(Insumo::getId, Function.identity()));
+
+        return ids.stream().map(porId::get).filter(Objects::nonNull).toList();
+    }
+
+    private List<Long> rankingIds(Long clinicaId) {
+        long key = clinicaId != null ? clinicaId : CLINICA_GLOBAL_KEY;
+        Instant now = Instant.now();
+        RankingCache cached = rankingCache.get(key);
+        if (cached != null && now.isBefore(cached.expiresAt())) return cached.ids();
+
+        RankingCache refreshed = rankingCache.compute(key, (ignored, current) -> {
+            Instant check = Instant.now();
+            if (current != null && check.isBefore(current.expiresAt())) return current;
+            List<Insumo> source = clinicaId != null
+                    ? insumoRepository.findByClinica_IdAndActivoTrueOrderByTituloAsc(clinicaId)
+                    : insumoRepository.findByActivoTrueOrderByTituloAsc();
+            List<Long> orderedIds = ordenarPorUsoDeterministico(source).stream()
+                    .map(Insumo::getId)
+                    .filter(Objects::nonNull)
+                    .toList();
+            return new RankingCache(orderedIds, check.plus(RANKING_TTL));
+        });
+        return refreshed.ids();
+    }
+
+    private record RankingCache(List<Long> ids, Instant expiresAt) {
     }
 
     @Transactional(readOnly = true)

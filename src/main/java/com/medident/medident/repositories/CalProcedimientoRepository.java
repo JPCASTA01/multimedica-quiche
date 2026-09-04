@@ -23,6 +23,8 @@ public interface CalProcedimientoRepository extends JpaRepository<CalProcedimien
             Long habitacionId,
             LocalDateTime fechaHora
     );
+
+    long countByClinica_IdAndFechaHoraBetween(Long clinicaId, LocalDateTime start, LocalDateTime end);
     Optional<CalProcedimiento> findTopByNotaOperatoriaCuentaIdAndClinica_IdOrderByFechaHoraDesc(Long notaOperatoriaCuentaId, Long clinicaId);
 
     List<CalProcedimiento> findByClinica_IdOrderByFechaHoraDesc(Long clinicaId);

@@ -58,6 +58,16 @@ public class InventarioFisicoHijoService {
     }
 
     @Transactional(readOnly = true)
+    public List<InventarioFisicoHijoItem> listarDisponiblesParaCuenta(
+            Long clinicaId,
+            TipoInventarioFisicoHijo tipo,
+            String buscar,
+            Pageable pageable) {
+        String query = buscar == null ? "" : buscar.trim();
+        return itemRepository.buscarDisponiblesParaCuenta(clinicaId, tipo, query, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public InventarioFisicoHijoItem obtener(Long clinicaId, TipoInventarioFisicoHijo tipo, Long itemId) {
         return itemRepository.findByIdAndClinica_IdAndTipo(itemId, clinicaId, tipo)
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró el item en " + tipo.getLabel() + "."));
@@ -126,6 +136,24 @@ public class InventarioFisicoHijoService {
         parent.setStockActual((parent.getStockActual() != null ? parent.getStockActual() : 0) + cantidad);
         itemRepository.save(item);
         medicamentoRepository.save(parent);
+    }
+
+    @Transactional
+    public void validarDevolucionAFarmaciaGeneral(Long clinicaId,
+                                                   Long parentMedicamentoId,
+                                                   TipoInventarioFisicoHijo tipo,
+                                                   int cantidad) {
+        if (cantidad <= 0) return;
+        obtenerPadreParaActualizar(clinicaId, parentMedicamentoId);
+        InventarioFisicoHijoItem item = itemRepository
+                .findForUpdateByParent(parentMedicamentoId, clinicaId, tipo)
+                .orElseThrow(() -> new IllegalArgumentException("No existe vínculo con " + tipo.getLabel() + "."));
+        int actual = stock(item);
+        if (actual < cantidad) {
+            throw new IllegalArgumentException(
+                    "Stock insuficiente en " + tipo.getLabel() + ". Requerido: " + cantidad
+                            + ", disponible: " + actual + ".");
+        }
     }
 
     @Transactional

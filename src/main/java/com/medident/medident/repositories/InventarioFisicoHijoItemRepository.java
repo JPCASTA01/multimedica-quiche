@@ -74,6 +74,38 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
             Pageable pageable
     );
 
+    @EntityGraph(attributePaths = {"parentMedicamento"})
+    @Query(value = """
+            select i from InventarioFisicoHijoItem i
+            where i.clinica.id = :clinicaId
+              and i.tipo = :tipo
+              and i.parentMedicamento.activo = true
+              and coalesce(i.stockActual, 0) > 0
+              and (
+                    :q = ''
+                 or lower(i.parentMedicamento.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.parentMedicamento.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            order by i.parentMedicamento.nombre asc, i.id asc
+            """,
+            countQuery = """
+            select count(i) from InventarioFisicoHijoItem i
+            where i.clinica.id = :clinicaId
+              and i.tipo = :tipo
+              and i.parentMedicamento.activo = true
+              and coalesce(i.stockActual, 0) > 0
+              and (
+                    :q = ''
+                 or lower(i.parentMedicamento.nombre) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(i.parentMedicamento.presentacion, '')) like lower(concat('%', :q, '%'))
+              )
+            """)
+    List<InventarioFisicoHijoItem> buscarDisponiblesParaCuenta(
+            @Param("clinicaId") Long clinicaId,
+            @Param("tipo") TipoInventarioFisicoHijo tipo,
+            @Param("q") String q,
+            Pageable pageable);
+
     @EntityGraph(attributePaths = {"parentMedicamento", "parentMedicamento.proveedor", "clinica"})
     Optional<InventarioFisicoHijoItem> findByIdAndClinica_IdAndTipo(
             Long id,

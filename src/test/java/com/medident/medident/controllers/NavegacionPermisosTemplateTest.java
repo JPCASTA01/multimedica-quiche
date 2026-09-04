@@ -19,7 +19,6 @@ class NavegacionPermisosTemplateTest {
 
         Map<String, String> permisosPorRuta = Map.ofEntries(
                 Map.entry("/citas", "CITAS"),
-                Map.entry("/pacientes", "PACIENTES"),
                 Map.entry("/emergencia", "EMERGENCIA_247"),
                 Map.entry("/gastos-medicos/habitaciones", "GASTOS_MEDICOS"),
                 Map.entry("/farmacia/atencion", "FARMACIA"),
@@ -34,6 +33,12 @@ class NavegacionPermisosTemplateTest {
                 .as("Visibilidad de %s", ruta)
                 .contains("th:if=\"${esAdmin or modulosPermitidos.contains('" + permiso + "')}\"")
                 .contains("th:href=\"@{" + ruta + "}\""));
+
+        String topbar = read("src/main/resources/templates/layout/topbar.html");
+        assertThat(topbar)
+                .as("Pacientes permanece en topbar y respeta su permiso")
+                .contains("th:if=\"${esAdmin or modulosPermitidos.contains('PACIENTES')}\"")
+                .contains("th:href=\"@{/pacientes}\"");
     }
 
     @Test
