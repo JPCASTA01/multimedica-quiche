@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-04: GM, Emergencia y Cirugía Menor agregan medicamentos repetidos directamente como una nueva línea con fecha/hora actuales, sin modal ni clic de confirmación; los insumos conservan su confirmación acumulativa.
+
 - 2026-09-04: GM, Emergencia y Cirugía Menor limitan y compactan en PostgreSQL sus buscadores, cancelan/cachéan solicitudes repetidas, optimizan conteos del topbar y convierten la limpieza de actividad en un `DELETE` masivo transaccional para reducir Egress de Supabase.
 
 - 2026-09-03: GM, Emergencia y Cirugía Menor aclaran que un medicamento repetido crea otra dosis con ID y fecha/hora propios; el modal usa texto clínico y mantiene la acumulación únicamente para insumos.

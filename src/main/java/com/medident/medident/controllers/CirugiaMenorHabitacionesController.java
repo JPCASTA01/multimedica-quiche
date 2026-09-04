@@ -932,22 +932,6 @@ public class CirugiaMenorHabitacionesController {
             Long clinicaId = usuarioActual != null && usuarioActual.getClinica() != null
                     ? usuarioActual.getClinica().getId()
                     : null;
-            CmGastoFarmaciaItem existente = findExistingFarmaciaItem(
-                    habitacionService.getOrThrow(id), origenNormalizado, medId);
-            if (!confirmarDuplicado && existente != null) {
-                ra.addFlashAttribute("showDuplicateItemModal", true);
-                ra.addFlashAttribute("duplicateItemTitle", "Medicamento ya registrado");
-                ra.addFlashAttribute("duplicateItemMessage", "Ya existe un registro de " + safe(existente.getNombre())
-                        + " en la cuenta. Si continúas, se agregará una nueva línea con la cantidad indicada y la fecha y hora actuales.");
-                ra.addFlashAttribute("duplicateItemConfirmLabel", "Sí, agregar otra dosis");
-                ra.addFlashAttribute("duplicateItemAction", "/cirugia-menor/" + id + "/gastos-farmacia/agregar");
-                ra.addFlashAttribute("duplicateItemSection", "#farmacia");
-                ra.addFlashAttribute("duplicateItemIdempotencyKey", normalizedKey);
-                ra.addFlashAttribute("duplicateItemInventarioOrigen", origenNormalizado);
-                ra.addFlashAttribute("duplicateItemMedicamentoId", medId);
-                ra.addFlashAttribute("duplicateItemCantidad", realQty);
-                return redirectDetalle(id, "farmacia");
-            }
             habitacionService.agregarFarmacia(id, origenNormalizado, medId, realQty, clinicaId);
             CmHabitacion actual = copyHabitacionEm(habitacionService.getOrThrow(id));
             CmGastoFarmaciaItem agregado = findLastEmFarmaciaItem(actual);

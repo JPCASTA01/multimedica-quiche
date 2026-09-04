@@ -31,19 +31,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class HabitacionesDuplicadoConfirmacionControllerTest {
 
     @Test
-    void gmAdvierteYConfirmaUnaNuevaDosisConLaMismaLlave() {
+    void gmAgregaDirectamenteUnaNuevaDosisSinModal() {
         GmHabitacionService habitacionService = mock(GmHabitacionService.class);
         AuditTrailService auditTrailService = mock(AuditTrailService.class);
 
@@ -93,31 +88,12 @@ class HabitacionesDuplicadoConfirmacionControllerTest {
                 primeraRespuesta
         );
 
-        verify(habitacionService, never()).agregarGastoFarmacia(
-                any(), anyString(), any(), any(Integer.class), nullable(Long.class));
-        assertDuplicateDoseWarning(primeraRespuesta, "Paracetamol");
-
-        RedirectAttributesModelMap segundaRespuesta = new RedirectAttributesModelMap();
-        controller.agregarGastoFarmacia(
-                5L,
-                "ENFERMERIA",
-                44L,
-                null,
-                null,
-                null,
-                2,
-                null,
-                "gm-key-1",
-                true,
-                session,
-                segundaRespuesta
-        );
-
-        verify(habitacionService, times(1)).agregarGastoFarmacia(5L, "ENFERMERIA", 44L, 2, null);
+        verify(habitacionService).agregarGastoFarmacia(5L, "ENFERMERIA", 44L, 2, null);
+        assertThat(primeraRespuesta.getFlashAttributes()).doesNotContainKey("showDuplicateItemModal");
     }
 
     @Test
-    void emergenciaAdvierteYConfirmaUnaNuevaDosisConLaMismaLlave() {
+    void emergenciaAgregaDirectamenteUnaNuevaDosisSinModal() {
         EmergenciaHabitacionService habitacionService = mock(EmergenciaHabitacionService.class);
         AuditTrailService auditTrailService = mock(AuditTrailService.class);
 
@@ -167,31 +143,12 @@ class HabitacionesDuplicadoConfirmacionControllerTest {
                 primeraRespuesta
         );
 
-        verify(habitacionService, never()).agregarFarmacia(
-                any(), anyString(), any(), any(Integer.class), nullable(Long.class));
-        assertDuplicateDoseWarning(primeraRespuesta, "Ampicilina");
-
-        RedirectAttributesModelMap segundaRespuesta = new RedirectAttributesModelMap();
-        controller.agregarGastoFarmacia(
-                8L,
-                "ENFERMERIA",
-                77L,
-                null,
-                null,
-                null,
-                3,
-                null,
-                "em-key-1",
-                true,
-                session,
-                segundaRespuesta
-        );
-
-        verify(habitacionService, times(1)).agregarFarmacia(8L, "ENFERMERIA", 77L, 3, null);
+        verify(habitacionService).agregarFarmacia(8L, "ENFERMERIA", 77L, 3, null);
+        assertThat(primeraRespuesta.getFlashAttributes()).doesNotContainKey("showDuplicateItemModal");
     }
 
     @Test
-    void cirugiaMenorAdvierteYConfirmaUnaNuevaDosisConLaMismaLlave() {
+    void cirugiaMenorAgregaDirectamenteUnaNuevaDosisSinModal() {
         CirugiaMenorHabitacionService habitacionService = mock(CirugiaMenorHabitacionService.class);
         AuditTrailService auditTrailService = mock(AuditTrailService.class);
 
@@ -241,38 +198,7 @@ class HabitacionesDuplicadoConfirmacionControllerTest {
                 primeraRespuesta
         );
 
-        verify(habitacionService, never()).agregarFarmacia(
-                any(), anyString(), any(), any(Integer.class), nullable(Long.class));
-        assertDuplicateDoseWarning(primeraRespuesta, "Ceftriaxona");
-
-        RedirectAttributesModelMap segundaRespuesta = new RedirectAttributesModelMap();
-        controller.agregarGastoFarmacia(
-                11L,
-                "ENFERMERIA",
-                88L,
-                null,
-                null,
-                null,
-                1,
-                null,
-                "cm-key-1",
-                true,
-                session,
-                segundaRespuesta
-        );
-
-        verify(habitacionService, times(1)).agregarFarmacia(11L, "ENFERMERIA", 88L, 1, null);
-    }
-
-    private static void assertDuplicateDoseWarning(
-            RedirectAttributesModelMap response,
-            String medicationName
-    ) {
-        assertThat(response.getFlashAttributes().get("showDuplicateItemModal")).isEqualTo(Boolean.TRUE);
-        assertThat(response.getFlashAttributes().get("duplicateItemTitle")).isEqualTo("Medicamento ya registrado");
-        assertThat(response.getFlashAttributes().get("duplicateItemConfirmLabel")).isEqualTo("Sí, agregar otra dosis");
-        assertThat(response.getFlashAttributes().get("duplicateItemMessage").toString())
-                .isEqualTo("Ya existe un registro de " + medicationName
-                        + " en la cuenta. Si continúas, se agregará una nueva línea con la cantidad indicada y la fecha y hora actuales.");
+        verify(habitacionService).agregarFarmacia(11L, "ENFERMERIA", 88L, 1, null);
+        assertThat(primeraRespuesta.getFlashAttributes()).doesNotContainKey("showDuplicateItemModal");
     }
 }

@@ -1,5 +1,11 @@
 # BITACORA_ACTUAL
 
+### 2026-09-04 - Habitaciones: medicamentos repetidos sin confirmación adicional
+- Objetivo: eliminar el clic extra al registrar nuevamente un medicamento ya presente en una cuenta de GM, Emergencia o Cirugía Menor.
+- Cambio: los tres POST de farmacia dejan de interrumpir el flujo con `Medicamento ya registrado`; cada envío válido pasa directamente al servicio y crea una línea independiente con su propio ID y la fecha/hora actuales. Se conservan la cantidad solicitada, origen de inventario, descuento transaccional de stock, auditoría e idempotencia contra doble envío accidental.
+- Alcance: el modal compartido continúa disponible únicamente para insumos, cuyo comportamiento existente sí suma cantidad sobre la línea anterior. No se modificaron templates, esquema, endpoints ni reglas de autorización.
+- Verificación: pruebas de controladores confirman agregado directo sin atributo de modal en los tres módulos; pruebas de servicio confirman dos líneas independientes y timestamps actuales. Compilación y suite completa sin errores.
+
 ### 2026-09-04 - Supabase: reducción de Egress en cuentas hospitalarias
 - Objetivo: reducir el tráfico diario del Shared Pooler sin alterar inventarios, reglas clínicas, auditoría, idempotencia ni validación transaccional de stock.
 - Consultas: los buscadores de Farmacia General/Público, Enfermería, Sala de Operaciones, inventarios físicos, insumos y laboratorios filtran por clínica, texto, activo y existencia en PostgreSQL y devuelven como máximo 15 resultados (10 para laboratorios). Los nuevos métodos limitados retornan listas directas para evitar consultas adicionales de conteo; los endpoints conservan el formato anterior cuando existe otro consumidor que no envía `limit`.
