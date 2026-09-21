@@ -28,6 +28,14 @@ public class LoginRateLimitConstraintMigration implements ApplicationRunner {
                         WHERE table_schema = 'public'
                           AND table_name = 'login_rate_limit'
                     ) THEN
+                        -- Las tablas anteriores al rate limit de APIs solo admitian USUARIO e IP.
+                        -- Reemplazar el CHECK dentro del mismo bloque mantiene la proteccion atomica.
+                        ALTER TABLE public.login_rate_limit
+                            DROP CONSTRAINT IF EXISTS login_rate_limit_tipo_check;
+                        ALTER TABLE public.login_rate_limit
+                            ADD CONSTRAINT login_rate_limit_tipo_check
+                            CHECK (tipo IN ('USUARIO', 'IP', 'API'));
+
                         IF EXISTS (
                             SELECT 1
                             FROM pg_constraint c

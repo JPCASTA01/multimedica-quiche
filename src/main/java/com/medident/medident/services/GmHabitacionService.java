@@ -25,6 +25,9 @@ import java.util.regex.Pattern;
 @Service
 public class GmHabitacionService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
+
     private static final Logger log = LoggerFactory.getLogger(GmHabitacionService.class);
 
     private final GmFarmaciaInternaService farmaciaInternaService;
@@ -1473,17 +1476,24 @@ public class GmHabitacionService {
     // Internos
     // =========================
     private void persist(GmHabitacion h) {
+        long metricStart = traffic.start();
+        String measuredPayload = null;
+        boolean repositoryAccepted = false;
         try {
             String json = objectMapper.writeValueAsString(h);
+            measuredPayload = json;
 
             GmHabitacionStore row = new GmHabitacionStore();
             row.setId(h.getId());
             row.setPayloadJson(json);
 
             storeRepo.save(row);
+            repositoryAccepted = true;
         } catch (Exception ex) {
             log.error("No se pudo persistir habitacion {}: {}", (h != null ? h.getId() : null), ex.getMessage(), ex);
             throw new RuntimeException("No se pudo guardar cambios.");
+        } finally {
+            traffic.write(TrafficMeasurements.Source.GM, metricStart, measuredPayload, null, repositoryAccepted);
         }
     }
 

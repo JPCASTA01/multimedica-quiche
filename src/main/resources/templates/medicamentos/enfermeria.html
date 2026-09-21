@@ -658,6 +658,7 @@
 
             <div class="inv-actions">
                 <a class="btn btn-back-custom" th:href="@{/medicamentos}">Volver</a>
+                <th:block th:replace="~{inventario-solicitudes/fragmentos :: acciones('enfermeria')}"></th:block>
                 <a class="btn btn-template-custom" th:href="@{/medicamentos/enfermeria/template-excel}">Descargar plantilla</a>
                 <button type="button" class="btn btn-import-custom" onclick="Enf.openImport()">Importar plantilla</button>
                 <a class="btn btn-export-custom" th:href="@{/medicamentos/enfermeria/export-excel}">Exportar a Excel</a>

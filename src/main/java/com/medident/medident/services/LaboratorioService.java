@@ -33,6 +33,9 @@ import java.util.stream.Collectors;
 @Service
 public class LaboratorioService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
+
     private static final Duration RANKING_TTL = Duration.ofHours(6);
 
     private final LaboratorioRepository laboratorioRepository;
@@ -81,18 +84,31 @@ public class LaboratorioService {
     private List<Long> rankingIds(Long clinicaId) {
         Instant now = Instant.now();
         RankingCache cached = rankingCache.get(clinicaId);
-        if (cached != null && now.isBefore(cached.expiresAt())) return cached.ids();
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            traffic.rankHit(TrafficMeasurements.Source.LABORATORIO);
+            return cached.ids();
+        }
 
         RankingCache refreshed = rankingCache.compute(clinicaId, (ignored, current) -> {
             Instant check = Instant.now();
-            if (current != null && check.isBefore(current.expiresAt())) return current;
-            List<Long> orderedIds = ordenarPorUsoDeterministico(
-                    laboratorioRepository.findActivosListado(clinicaId)
-            ).stream()
-                    .map(Laboratorio::getId)
-                    .filter(Objects::nonNull)
-                    .toList();
-            return new RankingCache(orderedIds, check.plus(RANKING_TTL));
+            if (current != null && check.isBefore(current.expiresAt())) {
+                traffic.rankHit(TrafficMeasurements.Source.LABORATORIO);
+                return current;
+            }
+            long metricStart = traffic.start();
+            boolean refreshedOk = false;
+            try {
+                List<Long> orderedIds = ordenarPorUsoDeterministico(
+                        laboratorioRepository.findActivosListado(clinicaId)
+                ).stream()
+                        .map(Laboratorio::getId)
+                        .filter(Objects::nonNull)
+                        .toList();
+                refreshedOk = true;
+                return new RankingCache(orderedIds, check.plus(RANKING_TTL));
+            } finally {
+                traffic.rankRefresh(TrafficMeasurements.Source.LABORATORIO, metricStart, refreshedOk);
+            }
         });
         return refreshed.ids();
     }
@@ -101,6 +117,7 @@ public class LaboratorioService {
     }
 
     private List<Laboratorio> ordenarPorUsoDeterministico(List<Laboratorio> source) {
+        traffic.rankCatalog(TrafficMeasurements.Source.LABORATORIO, source == null ? 0 : source.size());
         if (source == null || source.isEmpty()) {
             return Collections.emptyList();
         }
@@ -128,6 +145,7 @@ public class LaboratorioService {
 
         for (GmResumenHistorico row : historicos) {
             if (row == null) continue;
+            traffic.rankPayload(TrafficMeasurements.Source.LABORATORIO, row.getLaboratoriosDetalleJson());
             List<Map<String, Object>> items = parseJsonList(row.getLaboratoriosDetalleJson());
             for (Map<String, Object> item : items) {
                 if (item == null || item.isEmpty()) continue;
@@ -150,6 +168,7 @@ public class LaboratorioService {
             } else if (row instanceof EmHabitacionStore em) {
                 payload = em.getPayloadJson();
             }
+            traffic.rankPayload(TrafficMeasurements.Source.LABORATORIO, payload);
             if (payload == null || payload.isBlank()) continue;
 
             try {

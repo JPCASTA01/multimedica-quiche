@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/page :: page('Solicitudes - Multimedica Quiche', 'Solicitudes de inventario', 'medicamentos', ~{::content})}">
+<th:block th:fragment="content">
+    <div class="card sol-shell">
+        <div class="sol-head sol-page-head">
+            <div class="sol-title">
+                <h1 th:text="${'Solicitudes · ' + nombreInventario}"></h1>
+                <div class="sol-subtitle">Requerimientos y devoluciones por revisar.</div>
+            </div>
+            <div class="sol-actions">
+                <a class="btn sol-cancel" th:href="${scope == 'general' ? '/medicamentos/interna' : (scope == 'enfermeria' ? '/medicamentos/enfermeria' : '/inventario/' + scope)}">Volver a inventario</a>
+                <a class="btn sol-history" th:href="@{/solicitudes-inventario/{s}/historial(s=${scope})}">Historial</a>
+            </div>
+        </div>
+        <p id="solNotice" role="status" class="sol-notice" hidden></p>
+        <div class="sol-table-wrap"><table class="sol-table">
+            <thead><tr><th>Solicitud / Requerimiento</th><th class="col-sep" aria-hidden="true">|</th><th>Fecha</th><th class="col-sep" aria-hidden="true">|</th><th>Inventario</th><th class="col-sep" aria-hidden="true">|</th><th>Usuario</th><th class="col-sep" aria-hidden="true">|</th><th>Tipo</th><th class="col-sep" aria-hidden="true">|</th><th>Estado</th><th class="col-sep" aria-hidden="true">|</th><th>Acciones</th></tr></thead>
+            <tbody>
+                <tr th:if="${solicitudes.empty}"><td colspan="13">No hay solicitudes para mostrar.</td></tr>
+                <tr th:each="s : ${solicitudes.content}">
+                    <td><strong th:text="${'#S-' + s.id}"></strong><small th:if="${s.requerimientoId != null}" th:text="${'Requerimiento #' + s.requerimientoId}"></small></td>
+                    <td class="col-sep" aria-hidden="true">|</td>
+                    <td th:text="${#temporals.format(s.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td class="col-sep" aria-hidden="true">|</td>
+                    <td th:switch="${s.destino.name()}"><span th:case="'ENFERMERIA'">Enfermería</span><span th:case="'SALA_OPERACIONES'">Sala de Operaciones</span><span th:case="'USO_PACIENTE_INTERNO'">Uso de Paciente Interno</span><span th:case="'CARRITO_ROJO'">Carrito Rojo</span></td>
+                    <td class="col-sep" aria-hidden="true">|</td>
+                    <td th:text="${s.solicitante}"></td>
+                    <td class="col-sep" aria-hidden="true">|</td>
+                    <td th:text="${s.tipo.name() == 'DEVOLUCION' ? 'Devolución' : 'Nuevo Requerimiento'}"></td>
+                    <td class="col-sep" aria-hidden="true">|</td>
+                    <td><span th:class="${s.estado.name() == 'PENDIENTE' ? 'sol-state sol-state-pendiente' : null}" th:text="${s.estado.name() == 'PENDIENTE' ? 'Pendiente' : (s.estado.name() == 'APROBADA' ? 'Aceptada' : 'Rechazada')}"></span><small th:text="${s.motivo}"></small></td>
+                    <td class="col-sep" aria-hidden="true">|</td>
+                    <td><button class="btn sol-accept" type="button" th:attr="data-id=${s.id}" onclick="SolInv.ver(this.dataset.id)">Ver</button></td>
+                </tr>
+            </tbody>
+        </table></div>
+        <div th:replace="~{layout/ui :: miniPager(${'/solicitudes-inventario/' + scope}, ${solicitudes.number + 1}, ${solicitudes.totalPages}, 20, '')}"></div>
+    </div>
+    <th:block th:replace="~{inventario-solicitudes/fragmentos :: modal(${scope})}"></th:block>
+</th:block>
+</html>

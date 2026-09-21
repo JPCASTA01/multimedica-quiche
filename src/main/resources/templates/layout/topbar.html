@@ -972,7 +972,7 @@
 
     <div class="topbar-brand">
       <img class="brand-logo"
-           th:src="@{/img/logo-multimedica-quiche.webp}"
+           th:src="@{/img/logo-multimedica-quiche.webp(v=${@publicAssets.version})}"
            alt="Multimédica Quiché"
            width="250"
            height="68"
@@ -1022,6 +1022,16 @@
        th:with="consultasHoy=${consultasHoyCount != null ? consultasHoyCount : 0},
                 cirugiasHoy=${cirugiasHoyCount != null ? cirugiasHoyCount : 0}">
 
+    <a th:if="${esAdmin or modulosPermitidos.contains('INV_FARMACIA_INTERNA')}"
+       th:href="@{/solicitudes-inventario/general}" class="agenda-icon-button"
+       style="position:relative;display:inline-flex;text-decoration:none;background:#214535 !important;border-color:#214535 !important"
+       title="Solicitudes de inventario" aria-label="Solicitudes de inventario">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M8.5 3.5a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7Z" transform="translate(-2 2)"/><path d="m7 14 7-7"/>
+      </svg>
+      <span class="agenda-icon-badge" th:if="${solicitudesInventarioCount != null and solicitudesInventarioCount > 0}"
+            th:text="${solicitudesInventarioCount > 99 ? '99+' : solicitudesInventarioCount}">0</span>
+    </a>
     <details class="agenda-menu" id="agendaMenu">
       <summary class="agenda-icon-button"
                aria-label="Agenda del día"

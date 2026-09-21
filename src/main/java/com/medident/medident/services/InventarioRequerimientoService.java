@@ -169,6 +169,9 @@ public class InventarioRequerimientoService {
                 .findForUpdateByIdAndClinicaId(numero, clinicaId)
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró el requerimiento solicitado."));
         requerimiento.getItems().size();
+        if (requerimientoRepository.tieneDevolucionesProtegidas(clinicaId, numero)) {
+            throw new IllegalArgumentException("No se puede editar ni eliminar un requerimiento con devoluciones pendientes o aprobadas.");
+        }
         return requerimiento;
     }
 

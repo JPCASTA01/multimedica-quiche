@@ -43,6 +43,7 @@ public class GlobalUserModelAdvice {
     private static final String REQ_ALERTAS_STOCK = "__globalAdviceAlertasStock";
 
     private final UsuarioRepository usuarioRepository;
+    private final com.medident.medident.repositories.InventarioSolicitudRepository solicitudesRepository;
     private final MedicamentoRepository medicamentoRepository;
     private final InventarioEnfermeriaItemRepository inventarioEnfermeriaItemRepository;
     private final InventarioSalaOperacionesRepository inventarioSalaOperacionesRepository;
@@ -58,8 +59,10 @@ public class GlobalUserModelAdvice {
                                  InventarioFisicoHijoItemRepository inventarioFisicoHijoItemRepository,
                                  CitaRepository citaRepository,
                                  CalProcedimientoRepository calProcedimientoRepository,
-                                 AlertaStockDescartadaRepository alertaStockDescartadaRepository) {
+                                 AlertaStockDescartadaRepository alertaStockDescartadaRepository,
+                                 com.medident.medident.repositories.InventarioSolicitudRepository solicitudesRepository) {
         this.usuarioRepository = usuarioRepository;
+        this.solicitudesRepository = solicitudesRepository;
         this.medicamentoRepository = medicamentoRepository;
         this.inventarioEnfermeriaItemRepository = inventarioEnfermeriaItemRepository;
         this.inventarioSalaOperacionesRepository = inventarioSalaOperacionesRepository;
@@ -72,6 +75,16 @@ public class GlobalUserModelAdvice {
     @ModelAttribute("currentUser")
     public Usuario currentUser(Authentication authentication, HttpServletRequest request) {
         return resolveCurrentUser(authentication, request);
+    }
+
+    @ModelAttribute("solicitudesInventarioCount")
+    public long solicitudesInventarioCount(Authentication authentication, HttpServletRequest request) {
+        Usuario u = resolveCurrentUser(authentication, request);
+        if (u == null || u.getClinica() == null || u.getClinica().getId() == null ||
+                (!u.esAdmin() && !u.tieneModulo(ModuloSistema.INV_FARMACIA_INTERNA))) return 0;
+        // Existing topbar lifecycle: one scalar query per rendered page, no new polling loop.
+        return solicitudesRepository.countByClinicaIdAndEstado(u.getClinica().getId(),
+                com.medident.medident.model.InventarioSolicitud.Estado.PENDIENTE);
     }
 
     @ModelAttribute("usuarioNombreTopbar")
@@ -205,6 +218,11 @@ public class GlobalUserModelAdvice {
     }
 
     private Usuario resolveCurrentUser(Authentication authentication, HttpServletRequest request) {
+        // The request dialogs do not render a topbar: avoid loading its counts/stock alerts for their JSON calls.
+        if (request.getRequestURI().startsWith(request.getContextPath() + "/solicitudes-inventario/")
+                && request.getHeader("Accept") != null && request.getHeader("Accept").contains("application/json")) {
+            return null;
+        }
         Object cached = request.getAttribute(REQ_CURRENT_USER);
         if (cached instanceof Usuario usuario) {
             return usuario;

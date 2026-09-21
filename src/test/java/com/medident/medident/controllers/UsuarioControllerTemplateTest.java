@@ -37,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         )
 )
 @AutoConfigureMockMvc(addFilters = false)
+@org.springframework.context.annotation.Import(com.medident.medident.config.PublicAssetCacheHeaders.class)
 class UsuarioControllerTemplateTest {
 
     @Autowired

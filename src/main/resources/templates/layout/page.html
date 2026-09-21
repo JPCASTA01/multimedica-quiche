@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:fragment="page(pageTitle, pageSub, activeKey, content)">
 
-<head th:with="staticVersion='medident-static-v19'">
+<head>
   <meta charset="UTF-8">
   <meta id="md-viewport" name="viewport"
         content="width=1280, initial-scale=1, viewport-fit=cover">
@@ -33,8 +33,8 @@
 
   <title th:text="${pageTitle} ?: 'Multimedica Quiche'">Multimedica Quiche</title>
 
-  <link rel="icon" type="image/webp" th:href="@{/img/Logo-Icono.webp(v=${staticVersion})}">
-  <link rel="stylesheet" th:href="@{/css/app.css(v=${staticVersion})}">
+  <link rel="icon" type="image/webp" th:href="@{/img/Logo-Icono.webp(v=${@publicAssets.version})}">
+  <link rel="stylesheet" th:href="@{/css/app.css(v=${@publicAssets.version})}">
 
   <style>
     html,
@@ -145,7 +145,7 @@
   </div>
 </div>
 
-<script th:src="@{/js/app.js(v=${staticVersion})}"></script>
+<script th:src="@{/js/app.js(v=${@publicAssets.version})}"></script>
 
 </body>
 </html>

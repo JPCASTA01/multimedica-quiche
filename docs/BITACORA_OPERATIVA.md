@@ -1,5 +1,23 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-18: Corregido en Supabase el CHECK legacy de login_rate_limit que causaba 500 al editar cuentas cerradas; compilación y 18 pruebas aprobadas, excepción al gate autorizada por el usuario. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-18: Historiales hijos adoptan colores por estado y acciones compactas de General; encabezado de Uso de Paciente Interno alineado arriba a la derecha. Compilación y siete pruebas aprobadas; detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-18: Farmacia General incorpora colores sutiles por estado y acciones horizontales Ver/devolución en su historial; Solicitudes resalta Pendiente en amarillo, sin alterar inventarios hijos. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-18: Se corrige la concatenación SQL `$2UNION` que impedía abrir el historial de los cuatro inventarios hijos; regresión reproducida en PostgreSQL real y detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-17: Inventarios hijos unifican historial, limitan devoluciones y ocultan rechazos con doble confirmación conservándolos en el padre; validación local documentada, Codex Security pendiente y sin despliegue. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-14: Nuevo Requerimiento de los cuatro inventarios hijos adopta el formulario de General con destino fijo, búsqueda desplegable y cantidad enfocada; compilación, 15 pruebas y revisión local aprobadas. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-13: Solicitudes e historiales compactan títulos, eliminan etiquetas descriptivas, reutilizan miniPager de Pacientes y unifican encabezados verdes y botón morado; cuatro pruebas de renderizado aprobadas.
+
+- 2026-09-13: Solicitudes unifica estética institucional, basureros por línea y píldora verde; Mis solicitudes conserva los tres estados y el historial solo ejecutados; compilación y 15 pruebas dirigidas aprobadas.
+
+- 2026-09-12: Caché de 24 h para cinco estáticos públicos versionados, no-store privado e instrumentación opcional de cuentas/ranking; 149 pruebas aprobadas, sin despliegue y con gate de seguridad/medición productiva pendientes.
+
 - 2026-09-04: GM, Emergencia y Cirugía Menor agregan medicamentos repetidos directamente como una nueva línea con fecha/hora actuales, sin modal ni clic de confirmación; los insumos conservan su confirmación acumulativa.
 
 - 2026-09-04: GM, Emergencia y Cirugía Menor limitan y compactan en PostgreSQL sus buscadores, cancelan/cachéan solicitudes repetidas, optimizan conteos del topbar y convierten la limpieza de actividad en un `DELETE` masivo transaccional para reducir Egress de Supabase.

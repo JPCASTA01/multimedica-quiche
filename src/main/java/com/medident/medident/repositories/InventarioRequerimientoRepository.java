@@ -14,6 +14,13 @@ import java.util.Optional;
 
 public interface InventarioRequerimientoRepository extends JpaRepository<InventarioRequerimiento, Long> {
 
+    @Query("""
+            select count(s) > 0 from InventarioSolicitud s
+            where s.clinicaId=:clinica and s.requerimientoId=:numero and s.tipo='DEVOLUCION'
+              and s.estado in ('PENDIENTE', 'APROBADA')
+            """)
+    boolean tieneDevolucionesProtegidas(@Param("clinica") Long clinica, @Param("numero") Long numero);
+
     List<InventarioRequerimiento> findByClinica_IdOrderByFechaEnvioDescIdDesc(Long clinicaId);
 
     Optional<InventarioRequerimiento> findByIdempotencyKey(String idempotencyKey);

@@ -25,6 +25,9 @@ import java.util.regex.Pattern;
 @Service
 public class EmergenciaHabitacionService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
+
     private static final Logger log = LoggerFactory.getLogger(EmergenciaHabitacionService.class);
 
     private static final long CREDIT_BASE_ID = 1_000_000L;
@@ -1294,14 +1297,20 @@ public class EmergenciaHabitacionService {
     private void persist(EmHabitacion h) {
         if (h == null || h.getId() == null) return;
 
+        long metricStart = traffic.start();
+        String measuredPayload = null;
+        Boolean unchangedPayload = null;
+        boolean repositoryAccepted = false;
         String payloadAnterior = null;
         boolean existiaAntes = false;
         try {
             String json = objectMapper.writeValueAsString(h);
+            measuredPayload = json;
 
             Optional<EmHabitacionStore> existente = storeRepo.findById(h.getId());
             existiaAntes = existente.isPresent();
             payloadAnterior = existente.map(EmHabitacionStore::getPayloadJson).orElse(null);
+            if (metricStart != 0 && payloadAnterior != null) unchangedPayload = json.equals(payloadAnterior);
 
             EmHabitacionStore row = existente.orElseGet(() -> {
                 EmHabitacionStore r = new EmHabitacionStore();
@@ -1312,11 +1321,14 @@ public class EmergenciaHabitacionService {
             row.setPayloadJson(json);
             row.setUpdatedAt(LocalDateTime.now());
             storeRepo.saveAndFlush(row);
+            repositoryAccepted = true;
 
         } catch (Exception ex) {
             log.error("No se pudo persistir EmHabitacion id={}: {}", h.getId(), ex.getMessage(), ex);
             restaurarPayloadAnteriorEnMemoria(h.getId(), existiaAntes, payloadAnterior);
             throw new IllegalStateException("No se pudo guardar el cambio de Emergencia.", ex);
+        } finally {
+            traffic.write(TrafficMeasurements.Source.EM, metricStart, measuredPayload, unchangedPayload, repositoryAccepted);
         }
     }
 

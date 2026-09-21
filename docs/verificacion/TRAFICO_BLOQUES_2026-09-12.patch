@@ -1,0 +1,255 @@
+diff --git a/src/main/java/com/medident/medident/config/SecurityConfig.java b/src/main/java/com/medident/medident/config/SecurityConfig.java
+index 656c609..0b7f376 100644
+--- a/src/main/java/com/medident/medident/config/SecurityConfig.java
++++ b/src/main/java/com/medident/medident/config/SecurityConfig.java
+@@ -21,7 +21,6 @@ import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.http.HttpStatus;
+-import org.springframework.http.HttpHeaders;
+ import org.springframework.http.HttpMethod;
+ import org.springframework.security.authentication.DisabledException;
+ import org.springframework.security.authentication.LockedException;
+@@ -75,8 +74,6 @@ public class SecurityConfig {
+     private static final int MAX_SESIONES_ADMIN = 5;
+     private static final int MAX_SESIONES_USUARIO = 3;
+ 
+-    private static final String STATIC_CACHE_CONTROL = "public, max-age=31536000, immutable";
+-
+     private final UserDetailsServiceImpl userDetailsService;
+     private final UsuarioRepository usuarioRepository;
+     private final RegistroActividadService registroActividadService;
+@@ -178,43 +175,6 @@ public class SecurityConfig {
+         };
+     }
+ 
+-    @Bean
+-    public OncePerRequestFilter staticResourcesCacheFilter() {
+-        return new OncePerRequestFilter() {
+-            @Override
+-            protected boolean shouldNotFilter(HttpServletRequest request) {
+-                if (!HttpMethod.GET.matches(request.getMethod())) {
+-                    return true;
+-                }
+-
+-                String path = request.getRequestURI();
+-                String contextPath = request.getContextPath();
+-
+-                if (contextPath != null && !contextPath.isBlank() && path.startsWith(contextPath)) {
+-                    path = path.substring(contextPath.length());
+-                }
+-
+-                return !esRecursoEstaticoCacheable(path);
+-            }
+-
+-            @Override
+-            protected void doFilterInternal(HttpServletRequest request,
+-                                            HttpServletResponse response,
+-                                            FilterChain filterChain) throws ServletException, IOException {
+-
+-                filterChain.doFilter(request, response);
+-
+-                if (response.isCommitted()) {
+-                    return;
+-                }
+-
+-                response.setHeader(HttpHeaders.CACHE_CONTROL, STATIC_CACHE_CONTROL);
+-                response.setHeader(HttpHeaders.PRAGMA, "");
+-                response.setDateHeader(HttpHeaders.EXPIRES, System.currentTimeMillis() + 31536000000L);
+-            }
+-        };
+-    }
+-
+     @Bean
+     public OncePerRequestFilter apiRateLimitFilter() {
+         return new OncePerRequestFilter() {
+@@ -394,7 +354,6 @@ public class SecurityConfig {
+                         new BlockedProbePathFilter(clientIpResolver, blockedProbePathsEnabled),
+                         CsrfFilter.class
+                 )
+-                .addFilterBefore(staticResourcesCacheFilter(), UsernamePasswordAuthenticationFilter.class)
+                 .addFilterBefore(loginRateLimitPreAuthFilter(), UsernamePasswordAuthenticationFilter.class)
+                 .addFilterBefore(apiRateLimitFilter(), UsernamePasswordAuthenticationFilter.class)
+                 .sessionManagement(session -> session
+@@ -664,7 +623,8 @@ public class SecurityConfig {
+                 )
+                 .exceptionHandling(ex -> ex.accessDeniedHandler(accessDeniedHandler()))
+                 .headers(headers -> headers
+-                        .cacheControl(cache -> cache.disable())
++                        .cacheControl(cache -> {})
++                        .addHeaderWriter(new PublicAssetCacheHeaders())
+                         .contentTypeOptions(contentType -> {})
+                         .xssProtection(xss -> {})
+                         .frameOptions(frameOptions -> frameOptions.sameOrigin())
+@@ -703,19 +663,6 @@ public class SecurityConfig {
+                 && "/login".equals(request.getServletPath());
+     }
+ 
+-    private boolean esRecursoEstaticoCacheable(String path) {
+-        if (path == null || path.isBlank()) {
+-            return false;
+-        }
+-
+-        return path.startsWith("/css/")
+-                || path.startsWith("/js/")
+-                || path.startsWith("/img/")
+-                || path.startsWith("/images/")
+-                || path.startsWith("/webjars/")
+-                || "/favicon.ico".equals(path);
+-    }
+-
+     private boolean excedeLimiteSesiones(Authentication authentication, Usuario usuario) {
+         if (authentication == null || usuario == null) {
+             return false;
+diff --git a/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java b/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java
+index 5c2f31b..c280089 100644
+--- a/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java
++++ b/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java
+@@ -25,6 +25,9 @@ import java.util.regex.Pattern;
+ @Service
+ public class CirugiaMenorHabitacionService {
+ 
++    @org.springframework.beans.factory.annotation.Autowired
++    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
++
+     private static final Logger log = LoggerFactory.getLogger(CirugiaMenorHabitacionService.class);
+ 
+     private static final long CREDIT_BASE_ID = 1_000_000L;
+@@ -1296,14 +1299,20 @@ public class CirugiaMenorHabitacionService {
+     private void persist(CmHabitacion h) {
+         if (h == null || h.getId() == null) return;
+ 
++        long metricStart = traffic.start();
++        String measuredPayload = null;
++        Boolean unchangedPayload = null;
++        boolean repositoryAccepted = false;
+         String payloadAnterior = null;
+         boolean existiaAntes = false;
+         try {
+             String json = objectMapper.writeValueAsString(h);
++            measuredPayload = json;
+ 
+             Optional<CmHabitacionStore> existente = storeRepo.findById(h.getId());
+             existiaAntes = existente.isPresent();
+             payloadAnterior = existente.map(CmHabitacionStore::getPayloadJson).orElse(null);
++            if (metricStart != 0 && payloadAnterior != null) unchangedPayload = json.equals(payloadAnterior);
+ 
+             CmHabitacionStore row = existente.orElseGet(() -> {
+                 CmHabitacionStore r = new CmHabitacionStore();
+@@ -1314,11 +1323,14 @@ public class CirugiaMenorHabitacionService {
+             row.setPayloadJson(json);
+             row.setUpdatedAt(LocalDateTime.now());
+             storeRepo.saveAndFlush(row);
++            repositoryAccepted = true;
+ 
+         } catch (Exception ex) {
+             log.error("No se pudo persistir CmHabitacion id={}: {}", h.getId(), ex.getMessage(), ex);
+             restaurarPayloadAnteriorEnMemoria(h.getId(), existiaAntes, payloadAnterior);
+             throw new IllegalStateException("No se pudo guardar el cambio de Cirugía Menor.", ex);
++        } finally {
++            traffic.write(TrafficMeasurements.Source.CM, metricStart, measuredPayload, unchangedPayload, repositoryAccepted);
+         }
+     }
+ 
+diff --git a/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java b/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+index d600a34..f1b2c56 100644
+--- a/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
++++ b/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+@@ -25,6 +25,9 @@ import java.util.regex.Pattern;
+ @Service
+ public class EmergenciaHabitacionService {
+ 
++    @org.springframework.beans.factory.annotation.Autowired
++    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
++
+     private static final Logger log = LoggerFactory.getLogger(EmergenciaHabitacionService.class);
+ 
+     private static final long CREDIT_BASE_ID = 1_000_000L;
+@@ -1294,14 +1297,20 @@ public class EmergenciaHabitacionService {
+     private void persist(EmHabitacion h) {
+         if (h == null || h.getId() == null) return;
+ 
++        long metricStart = traffic.start();
++        String measuredPayload = null;
++        Boolean unchangedPayload = null;
++        boolean repositoryAccepted = false;
+         String payloadAnterior = null;
+         boolean existiaAntes = false;
+         try {
+             String json = objectMapper.writeValueAsString(h);
++            measuredPayload = json;
+ 
+             Optional<EmHabitacionStore> existente = storeRepo.findById(h.getId());
+             existiaAntes = existente.isPresent();
+             payloadAnterior = existente.map(EmHabitacionStore::getPayloadJson).orElse(null);
++            if (metricStart != 0 && payloadAnterior != null) unchangedPayload = json.equals(payloadAnterior);
+ 
+             EmHabitacionStore row = existente.orElseGet(() -> {
+                 EmHabitacionStore r = new EmHabitacionStore();
+@@ -1312,11 +1321,14 @@ public class EmergenciaHabitacionService {
+             row.setPayloadJson(json);
+             row.setUpdatedAt(LocalDateTime.now());
+             storeRepo.saveAndFlush(row);
++            repositoryAccepted = true;
+ 
+         } catch (Exception ex) {
+             log.error("No se pudo persistir EmHabitacion id={}: {}", h.getId(), ex.getMessage(), ex);
+             restaurarPayloadAnteriorEnMemoria(h.getId(), existiaAntes, payloadAnterior);
+             throw new IllegalStateException("No se pudo guardar el cambio de Emergencia.", ex);
++        } finally {
++            traffic.write(TrafficMeasurements.Source.EM, metricStart, measuredPayload, unchangedPayload, repositoryAccepted);
+         }
+     }
+ 
+diff --git a/src/main/java/com/medident/medident/services/GmHabitacionService.java b/src/main/java/com/medident/medident/services/GmHabitacionService.java
+index f0d672d..f24e8a9 100644
+--- a/src/main/java/com/medident/medident/services/GmHabitacionService.java
++++ b/src/main/java/com/medident/medident/services/GmHabitacionService.java
+@@ -25,6 +25,9 @@ import java.util.regex.Pattern;
+ @Service
+ public class GmHabitacionService {
+ 
++    @org.springframework.beans.factory.annotation.Autowired
++    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
++
+     private static final Logger log = LoggerFactory.getLogger(GmHabitacionService.class);
+ 
+     private final GmFarmaciaInternaService farmaciaInternaService;
+@@ -1473,17 +1476,24 @@ public class GmHabitacionService {
+     // Internos
+     // =========================
+     private void persist(GmHabitacion h) {
++        long metricStart = traffic.start();
++        String measuredPayload = null;
++        boolean repositoryAccepted = false;
+         try {
+             String json = objectMapper.writeValueAsString(h);
++            measuredPayload = json;
+ 
+             GmHabitacionStore row = new GmHabitacionStore();
+             row.setId(h.getId());
+             row.setPayloadJson(json);
+ 
+             storeRepo.save(row);
++            repositoryAccepted = true;
+         } catch (Exception ex) {
+             log.error("No se pudo persistir habitacion {}: {}", (h != null ? h.getId() : null), ex.getMessage(), ex);
+             throw new RuntimeException("No se pudo guardar cambios.");
++        } finally {
++            traffic.write(TrafficMeasurements.Source.GM, metricStart, measuredPayload, null, repositoryAccepted);
+         }
+     }
+ 
+diff --git a/src/main/resources/templates/layout/topbar.html b/src/main/resources/templates/layout/topbar.html
+index 5f34336..6dd69db 100644
+--- a/src/main/resources/templates/layout/topbar.html
++++ b/src/main/resources/templates/layout/topbar.html
+@@ -972,7 +972,7 @@
+ 
+     <div class="topbar-brand">
+       <img class="brand-logo"
+-           th:src="@{/img/logo-multimedica-quiche.webp}"
++           th:src="@{/img/logo-multimedica-quiche.webp(v=${@publicAssets.version})}"
+            alt="Multimédica Quiché"
+            width="250"
+            height="68"

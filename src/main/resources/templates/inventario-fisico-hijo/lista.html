@@ -31,9 +31,15 @@
         }
 
         .ifh-header {
+            display: grid;
+            grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
             justify-content: space-between;
             align-items: flex-start;
             gap: 16px;
+        }
+
+        .ifh-header-actions {
+            justify-content: flex-end;
         }
 
         .ifh-title h1 {
@@ -462,6 +468,7 @@
             }
 
             .ifh-header {
+                grid-template-columns: 1fr;
                 align-items: flex-start;
             }
 
@@ -508,6 +515,7 @@
 
                 <div class="ifh-header-actions">
                     <a class="ifh-btn ifh-back" th:href="@{/medicamentos}">Volver</a>
+                    <th:block th:replace="~{inventario-solicitudes/fragmentos :: acciones(${#strings.substringAfter(basePath, '/inventario/')})}"></th:block>
                     <a class="ifh-btn ifh-template" th:href="${basePath + '/template-excel'}">Descargar plantilla</a>
                     <button class="ifh-btn ifh-import" type="button" data-open="importModal">Importar plantilla</button>
                     <a class="ifh-btn ifh-export" th:href="${basePath + '/export-excel'}">Exportar a Excel</a>

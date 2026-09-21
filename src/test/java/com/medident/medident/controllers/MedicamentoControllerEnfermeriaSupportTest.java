@@ -11,7 +11,7 @@ class MedicamentoControllerEnfermeriaSupportTest {
 
     @Test
     void resuelveTitulosYRutasPropiasParaEnfermeria() throws Exception {
-        MedicamentoController controller = new MedicamentoController(null, null, null, null, null, null);
+        MedicamentoController controller = new MedicamentoController(null, null, null, null, null, null, null);
 
         assertThat(invokeStringMethod(controller, "tituloPorTipo", TipoFarmacia.ENFERMERIA))
                 .isEqualTo("Inventario de Enfermería");

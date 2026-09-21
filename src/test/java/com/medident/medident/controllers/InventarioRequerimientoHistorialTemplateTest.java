@@ -15,7 +15,7 @@ class InventarioRequerimientoHistorialTemplateTest {
                 "src/main/resources/templates/medicamentos/interna-historial.html"));
 
         assertThat(html)
-                .contains("class=\"col-actions\" th:if=\"${esAdmin}\">Acciones")
+                .contains("class=\"col-actions\">Acciones", "item.requerimiento and esAdmin and !item.protegido")
                 .contains("th:if=\"${item.requerimiento}\"")
                 .contains("history-action-edit", "history-action-delete")
                 .contains("id=\"historyEditModal\"", "id=\"historyDeleteModal\"")

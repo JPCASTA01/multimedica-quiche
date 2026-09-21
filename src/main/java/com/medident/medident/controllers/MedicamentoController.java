@@ -73,19 +73,22 @@ public class MedicamentoController {
     private final AlertaStockDescartadaRepository alertaStockDescartadaRepository;
     private final InventarioPadreHijoService inventarioPadreHijoService;
     private final InventarioRequerimientoService inventarioRequerimientoService;
+    private final com.medident.medident.services.InventarioHistorialService inventarioHistorialService;
 
     public MedicamentoController(MedicamentoRepository medicamentoRepository,
                                  ProveedorRepository proveedorRepository,
                                  UsuarioRepository usuarioRepository,
                                  AlertaStockDescartadaRepository alertaStockDescartadaRepository,
                                  InventarioPadreHijoService inventarioPadreHijoService,
-                                 InventarioRequerimientoService inventarioRequerimientoService) {
+                                 InventarioRequerimientoService inventarioRequerimientoService,
+                                 com.medident.medident.services.InventarioHistorialService inventarioHistorialService) {
         this.medicamentoRepository = medicamentoRepository;
         this.proveedorRepository = proveedorRepository;
         this.usuarioRepository = usuarioRepository;
         this.alertaStockDescartadaRepository = alertaStockDescartadaRepository;
         this.inventarioPadreHijoService = inventarioPadreHijoService;
         this.inventarioRequerimientoService = inventarioRequerimientoService;
+        this.inventarioHistorialService = inventarioHistorialService;
     }
 
     @GetMapping
@@ -175,21 +178,14 @@ public class MedicamentoController {
 
     @GetMapping("/interna/historial")
     public String historialInterna(org.springframework.ui.Model model,
+                                   @RequestParam(defaultValue = "1") int page,
                                    @AuthenticationPrincipal UserDetails userDetails) {
-        Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
-        List<HistorialEnvioView> historial = new ArrayList<>();
-        for (HistorialEnvioInventario envio : inventarioPadreHijoService.listarHistorialEnvios(clinicaId)) {
-            historial.add(HistorialEnvioView.desdeEnvio(envio));
-        }
-        for (InventarioRequerimiento requerimiento : inventarioRequerimientoService.listarHistorial(clinicaId)) {
-            historial.add(HistorialEnvioView.desdeRequerimiento(requerimiento));
-        }
-        historial.sort(Comparator
-                .comparing(HistorialEnvioView::fechaEnvio)
-                .thenComparing(HistorialEnvioView::ordenId)
-                .reversed());
-        model.addAttribute("historialEnvios", historial);
+        var historial = inventarioHistorialService.listar(usuario, "general", page);
+        model.addAttribute("historialEnvios", historial.getContent());
+        model.addAttribute("historialPage", historial);
+        model.addAttribute("scope", "general");
+        model.addAttribute("nombreInventario", "Farmacia General");
         model.addAttribute("esAdmin", usuario != null && usuario.esAdmin());
         model.addAttribute("pageTitle", "Historial de envios");
         return "medicamentos/interna-historial";

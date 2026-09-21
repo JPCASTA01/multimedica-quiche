@@ -723,7 +723,10 @@
                 <a class="btn btn-template-custom" th:href="@{/medicamentos/template-excel(tipoFarmacia=${tipoFarmacia})}">Descargar plantilla</a>
                 <a class="btn btn-export-custom" th:href="@{/medicamentos/export-excel(tipoFarmacia=${tipoFarmacia})}">Exportar Excel</a>
                 <a class="btn btn-pdf-custom" th:href="${rutaPdf}" target="_blank">Generar PDF</a>
-                <button type="button" class="btn btn-import-custom" onclick="Inv.openImport()">Importar Excel</button>
+                <div class="inv-actions-stack">
+                    <button type="button" class="btn btn-import-custom" onclick="Inv.openImport()">Importar Excel</button>
+                    <a class="btn" style="background:#6b21a8;color:#fff" th:href="@{/solicitudes-inventario/general}">Solicitudes</a>
+                </div>
                 <div class="inv-actions-stack">
                     <a class="btn btn-new-custom" th:href="@{/medicamentos/nuevo(tipoFarmacia=${tipoFarmacia})}">Nuevo registro</a>
                     <button th:if="${tipoFarmacia.name() == 'INTERNA'}"

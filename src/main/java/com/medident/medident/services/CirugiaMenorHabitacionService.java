@@ -25,6 +25,9 @@ import java.util.regex.Pattern;
 @Service
 public class CirugiaMenorHabitacionService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
+
     private static final Logger log = LoggerFactory.getLogger(CirugiaMenorHabitacionService.class);
 
     private static final long CREDIT_BASE_ID = 1_000_000L;
@@ -1296,14 +1299,20 @@ public class CirugiaMenorHabitacionService {
     private void persist(CmHabitacion h) {
         if (h == null || h.getId() == null) return;
 
+        long metricStart = traffic.start();
+        String measuredPayload = null;
+        Boolean unchangedPayload = null;
+        boolean repositoryAccepted = false;
         String payloadAnterior = null;
         boolean existiaAntes = false;
         try {
             String json = objectMapper.writeValueAsString(h);
+            measuredPayload = json;
 
             Optional<CmHabitacionStore> existente = storeRepo.findById(h.getId());
             existiaAntes = existente.isPresent();
             payloadAnterior = existente.map(CmHabitacionStore::getPayloadJson).orElse(null);
+            if (metricStart != 0 && payloadAnterior != null) unchangedPayload = json.equals(payloadAnterior);
 
             CmHabitacionStore row = existente.orElseGet(() -> {
                 CmHabitacionStore r = new CmHabitacionStore();
@@ -1314,11 +1323,14 @@ public class CirugiaMenorHabitacionService {
             row.setPayloadJson(json);
             row.setUpdatedAt(LocalDateTime.now());
             storeRepo.saveAndFlush(row);
+            repositoryAccepted = true;
 
         } catch (Exception ex) {
             log.error("No se pudo persistir CmHabitacion id={}: {}", h.getId(), ex.getMessage(), ex);
             restaurarPayloadAnteriorEnMemoria(h.getId(), existiaAntes, payloadAnterior);
             throw new IllegalStateException("No se pudo guardar el cambio de Cirugía Menor.", ex);
+        } finally {
+            traffic.write(TrafficMeasurements.Source.CM, metricStart, measuredPayload, unchangedPayload, repositoryAccepted);
         }
     }
 

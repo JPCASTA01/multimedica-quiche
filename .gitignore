@@ -51,6 +51,7 @@ src/main/resources/static/uploads/
 
 # Database dumps / backups
 *.sql
+!src/main/resources/db/inventario-solicitudes.sql
 !ops/sql/inventarios_fisicos_hijos_2026-07-21.sql
 *.dump
 *.backup

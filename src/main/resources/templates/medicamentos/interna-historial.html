@@ -490,15 +490,17 @@
         }
     </style>
 
-    <div class="card inv-wrap">
+    <div class="card inv-wrap sol-history-shell">
         <div class="inv-header">
             <div class="inv-title">
-                <h1>Historial de envios</h1>
-                <div class="sub">Registro cronológico de salidas desde Farmacia General.</div>
+                <h1 th:text="${'Historial · ' + nombreInventario}">Historial</h1>
+                <div class="sub">Solicitudes, requerimientos y devoluciones.</div>
             </div>
 
             <div class="inv-actions">
-                <a class="btn btn-back-custom" th:href="@{/medicamentos/interna}">Volver a inventario</a>
+                <a class="btn btn-back-custom" th:href="${scope == 'general' ? '/medicamentos/interna' : (scope == 'enfermeria' ? '/medicamentos/enfermeria' : '/inventario/' + scope)}">Volver a inventario</a>
+                <a th:if="${scope == 'general'}" class="btn sol-requests" th:href="@{/solicitudes-inventario/general}">Solicitudes</a>
+                <button th:if="${scope != 'general'}" class="btn sol-accept" type="button" onclick="SolInv.nueva()">Nuevo Requerimiento</button>
             </div>
         </div>
 
@@ -508,9 +510,9 @@
                 <tr>
                     <th class="col-date">Fecha/Hora</th>
                     <th class="col-sep">|</th>
-                    <th class="col-name">Medicamento</th>
+                    <th class="col-name">Solicitud / Requerimiento</th>
                     <th class="col-sep">|</th>
-                    <th class="col-presentation">Presentacion</th>
+                    <th class="col-presentation">Estado / Presentación</th>
                     <th class="col-sep">|</th>
                     <th class="col-quantity">Cantidad</th>
                     <th class="col-sep">|</th>
@@ -518,35 +520,44 @@
                     <th class="col-sep">|</th>
                     <th class="col-destination">Inventario asignado</th>
                     <th class="col-sep" th:if="${esAdmin}">|</th>
-                    <th class="col-actions" th:if="${esAdmin}">Acciones</th>
+                    <th class="col-actions">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr class="history-empty-row" th:if="${#lists.isEmpty(historialEnvios)}">
                     <td class="empty-box"
-                        th:attr="colspan=${esAdmin ? 13 : 11}">No hay envios registrados todavia.</td>
+                        th:attr="colspan=${esAdmin ? 13 : 12}">No hay registros para mostrar.</td>
                 </tr>
                 <tr class="history-data-row" th:each="item : ${historialEnvios}">
-                    <td class="col-date" data-label="Fecha/Hora"
-                        th:text="${#temporals.format(item.fechaEnvio, 'dd/MM/yyyy HH:mm')}">28/06/2026 20:30</td>
+                    <td class="col-date" data-label="Fecha/Hora">
+                        <div><span th:text="${#temporals.format(item.fechaEnvio, 'dd/MM/yyyy HH:mm')}"></span>
+                        <small class="sol-user"
+                               th:text="${#strings.isEmpty(item.usernameEnvio) ? 'Usuario no registrado' : item.usernameEnvio}"></small></div>
+                    </td>
                     <td class="col-sep">|</td>
-                    <td class="td-name col-name" data-label="Medicamento">
+                    <td class="td-name col-name" data-label="Solicitud / Requerimiento">
                         <a th:if="${item.requerimiento}"
                            class="history-request-link"
                            href="#"
                            th:text="${item.medicamentoNombre}"
                            th:attr="data-numero=${item.requerimientoNumero}"
-                           onclick="HistorialInv.openRequest(event, this)">
+                           onclick="SolInv.recibido(event, this)">
                             Requerimiento #1
                         </a>
                         <span th:unless="${item.requerimiento}"
                               th:text="${item.medicamentoNombre}">
                             Enoxaparina 40mg
                         </span>
+                        <small th:if="${item.solicitudId != null and item.requerimiento}" th:text="${'Solicitud #S-' + item.solicitudId}"></small>
+                        <small th:if="${item.tipoSolicitud == 'DEVOLUCION'}" th:text="${'Devolución · Requerimiento #' + item.requerimientoNumero}"></small>
                     </td>
                     <td class="col-sep">|</td>
-                    <td class="col-presentation" data-label="Presentación"
-                        th:text="${item.medicamentoPresentacion != null && !#strings.isEmpty(item.medicamentoPresentacion) ? item.medicamentoPresentacion : '—'}">Ampollas</td>
+                    <td class="col-presentation" data-label="Estado / Presentación">
+                        <span th:if="${item.requerimiento or item.solicitudId != null}"
+                              th:class="${'sol-state sol-state-' + #strings.toLowerCase(item.estado)}"
+                              th:text="${item.estado == 'PENDIENTE' ? 'Pendiente' : (item.estado == 'APROBADA' ? 'Aceptada' : 'Rechazada')}"></span>
+                        <span th:unless="${item.requerimiento or item.solicitudId != null}" th:text="${item.medicamentoPresentacion}"></span>
+                    </td>
                     <td class="col-sep">|</td>
                     <td class="col-quantity" data-label="Cantidad" th:text="${item.cantidad}">3</td>
                     <td class="col-sep">|</td>
@@ -559,8 +570,20 @@
                         <span th:case="'CARRITO_ROJO'">Carrito Rojo</span>
                     </td>
                     <td class="col-sep" th:if="${esAdmin}">|</td>
-                    <td class="col-actions" data-label="Acciones" th:if="${esAdmin}">
-                        <div class="history-row-actions" th:if="${item.requerimiento}">
+                    <td class="col-actions" data-label="Acciones">
+                        <div class="sol-history-actions">
+                        <button th:if="${item.solicitudId != null}" type="button" class="btn sol-accept"
+                                th:attr="data-id=${item.solicitudId}" onclick="SolInv.ver(this.dataset.id)"
+                                th:title="${item.estado == 'RECHAZADA' ? 'Ver rechazo' : 'Ver solicitud'}">Ver</button>
+                        <button th:if="${item.requerimiento and item.solicitudId == null}" type="button" class="btn sol-accept"
+                                th:attr="data-numero=${item.requerimientoNumero}" onclick="SolInv.recibido(event, this)" title="Ver requerimiento">Ver</button>
+                        <button th:if="${item.requerimiento and item.devoluciones}" type="button" class="sol-return"
+                                title="Ver devolución" aria-label="Ver devolución"
+                                th:attr="data-numero=${item.requerimientoNumero}" onclick="SolInv.devoluciones(event, this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg></button>
+                        <button th:if="${item.requerimiento and scope != 'general' and !item.protegido}" type="button" class="sol-return"
+                                title="Retornar medicamentos" aria-label="Retornar medicamentos"
+                                th:attr="data-numero=${item.requerimientoNumero}" onclick="SolInv.recibido(event, this, true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg></button>
+                        <div class="history-row-actions" th:if="${item.requerimiento and esAdmin and !item.protegido}">
                             <button type="button"
                                     class="history-action-btn history-action-edit"
                                     title="Editar requerimiento"
@@ -578,13 +601,18 @@
                                     onclick="HistorialInv.openDelete(event, this)"
                                     aria-label="Eliminar requerimiento">×</button>
                         </div>
-                        <span th:unless="${item.requerimiento}">—</span>
+                        <span th:if="${!item.requerimiento and item.solicitudId == null}">—</span>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
     </div>
+
+    <div th:replace="~{layout/ui :: miniPager(${scope == 'general' ? '/medicamentos/interna/historial' : '/solicitudes-inventario/' + scope + '/historial'}, ${historialPage.number + 1}, ${historialPage.totalPages}, 25, '')}"></div>
+    <th:block th:replace="~{inventario-solicitudes/fragmentos :: modal(${scope})}"></th:block>
+    <script th:if="${abrirNueva == true}">SolInv.nueva();</script>
 
     <div class="history-modal" id="historyRequestModal" aria-hidden="true">
         <div class="history-backdrop" onclick="HistorialInv.closeRequest()"></div>

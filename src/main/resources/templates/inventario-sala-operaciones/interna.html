@@ -589,6 +589,7 @@
 
             <div class="inv-actions">
                 <a class="btn btn-back-custom" th:href="@{/inventario}">Volver</a>
+                <th:block th:replace="~{inventario-solicitudes/fragmentos :: acciones('sala-operaciones')}"></th:block>
                 <a class="btn btn-template-custom" th:href="@{/inventario/sala-operaciones/template-excel}">Descargar plantilla</a>
                 <button type="button" class="btn btn-import-custom" onclick="InvSO.openImport()">Importar Plantilla</button>
                 <a class="btn btn-export-custom" th:href="@{/inventario/sala-operaciones/export-excel}">Exportar a Excel</a>

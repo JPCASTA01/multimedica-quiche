@@ -33,6 +33,9 @@ import java.util.stream.Collectors;
 @Service
 public class InsumoService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private TrafficMeasurements traffic = TrafficMeasurements.disabled();
+
     private static final Duration RANKING_TTL = Duration.ofHours(6);
     private static final long CLINICA_GLOBAL_KEY = Long.MIN_VALUE;
 
@@ -90,19 +93,32 @@ public class InsumoService {
         long key = clinicaId != null ? clinicaId : CLINICA_GLOBAL_KEY;
         Instant now = Instant.now();
         RankingCache cached = rankingCache.get(key);
-        if (cached != null && now.isBefore(cached.expiresAt())) return cached.ids();
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            traffic.rankHit(TrafficMeasurements.Source.INSUMO);
+            return cached.ids();
+        }
 
         RankingCache refreshed = rankingCache.compute(key, (ignored, current) -> {
             Instant check = Instant.now();
-            if (current != null && check.isBefore(current.expiresAt())) return current;
-            List<Insumo> source = clinicaId != null
-                    ? insumoRepository.findByClinica_IdAndActivoTrueOrderByTituloAsc(clinicaId)
-                    : insumoRepository.findByActivoTrueOrderByTituloAsc();
-            List<Long> orderedIds = ordenarPorUsoDeterministico(source).stream()
-                    .map(Insumo::getId)
-                    .filter(Objects::nonNull)
-                    .toList();
-            return new RankingCache(orderedIds, check.plus(RANKING_TTL));
+            if (current != null && check.isBefore(current.expiresAt())) {
+                traffic.rankHit(TrafficMeasurements.Source.INSUMO);
+                return current;
+            }
+            long metricStart = traffic.start();
+            boolean refreshedOk = false;
+            try {
+                List<Insumo> source = clinicaId != null
+                        ? insumoRepository.findByClinica_IdAndActivoTrueOrderByTituloAsc(clinicaId)
+                        : insumoRepository.findByActivoTrueOrderByTituloAsc();
+                List<Long> orderedIds = ordenarPorUsoDeterministico(source).stream()
+                        .map(Insumo::getId)
+                        .filter(Objects::nonNull)
+                        .toList();
+                refreshedOk = true;
+                return new RankingCache(orderedIds, check.plus(RANKING_TTL));
+            } finally {
+                traffic.rankRefresh(TrafficMeasurements.Source.INSUMO, metricStart, refreshedOk);
+            }
         });
         return refreshed.ids();
     }
@@ -117,6 +133,7 @@ public class InsumoService {
     }
 
     private List<Insumo> ordenarPorUsoDeterministico(List<Insumo> source) {
+        traffic.rankCatalog(TrafficMeasurements.Source.INSUMO, source == null ? 0 : source.size());
         if (source == null || source.isEmpty()) {
             return Collections.emptyList();
         }
@@ -144,6 +161,7 @@ public class InsumoService {
 
         for (GmResumenHistorico row : historicos) {
             if (row == null) continue;
+            traffic.rankPayload(TrafficMeasurements.Source.INSUMO, row.getInsumosDetalleJson());
             List<Map<String, Object>> items = parseJsonList(row.getInsumosDetalleJson());
             for (Map<String, Object> item : items) {
                 if (item == null || item.isEmpty()) continue;
@@ -166,6 +184,7 @@ public class InsumoService {
             } else if (row instanceof EmHabitacionStore em) {
                 payload = em.getPayloadJson();
             }
+            traffic.rankPayload(TrafficMeasurements.Source.INSUMO, payload);
             if (payload == null || payload.isBlank()) continue;
 
             try {
