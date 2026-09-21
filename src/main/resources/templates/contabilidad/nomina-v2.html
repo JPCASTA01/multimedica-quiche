@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Nomina', 'Contabilidad', 'contabilidad', ~{::section})}">
+      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Nomina', 'Contabilidad', 'contabilidad', ~{::section}, ~{::pageStyles})}">
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/contabilidad/nomina-v2.css(v=${@publicAssets.version})}">
 

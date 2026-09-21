@@ -19,6 +19,46 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TemplateAssetRenderingTest {
+    @org.junit.jupiter.api.TestFactory
+    List<org.junit.jupiter.api.DynamicTest> accountingAndCertificatePagesRenderCompletely() throws Exception {
+        var tests = new ArrayList<org.junit.jupiter.api.DynamicTest>();
+        for (String module : List.of("contabilidad", "certificaciones")) {
+            try (var paths = Files.list(Path.of("src/main/resources/templates", module))) {
+                for (Path path : paths.filter(p -> p.toString().endsWith(".html")).sorted().toList()) {
+                    String name = module + "/" + path.getFileName().toString().replace(".html", "");
+                    tests.add(org.junit.jupiter.api.DynamicTest.dynamicTest(name, () -> {
+                        try (var fixture = new Fixture()) {
+                            var dashboard = new HashMap<String, Object>();
+                            for (String key : List.of("totalGasto", "totalIngresado", "ticketPromedio", "registros",
+                                    "proveedoresUnicos", "pagosEfectivo", "pagosTarjeta", "pagosTransferencia",
+                                    "cantidadTotal", "pacientes", "pacientesUnicos", "cirugias", "cirugiasMenores",
+                                    "consultas", "emergencias", "hospitalizaciones")) dashboard.put(key, 0);
+                            for (String key : List.of("rubros", "gastosPorDia", "ingresosPorDia")) dashboard.put(key, List.of());
+                            dashboard.put("tituloPeriodo", "Septiembre 2026");
+                            fixture.context.setVariable("dashboard", dashboard);
+                            fixture.context.setVariable("totalPages", 1);
+                            fixture.context.setVariable("currentPage", 1);
+                            fixture.context.setVariable("pageSize", 25);
+                            fixture.context.setVariable("totalFiltrado", 0);
+                            fixture.context.setVariable("total", 0);
+                            fixture.context.setVariable("esAdmin", true);
+                            String html = fixture.engine.process(name, fixture.context);
+                            assertThat(html).contains("<h1", "</html>");
+                            assertThat(html.substring(0, html.indexOf("</head>")))
+                                    .contains("/css/pages/" + name + ".css?v=" + PublicAssetCacheHeaders.VERSION);
+                            if (Boolean.getBoolean("renderModuleFixtures")) {
+                                Path output = Path.of("target/module-touch-qa", name + ".html");
+                                Files.createDirectories(output.getParent());
+                                Files.writeString(output, html);
+                            }
+                        }
+                    }));
+                }
+            }
+        }
+        return tests;
+    }
+
     @Test void moduleEntryPagesRenderWithTheirStylesInHead() throws Exception {
         try (var fixture = new Fixture()) {
             for (boolean admin : List.of(false, true)) {

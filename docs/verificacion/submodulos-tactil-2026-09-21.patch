@@ -1,0 +1,339 @@
+diff --git a/src/main/java/com/medident/medident/config/PublicAssetCacheHeaders.java b/src/main/java/com/medident/medident/config/PublicAssetCacheHeaders.java
+index fddf702..448872b 100644
+--- a/src/main/java/com/medident/medident/config/PublicAssetCacheHeaders.java
++++ b/src/main/java/com/medident/medident/config/PublicAssetCacheHeaders.java
+@@ -13,7 +13,7 @@ import java.util.Set;
+ /** Cache only reviewed, packaged public assets; never infer publicity from a suffix. */
+ @Component("publicAssets")
+ public class PublicAssetCacheHeaders implements HeaderWriter {
+-    public static final String VERSION = "medident-static-v21";
++    public static final String VERSION = "medident-static-v22";
+     static final Set<String> PUBLIC_PATHS = Set.of(
+             "/css/app.css",
+             "/css/inventario-solicitudes.css",
+diff --git a/src/main/resources/static/css/app.css b/src/main/resources/static/css/app.css
+index f34a064..3a55175 100644
+--- a/src/main/resources/static/css/app.css
++++ b/src/main/resources/static/css/app.css
+@@ -399,6 +399,14 @@ html.desktop-touch-pan body .sidebar.expanded{
+     width:236px !important;
+ }
+ 
++html.desktop-touch-pan body.app-desktop-only .layout.sidebar-expanded .main{
++    margin-left:236px !important;
++}
++
++html.desktop-touch-pan body.app-desktop-only .layout.sidebar-expanded .topbar{
++    left:236px !important;
++}
++
+ html.desktop-touch-pan body .sidebar.expanded .sidebar-text{
+     opacity:1;
+     transform:none;
+@@ -417,7 +425,25 @@ html.desktop-touch-pan body.app-desktop-only .sidebar.expanded{
+ }
+ 
+ html.desktop-touch-pan body.app-desktop-only .sidebar-nav{
+-    overflow-y:visible;
++    overflow-y:auto;
++    overflow-x:hidden;
++    overscroll-behavior-y:contain;
++    -webkit-overflow-scrolling:touch;
++}
++
++html.desktop-touch-pan body.app-desktop-only .sidebar-nav > .nav-item{
++    flex-shrink:0;
++}
++
++html[data-md-layout].desktop-touch-pan{
++    overflow:auto;
++    touch-action:auto;
++}
++
++html[data-md-layout].desktop-touch-pan body{
++    overflow:visible;
++    min-width:1280px;
++    max-width:none;
+ }
+ 
+ /* Navbar legacy (si se usa en alguna vista vieja) */
+diff --git a/src/main/resources/templates/certificaciones/certificado-buena-salud.html b/src/main/resources/templates/certificaciones/certificado-buena-salud.html
+index 94a2680..27a2e5f 100644
+--- a/src/main/resources/templates/certificaciones/certificado-buena-salud.html
++++ b/src/main/resources/templates/certificaciones/certificado-buena-salud.html
+@@ -4,7 +4,7 @@
+         'Certificado de buena salud - Multimedica Quiche',
+         'Certificado de buena salud',
+         'certificaciones',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/certificaciones/certificado-buena-salud.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/certificaciones/certificado-visita-medica.html b/src/main/resources/templates/certificaciones/certificado-visita-medica.html
+index d6ffb0c..7970d98 100644
+--- a/src/main/resources/templates/certificaciones/certificado-visita-medica.html
++++ b/src/main/resources/templates/certificaciones/certificado-visita-medica.html
+@@ -4,7 +4,7 @@
+         'Constancia de visita medica - Multimedica Quiche',
+         'Constancia de visita medica',
+         'certificaciones',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/certificaciones/certificado-visita-medica.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/certificaciones/consentimientos.html b/src/main/resources/templates/certificaciones/consentimientos.html
+index ed8ab98..1630d68 100644
+--- a/src/main/resources/templates/certificaciones/consentimientos.html
++++ b/src/main/resources/templates/certificaciones/consentimientos.html
+@@ -4,7 +4,7 @@
+         'Consentimientos Informados - Multimedica Quiche',
+         'Certificaciones',
+         'certificaciones',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/certificaciones/consentimientos.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/contabilidad/honorarios-medicos.html b/src/main/resources/templates/contabilidad/honorarios-medicos.html
+index 0f53769..daf9b5f 100644
+--- a/src/main/resources/templates/contabilidad/honorarios-medicos.html
++++ b/src/main/resources/templates/contabilidad/honorarios-medicos.html
+@@ -4,7 +4,7 @@
+         'Contabilidad - Honorarios Medicos',
+         'Contabilidad',
+         'contabilidad',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/contabilidad/honorarios-medicos.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/contabilidad/nomina-historial.html b/src/main/resources/templates/contabilidad/nomina-historial.html
+index 880cc4b..ef988cd 100644
+--- a/src/main/resources/templates/contabilidad/nomina-historial.html
++++ b/src/main/resources/templates/contabilidad/nomina-historial.html
+@@ -1,6 +1,6 @@
+ <!DOCTYPE html>
+ <html lang="es" xmlns:th="http://www.thymeleaf.org"
+-      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Historial de Nomina', 'Contabilidad', 'contabilidad', ~{::section})}">
++      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Historial de Nomina', 'Contabilidad', 'contabilidad', ~{::section}, ~{::pageStyles})}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/contabilidad/nomina-historial.css(v=${@publicAssets.version})}">
+ 
+diff --git a/src/main/resources/templates/contabilidad/nomina-v2.html b/src/main/resources/templates/contabilidad/nomina-v2.html
+index 2ff48f7..99b0a44 100644
+--- a/src/main/resources/templates/contabilidad/nomina-v2.html
++++ b/src/main/resources/templates/contabilidad/nomina-v2.html
+@@ -1,6 +1,6 @@
+ <!DOCTYPE html>
+ <html lang="es" xmlns:th="http://www.thymeleaf.org"
+-      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Nomina', 'Contabilidad', 'contabilidad', ~{::section})}">
++      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Nomina', 'Contabilidad', 'contabilidad', ~{::section}, ~{::pageStyles})}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/contabilidad/nomina-v2.css(v=${@publicAssets.version})}">
+ 
+diff --git a/src/main/resources/templates/contabilidad/nomina.html b/src/main/resources/templates/contabilidad/nomina.html
+index 5fe76c2..036a46e 100644
+--- a/src/main/resources/templates/contabilidad/nomina.html
++++ b/src/main/resources/templates/contabilidad/nomina.html
+@@ -4,7 +4,7 @@
+         'Contabilidad - Nomina',
+         'Contabilidad',
+         'contabilidad',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/contabilidad/nomina.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/contabilidad/reporte-gastos-internos.html b/src/main/resources/templates/contabilidad/reporte-gastos-internos.html
+index 9e41c92..bb8f7ca 100644
+--- a/src/main/resources/templates/contabilidad/reporte-gastos-internos.html
++++ b/src/main/resources/templates/contabilidad/reporte-gastos-internos.html
+@@ -4,7 +4,7 @@
+         'Contabilidad - Reporte de Gastos Internos',
+         'Contabilidad',
+         'contabilidad',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/contabilidad/reporte-gastos-internos.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html b/src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html
+index 80165f1..2b7a7c8 100644
+--- a/src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html
++++ b/src/main/resources/templates/contabilidad/reporte-insumos-farmacia.html
+@@ -4,7 +4,7 @@
+         'Contabilidad - Reporte de Insumos y Farmacia',
+         'Contabilidad',
+         'contabilidad',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/contabilidad/reporte-insumos-farmacia.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/contabilidad/reporte-mensual.html b/src/main/resources/templates/contabilidad/reporte-mensual.html
+index b1fcee2..883c9c4 100644
+--- a/src/main/resources/templates/contabilidad/reporte-mensual.html
++++ b/src/main/resources/templates/contabilidad/reporte-mensual.html
+@@ -4,7 +4,7 @@
+         'Contabilidad - Reporte Mensual',
+         'Contabilidad',
+         'contabilidad',
+-        ~{::section}
++        ~{::section}, ~{::pageStyles}
+       )}">
+ <th:block th:fragment="pageStyles">
+ <link rel="stylesheet" th:href="@{/css/pages/contabilidad/reporte-mensual.css(v=${@publicAssets.version})}">
+diff --git a/src/main/resources/templates/layout/page.html b/src/main/resources/templates/layout/page.html
+index 85750f6..93cb763 100644
+--- a/src/main/resources/templates/layout/page.html
++++ b/src/main/resources/templates/layout/page.html
+@@ -8,30 +8,15 @@
+ <head>
+   <meta charset="UTF-8">
+   <meta id="md-viewport" name="viewport"
+-        content="width=device-width, initial-scale=1, viewport-fit=cover">
++        content="width=1280, initial-scale=1, viewport-fit=cover">
+   <script>
+ // Establish the layout before the body is painted; app.js reuses this on resize.
+ (() => {
+-    const meta = document.querySelector('meta[name="viewport"]');
+     const root = document.documentElement;
+-    const baseWidth = 1280;
+-    const breakpoint = 980;
+     function refresh() {
+-        if (!meta) return;
+         const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+-        const visual = window.visualViewport;
+-        // Multiplying by the scale avoids treating the tablet's scaled layout as its physical width.
+-        const width = Math.round(touch && visual ? visual.width * visual.scale : window.innerWidth);
+-        const mobile = width <= breakpoint;
+-        const pan = touch && !mobile && width < baseWidth;
+-        const scale = Number((width / baseWidth).toFixed(4));
+-        const content = mobile
+-            ? 'width=device-width, initial-scale=1, viewport-fit=cover'
+-            : pan
+-                ? `width=${baseWidth}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`
+-                : `width=${baseWidth}, initial-scale=1, viewport-fit=cover`;
+-        if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
+-        root.classList.toggle('desktop-touch-pan', pan);
++        // Keep the desktop canvas; native pan and pinch zoom must survive resize/keyboard events.
++        root.classList.toggle('desktop-touch-pan', touch);
+     }
+     window.MedidentViewport = {refresh};
+     refresh();
+diff --git a/src/test/java/com/medident/medident/controllers/TemplateAssetRenderingTest.java b/src/test/java/com/medident/medident/controllers/TemplateAssetRenderingTest.java
+index 22b4f7f..2d44339 100644
+--- a/src/test/java/com/medident/medident/controllers/TemplateAssetRenderingTest.java
++++ b/src/test/java/com/medident/medident/controllers/TemplateAssetRenderingTest.java
+@@ -19,6 +19,46 @@ import java.util.regex.Pattern;
+ import static org.assertj.core.api.Assertions.assertThat;
+ 
+ class TemplateAssetRenderingTest {
++    @org.junit.jupiter.api.TestFactory
++    List<org.junit.jupiter.api.DynamicTest> accountingAndCertificatePagesRenderCompletely() throws Exception {
++        var tests = new ArrayList<org.junit.jupiter.api.DynamicTest>();
++        for (String module : List.of("contabilidad", "certificaciones")) {
++            try (var paths = Files.list(Path.of("src/main/resources/templates", module))) {
++                for (Path path : paths.filter(p -> p.toString().endsWith(".html")).sorted().toList()) {
++                    String name = module + "/" + path.getFileName().toString().replace(".html", "");
++                    tests.add(org.junit.jupiter.api.DynamicTest.dynamicTest(name, () -> {
++                        try (var fixture = new Fixture()) {
++                            var dashboard = new HashMap<String, Object>();
++                            for (String key : List.of("totalGasto", "totalIngresado", "ticketPromedio", "registros",
++                                    "proveedoresUnicos", "pagosEfectivo", "pagosTarjeta", "pagosTransferencia",
++                                    "cantidadTotal", "pacientes", "pacientesUnicos", "cirugias", "cirugiasMenores",
++                                    "consultas", "emergencias", "hospitalizaciones")) dashboard.put(key, 0);
++                            for (String key : List.of("rubros", "gastosPorDia", "ingresosPorDia")) dashboard.put(key, List.of());
++                            dashboard.put("tituloPeriodo", "Septiembre 2026");
++                            fixture.context.setVariable("dashboard", dashboard);
++                            fixture.context.setVariable("totalPages", 1);
++                            fixture.context.setVariable("currentPage", 1);
++                            fixture.context.setVariable("pageSize", 25);
++                            fixture.context.setVariable("totalFiltrado", 0);
++                            fixture.context.setVariable("total", 0);
++                            fixture.context.setVariable("esAdmin", true);
++                            String html = fixture.engine.process(name, fixture.context);
++                            assertThat(html).contains("<h1", "</html>");
++                            assertThat(html.substring(0, html.indexOf("</head>")))
++                                    .contains("/css/pages/" + name + ".css?v=" + PublicAssetCacheHeaders.VERSION);
++                            if (Boolean.getBoolean("renderModuleFixtures")) {
++                                Path output = Path.of("target/module-touch-qa", name + ".html");
++                                Files.createDirectories(output.getParent());
++                                Files.writeString(output, html);
++                            }
++                        }
++                    }));
++                }
++            }
++        }
++        return tests;
++    }
++
+     @Test void moduleEntryPagesRenderWithTheirStylesInHead() throws Exception {
+         try (var fixture = new Fixture()) {
+             for (boolean admin : List.of(false, true)) {
+diff --git a/src/test/js/viewport.test.cjs b/src/test/js/viewport.test.cjs
+index 2de0729..da953f7 100644
+--- a/src/test/js/viewport.test.cjs
++++ b/src/test/js/viewport.test.cjs
+@@ -3,11 +3,12 @@ const assert = require('node:assert/strict');
+ const fs = require('node:fs');
+ const vm = require('node:vm');
+ 
+-const source = fs.readFileSync('src/main/resources/templates/layout/page.html', 'utf8')
+-  .match(/<script>([\s\S]*?)<\/script>/)[1];
++const template = fs.readFileSync('src/main/resources/templates/layout/page.html', 'utf8');
++const source = template.match(/<script>([\s\S]*?)<\/script>/)[1];
++const initialContent = template.match(/name="viewport"\s+content="([^"]+)"/)[1];
+ 
+ function viewport(width, touch = false) {
+-  let content = '', writes = 0, pan = false;
++  let content = initialContent, writes = 0, pan = false;
+   const context = {
+     window: {innerWidth: width, visualViewport: {width, scale: 1}},
+     navigator: {maxTouchPoints: touch ? 1 : 0},
+@@ -21,27 +22,33 @@ function viewport(width, touch = false) {
+   return {context, read: () => ({content, writes, pan})};
+ }
+ 
+-test('mobile and narrow tablet use the device width before first paint', () => {
+-  for (const width of [390, 768, 980]) {
+-    assert.match(viewport(width, true).read().content, /^width=device-width/);
++test('phone and tablets preserve the desktop canvas with unrestricted zoom', () => {
++  for (const width of [390, 768, 980, 1024, 1280, 1366]) {
++    const v = viewport(width, true);
++    assert.equal(v.read().content, 'width=1280, initial-scale=1, viewport-fit=cover');
++    assert.equal(v.read().pan, true);
++    assert.doesNotMatch(v.read().content, /maximum-scale|minimum-scale|user-scalable=no/);
+   }
+ });
+ 
+-test('scaled tablet remains stable after its layout viewport expands', () => {
++test('pinch zoom, orientation and keyboard resize do not reset the viewport', () => {
+   const v = viewport(1024, true);
+-  assert.match(v.read().content, /width=1280, initial-scale=0.8,/);
++  assert.match(v.read().content, /width=1280, initial-scale=1,/);
+   assert.equal(v.read().pan, true);
+   v.context.window.visualViewport = {width: 1280, scale: 0.8};
+   v.context.window.MedidentViewport.refresh();
+-  assert.equal(v.read().writes, 1);
++  assert.equal(v.read().writes, 0);
+   v.context.window.visualViewport = {width: 768, scale: 1};
+   v.context.window.MedidentViewport.refresh();
+-  assert.match(v.read().content, /^width=device-width/);
+-  assert.equal(v.read().pan, false);
++  assert.match(v.read().content, /^width=1280/);
++  assert.equal(v.read().pan, true);
++  v.context.window.visualViewport = {width:195, scale:2};
++  v.context.window.MedidentViewport.refresh();
++  assert.equal(v.read().writes, 0);
+ });
+ 
+ test('desktop retains its institutional base width without tablet panning', () => {
+-  for (const [width, touch] of [[1280, true], [1440, false], [1024, false]]) {
++  for (const [width, touch] of [[1280, false], [1440, false], [1024, false]]) {
+     const v = viewport(width, touch);
+     assert.equal(v.read().content, 'width=1280, initial-scale=1, viewport-fit=cover');
+     assert.equal(v.read().pan, false);

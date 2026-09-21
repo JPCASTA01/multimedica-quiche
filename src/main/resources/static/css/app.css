@@ -399,6 +399,14 @@ html.desktop-touch-pan body .sidebar.expanded{
     width:236px !important;
 }
 
+html.desktop-touch-pan body.app-desktop-only .layout.sidebar-expanded .main{
+    margin-left:236px !important;
+}
+
+html.desktop-touch-pan body.app-desktop-only .layout.sidebar-expanded .topbar{
+    left:236px !important;
+}
+
 html.desktop-touch-pan body .sidebar.expanded .sidebar-text{
     opacity:1;
     transform:none;
@@ -417,7 +425,25 @@ html.desktop-touch-pan body.app-desktop-only .sidebar.expanded{
 }
 
 html.desktop-touch-pan body.app-desktop-only .sidebar-nav{
-    overflow-y:visible;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+}
+
+html.desktop-touch-pan body.app-desktop-only .sidebar-nav > .nav-item{
+    flex-shrink:0;
+}
+
+html[data-md-layout].desktop-touch-pan{
+    overflow:auto;
+    touch-action:auto;
+}
+
+html[data-md-layout].desktop-touch-pan body{
+    overflow:visible;
+    min-width:1280px;
+    max-width:none;
 }
 
 /* Navbar legacy (si se usa en alguna vista vieja) */

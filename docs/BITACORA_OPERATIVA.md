@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-21: Corregidas diez plantillas internas de Contabilidad/Certificaciones y habilitados scroll/zoom táctiles con vista de escritorio; 25 pruebas Java, tres Node y compilación correctas. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-09-21: Corregido el argumento de estilos faltante que causaba 500 al abrir Contabilidad y Certificaciones; regresión reproducida, tres pruebas y compilación correctas. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-21: Corregidos estilos tardíos y extraídos recursos por módulo; pruebas locales correctas y 69–79 % menos transferencia repetida, con carga fría y gate Codex Security pendientes. Detalle en BITACORA_ACTUAL.md.

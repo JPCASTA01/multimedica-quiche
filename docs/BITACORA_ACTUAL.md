@@ -1,5 +1,12 @@
 # BITACORA_ACTUAL
 
+### 2026-09-21 - Submódulos de Contabilidad/Certificaciones y navegación táctil
+- Se amplía la corrección previa a las diez plantillas internas: honorarios, nómina (ambas variantes), historial de nómina, reportes mensual/gastos/insumos y los tres formularios de Certificaciones. Todas omitían `~{::pageStyles}` al invocar `pageWithAssets`. La prueba completa previa produjo diez errores de firma entre doce plantillas; después las doce renderizan con CSS versionado en head.
+- El layout conserva el lienzo de escritorio de 1280 px también en teléfonos/tablets, sin cambiar colores, tipografía ni componentes. Se elimina el bloqueo de zoom y la reescritura del viewport al rotar/redimensionar; el documento táctil permite desplazamiento horizontal/vertical. El menú tiene scroll propio y su expansión deja espacio para el contenido. Versión central de estáticos v22, consumida por page.html; sin cambios de autorización, SQL ni lógica de caché.
+- Verificación: 15 pruebas de TemplateAssetRenderingTest, 6 de PublicAssetCacheHeadersTest y 4 de PublicAssetCacheMvcTest aprobadas; tres pruebas Node de viewport aprobadas; compilación `./mvnw.cmd -q -DskipTests compile` correcta. Las pruebas de render usan datos ficticios vacíos y no verifican consultas productivas ni exportaciones PDF/Excel.
+- Navegador local con HTML realmente renderizado por Thymeleaf: Honorarios y Buena Salud abren sin errores JS. A 390/768/1024 px, con entrada táctil simulada por la fixture, se alcanzan desplazamientos horizontales 890/512/256 px y el final del formulario; menú expandido alcanza su última opción (scroll 86 px), con margen de contenido de 236 px. Esto no equivale a emulación de hardware móvil: quedan pendientes gestos físicos, teclado móvil y comprobación tras despliegue. No se desplegó ni se escribieron datos clínicos.
+- Bloques anteriores/nuevos y ubicaciones exactas de todos los cambios de código, incluidos archivos mayores de 500 líneas: `docs/verificacion/submodulos-tactil-2026-09-21.patch`.
+
 ### 2026-09-21 - Error 500 al abrir Contabilidad y Certificaciones
 - Causa: ambas entradas invocaban `pageWithAssets` con cuatro argumentos aunque el layout exige cinco desde la extracción de estilos. Thymeleaf reproduce `Cannot resolve fragment` antes de renderizar la página.
 - Corrección: en `contabilidad/index.html` y `certificaciones/lista.html`, líneas 7-8, se pasa de `~{::section}` a `~{::section}, ~{::pageStyles}`. Sin cambios en permisos, controladores, datos ni layout global.

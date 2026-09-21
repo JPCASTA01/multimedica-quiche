@@ -8,30 +8,15 @@
 <head>
   <meta charset="UTF-8">
   <meta id="md-viewport" name="viewport"
-        content="width=device-width, initial-scale=1, viewport-fit=cover">
+        content="width=1280, initial-scale=1, viewport-fit=cover">
   <script>
 // Establish the layout before the body is painted; app.js reuses this on resize.
 (() => {
-    const meta = document.querySelector('meta[name="viewport"]');
     const root = document.documentElement;
-    const baseWidth = 1280;
-    const breakpoint = 980;
     function refresh() {
-        if (!meta) return;
         const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-        const visual = window.visualViewport;
-        // Multiplying by the scale avoids treating the tablet's scaled layout as its physical width.
-        const width = Math.round(touch && visual ? visual.width * visual.scale : window.innerWidth);
-        const mobile = width <= breakpoint;
-        const pan = touch && !mobile && width < baseWidth;
-        const scale = Number((width / baseWidth).toFixed(4));
-        const content = mobile
-            ? 'width=device-width, initial-scale=1, viewport-fit=cover'
-            : pan
-                ? `width=${baseWidth}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`
-                : `width=${baseWidth}, initial-scale=1, viewport-fit=cover`;
-        if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
-        root.classList.toggle('desktop-touch-pan', pan);
+        // Keep the desktop canvas; native pan and pinch zoom must survive resize/keyboard events.
+        root.classList.toggle('desktop-touch-pan', touch);
     }
     window.MedidentViewport = {refresh};
     refresh();

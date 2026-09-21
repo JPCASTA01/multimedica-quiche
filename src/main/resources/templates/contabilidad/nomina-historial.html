@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Historial de Nomina', 'Contabilidad', 'contabilidad', ~{::section})}">
+      th:replace="~{layout/page :: pageWithAssets('Contabilidad - Historial de Nomina', 'Contabilidad', 'contabilidad', ~{::section}, ~{::pageStyles})}">
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/contabilidad/nomina-historial.css(v=${@publicAssets.version})}">
 
