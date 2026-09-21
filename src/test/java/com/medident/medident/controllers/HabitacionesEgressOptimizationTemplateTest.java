@@ -18,11 +18,7 @@ class HabitacionesEgressOptimizationTemplateTest {
     @Test
     void limitaConsultasEvitaInicializacionesDuplicadasYCancelaBusquedasObsoletas() throws IOException {
         for (String template : TEMPLATES) {
-            String content;
-            try (var input = getClass().getClassLoader().getResourceAsStream(template)) {
-                assertThat(input).as(template).isNotNull();
-                content = new String(input.readAllBytes(), StandardCharsets.UTF_8);
-            }
+            String content = com.medident.medident.TemplateSource.resource(template);
 
             assertThat(content).as(template)
                     .contains("/api/insumos?q=' + encodeURIComponent(q || '') + '&limit=15")

@@ -1,0 +1,79 @@
+
+        .inv-wrap { max-width: 1100px; margin: 0 auto; }
+
+        .inv-header{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:16px;
+            flex-wrap:wrap;
+        }
+
+        .inv-title h1{ margin:0; font-size:28px; line-height:1.1; }
+        .inv-title .sub{ margin-top:6px; color:var(--muted); }
+
+        .inv-actions{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        .inv-actions .btn{ white-space:nowrap; }
+
+        .inv-search{
+            margin-top:16px;
+            padding-top:14px;
+            border-top:1px solid var(--border);
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        .inv-search .input{
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .inv-table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:14px;
+        }
+        .inv-table th, .inv-table td{
+            padding:10px 12px;
+            border-bottom:1px solid var(--border);
+            vertical-align:middle;
+            white-space:nowrap;
+        }
+        .inv-table th{
+            font-size:12px;
+            text-transform:uppercase;
+            letter-spacing:.04em;
+            color:var(--muted);
+            background: rgba(0,0,0,0.02);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .td-name{ white-space:normal; min-width:220px; }
+        .muted{ color:var(--muted); }
+
+        .low-stock-row{ background: rgba(255,193,7,0.10); }
+        .badge-low{
+            display:inline-block;
+            margin-left:8px;
+            padding:3px 8px;
+            border-radius:999px;
+            font-size:12px;
+            border:1px solid var(--border);
+            background:#fff;
+            color:#7a5a00;
+        }
+
+        .actions-cell{ width:140px; }
+        .btn-outline{
+            border:1px solid var(--border);
+            background:#fff;
+        }
+    

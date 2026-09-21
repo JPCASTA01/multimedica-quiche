@@ -90,6 +90,11 @@ class InventarioSolicitudTemplateTest {
         export("historial-estados.html",html);
     }
     private void export(String name, String html) throws Exception {
+        String head = html.substring(0, html.indexOf("</head>"));
+        String body = html.substring(html.indexOf("<body"));
+        assertThat(head).contains("/css/inventario-solicitudes.css?v=");
+        assertThat(body).doesNotContain("rel=\"stylesheet\"", "<style");
+        assertThat(html.split("/css/inventario-solicitudes.css", -1)).hasSize(2);
         Path dir=Path.of("target","solicitudes-qa"); Files.createDirectories(dir);
         Files.writeString(dir.resolve(name),html);
     }

@@ -24,8 +24,8 @@ class PublicAssetCacheHeadersTest {
     }
 
     @Test void onlyCurrentReviewedResourcesArePublic() {
-        for (String path : List.of("/css/app.css", "/js/app.js", "/img/Logo-Icono.webp",
-                "/img/logo-multimedica-index.webp", "/img/logo-multimedica-quiche.webp")) {
+        for (String path : PublicAssetCacheHeaders.PUBLIC_PATHS) {
+            assertThat(getClass().getResource("/static" + path)).as(path).isNotNull();
             MockHttpServletResponse response = new MockHttpServletResponse();
             headers.writeHeaders(asset(path, PublicAssetCacheHeaders.VERSION), response);
             assertThat(response.getHeader("Cache-Control")).isEqualTo("public, max-age=86400");

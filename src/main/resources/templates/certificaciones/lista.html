@@ -1,174 +1,20 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page(
+      th:replace="~{layout/page :: pageWithAssets(
         'Certificaciones - Multimedica Quiche',
         'Certificaciones',
         'certificaciones',
         ~{::section}
       )}">
+<th:block th:fragment="pageStyles">
+<link rel="stylesheet" th:href="@{/css/pages/certificaciones/lista.css(v=${@publicAssets.version})}">
+
+
+</th:block>
+
 <section>
 
-    <style>
-        .certificaciones-page{
-            max-width:1320px;
-            margin:0 auto;
-        }
 
-        .certificaciones-shell{
-            border-radius:22px;
-            padding:28px;
-            box-shadow:0 10px 28px rgba(15,23,42,.07);
-        }
-
-        .certificaciones-header{
-            display:flex;
-            justify-content:space-between;
-            align-items:flex-end;
-            gap:14px;
-            flex-wrap:wrap;
-            margin-bottom:18px;
-        }
-
-        .certificaciones-header h1{
-            margin:0;
-            font-size:2.2rem;
-            font-weight:900;
-            letter-spacing:.2px;
-            color:#111827;
-        }
-
-        .certificaciones-subtitle{
-            margin:8px 0 0;
-            color:#6b7280;
-            line-height:1.55;
-            max-width:760px;
-            font-size:.98rem;
-        }
-
-        .certificaciones-badge{
-            display:inline-flex;
-            align-items:center;
-            justify-content:center;
-            padding:8px 14px;
-            border-radius:999px;
-            background:rgba(11,31,58,.08);
-            color:#0b1f3a;
-            border:1px solid rgba(11,31,58,.12);
-            font-size:.82rem;
-            font-weight:800;
-            letter-spacing:.02em;
-            white-space:nowrap;
-        }
-
-        .certificaciones-grid{
-            display:grid;
-            grid-template-columns:repeat(2, minmax(0, 1fr));
-            gap:16px;
-            margin-top:18px;
-        }
-
-        .certificaciones-item{
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            gap:18px;
-            padding:22px 22px;
-            background:#fff;
-            border:1px solid #dbe2ea;
-            border-radius:24px;
-            box-shadow:0 8px 22px rgba(15,23,42,.05);
-            min-height:138px;
-            transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
-            position:relative;
-            overflow:hidden;
-        }
-
-        .certificaciones-item:hover{
-            transform:translateY(-2px);
-            box-shadow:0 14px 30px rgba(15,23,42,.10);
-            border-color:rgba(31,43,95,.22);
-        }
-        .certificaciones-copy{
-            min-width:0;
-        }
-
-        .certificaciones-copy h3{
-            font-size:30px;
-            font-weight:900;
-            color:#0f172a;
-            line-height:1.05;
-            letter-spacing:-.02em;
-            margin:0;
-        }
-
-        .certificaciones-copy p{
-            margin:10px 0 0;
-            color:#475569;
-            font-size:15px;
-            line-height:1.45;
-            max-width:420px;
-        }
-
-        .certificaciones-action{
-            flex:0 0 auto;
-            min-width:215px;
-            min-height:74px;
-            border-radius:28px;
-            display:inline-flex;
-            align-items:center;
-            justify-content:center;
-            text-align:center;
-            padding:12px 20px;
-            font-size:18px;
-            font-weight:900;
-            line-height:1.05;
-            letter-spacing:.01em;
-            text-decoration:none;
-            transition:transform .14s ease, filter .14s ease, box-shadow .14s ease;
-            background:linear-gradient(135deg, #2f5a43, #214535);
-            color:#fff !important;
-            border:3px solid transparent;
-            box-shadow:0 10px 24px rgba(33,69,53,.22);
-            backface-visibility:hidden;
-            -webkit-font-smoothing:antialiased;
-        }
-
-        .certificaciones-item:hover .certificaciones-action{
-            transform:translateY(-1px);
-            filter:brightness(.96);
-            box-shadow:0 10px 24px rgba(33,69,53,.22);
-        }
-        .certificaciones-empty{
-            margin-top:18px;
-            border:1px dashed #cbd5e1;
-            border-radius:22px;
-            background:#f8fafc;
-            padding:28px 22px;
-            text-align:center;
-            color:#475569;
-            font-size:15px;
-        }
-
-        @media (max-width: 1080px){
-            .certificaciones-grid{
-                grid-template-columns:1fr;
-            }
-
-            .certificaciones-item{
-                flex-direction:column;
-                align-items:flex-start;
-            }
-
-            .certificaciones-action{
-                width:100%;
-                min-width:0;
-            }
-
-            .certificaciones-copy h3{
-                font-size:26px;
-            }
-        }
-    </style>
 
     <div class="certificaciones-page">
         <div class="card certificaciones-shell">

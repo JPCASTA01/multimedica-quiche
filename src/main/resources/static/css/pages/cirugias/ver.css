@@ -1,0 +1,30 @@
+
+                /* Botón verde “pro” */
+                .btn.btn-green{
+                    background:#16a34a;
+                    border:1px solid #0f7a36;
+                    color:#fff;
+                    font-weight:600; /* <- aquí bajás o quitás la negrita */
+                }
+                .btn.btn-green:hover{
+                    filter: brightness(0.98);
+                    box-shadow: 0 0 0 4px rgba(22,163,74,.15);
+                }
+
+                .md-dialog {
+                    border: 0;
+                    padding: 0;
+                    border-radius: 14px;
+                    max-width: 560px;
+                    width: calc(100% - 24px);
+                    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+                }
+                .md-dialog::backdrop {
+                    background: rgba(12, 20, 40, .40);
+                    backdrop-filter: blur(6px);
+                }
+                .md-dialog-card { padding: 18px; }
+                .md-dialog-title { margin: 0 0 8px 0; }
+                .md-dialog-text { margin: 0 0 14px 0; color:#2b2f38; line-height:1.35; }
+                .md-dialog-actions { display:flex; gap:10px; justify-content:flex-end; }
+            

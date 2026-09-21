@@ -46,7 +46,7 @@ class InventarioHijoAlertasTest {
 
     @Test
     void topbarRenderizaSelectorCompactoYOcultaItemsInicialmente() throws Exception {
-        String topbar = Files.readString(Path.of("src/main/resources/templates/layout/topbar.html"));
+        String topbar = com.medident.medident.TemplateSource.read(Path.of("src/main/resources/templates/layout/topbar.html")) + Files.readString(Path.of("src/main/resources/static/js/app.js"));
 
         assertThat(topbar)
                 .contains("js-stock-alert-filter")
@@ -110,8 +110,8 @@ class InventarioHijoAlertasTest {
 
     @Test
     void templatesDeInventariosHijosIncluyenModalDeErrorCentrado() throws Exception {
-        String enfermeria = Files.readString(Path.of("src/main/resources/templates/medicamentos/enfermeria.html"));
-        String sala = Files.readString(Path.of("src/main/resources/templates/inventario-sala-operaciones/interna.html"));
+        String enfermeria = com.medident.medident.TemplateSource.read(Path.of("src/main/resources/templates/medicamentos/enfermeria.html"));
+        String sala = com.medident.medident.TemplateSource.read(Path.of("src/main/resources/templates/inventario-sala-operaciones/interna.html"));
 
         assertThat(enfermeria)
                 .contains("inventoryErrorModal")

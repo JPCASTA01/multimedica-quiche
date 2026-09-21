@@ -1,0 +1,41 @@
+
+        .form-card { max-width: 900px; margin: 0 auto; }
+        .form-head{
+            display:flex; justify-content:space-between; gap:12px;
+            flex-wrap:wrap; align-items:center;
+        }
+        .form-sub{ color:var(--muted); margin-top:6px; }
+
+        .grid{
+            display:grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap:12px;
+        }
+        @media (max-width: 860px){
+            .grid{ grid-template-columns: 1fr; }
+        }
+
+        .grid-3{
+            display:grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap:12px;
+        }
+        @media (max-width: 860px){
+            .grid-3{ grid-template-columns: 1fr; }
+        }
+
+        .btn-outline { border:1px solid var(--border); background:#fff; }
+        .form-footer{
+            margin-top: 16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+        .grid [data-md-date-picker]{ width:100%; }
+        .grid .md-date-trigger{
+            min-height:44px;
+            border-radius:12px;
+            box-shadow:none;
+        }
+    

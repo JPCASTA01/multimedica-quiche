@@ -1,73 +1,20 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page(
+      th:replace="~{layout/page :: pageWithAssets(
         'Constancia de visita medica - Multimedica Quiche',
         'Constancia de visita medica',
         'certificaciones',
         ~{::section}
       )}">
+<th:block th:fragment="pageStyles">
+<link rel="stylesheet" th:href="@{/css/pages/certificaciones/certificado-visita-medica.css(v=${@publicAssets.version})}">
+
+
+</th:block>
+
 <section>
 
-    <style>
-        .cert-page{
-            max-width: 1080px;
-            margin: 0 auto;
-        }
 
-        .cert-header{
-            display:flex;
-            justify-content:space-between;
-            align-items:flex-start;
-            gap:12px;
-            flex-wrap:wrap;
-            margin-bottom:16px;
-        }
-
-        .cert-header-copy h1{
-            margin:0 0 6px 0;
-        }
-
-        .cert-subtitle{
-            margin:0;
-            color:var(--muted);
-        }
-
-        .cert-card{
-            max-width: 1080px;
-        }
-
-        .cert-form{
-            margin-top:10px;
-        }
-
-        .cert-fields{
-            display:flex;
-            flex-direction:column;
-            gap:14px;
-        }
-
-        .field{
-            display:flex;
-            flex-direction:column;
-        }
-
-        .field label{
-            margin-top:0;
-            font-weight:600;
-            color:#334155;
-        }
-
-        .cert-hint{
-            margin-top:10px;
-            color:var(--muted);
-            font-size:0.9rem;
-        }
-
-        .cert-actions{
-            justify-content:flex-start;
-            margin-top:20px;
-        }
-    </style>
 
     <div class="cert-page">
         <div class="cert-header">

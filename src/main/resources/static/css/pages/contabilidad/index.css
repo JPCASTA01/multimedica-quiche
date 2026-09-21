@@ -1,0 +1,38 @@
+
+        .conta-page{ max-width:1320px; margin:0 auto; }
+        .conta-shell{ border-radius:22px; padding:28px; box-shadow:0 10px 28px rgba(15,23,42,.07); }
+        .conta-header{ display:flex; justify-content:space-between; align-items:flex-end; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+        .conta-header h1{ margin:0; font-size:2.2rem; font-weight:900; color:#111827; }
+        .conta-subtitle{ margin:8px 0 0; color:#6b7280; line-height:1.55; max-width:760px; font-size:.98rem; }
+        .conta-badge{
+            display:inline-flex; align-items:center; justify-content:center; padding:8px 14px; border-radius:999px;
+            background:rgba(11,31,58,.08); color:#0b1f3a; border:1px solid rgba(11,31,58,.12); font-size:.82rem; font-weight:800;
+        }
+        .conta-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; margin-top:18px; }
+        .conta-item{
+            display:flex; align-items:center; justify-content:space-between; gap:18px; padding:22px;
+            background:#fff; border:1px solid #dbe2ea; border-radius:24px; box-shadow:0 8px 22px rgba(15,23,42,.05);
+            min-height:138px; transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+        }
+        .conta-item:hover{ transform:translateY(-2px); box-shadow:0 14px 30px rgba(15,23,42,.10); border-color:rgba(31,43,95,.22); }
+        .conta-copy h3{ font-size:30px; font-weight:900; color:#0f172a; line-height:1.05; margin:0; }
+        .conta-copy p{ margin:10px 0 0; color:#475569; font-size:15px; line-height:1.45; max-width:420px; }
+        .conta-action{
+            flex:0 0 auto; min-width:215px; min-height:74px; border-radius:28px; display:inline-flex; align-items:center; justify-content:center;
+            text-align:center; padding:12px 20px; font-size:18px; font-weight:900; text-decoration:none;
+            background:linear-gradient(135deg, #2f5a43, #214535); color:#fff !important; box-shadow:0 10px 24px rgba(33,69,53,.22);
+        }
+        .conta-action-blue{
+            background:linear-gradient(135deg, #1d4ed8, #0b1f3a); box-shadow:0 10px 24px rgba(11,31,58,.25);
+        }
+        .conta-empty{
+            margin-top:18px; border:1px dashed #cbd5e1; border-radius:22px; background:#f8fafc;
+            padding:28px 22px; text-align:center; color:#475569; font-size:15px;
+        }
+        @media (max-width: 1080px){
+            .conta-grid{ grid-template-columns:1fr; }
+            .conta-item{ flex-direction:column; align-items:flex-start; }
+            .conta-action{ width:100%; min-width:0; }
+            .conta-copy h3{ font-size:26px; }
+        }
+    

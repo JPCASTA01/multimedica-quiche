@@ -57,9 +57,9 @@ class FarmaciaCuentaAccessPolicyTest {
 
     @Test
     void gmYEmergenciaOcultanFarmaciaGeneralSegunLaPoliticaDeRol() throws Exception {
-        String gm = Files.readString(Path.of(
+        String gm = com.medident.medident.TemplateSource.read(Path.of(
                 "src/main/resources/templates/gastos-medicos/habitaciones/detalle.html"));
-        String emergencia = Files.readString(Path.of(
+        String emergencia = com.medident.medident.TemplateSource.read(Path.of(
                 "src/main/resources/templates/emergencia/habitacion.html"));
 
         assertThat(gm).contains(

@@ -1,0 +1,49 @@
+
+        .wrap{
+            width:100%;
+            max-width:1320px;
+            margin:0 auto;
+        }
+
+        .muted{
+            color:var(--muted);
+        }
+
+        .grid-row{
+            display:flex;
+            gap:12px;
+            flex-wrap:wrap;
+        }
+
+        .grid-row > div{
+            flex:1;
+            min-width:260px;
+        }
+
+        label{
+            display:block;
+            margin-top:10px;
+        }
+
+        .input,
+        textarea.input{
+            width:100%;
+            padding:10px;
+            border-radius:10px;
+            border:1px solid var(--border);
+            box-sizing:border-box;
+        }
+
+        textarea.input{
+            min-height:90px;
+            resize:vertical;
+        }
+
+        .actions{
+            margin-top:16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+    

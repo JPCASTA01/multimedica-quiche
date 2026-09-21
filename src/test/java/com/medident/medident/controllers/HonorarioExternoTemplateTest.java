@@ -52,12 +52,7 @@ class HonorarioExternoTemplateTest {
     }
 
     private String readResource(String path) throws IOException {
-        try (InputStream input = getClass().getResourceAsStream(path)) {
-            if (input == null) {
-                throw new IOException("No se encontró el recurso " + path);
-            }
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        }
+        return com.medident.medident.TemplateSource.resource(path);
     }
 
     private String between(String value, String start, String end) {

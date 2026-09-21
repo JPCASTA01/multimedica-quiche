@@ -11,7 +11,7 @@ class InventarioRequerimientoHistorialTemplateTest {
 
     @Test
     void accionesSonAdminSoloParaRequerimientosYUsanModalesConCsrf() throws Exception {
-        String html = Files.readString(Path.of(
+        String html = com.medident.medident.TemplateSource.read(Path.of(
                 "src/main/resources/templates/medicamentos/interna-historial.html"));
 
         assertThat(html)
@@ -28,7 +28,7 @@ class InventarioRequerimientoHistorialTemplateTest {
 
     @Test
     void tablaNoImponeScrollHorizontalYSeConvierteEnTarjetas() throws Exception {
-        String html = Files.readString(Path.of(
+        String html = com.medident.medident.TemplateSource.read(Path.of(
                 "src/main/resources/templates/medicamentos/interna-historial.html"));
 
         assertThat(html)

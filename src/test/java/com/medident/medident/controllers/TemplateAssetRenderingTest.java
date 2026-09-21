@@ -1,0 +1,75 @@
+package com.medident.medident.controllers;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medident.medident.config.PublicAssetCacheHeaders;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.*;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
+import org.springframework.web.context.support.StaticWebApplicationContext;
+import org.thymeleaf.context.WebContext;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.spring6.expression.ThymeleafEvaluationContext;
+import org.thymeleaf.spring6.templateresolver.SpringResourceTemplateResolver;
+import org.thymeleaf.web.servlet.JakartaServletWebApplication;
+
+import java.nio.file.*;
+import java.util.*;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class TemplateAssetRenderingTest {
+    @Test void everyPageStylesFragmentRendersWithExistingVersionedResources() throws Exception {
+        try (var fixture = new Fixture()) {
+            Path root = Path.of("src/main/resources/templates");
+            try (var paths = Files.walk(root)) {
+                for (Path path : paths.filter(p -> p.toString().endsWith(".html")).toList()) {
+                    String source = Files.readString(path);
+                    if (!source.contains("th:fragment=\"pageStyles\"")) continue;
+                    String name = root.relativize(path).toString().replace('\\', '/').replace(".html", "");
+                    String html = fixture.engine.process(name, Set.of("pageStyles"), fixture.context);
+                    assertThat(html).as(name).doesNotContain("<style", "<script", "${");
+                    var resources = Pattern.compile("href=\"([^\"]+)\"").matcher(html);
+                    while (resources.find()) {
+                        String url = resources.group(1);
+                        assertThat(url).endsWith("?v=" + PublicAssetCacheHeaders.VERSION);
+                        assertThat(getClass().getResource("/static" + url.split("\\?")[0])).as(url).isNotNull();
+                    }
+                }
+            }
+        }
+    }
+
+    @Test void pageDataRemainsPrivateAndEscapedInsteadOfBecomingExecutableJavascript() throws Exception {
+        try (var fixture = new Fixture()) {
+            String hostile = "</script><script>alert('test')</script>\"&\n";
+            fixture.context.setVariable("basePath", hostile);
+            String html = fixture.engine.process("inventario-fisico-hijo/lista",
+                    Set.of("#md-config-inventario-fisico-hijo-lista-1"), fixture.context);
+            String json = html.substring(html.indexOf('>') + 1, html.lastIndexOf("</script>"));
+            assertThat(json).doesNotContain("</script>");
+            assertThat(new ObjectMapper().readTree(json).get("v0").asText()).isEqualTo(hostile);
+        }
+    }
+
+    static class Fixture implements AutoCloseable {
+        final StaticWebApplicationContext app = new StaticWebApplicationContext();
+        final SpringTemplateEngine engine = new SpringTemplateEngine();
+        final WebContext context;
+        Fixture() {
+            var servlet = new MockServletContext(); app.setServletContext(servlet);
+            app.getBeanFactory().registerSingleton("publicAssets", new PublicAssetCacheHeaders()); app.refresh();
+            var resolver = new SpringResourceTemplateResolver(); resolver.setApplicationContext(app);
+            resolver.setPrefix("classpath:/templates/"); resolver.setSuffix(".html"); resolver.setCharacterEncoding("UTF-8");
+            engine.setTemplateResolver(resolver);
+            var exchange = JakartaServletWebApplication.buildApplication(servlet)
+                    .buildExchange(new MockHttpServletRequest(servlet), new MockHttpServletResponse());
+            context = new WebContext(exchange, Locale.forLanguageTag("es-GT"));
+            context.setVariable(ThymeleafEvaluationContext.THYMELEAF_EVALUATION_CONTEXT_CONTEXT_VARIABLE_NAME,
+                    new ThymeleafEvaluationContext(app, null));
+            context.setVariable("_csrf", new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "qa-token"));
+            context.setVariable("esAdmin", false); context.setVariable("modulosPermitidos", Set.of());
+        }
+        public void close() { app.close(); }
+    }
+}

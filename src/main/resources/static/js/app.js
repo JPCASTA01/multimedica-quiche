@@ -13,78 +13,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(backdrop);
     }
 
-    const DESKTOP_BASE_WIDTH = 1280;
     const MOBILE_BREAKPOINT = 980;
-    const desktopViewportContent = `width=${DESKTOP_BASE_WIDTH}, initial-scale=1, viewport-fit=cover`;
-    const mobileViewportContent = 'width=device-width, initial-scale=1, viewport-fit=cover';
-
-    const isDesktopOnly = () => document.body.classList.contains('app-desktop-only');
     const isMobileViewport = () => window.innerWidth <= MOBILE_BREAKPOINT;
-    const isTouchLike = () =>
-        window.matchMedia('(pointer: coarse)').matches ||
-        'ontouchstart' in window ||
-        (navigator.maxTouchPoints || 0) > 0;
-
-    function syncDesktopViewportMeta(shouldUseDesktopPan) {
-        const viewportMeta = document.querySelector('meta[name="viewport"]');
-        if (!viewportMeta) return;
-
-        if (!isDesktopOnly()) {
-            viewportMeta.setAttribute('content', mobileViewportContent);
-            return;
-        }
-
-        if (isMobileViewport()) {
-            viewportMeta.setAttribute('content', mobileViewportContent);
-            return;
-        }
-
-        if (!shouldUseDesktopPan) {
-            viewportMeta.setAttribute('content', desktopViewportContent);
-            return;
-        }
-
-        const scale = Math.min(1, Math.max(0.1, window.innerWidth / DESKTOP_BASE_WIDTH));
-        const normalizedScale = Number(scale.toFixed(4));
-
-        viewportMeta.setAttribute(
-            'content',
-            `width=${DESKTOP_BASE_WIDTH}, initial-scale=${normalizedScale}, minimum-scale=${normalizedScale}, maximum-scale=${normalizedScale}, user-scalable=no, viewport-fit=cover`
-        );
-    }
-
     function syncDesktopViewportMode() {
-        if (!isDesktopOnly()) {
-            document.body.classList.remove('desktop-touch-pan');
-            document.body.style.removeProperty('--desktop-base-width');
-            document.body.style.removeProperty('--desktop-stage-width');
-            document.body.style.removeProperty('--desktop-stage-height');
-            syncDesktopViewportMeta(false);
-            return;
-        }
-
-        if (isMobileViewport()) {
-            document.body.classList.remove('desktop-touch-pan');
-            document.body.style.removeProperty('--desktop-base-width');
-            document.body.style.setProperty('--desktop-stage-width', '100%');
-            document.body.style.setProperty('--desktop-stage-height', 'auto');
-            syncDesktopViewportMeta(false);
-            return;
-        }
-
-        const shouldUseDesktopPan = isTouchLike() && window.innerWidth < DESKTOP_BASE_WIDTH;
-        syncDesktopViewportMeta(shouldUseDesktopPan);
-
-        document.body.style.setProperty('--desktop-base-width', String(DESKTOP_BASE_WIDTH));
-        document.body.classList.toggle('desktop-touch-pan', shouldUseDesktopPan);
-
-        if (shouldUseDesktopPan) {
-            document.body.style.setProperty('--desktop-stage-width', `${DESKTOP_BASE_WIDTH}px`);
-            document.body.style.setProperty('--desktop-stage-height', '100%');
-        } else {
-            document.body.style.setProperty('--desktop-stage-width', '100%');
-            document.body.style.setProperty('--desktop-stage-height', '100dvh');
-        }
+        window.MedidentViewport?.refresh();
     }
 
     function syncSidebarState() {
@@ -630,6 +562,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const submitCode = picker.getAttribute('data-submit');
             const submitFormMode = picker.getAttribute('data-submit-form');
 
+            if (!hiddenInput || !trigger || !label || !popover || !title || !grid) return;
+
             if (!trigger.querySelector('.md-date-trigger-icon')) {
                 const icon = document.createElement('span');
                 icon.className = 'md-date-trigger-icon';
@@ -913,8 +847,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }, { passive: true });
     }
 
-    function normalizeDeleteActionButtons() {
-        const scopes = document.querySelectorAll('table, .table, .row-actions, .td-actions, .acciones-grid');
+    function normalizeDeleteActionButtons(root = document) {
+        const selector = 'table, .table, .row-actions, .td-actions, .acciones-grid';
+        const scopes = [...root.querySelectorAll(selector)];
+        if (root instanceof Element) {
+            if (root.matches(selector)) scopes.push(root);
+            else if (root.closest(selector)) scopes.push(root);
+        }
         if (!scopes.length) return;
 
         const isDeleteLabel = (label) => {
@@ -924,6 +863,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const candidates = new Set();
 
         scopes.forEach((scope) => {
+            if (scope.matches('button, a')) candidates.add(scope);
             scope.querySelectorAll('button, a').forEach((el) => candidates.add(el));
         });
 
@@ -940,37 +880,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function installDeleteButtonNormalizerObserver() {
+        const pending = new Set();
         let rafId = null;
-        const scheduleNormalize = () => {
-            if (rafId !== null) return;
-            rafId = requestAnimationFrame(() => {
-                normalizeDeleteActionButtons();
-                rafId = null;
-            });
-        };
-
         const observer = new MutationObserver((mutations) => {
             for (const mutation of mutations) {
-                if (!mutation.addedNodes || mutation.addedNodes.length === 0) continue;
-
                 for (const node of mutation.addedNodes) {
-                    if (!(node instanceof Element)) continue;
-
-                    if (
-                        node.matches('table, .table, .row-actions, .td-actions, .acciones-grid, button, a') ||
-                        node.querySelector('table, .table, .row-actions, .td-actions, .acciones-grid, button, a')
-                    ) {
-                        scheduleNormalize();
-                        return;
-                    }
+                    if (node instanceof Element) pending.add(node);
                 }
             }
+            if (!pending.size || rafId !== null) return;
+            rafId = requestAnimationFrame(() => {
+                for (const node of pending) {
+                    if (!node.isConnected) continue;
+                    let parent = node.parentElement;
+                    while (parent && !pending.has(parent)) parent = parent.parentElement;
+                    if (!parent) normalizeDeleteActionButtons(node);
+                }
+                pending.clear();
+                rafId = null;
+            });
         });
-
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
-        });
+        observer.observe(document.body, {childList: true, subtree: true});
     }
 
     restoreSavedScrollPosition();
@@ -978,3 +908,208 @@ document.addEventListener('DOMContentLoaded', () => {
     normalizeDeleteActionButtons();
     installDeleteButtonNormalizerObserver();
 });
+
+// Shared topbar behavior; the global script runs after the document has been parsed.
+
+    (() => {
+      const topbar = document.querySelector('.topbar');
+      if (!topbar) return;
+
+      const agendaMenu = topbar.querySelector('#agendaMenu');
+      const stockMenu = topbar.querySelector('#stockAlertsMenu');
+      const userMenu = topbar.querySelector('#userMenu');
+
+      const forms = topbar.querySelectorAll('.js-alert-dismiss-form');
+      const adminOnlyButtons = topbar.querySelectorAll('.js-alert-admin-only');
+      const stockFilters = topbar.querySelectorAll('.js-stock-alert-filter');
+      const stockGroupControls = topbar.querySelectorAll('.stock-alert-group-control');
+      const stockAlertItems = topbar.querySelectorAll('.stock-alert-item[data-stock-origin]');
+      const stockAlertsList = topbar.querySelector('#stockAlertsList');
+      const modal = topbar.querySelector('#stockConfirmModal');
+      const btnCancel = topbar.querySelector('#stockConfirmCancel');
+      const btnAccept = topbar.querySelector('#stockConfirmAccept');
+      const text = topbar.querySelector('#stockConfirmText');
+      const adminModal = topbar.querySelector('#stockAdminOnlyModal');
+      const adminAccept = topbar.querySelector('#stockAdminOnlyAccept');
+
+      let pendingForm = null;
+      let activeStockOrigin = null;
+
+      function setActiveStockOrigin(origin) {
+        activeStockOrigin = activeStockOrigin === origin ? null : origin;
+
+        stockGroupControls.forEach(control => {
+          const isActive = activeStockOrigin !== null
+            && control.getAttribute('data-stock-origin') === activeStockOrigin;
+          control.classList.toggle('is-active', isActive);
+
+          const filter = control.querySelector('.js-stock-alert-filter');
+          if (filter) {
+            filter.setAttribute('aria-expanded', String(isActive));
+          }
+
+          const actions = control.querySelector('.stock-alert-active-actions');
+          if (actions) {
+            actions.setAttribute('aria-hidden', String(!isActive));
+          }
+        });
+
+        stockAlertItems.forEach(item => {
+          item.hidden = activeStockOrigin === null
+            || item.getAttribute('data-stock-origin') !== activeStockOrigin;
+        });
+
+        if (stockAlertsList) {
+          stockAlertsList.hidden = activeStockOrigin === null;
+        }
+      }
+
+      function resetStockSelection() {
+        if (activeStockOrigin !== null) {
+          setActiveStockOrigin(activeStockOrigin);
+        }
+      }
+
+      function closeDetailsMenu(menu) {
+        if (menu && menu.hasAttribute('open')) {
+          menu.removeAttribute('open');
+        }
+      }
+
+      function closeFloatingMenus() {
+        closeDetailsMenu(agendaMenu);
+        closeDetailsMenu(stockMenu);
+        closeDetailsMenu(userMenu);
+      }
+
+      function openConfirm(form) {
+        if (!modal || !text) return;
+        pendingForm = form;
+        const name = form.getAttribute('data-alert-name') || 'esta alerta';
+        text.textContent = `¿Seguro que deseas descartar ${name}?`;
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeConfirm() {
+        if (!modal) return;
+        pendingForm = null;
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+
+      function openAdminOnly() {
+        if (!adminModal) return;
+        adminModal.classList.add('open');
+        adminModal.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeAdminOnly() {
+        if (!adminModal) return;
+        adminModal.classList.remove('open');
+        adminModal.setAttribute('aria-hidden', 'true');
+      }
+
+      forms.forEach(form => {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          openConfirm(form);
+        });
+      });
+
+      adminOnlyButtons.forEach(btn => {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          openAdminOnly();
+        });
+      });
+
+      stockFilters.forEach(filter => {
+        filter.addEventListener('click', function (e) {
+          e.preventDefault();
+          const origin = filter.getAttribute('data-stock-origin');
+          if (origin) {
+            setActiveStockOrigin(origin);
+          }
+        });
+      });
+
+      if (btnCancel) {
+        btnCancel.addEventListener('click', closeConfirm);
+      }
+
+      const backdrop = modal ? modal.querySelector('.stock-confirm-backdrop') : null;
+      if (backdrop) {
+        backdrop.addEventListener('click', closeConfirm);
+      }
+
+      const adminBackdrop = adminModal ? adminModal.querySelector('.stock-confirm-backdrop') : null;
+      if (adminBackdrop) {
+        adminBackdrop.addEventListener('click', closeAdminOnly);
+      }
+
+      if (btnAccept) {
+        btnAccept.addEventListener('click', function () {
+          if (pendingForm) {
+            pendingForm.submit();
+          }
+        });
+      }
+
+      if (adminAccept) {
+        adminAccept.addEventListener('click', closeAdminOnly);
+      }
+
+      document.addEventListener('click', function (e) {
+        const clickedInsideAgenda = agendaMenu && agendaMenu.contains(e.target);
+        const clickedInsideStock = stockMenu && stockMenu.contains(e.target);
+        const clickedInsideUser = userMenu && userMenu.contains(e.target);
+
+        if (!clickedInsideAgenda) {
+          closeDetailsMenu(agendaMenu);
+        }
+        if (!clickedInsideStock) {
+          closeDetailsMenu(stockMenu);
+        }
+        if (!clickedInsideUser) {
+          closeDetailsMenu(userMenu);
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          closeFloatingMenus();
+          closeConfirm();
+          closeAdminOnly();
+        }
+      });
+
+      if (agendaMenu) {
+        agendaMenu.addEventListener('toggle', function () {
+          if (agendaMenu.open) {
+            closeDetailsMenu(stockMenu);
+            closeDetailsMenu(userMenu);
+          }
+        });
+      }
+
+      if (stockMenu) {
+        stockMenu.addEventListener('toggle', function () {
+          if (stockMenu.open) {
+            closeDetailsMenu(agendaMenu);
+            closeDetailsMenu(userMenu);
+          } else {
+            resetStockSelection();
+          }
+        });
+      }
+
+      if (userMenu) {
+        userMenu.addEventListener('toggle', function () {
+          if (userMenu.open) {
+            closeDetailsMenu(agendaMenu);
+            closeDetailsMenu(stockMenu);
+          }
+        });
+      }
+    })();

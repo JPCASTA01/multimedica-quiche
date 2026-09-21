@@ -1,0 +1,861 @@
+[
+  {
+    "template": "inventario-fisico-hijo/lista.html",
+    "asset": "/css/pages/inventario-fisico-hijo/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "inventario-fisico-hijo/lista.html",
+    "asset": "/js/pages/inventario-fisico-hijo/lista-1.js",
+    "kind": "js",
+    "config": [
+      "${basePath}"
+    ]
+  },
+  {
+    "template": "inventario-sala-operaciones/editar.html",
+    "asset": "/css/pages/inventario-sala-operaciones/editar.css",
+    "kind": "css"
+  },
+  {
+    "template": "inventario-sala-operaciones/interna.html",
+    "asset": "/css/pages/inventario-sala-operaciones/interna.css",
+    "kind": "css"
+  },
+  {
+    "template": "inventario-sala-operaciones/interna.html",
+    "asset": "/js/pages/inventario-sala-operaciones/interna-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "inventario-sala-operaciones/nuevo.html",
+    "asset": "/css/pages/inventario-sala-operaciones/nuevo.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/editar.html",
+    "asset": "/css/pages/medicamentos/editar.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/editar.html",
+    "asset": "/js/pages/medicamentos/editar-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "medicamentos/enfermeria.html",
+    "asset": "/css/pages/medicamentos/enfermeria.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/enfermeria.html",
+    "asset": "/js/pages/medicamentos/enfermeria-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "medicamentos/insumos-form.html",
+    "asset": "/css/pages/medicamentos/insumos-form.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/insumos.html",
+    "asset": "/css/pages/medicamentos/insumos.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/insumos.html",
+    "asset": "/js/pages/medicamentos/insumos-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "medicamentos/interna-historial.html",
+    "asset": "/css/pages/medicamentos/interna-historial.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/interna-historial.html",
+    "asset": "/js/pages/medicamentos/interna-historial-2.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "medicamentos/interna.html",
+    "asset": "/css/pages/medicamentos/interna.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/interna.html",
+    "asset": "/js/pages/medicamentos/interna-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "medicamentos/lista.html",
+    "asset": "/css/pages/medicamentos/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/nuevo.html",
+    "asset": "/css/pages/medicamentos/nuevo.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/nuevo.html",
+    "asset": "/js/pages/medicamentos/nuevo-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "medicamentos/publico.html",
+    "asset": "/css/pages/medicamentos/publico.css",
+    "kind": "css"
+  },
+  {
+    "template": "medicamentos/publico.html",
+    "asset": "/js/pages/medicamentos/publico-1.js",
+    "kind": "js",
+    "config": [
+      "${tipoFarmacia}",
+      "@{/medicamentos/suggest}"
+    ]
+  },
+  {
+    "template": "medicamentos/selector.html",
+    "asset": "/css/pages/medicamentos/selector.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugia-menor/form.html",
+    "asset": "/css/pages/cirugia-menor/form.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugia-menor/habitacion.html",
+    "asset": "/css/pages/cirugia-menor/habitacion.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugia-menor/habitacion.html",
+    "asset": "/js/pages/cirugia-menor/habitacion-1.js",
+    "kind": "js",
+    "config": [
+      "${#numbers.formatDecimal(totalFarmaciaGlobal,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalFarmaciaPublico,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(habitacion.totalHonorariosMedicos,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalInsumos,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalLaboratorios,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalPagado,1,'COMMA',2,'POINT')}"
+    ]
+  },
+  {
+    "template": "cirugia-menor/habitacion.html",
+    "asset": "/js/pages/cirugia-menor/habitacion-2.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "cirugia-menor/lista.html",
+    "asset": "/css/pages/cirugia-menor/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugia-menor/lista.html",
+    "asset": "/js/pages/cirugia-menor/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "cirugia-menor/resumen.html",
+    "asset": "/css/pages/cirugia-menor/resumen.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugia-menor/resumen.html",
+    "asset": "/js/pages/cirugia-menor/resumen-1.js",
+    "kind": "js",
+    "config": [
+      "${_csrf.headerName}",
+      "${_csrf.token}",
+      "${resumen != null ? resumen.totalIntervencion : 0}"
+    ]
+  },
+  {
+    "template": "emergencia/form.html",
+    "asset": "/css/pages/emergencia/form.css",
+    "kind": "css"
+  },
+  {
+    "template": "emergencia/habitacion.html",
+    "asset": "/css/pages/emergencia/habitacion.css",
+    "kind": "css"
+  },
+  {
+    "template": "emergencia/habitacion.html",
+    "asset": "/js/pages/emergencia/habitacion-1.js",
+    "kind": "js",
+    "config": [
+      "${#numbers.formatDecimal(totalFarmaciaGlobal,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalFarmaciaPublico,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(habitacion.totalHonorariosMedicos,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalInsumos,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalLaboratorios,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalPagado,1,'COMMA',2,'POINT')}"
+    ]
+  },
+  {
+    "template": "emergencia/habitacion.html",
+    "asset": "/js/pages/emergencia/habitacion-2.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "emergencia/lista.html",
+    "asset": "/css/pages/emergencia/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "emergencia/lista.html",
+    "asset": "/js/pages/emergencia/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "emergencia/resumen.html",
+    "asset": "/css/pages/emergencia/resumen.css",
+    "kind": "css"
+  },
+  {
+    "template": "emergencia/resumen.html",
+    "asset": "/js/pages/emergencia/resumen-1.js",
+    "kind": "js",
+    "config": [
+      "${_csrf.headerName}",
+      "${_csrf.token}",
+      "${resumen != null ? resumen.totalIntervencion : 0}"
+    ]
+  },
+  {
+    "template": "gastos-medicos/habitaciones/detalle.html",
+    "asset": "/css/pages/gastos-medicos/habitaciones/detalle.css",
+    "kind": "css"
+  },
+  {
+    "template": "gastos-medicos/habitaciones/detalle.html",
+    "asset": "/js/pages/gastos-medicos/habitaciones/detalle-1.js",
+    "kind": "js",
+    "config": [
+      "${#numbers.formatDecimal(totalFarmaciaGlobal,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalFarmaciaPublico,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(habitacion.totalHonorariosMedicos,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalInsumos,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalLaboratorios,1,'COMMA',2,'POINT')}",
+      "${#numbers.formatDecimal(totalPagado,1,'COMMA',2,'POINT')}"
+    ]
+  },
+  {
+    "template": "gastos-medicos/habitaciones/detalle.html",
+    "asset": "/js/pages/gastos-medicos/habitaciones/detalle-2.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "gastos-medicos/habitaciones/form.html",
+    "asset": "/css/pages/gastos-medicos/habitaciones/form.css",
+    "kind": "css"
+  },
+  {
+    "template": "gastos-medicos/habitaciones/historial/lista.html",
+    "asset": "/css/pages/gastos-medicos/habitaciones/historial/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "gastos-medicos/habitaciones/historial/lista.html",
+    "asset": "/js/pages/gastos-medicos/habitaciones/historial/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "gastos-medicos/habitaciones/lista.html",
+    "asset": "/css/pages/gastos-medicos/habitaciones/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "gastos-medicos/habitaciones/lista.html",
+    "asset": "/js/pages/gastos-medicos/habitaciones/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "gastos-medicos/habitaciones/notas-cuenta.html",
+    "asset": "/css/pages/gastos-medicos/habitaciones/notas-cuenta.css",
+    "kind": "css"
+  },
+  {
+    "template": "gastos-medicos/habitaciones/notas-cuenta.html",
+    "asset": "/js/pages/gastos-medicos/habitaciones/notas-cuenta-1.js",
+    "kind": "js",
+    "config": [
+      "${cuenta.id}"
+    ]
+  },
+  {
+    "template": "gastos-medicos/habitaciones/notas-evolucion-cuenta.html",
+    "asset": "/css/pages/gastos-medicos/habitaciones/notas-evolucion-cuenta.css",
+    "kind": "css"
+  },
+  {
+    "template": "gastos-medicos/habitaciones/notas-evolucion-cuenta.html",
+    "asset": "/js/pages/gastos-medicos/habitaciones/notas-evolucion-cuenta-1.js",
+    "kind": "js",
+    "config": [
+      "${cuenta.id}"
+    ]
+  },
+  {
+    "template": "gastos-medicos/habitaciones/resumen.html",
+    "asset": "/css/pages/gastos-medicos/habitaciones/resumen.css",
+    "kind": "css"
+  },
+  {
+    "template": "gastos-medicos/habitaciones/resumen.html",
+    "asset": "/js/pages/gastos-medicos/habitaciones/resumen-1.js",
+    "kind": "js",
+    "config": [
+      "${_csrf.headerName}",
+      "${_csrf.token}",
+      "${resumen != null ? resumen.totalIntervencion : 0}"
+    ]
+  },
+  {
+    "template": "fragments/correccion-cuenta-modal.html",
+    "asset": "/css/pages/fragments/correccion-cuenta-modal.css",
+    "kind": "css"
+  },
+  {
+    "template": "fragments/correccion-cuenta-modal.html",
+    "asset": "/js/pages/fragments/correccion-cuenta-modal-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "citas/calendario.html",
+    "asset": "/css/pages/citas/calendario.css",
+    "kind": "css"
+  },
+  {
+    "template": "citas/calendario.html",
+    "asset": "/js/pages/citas/calendario-1.js",
+    "kind": "js",
+    "config": [
+      "${view}",
+      "${#temporals.format(baseDate,\"yyyy-MM-dd\")}"
+    ]
+  },
+  {
+    "template": "farmacia/atencion.html",
+    "asset": "/css/pages/farmacia/atencion.css",
+    "kind": "css"
+  },
+  {
+    "template": "farmacia/atencion.html",
+    "asset": "/js/pages/farmacia/atencion-1.js",
+    "kind": "js",
+    "config": [
+      "${_csrf.headerName}",
+      "${_csrf.token}",
+      "${caja != null && caja.abierta}",
+      "${caja != null ? caja.efectivoInicial : 0}",
+      "${caja != null ? caja.totalEfectivo : 0}",
+      "${caja != null ? caja.totalTarjeta : 0}",
+      "${caja != null ? caja.totalTransferencia : 0}",
+      "${caja != null ? caja.efectivoEsperado : 0}",
+      "${caja != null && caja.abiertaAt != null ? caja.abiertaAt : ''}"
+    ]
+  },
+  {
+    "template": "acceso-denegado.html",
+    "asset": "/css/pages/acceso-denegado.css",
+    "kind": "css"
+  },
+  {
+    "template": "acceso-denegado.html",
+    "asset": "/js/pages/acceso-denegado-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "agenda-hospital/index.html",
+    "asset": "/css/pages/agenda-hospital/index.css",
+    "kind": "css"
+  },
+  {
+    "template": "agenda-hospital/index.html",
+    "asset": "/js/pages/agenda-hospital/index-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "certificaciones/certificado-buena-salud.html",
+    "asset": "/css/pages/certificaciones/certificado-buena-salud.css",
+    "kind": "css"
+  },
+  {
+    "template": "certificaciones/certificado-visita-medica.html",
+    "asset": "/css/pages/certificaciones/certificado-visita-medica.css",
+    "kind": "css"
+  },
+  {
+    "template": "certificaciones/consentimientos.html",
+    "asset": "/css/pages/certificaciones/consentimientos.css",
+    "kind": "css"
+  },
+  {
+    "template": "certificaciones/consentimientos.html",
+    "asset": "/js/pages/certificaciones/consentimientos-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "certificaciones/lista.html",
+    "asset": "/css/pages/certificaciones/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugias/index.html",
+    "asset": "/css/pages/cirugias/index.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugias/index.html",
+    "asset": "/js/pages/cirugias/index-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "cirugias/ver.html",
+    "asset": "/css/pages/cirugias/ver.css",
+    "kind": "css"
+  },
+  {
+    "template": "cirugias/ver.html",
+    "asset": "/js/pages/cirugias/ver-1.js",
+    "kind": "js",
+    "config": [
+      "${cirugia.id}"
+    ]
+  },
+  {
+    "template": "citas/consultas.html",
+    "asset": "/css/pages/citas/consultas.css",
+    "kind": "css"
+  },
+  {
+    "template": "citas/consultas.html",
+    "asset": "/js/pages/citas/consultas-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "citas/editar.html",
+    "asset": "/css/pages/citas/editar.css",
+    "kind": "css"
+  },
+  {
+    "template": "citas/editar.html",
+    "asset": "/js/pages/citas/editar-2.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "citas/nueva-consulta.html",
+    "asset": "/css/pages/citas/nueva-consulta.css",
+    "kind": "css"
+  },
+  {
+    "template": "citas/nueva-consulta.html",
+    "asset": "/js/pages/citas/nueva-consulta-2.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "citas/nueva.html",
+    "asset": "/css/pages/citas/nueva.css",
+    "kind": "css"
+  },
+  {
+    "template": "citas/nuevo-procedimiento.html",
+    "asset": "/css/pages/citas/nuevo-procedimiento.css",
+    "kind": "css"
+  },
+  {
+    "template": "citas/nuevo-procedimiento.html",
+    "asset": "/js/pages/citas/nuevo-procedimiento-2.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "citas/por-paciente.html",
+    "asset": "/css/pages/citas/por-paciente.css",
+    "kind": "css"
+  },
+  {
+    "template": "citas/por-paciente.html",
+    "asset": "/js/pages/citas/por-paciente-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "clinicas/lista.html",
+    "asset": "/js/pages/clinicas/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "contabilidad/honorarios-medicos.html",
+    "asset": "/css/pages/contabilidad/honorarios-medicos.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/honorarios-medicos.html",
+    "asset": "/js/pages/contabilidad/honorarios-medicos-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "contabilidad/index.html",
+    "asset": "/css/pages/contabilidad/index.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/nomina-historial.html",
+    "asset": "/css/pages/contabilidad/nomina-historial.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/nomina-historial.html",
+    "asset": "/js/pages/contabilidad/nomina-historial-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "contabilidad/nomina-v2.html",
+    "asset": "/css/pages/contabilidad/nomina-v2.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/nomina-v2.html",
+    "asset": "/js/pages/contabilidad/nomina-v2-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "contabilidad/nomina.html",
+    "asset": "/css/pages/contabilidad/nomina.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/nomina.html",
+    "asset": "/js/pages/contabilidad/nomina-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "contabilidad/reporte-gastos-internos.html",
+    "asset": "/css/pages/contabilidad/reporte-gastos-internos.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/reporte-gastos-internos.html",
+    "asset": "/js/pages/contabilidad/reporte-gastos-internos-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "contabilidad/reporte-insumos-farmacia.html",
+    "asset": "/css/pages/contabilidad/reporte-insumos-farmacia.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/reporte-insumos-farmacia.html",
+    "asset": "/js/pages/contabilidad/reporte-insumos-farmacia-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "contabilidad/reporte-mensual.html",
+    "asset": "/css/pages/contabilidad/reporte-mensual.css",
+    "kind": "css"
+  },
+  {
+    "template": "contabilidad/reporte-mensual.html",
+    "asset": "/js/pages/contabilidad/reporte-mensual-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "doctores/editar.html",
+    "asset": "/css/pages/doctores/editar.css",
+    "kind": "css"
+  },
+  {
+    "template": "doctores/editar.html",
+    "asset": "/js/pages/doctores/editar-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "doctores/lista.html",
+    "asset": "/css/pages/doctores/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "doctores/lista.html",
+    "asset": "/js/pages/doctores/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "doctores/nuevo.html",
+    "asset": "/css/pages/doctores/nuevo.css",
+    "kind": "css"
+  },
+  {
+    "template": "doctores/nuevo.html",
+    "asset": "/js/pages/doctores/nuevo-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "general/actividad.html",
+    "asset": "/css/pages/general/actividad.css",
+    "kind": "css"
+  },
+  {
+    "template": "general/actividad.html",
+    "asset": "/js/pages/general/actividad-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "general/auditoria.html",
+    "asset": "/css/pages/general/auditoria.css",
+    "kind": "css"
+  },
+  {
+    "template": "general/auditoria.html",
+    "asset": "/js/pages/general/auditoria-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "general/backup-general.html",
+    "asset": "/css/pages/general/backup-general.css",
+    "kind": "css"
+  },
+  {
+    "template": "general/index.html",
+    "asset": "/css/pages/general/index.css",
+    "kind": "css"
+  },
+  {
+    "template": "historial-financiero/farmacia.html",
+    "asset": "/css/pages/historial-financiero/farmacia.css",
+    "kind": "css"
+  },
+  {
+    "template": "historial-financiero/farmacia.html",
+    "asset": "/js/pages/historial-financiero/farmacia-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "historial-financiero/index.html",
+    "asset": "/css/pages/historial-financiero/index.css",
+    "kind": "css"
+  },
+  {
+    "template": "index.html",
+    "asset": "/css/pages/index.css",
+    "kind": "css"
+  },
+  {
+    "template": "index.html",
+    "asset": "/js/pages/index-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "laboratorios/editar.html",
+    "asset": "/css/pages/laboratorios/editar.css",
+    "kind": "css"
+  },
+  {
+    "template": "laboratorios/interna.html",
+    "asset": "/css/pages/laboratorios/interna.css",
+    "kind": "css"
+  },
+  {
+    "template": "laboratorios/interna.html",
+    "asset": "/js/pages/laboratorios/interna-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "laboratorios/nuevo.html",
+    "asset": "/css/pages/laboratorios/nuevo.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/atencion.html",
+    "asset": "/css/pages/pacientes/atencion.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/atencion.html",
+    "asset": "/js/pages/pacientes/atencion-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "pacientes/consulta-detalle.html",
+    "asset": "/css/pages/pacientes/consulta-detalle.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/duplicados.html",
+    "asset": "/css/pages/pacientes/duplicados.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/duplicados.html",
+    "asset": "/js/pages/pacientes/duplicados-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "pacientes/historial.html",
+    "asset": "/css/pages/pacientes/historial.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/info.html",
+    "asset": "/css/pages/pacientes/info.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/info.html",
+    "asset": "/js/pages/pacientes/info-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "pacientes/lista.html",
+    "asset": "/css/pages/pacientes/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/lista.html",
+    "asset": "/js/pages/pacientes/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "pacientes/nuevo.html",
+    "asset": "/css/pages/pacientes/nuevo.css",
+    "kind": "css"
+  },
+  {
+    "template": "pacientes/nuevo.html",
+    "asset": "/js/pages/pacientes/nuevo-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "perfil.html",
+    "asset": "/css/pages/perfil.css",
+    "kind": "css"
+  },
+  {
+    "template": "personal/editar.html",
+    "asset": "/css/pages/personal/editar.css",
+    "kind": "css"
+  },
+  {
+    "template": "personal/lista.html",
+    "asset": "/css/pages/personal/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "personal/lista.html",
+    "asset": "/js/pages/personal/lista-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "personal/nuevo.html",
+    "asset": "/css/pages/personal/nuevo.css",
+    "kind": "css"
+  },
+  {
+    "template": "proveedores/editar.html",
+    "asset": "/css/pages/proveedores/editar.css",
+    "kind": "css"
+  },
+  {
+    "template": "proveedores/lista.html",
+    "asset": "/css/pages/proveedores/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "proveedores/nuevo.html",
+    "asset": "/css/pages/proveedores/nuevo.css",
+    "kind": "css"
+  },
+  {
+    "template": "recetas/index.html",
+    "asset": "/css/pages/recetas/index.css",
+    "kind": "css"
+  },
+  {
+    "template": "recetas/nueva.html",
+    "asset": "/css/pages/recetas/nueva.css",
+    "kind": "css"
+  },
+  {
+    "template": "usuarios/form.html",
+    "asset": "/css/pages/usuarios/form.css",
+    "kind": "css"
+  },
+  {
+    "template": "usuarios/form.html",
+    "asset": "/js/pages/usuarios/form-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "usuarios/horarios.html",
+    "asset": "/css/pages/usuarios/horarios.css",
+    "kind": "css"
+  },
+  {
+    "template": "usuarios/horarios.html",
+    "asset": "/js/pages/usuarios/horarios-1.js",
+    "kind": "js",
+    "config": []
+  },
+  {
+    "template": "usuarios/lista.html",
+    "asset": "/css/pages/usuarios/lista.css",
+    "kind": "css"
+  },
+  {
+    "template": "usuarios/lista.html",
+    "asset": "/js/pages/usuarios/lista-1.js",
+    "kind": "js",
+    "config": []
+  }
+]

@@ -1,0 +1,55 @@
+
+        .so-wrap{ max-width:1000px; margin:0 auto; }
+        .so-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-end;
+            gap:14px;
+            flex-wrap:wrap;
+            margin-bottom:16px;
+        }
+        .so-head p{ margin:6px 0 0; color:var(--muted); }
+
+        .so-badge{
+            background:#0f766e !important;
+            color:#fff !important;
+        }
+
+        .so-actions{
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            flex-wrap:wrap;
+            margin-top:18px;
+        }
+
+        .btn-back-custom{
+            background:#2563eb !important;
+            color:#fff !important;
+            border:none !important;
+        }
+
+        .btn-cancel-custom{
+            background:#e2e8f0 !important;
+            color:#0f172a !important;
+            border:none !important;
+        }
+
+        .btn-save-custom{
+            background:#16a34a !important;
+            color:#fff !important;
+            border:none !important;
+        }
+
+        .so-note{
+            margin-top:10px;
+            color:var(--muted);
+            font-size:13px;
+        }
+        .form-grid [data-md-date-picker]{ width:100%; }
+        .form-grid .md-date-trigger{
+            min-height:40px;
+            border-radius:10px;
+            box-shadow:none;
+        }
+    

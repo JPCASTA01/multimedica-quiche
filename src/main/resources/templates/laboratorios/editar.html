@@ -1,25 +1,16 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page('Editar Laboratorio - Multimedica Quiche', 'Inventario General', 'inventario', ~{::content})}">
+      th:replace="~{layout/page :: pageWithAssets('Editar Laboratorio - Multimedica Quiche', 'Inventario General', 'inventario', ~{::content}, ~{::pageStyles})}">
+<th:block th:fragment="pageStyles">
+<link rel="stylesheet" th:href="@{/css/pages/laboratorios/editar.css(v=${@publicAssets.version})}">
+
+
+</th:block>
+
 
 <th:block th:fragment="content">
 
-    <style>
-        .so-wrap{ max-width:1000px; margin:0 auto; }
-        .so-head{
-            display:flex;
-            justify-content:space-between;
-            align-items:flex-end;
-            gap:14px;
-            flex-wrap:wrap;
-            margin-bottom:16px;
-        }
-        .so-head p{ margin:6px 0 0; color:var(--muted); }
-        .lab-badge{
-            background:#7c3aed !important;
-            color:#fff !important;
-        }
-    </style>
+
 
     <div class="card so-wrap">
         <div class="so-head">

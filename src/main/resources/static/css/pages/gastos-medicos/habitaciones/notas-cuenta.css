@@ -1,0 +1,26 @@
+
+                .btn.btn-green{background:#16a34a;border:1px solid #0f7a36;color:#fff;font-weight:600;}
+                .btn.btn-green:hover{filter:brightness(0.98);box-shadow:0 0 0 4px rgba(22,163,74,.15);}
+                .btn.btn-purple{background:#7e22ce;border:1px solid #6b21a8;color:#fff;font-weight:700;}
+                .btn.btn-purple:hover{filter:brightness(0.98);box-shadow:0 0 0 4px rgba(126,34,206,.18);}
+                .md-dialog{border:0;padding:0;border-radius:14px;max-width:560px;width:calc(100% - 24px);box-shadow:0 20px 50px rgba(0,0,0,.25);}
+                .md-dialog::backdrop{background:rgba(12,20,40,.40);backdrop-filter:blur(6px);}
+                .md-dialog-card{padding:18px;}
+                .md-dialog-title{margin:0 0 8px 0;}
+                .md-dialog-text{margin:0 0 14px 0;color:#2b2f38;line-height:1.35;}
+                .md-dialog-actions{display:flex;gap:10px;justify-content:flex-end;}
+                .evo-days{display:grid;gap:10px;}
+                .evo-day-card{border:1px solid rgba(126,34,206,.22);border-radius:14px;padding:12px;background:#fff;}
+                .evo-day-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+                .evo-day-title{max-width:420px;flex:1;}
+                .evo-day-content{margin-top:10px;width:100%;min-height:110px;resize:vertical;}
+                .doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+                .doc-card{border:1px solid rgba(15,23,42,.12);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column;}
+                .doc-preview{display:block;height:112px;background:#f8fafc;border-bottom:1px solid rgba(15,23,42,.08);}
+                .doc-preview img,.doc-preview iframe{width:100%;height:100%;border:0;display:block;object-fit:cover;}
+                .doc-preview-fallback{height:100%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#334155;}
+                .doc-body{padding:10px 12px 4px 12px;}
+                .doc-title{font-weight:800;color:#0f172a;line-height:1.2;}
+                .doc-meta{margin-top:4px;font-size:12px;color:#64748b;display:flex;gap:6px;align-items:center;}
+                .doc-actions{padding:10px 12px 12px 12px;display:flex;gap:8px;flex-wrap:wrap;}
+            

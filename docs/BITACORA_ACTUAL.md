@@ -1,5 +1,11 @@
 # BITACORA_ACTUAL
 
+### 2026-09-21 - Carga HTML por etapas y corrección de estilos tardíos
+- Historial y solicitudes cargan estilos en head; layout compatible, viewport unificado, estilos compartidos y controles estáticos en servidor. Se extraen 86 CSS y 62 JS conservando ejecución y datos Thymeleaf privados. app.js normaliza solo subárboles añadidos; versión medident-static-v21 y caché mediante lista explícita de recursos públicos.
+- Validación: compilación correcta; suite Java 181 aprobadas, 3 omitidas, cero fallos; tres pruebas Node de viewport y sintaxis de 63 JS correctas. Auditoría de extracción y atributos de formularios sin diferencias funcionales. Navegador local con seis páginas ficticias, menús, modales, apertura automática y calendario comprobados.
+- Cinco cargas frías y cinco calientes por página/versión: transferencia repetida 69–79 % menor. Con CSS retrasado, CLS del historial baja de 0.0123218 a 0. En frío, load de historiales aumenta 68–77 ms en la fixture con latencia artificial; no se declara satisfecha la ausencia de regresiones.
+- Pendientes de cierre: Codex Security (instalación no completada), carga fría bajo transporte representativo, pruebas funcionales integrales con datos controlados y medición real del servidor. No se modificó SQL ni se desplegó. Evidencia, límites, recursos y bloques exactos en docs/verificacion/carga-html-2026-09-21.md.
+
 ### 2026-09-18 - Error 500 al confirmar corrección de cuenta cerrada
 - Causa confirmada en Render (16:28:54): `login_rate_limit_tipo_check` rechazaba `API`; Supabase conservaba el CHECK antiguo limitado a `USUARIO`/`IP`. El fallo ocurría en la protección de intentos antes del guardado de la corrección. La cuenta consultada conservaba cantidad y total originales.
 - `LoginRateLimitConstraintMigration` incorpora el reemplazo atómico del CHECK para los tres valores del enum. Se preservan contadores, bloqueos, unicidad, clave no vacía e intentos no negativos. SQL puntual de producción: `docs/verificacion/cuenta-cerrada-rate-limit-2026-09-18.sql` (transacción con límites de espera).

@@ -1,0 +1,50 @@
+
+        .btn.btn-danger{
+            background:#dc2626;
+            border:1px solid #dc2626;
+            color:#fff;
+        }
+        .btn.btn-danger:hover{ filter:brightness(.95); }
+
+        .md-modal{ position:fixed; inset:0; display:none; z-index:9999; }
+        .md-modal.show{ display:block; }
+        .md-backdrop{
+            position:absolute; inset:0;
+            background:rgba(15,23,42,.35);
+            backdrop-filter: blur(6px);
+        }
+        .md-dialog{
+            position:relative;
+            width:min(520px, calc(100% - 32px));
+            margin: 12vh auto 0;
+            background:#fff;
+            border-radius:14px;
+            box-shadow:0 20px 60px rgba(2,6,23,.25);
+            border:1px solid #e5e7eb;
+            overflow:hidden;
+        }
+        .md-head{
+            display:flex; align-items:center; justify-content:space-between;
+            padding:14px 16px;
+            border-bottom:1px solid #eef2f7;
+        }
+        .md-title{ font-weight:800; color:#0f172a; }
+        .md-x{
+            width:34px; height:34px;
+            border-radius:10px;
+            border:1px solid #e5e7eb;
+            background:#fff;
+            cursor:pointer;
+            font-size:20px;
+            line-height:28px;
+            color:#334155;
+        }
+        .md-body{ padding:14px 16px; color:#334155; }
+        .md-actions{
+            padding:14px 16px;
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            border-top:1px solid #eef2f7;
+        }
+    

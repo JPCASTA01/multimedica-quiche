@@ -1,0 +1,101 @@
+
+        .detail-stack{
+            display:flex;
+            flex-direction:column;
+            gap:16px;
+            margin-top:16px;
+        }
+
+        .detail-section-card{
+            background:#fff;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:18px;
+            box-shadow:var(--shadow);
+            overflow:hidden;
+        }
+
+        .detail-section-head{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            padding:14px 16px;
+            color:#fff;
+        }
+
+        .detail-section-head--navy{
+            background:#0f172a;
+        }
+
+        .detail-section-head--green{
+            background:#0b3b2e;
+        }
+
+        .detail-section-badge{
+            font-size:12px;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.08em;
+            opacity:.82;
+        }
+
+        .detail-section-title{
+            margin-top:4px;
+            font-size:16px;
+            font-weight:900;
+            line-height:1.1;
+        }
+
+        .detail-grid{
+            display:grid;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            gap:14px;
+            padding:16px;
+        }
+
+        .detail-field{
+            background:#f8fafc;
+            border:1px solid rgba(15,23,42,.08);
+            border-radius:14px;
+            padding:14px;
+        }
+
+        .detail-field--full{
+            grid-column:1 / -1;
+        }
+
+        .detail-label{
+            font-size:12px;
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:.06em;
+            color:#64748b;
+            margin-bottom:8px;
+        }
+
+        .detail-value{
+            color:#0f172a;
+            font-weight:700;
+            line-height:1.45;
+            white-space:pre-wrap;
+            word-break:break-word;
+        }
+
+        .detail-content-box{
+            padding:18px 16px 20px;
+            color:#0f172a;
+            line-height:1.6;
+            white-space:pre-wrap;
+            word-break:break-word;
+        }
+
+        @media (max-width: 900px){
+            .detail-grid{
+                grid-template-columns:1fr;
+            }
+
+            .detail-field--full{
+                grid-column:auto;
+            }
+        }
+    

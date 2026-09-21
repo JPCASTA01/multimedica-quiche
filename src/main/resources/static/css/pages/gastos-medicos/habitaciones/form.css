@@ -1,0 +1,64 @@
+
+    .gm-switch-card{
+      margin-top: 12px;
+      border: 1px solid rgba(15,23,42,.10);
+      border-radius: 14px;
+      background: #f8fafc;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .gm-switch-title{
+      margin: 0;
+      font-weight: 900;
+      color: #0f172a;
+      font-size: 14px;
+    }
+    .gm-switch-sub{
+      margin: 4px 0 0;
+      color: #64748b;
+      font-size: 12px;
+    }
+    .gm-switch{
+      position: relative;
+      width: 52px;
+      height: 30px;
+      display: inline-flex;
+      flex: 0 0 auto;
+    }
+    .gm-switch input{
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .gm-switch-slider{
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: .2s ease;
+      position: relative;
+      cursor: pointer;
+    }
+    .gm-switch-slider::after{
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #fff;
+      top: 3px;
+      left: 3px;
+      transition: .2s ease;
+      box-shadow: 0 2px 8px rgba(15,23,42,.18);
+    }
+    .gm-switch input:checked + .gm-switch-slider{
+      background: #214535;
+    }
+    .gm-switch input:checked + .gm-switch-slider::after{
+      transform: translateX(22px);
+    }
+  

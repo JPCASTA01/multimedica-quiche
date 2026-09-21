@@ -4,8 +4,12 @@
     <a class="btn" style="background:#214535;color:white" th:href="@{/solicitudes-inventario/{s}/historial(s=${scope},nuevo=true)}">Nuevo Requerimiento</a>
     <a class="btn" style="background:#0f766e;color:white" th:href="@{/solicitudes-inventario/{s}/historial(s=${scope})}">Historial</a>
 </th:block>
+<th:block th:fragment="estilos">
+    <link rel="stylesheet" th:href="@{/css/inventario-solicitudes.css(v=${@publicAssets.version})}">
+
+<link rel="preload" as="script" fetchpriority="low" th:href="@{/js/inventario-solicitudes.js(v=${@publicAssets.version})}">
+</th:block>
 <th:block th:fragment="modal(scope)">
-    <link rel="stylesheet" th:href="@{/css/inventario-solicitudes.css(v=7)}">
     <div id="solicitudesContext" th:attr="data-scope=${scope},data-base=@{/solicitudes-inventario/{s}(s=${scope})}">
         <input type="hidden" id="solicitudesCsrf" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
     </div>
@@ -22,6 +26,6 @@
             </div>
         </form>
     </dialog>
-    <script th:src="@{/js/inventario-solicitudes.js(v=4)}"></script>
+    <script th:src="@{/js/inventario-solicitudes.js(v=${@publicAssets.version})}"></script>
 </th:block>
 </html>

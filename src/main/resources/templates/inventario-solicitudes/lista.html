@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page('Solicitudes - Multimedica Quiche', 'Solicitudes de inventario', 'medicamentos', ~{::content})}">
+      th:replace="~{layout/page :: pageWithAssets('Solicitudes - Multimedica Quiche', 'Solicitudes de inventario', 'medicamentos', ~{::content}, ~{::pageStyles})}">
+<th:block th:fragment="pageStyles">
+<th:block th:replace="~{inventario-solicitudes/fragmentos :: estilos}">
+
+</th:block>
+</th:block>
+
 <th:block th:fragment="content">
     <div class="card sol-shell">
         <div class="sol-head sol-page-head">

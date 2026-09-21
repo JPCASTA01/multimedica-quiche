@@ -1,0 +1,31 @@
+
+  (() => {
+    const modal=document.getElementById('ccModal'); if(!modal || modal.dataset.ready==='1') return; modal.dataset.ready='1';
+    const loading=document.getElementById('ccLoading'), body=document.getElementById('ccBody'), linesEl=document.getElementById('ccLines'), errorEl=document.getElementById('ccError'), totalEl=document.getElementById('ccTotal'), paymentsEl=document.getElementById('ccPayments'), payGrid=document.getElementById('ccPayGrid'), save=document.getElementById('ccSave');
+    let state=null, endpoint=null;
+    const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const money=v=>(Number(v||0)).toFixed(2);
+    function showError(message){errorEl.textContent=message||'No se pudo completar la operación.';errorEl.style.display='block'}
+    function hideError(){errorEl.textContent='';errorEl.style.display='none'}
+    function close(){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');state=null;document.body.style.overflow=''}
+    function recalc(){if(!state)return;let total=0;state.lineas.forEach(l=>{total+=Number(l.precioUnitario||0)*Number(l.cantidad||0)});state.calculatedTotal=Number(total.toFixed(2));totalEl.textContent=money(state.calculatedTotal);document.querySelectorAll('.cc-line').forEach(row=>row.classList.toggle('is-deleted',Number(row.querySelector('input').value)===0))}
+    function render(){
+      const groups={};state.lineas.forEach(l=>(groups[l.seccion]??=[]).push(l));linesEl.innerHTML='';
+      Object.entries(groups).forEach(([section,items])=>{const wrap=document.createElement('div');wrap.className='cc-section';wrap.innerHTML='<h4>'+esc(section.replaceAll('_',' '))+'</h4>'+items.map(l=>`<div class="cc-line" data-key="${esc(l.clave)}"><div><div class="cc-line-name">${esc(l.nombre||'Sin nombre')}</div><div class="cc-line-meta">${esc(l.presentacion||'')} ${l.origen?' | '+esc(l.origen):''} | Q. ${money(l.precioUnitario)}</div></div><div class="cc-qty"><button type="button" data-step="-1" aria-label="Reducir">−</button><input type="number" min="0" max="9999" step="1" value="${l.cantidad}" ${l.soloEliminar?'readonly':''}><button type="button" data-step="1" aria-label="Aumentar" ${l.soloEliminar?'disabled':''}>+</button><button type="button" class="cc-remove" data-remove aria-label="Eliminar línea">×</button></div><div class="cc-subtotal">Q. <span>${money(Number(l.precioUnitario)*l.cantidad)}</span></div></div>`).join('');linesEl.appendChild(wrap)});
+      linesEl.querySelectorAll('.cc-line').forEach(row=>{const input=row.querySelector('input'), key=row.dataset.key, item=state.lineas.find(l=>l.clave===key);const sync=()=>{let q=Math.max(0,Math.min(9999,parseInt(input.value||'0',10)||0));if(item.soloEliminar)q=Math.min(1,q);input.value=q;item.cantidad=q;row.querySelector('.cc-subtotal span').textContent=money(Number(item.precioUnitario)*q);recalc()};input.addEventListener('change',sync);row.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{input.value=Number(input.value||0)+Number(b.dataset.step);sync()}));row.querySelector('[data-remove]').addEventListener('click',()=>{input.value=0;sync()})});
+      paymentsEl.hidden=!state.pagoMixto;payGrid.innerHTML='';if(state.pagoMixto)state.pagos.forEach((p,i)=>{const f=document.createElement('div');f.className='cc-field';f.innerHTML=`<label>${esc(p.metodo)}</label><input type="number" min="0" step="0.01" value="${money(p.monto)}" data-pay="${i}">`;payGrid.appendChild(f)});recalc();
+    }
+    async function open(btn){
+      hideError();state=null;loading.hidden=false;body.hidden=true;modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+      endpoint='/api/cuentas-cerradas/'+(btn.dataset.type==='FARMACIA'?'farmacia/':'hospitalaria/')+encodeURIComponent(btn.dataset.key);document.getElementById('ccTitle').textContent='Editar cuenta cerrada';document.getElementById('ccSubtitle').textContent=btn.dataset.title||'';document.getElementById('ccAdminUser').value='';document.getElementById('ccAdminPass').value='';
+      try{const res=await fetch(endpoint,{headers:{'Accept':'application/json'}});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'No se pudo cargar la cuenta.');state=data;state.lineas=(state.lineas||[]).map(l=>({...l,cantidad:Number(l.cantidad||0)}));document.getElementById('ccSubtitle').textContent=state.titulo||'';render();loading.hidden=true;body.hidden=false}catch(e){loading.hidden=true;showError(e.message)}
+    }
+    async function submit(){
+      hideError();if(!state)return;const lineas=state.lineas.map(l=>({clave:l.clave,cantidad:Number(l.cantidad||0)}));if(lineas.every(l=>l.cantidad===0)){showError('La cuenta debe conservar al menos una línea.');return}
+      const pagos=state.pagoMixto?state.pagos.map((p,i)=>({metodo:p.metodo,monto:Number(payGrid.querySelector(`[data-pay="${i}"]`).value||0)})):state.pagos;
+      const payload={version:state.version,lineas,pagos,adminUsername:document.getElementById('ccAdminUser').value.trim(),adminPassword:document.getElementById('ccAdminPass').value};save.disabled=true;
+      try{const headers={'Content-Type':'application/json','Accept':'application/json'};if(modal.dataset.csrfToken)headers[modal.dataset.csrfHeader]=modal.dataset.csrfToken;const res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify(payload)});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'No se pudo guardar la corrección.');save.textContent='Corrección guardada';setTimeout(()=>window.location.reload(),650)}catch(e){showError(e.message);save.disabled=false;save.textContent='Confirmar corrección'}
+    }
+    document.addEventListener('click',e=>{const b=e.target.closest('.js-edit-closed-account');if(b){e.preventDefault();open(b)}});modal.querySelectorAll('[data-cc-close]').forEach(b=>b.addEventListener('click',close));save.addEventListener('click',submit);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))close()});
+  })();
+  

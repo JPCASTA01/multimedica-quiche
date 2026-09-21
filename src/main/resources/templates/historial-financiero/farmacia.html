@@ -1,251 +1,17 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page('Historial - Farmacia', 'Historial Financiero', 'historial-financiero', ~{::content})}">
+      th:replace="~{layout/page :: pageWithAssets('Historial - Farmacia', 'Historial Financiero', 'historial-financiero', ~{::content}, ~{::pageStyles})}">
+<th:block th:fragment="pageStyles">
+<link rel="stylesheet" th:href="@{/css/pages/historial-financiero/farmacia.css(v=${@publicAssets.version})}">
+<link rel="stylesheet" th:href="@{/css/pages/fragments/correccion-cuenta-modal.css(v=${@publicAssets.version})}">
+
+<link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/historial-financiero/farmacia-1.js(v=${@publicAssets.version})}">
+</th:block>
+
 <body>
 
 <div th:fragment="content">
-  <style>
-    .fh-wrap{ max-width:1320px; margin:0 auto; }
-    .fh-title{ margin:0; font-size:28px; font-weight:900; color:#0f172a; line-height:1.1; }
-    .fh-sub{ margin:6px 0 0; color:#64748b; }
 
-    .fh-filter{
-      border:1px solid rgba(15,23,42,08);
-      border-radius:16px;
-      padding:14px;
-      background:#fff;
-      box-shadow: var(--shadow);
-      margin-bottom: 14px;
-    }
-    .fh-grid{ display:grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap:10px; align-items:end; }
-    @media(max-width: 980px){ .fh-grid{ grid-template-columns:1fr; } }
-
-    /* ? Ajuste est-tica MEDIDENT para t-tulos/labels */
-    label{
-      display:block;
-      font-size:12px;
-      font-weight:900;
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      color:#334155;
-      margin-bottom:8px;
-    }
-
-    .input{
-      width:100%;
-      height:44px;
-      padding:10px 12px;
-      border:1px solid rgba(15,23,42,12);
-      border-radius:12px;
-      outline:none;
-      background:#fff;
-      font-size:14px;
-    }
-    .input:focus{ border-color: rgba(37,99,235,55); box-shadow: 0 0 0 3px rgba(37,99,235,18); }
-    .fh-grid [data-md-date-picker]{ width:100%; }
-    .fh-grid .md-date-trigger{
-      min-height:44px;
-      border-radius:12px;
-      box-shadow:none;
-    }
-
-    /* ? Totales: 3 columnas arriba + Total Ventas full-width abajo */
-    .fh-tiles{
-      display:grid;
-      grid-template-columns: repeat(3, minmax(0,1fr));
-      gap:14px;
-      margin-bottom: 14px;
-    }
-    @media(max-width: 980px){
-      .fh-tiles{ grid-template-columns:1fr; }
-    }
-
-    .fh-tile{
-      background:#fff;
-      border:1px solid rgba(15,23,42,08);
-      border-radius:16px;
-      box-shadow: var(--shadow);
-      padding:14px;
-    }
-    .fh-k{ font-size:12px; color:#64748b; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
-    .fh-v{ margin-top:8px; font-size:22px; font-weight:900; color:#0f172a; }
-
-    /* ? Total Ventas destacado */
-    .fh-tile-total{
-      grid-column: 1 / -1; /* full width */
-      background:#0b3b2e;  /* verde bosque oscuro */
-      border-color: rgba(11,59,46,.35);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-    }
-    .fh-tile-total .fh-k{ color: rgba(255,255,255,.85); }
-    .fh-tile-total .fh-v{ color:#ffffff; font-size:26px; }
-
-    .fh-table{
-      width:100%;
-      border-collapse:collapse;
-      background:#fff;
-      border-radius:16px;
-      overflow:hidden;
-      border:1px solid rgba(15,23,42,08);
-      box-shadow: var(--shadow);
-    }
-
-    .fh-table th, .fh-table td{
-      padding:10px 10px;
-      border-bottom:1px solid rgba(15,23,42,08);
-      font-size:13px;
-      vertical-align:middle;
-      text-align:center;
-    }
-
-    .fh-table thead tr{
-      background:#0f172a; /* azul marino */
-    }
-    .fh-table th{
-      text-transform:uppercase;
-      letter-spacing:.06em;
-      font-size:12px;
-      color:#ffffff;
-      background:transparent;
-      text-align:center;
-      border-bottom: 1px solid rgba(255,255,255,.10);
-    }
-
-    .right{ text-align:center; }
-    .muted{ color:#64748b; font-size:12px; }
-    .col-sep{
-      width:20px;
-      min-width:20px;
-      padding:10px 4px !important;
-      text-align:center !important;
-      color:rgba(15,23,42,.45);
-      font-weight:800;
-    }
-
-    /* ? Columna acciones centrada (encabezado + botones) */
-    .fh-actions-head{ text-align:center !important; }
-    .fh-actions-cell{ text-align:center; }
-    .actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
-
-    /* ? Método de pago: clase propia para evitar colisi-n con CSS global */
-    .fh-pill{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      padding:7px 12px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.15);
-      background:#0f172a;     /* marino */
-      color:#ffffff !important;
-      font-size:12px;
-      font-weight:900;
-      white-space:nowrap;
-      line-height:1;
-      letter-spacing:.02em;
-      min-width: 110px;
-      justify-content:center;
-    }
-
-    /* ? Total por venta más grande */
-    .fh-amount{
-      font-size:16px;
-      font-weight:900;
-      color:#0f172a;
-    }
-
-    /* ? Texto "Mostrando desde..." más limpio */
-    .fh-hint{
-      margin-top:10px;
-      padding-top:10px;
-      border-top:1px solid rgba(15,23,42,.06);
-      display:flex;
-      gap:10px;
-      align-items:center;
-      flex-wrap:wrap;
-      color:#64748b;
-      font-size:12px;
-      line-height:1.35;
-    }
-    .fh-hint b{ color:#0f172a; font-weight:900; }
-
-    /* ? Flechas día (igual que Gastos Médicos) */
-    .fh-day-nav{ display:flex; gap:8px; margin-left: 6px; }
-    .fh-day-nav .btn{
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-weight: 900;
-    }
-
-    /* Modal blur contraseña admin */
-    .pin-backdrop{
-      position:fixed; inset:0;
-      background: rgba(15,23,42,.35);
-      backdrop-filter: blur(6px);
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:18px;
-      z-index: 1000;
-    }
-    .pin-modal{
-      width:min(520px, 100%);
-      background:#fff;
-      border:1px solid rgba(15,23,42,.10);
-      border-radius:18px;
-      box-shadow: 0 22px 80px rgba(15,23,42,.25);
-      overflow:hidden;
-    }
-    .pin-head{
-      padding:14px 16px;
-      border-bottom:1px solid rgba(15,23,42,.08);
-      display:flex; align-items:center; justify-content:space-between; gap:10px;
-    }
-    .pin-title{ font-weight:900; color:#0f172a; }
-    .pin-body{ padding:16px; }
-    .pin-row{ display:grid; gap:10px; }
-    .pin-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:12px; }
-    .btn-danger{
-      background:#ef4444;
-      border:1px solid rgba(0,0,0,0);
-      color:#fff;
-    }
-    .btn-delete-icon{
-      width:38px;
-      height:38px;
-      min-width:38px;
-      border-radius:999px;
-      border:1px solid #fecaca;
-      background:#fee2e2;
-      color:#dc2626;
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      font-size:20px;
-      font-weight:900;
-      line-height:1;
-      cursor:pointer;
-      transition:.18s ease;
-      padding:0;
-      align-self:center;
-    }
-    .btn-delete-icon:hover{
-      background:#fecaca;
-      border-color:#fca5a5;
-      transform:scale(1.03);
-    }
-
-    @media print{
-      .no-print{ display:none !important; }
-      .fh-wrap{ max-width:none; }
-      .card{ box-shadow:none !important; border:none !important; }
-      .fh-filter{ box-shadow:none !important; }
-      .fh-table{ box-shadow:none !important; }
-    }
-  </style>
 
   <div class="fh-wrap">
     <div class="card card-xl">
@@ -290,7 +56,7 @@
               <div data-md-date-picker data-target-input="#fhDesde"
                    data-submit="window.__fhSyncDia && window.__fhSyncDia()">
                 <input type="hidden" name="desde" id="fhDesde" th:value="${desde}">
-                <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                <button type="button" class="md-date-trigger" data-md-date-trigger><span class="md-date-trigger-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 2V5M17 2V5M3 9H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"></rect></svg></span><span data-md-date-label class="md-date-trigger-text">Seleccionar fecha</span><span class="md-date-trigger-caret" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
                 <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
                 <div class="md-date-popover" data-md-date-popover hidden>
                   <div class="md-date-head">
@@ -313,7 +79,7 @@
               <div data-md-date-picker data-target-input="#fhHasta"
                    data-submit="window.__fhSyncDia && window.__fhSyncDia()">
                 <input type="hidden" name="hasta" id="fhHasta" th:value="${hasta}">
-                <button type="button" class="md-date-trigger" data-md-date-trigger><span data-md-date-label>Seleccionar fecha</span></button>
+                <button type="button" class="md-date-trigger" data-md-date-trigger><span class="md-date-trigger-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 2V5M17 2V5M3 9H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"></rect></svg></span><span data-md-date-label class="md-date-trigger-text">Seleccionar fecha</span><span class="md-date-trigger-caret" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
                 <button type="button" data-md-date-close-overlay aria-label="Cerrar calendario"></button>
                 <div class="md-date-popover" data-md-date-popover hidden>
                   <div class="md-date-head">
@@ -520,135 +286,7 @@
     </div>
   </div>
 
-  <script class="no-print">
-    (function(){
-      const periodo = document.getElementById('fhPeriodo');
-      const desde = document.getElementById('fhDesde');
-      const hasta = document.getElementById('fhHasta');
-      const form  = document.getElementById('fhFilterForm');
-
-      const dayNav = document.getElementById('fhDayNav');
-      const prev = document.getElementById('fhPrevDay');
-      const next = document.getElementById('fhNextDay');
-
-      function addDaysToISO(iso, delta){
-        try{
-          const d = new Date(iso + "T00:00:00");
-          d.setDate(d.getDate() + delta);
-          const y = d.getFullYear();
-          const m = String(d.getMonth()+1).padStart(2,'0');
-          const da = String(d.getDate()).padStart(2,'0');
-          return `${y}-${m}-${da}`;
-        }catch(e){
-          return iso;
-        }
-      }
-
-      function syncDia(){
-        // En modo DIA, hasta siempre igual a desde
-        if (periodo && periodo.value === 'dia' && desde && hasta){
-          hasta.value = desde.value;
-        }
-      }
-      window.__fhSyncDia = syncDia;
-
-      function toggleDates(){
-        const p = (periodo && periodo.value) ? periodo.value : 'rango';
-
-        if (p === 'rango') {
-          // rango: habilita ambos y oculta flechas
-          if (desde) desde.disabled = false;
-          if (hasta) hasta.disabled = false;
-          if (dayNav) dayNav.style.display = 'none';
-        } else {
-          // dia: habilita desde, fija hasta, muestra flechas
-          if (desde) desde.disabled = false;
-          if (hasta) hasta.disabled = true;
-          syncDia();
-          if (dayNav) dayNav.style.display = 'flex';
-        }
-      }
-
-      if (periodo) periodo.addEventListener('change', () => {
-        toggleDates();
-      });
-
-      if (desde) desde.addEventListener('change', () => {
-        syncDia();
-      });
-
-      // Flechas día
-      if (prev && desde && form){
-        prev.addEventListener('click', () => {
-          if (!desde.value) return;
-          desde.value = addDaysToISO(desde.value, -1);
-          syncDia();
-          form.submit();
-        });
-      }
-      if (next && desde && form){
-        next.addEventListener('click', () => {
-          if (!desde.value) return;
-          desde.value = addDaysToISO(desde.value, +1);
-          syncDia();
-          form.submit();
-        });
-      }
-
-      toggleDates();
-
-      // Modal eliminar
-      const backdrop = document.getElementById('pinBackdrop');
-      const pinInput = document.getElementById('pinInput');
-      const btnClose = document.getElementById('pinClose');
-      const btnCancel = document.getElementById('pinCancel');
-      const btnConfirm = document.getElementById('pinConfirm');
-      const delForm = document.getElementById('delForm');
-      const delPinValue = document.getElementById('delPinValue');
-
-      let currentVentaId = null;
-
-      function openModal(id){
-        currentVentaId = id;
-        if (pinInput) pinInput.value = '';
-        if (backdrop) backdrop.style.display = 'flex';
-        setTimeout(() => pinInput && pinInput.focus(), 50);
-      }
-      function closeModal(){
-        currentVentaId = null;
-        if (backdrop) backdrop.style.display = 'none';
-      }
-
-      document.querySelectorAll('.btn-delete').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-venta-id');
-          openModal(id);
-        });
-      });
-
-      [btnClose, btnCancel].forEach(b => b && b.addEventListener('click', closeModal));
-      backdrop && backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) closeModal();
-      });
-
-      btnConfirm && btnConfirm.addEventListener('click', () => {
-        const pin = (pinInput && pinInput.value) ? pinInput.value.trim() : '';
-        if (!pin) { alert('Ingresa tu contraseña de administrador.'); pinInput && pinInput.focus(); return; }
-        if (!currentVentaId) return;
-
-        // set action /farmacia/venta/{id}/eliminar
-        const action = '/farmacia/venta/' + currentVentaId + '/eliminar';
-        delForm.setAttribute('action', action);
-        delPinValue.value = pin;
-        delForm.submit();
-      });
-
-      pinInput && pinInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeModal();
-        if (e.key === 'Enter') btnConfirm && btnConfirm.click();
-      });
-    })();
-  </script>
+  <script class="no-print" th:src="@{/js/pages/historial-financiero/farmacia-1.js(v=${@publicAssets.version})}"></script>
 
 </div>
 </body>

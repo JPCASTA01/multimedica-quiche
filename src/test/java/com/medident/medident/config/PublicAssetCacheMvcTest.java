@@ -122,6 +122,18 @@ class PublicAssetCacheMvcTest {
                 .andExpect(status().is3xxRedirection()).andExpect(header().string("Cache-Control", "no-store"));
     }
 
+    @Test void extractedAssetsArePublicOnlyWithTheCurrentVersion() throws Exception {
+        for (String path : PublicAssetCacheHeaders.PUBLIC_PATHS) {
+            mvc.perform(get(path).param("v", PublicAssetCacheHeaders.VERSION))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", "public, max-age=86400"));
+        }
+        mvc.perform(get("/css/pages/medicamentos/interna-historial.css").param("v", "old"))
+                .andExpect(header().string("Cache-Control", "no-cache"));
+        mvc.perform(get("/js/pages/not-reviewed.js").param("v", PublicAssetCacheHeaders.VERSION))
+                .andExpect(status().isNotFound()).andExpect(header().string("Cache-Control", "no-store"));
+    }
+
     @Test void realLoginTemplateUsesOneVersionForCssJsAndLogos() throws Exception {
         var response = mvc.perform(get("/login"))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))

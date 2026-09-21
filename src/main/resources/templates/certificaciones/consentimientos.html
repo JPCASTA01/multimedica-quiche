@@ -1,94 +1,20 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/page :: page(
+      th:replace="~{layout/page :: pageWithAssets(
         'Consentimientos Informados - Multimedica Quiche',
         'Certificaciones',
         'certificaciones',
         ~{::section}
       )}">
+<th:block th:fragment="pageStyles">
+<link rel="stylesheet" th:href="@{/css/pages/certificaciones/consentimientos.css(v=${@publicAssets.version})}">
+
+<link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/certificaciones/consentimientos-1.js(v=${@publicAssets.version})}">
+</th:block>
+
 <section>
 
-    <style>
-        .wrap{ max-width:1100px; margin:0 auto; }
 
-        .head{
-            display:flex;
-            justify-content:space-between;
-            align-items:flex-start;
-            gap:14px;
-            margin-bottom:14px;
-        }
-        .title{
-            margin:0;
-            font-size:2rem;
-            font-weight:900;
-            color:var(--text);
-        }
-        .sub{ margin-top:6px; color:var(--muted); }
-
-        .grid{
-            display:grid;
-            grid-template-columns: 1fr;
-            gap:14px;
-        }
-
-        .box{
-            background:#fff;
-            border:1px solid var(--border);
-            border-radius:14px;
-            padding:14px;
-            box-shadow:0 2px 10px rgba(0,0,0,0.06);
-        }
-
-        .form-row{
-            display:grid;
-            grid-template-columns: 1.2fr 1fr auto;
-            gap:12px;
-            align-items:end;
-        }
-
-        label{ display:block; font-size:13px; font-weight:800; margin-bottom:6px; }
-        .input{
-            width:100%;
-            border-radius:12px;
-            padding:10px 12px;
-            border:1px solid rgba(15,23,42,.14);
-            outline:none;
-            background:#fff;
-        }
-        .input:focus{
-            border-color: rgba(37,99,235,.55);
-            box-shadow: 0 0 0 3px rgba(37,99,235,.18);
-        }
-
-        .tbl{ width:100%; border-collapse:collapse; margin-top:8px; }
-        .tbl th, .tbl td{ padding:10px 8px; border-bottom:1px solid rgba(15,23,42,.08); font-size:13px; }
-        .tbl th{ text-transform:uppercase; letter-spacing:.06em; font-size:12px; color:#475569; }
-        .right{ text-align:right; }
-
-        .actions{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
-
-        /* Modal blur */
-        .m{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:999; }
-        .m.open{ display:flex; }
-        .m .bg{ position:absolute; inset:0; background: rgba(15,23,42,.35); backdrop-filter: blur(6px); }
-        .m .dlg{
-            position:relative;
-            width:min(560px, calc(100% - 26px));
-            background:#fff;
-            border-radius:16px;
-            border:1px solid rgba(15,23,42,.10);
-            box-shadow:0 30px 80px rgba(15,23,42,.25);
-            padding:16px;
-        }
-        .dlg h3{ margin:0 0 6px; font-size:18px; font-weight:900; }
-        .dlg p{ margin:0 0 12px; color:#475569; }
-        .dlg-actions{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
-
-        @media (max-width: 900px){
-            .form-row{ grid-template-columns: 1fr; }
-        }
-    </style>
 
     <div class="wrap">
         <div class="card card-xl">
@@ -163,11 +89,9 @@
                                     Editar
                                 </button>
 
-                                <button class="btn btn-danger" type="button"
+                                <button class="btn btn-danger btn-delete-icon" type="button"
                                         th:attr="data-del-id=${d.id},
-                                                 data-del-nombre=${d.nombre}">
-                                    Eliminar
-                                </button>
+                                                 data-del-nombre=${d.nombre}" title="Eliminar" aria-label="Eliminar" data-delete-canonical-ready="true">×</button>
                             </div>
                         </td>
                     </tr>
@@ -228,56 +152,7 @@
         </div>
     </div>
 
-    <script>
-        (function(){
-            const mDelete = document.getElementById('mDelete');
-            const mDeleteTxt = document.getElementById('mDeleteTxt');
-            const mDeleteForm = document.getElementById('mDeleteForm');
-
-            const mEdit = document.getElementById('mEdit');
-            const mEditForm = document.getElementById('mEditForm');
-            const mEditNombre = document.getElementById('mEditNombre');
-
-            function open(m){ if(m) m.classList.add('open'); }
-            function close(m){ if(m) m.classList.remove('open'); }
-
-            document.querySelectorAll('[data-close]').forEach(b=>{
-                b.addEventListener('click', ()=>{
-                    const id = b.getAttribute('data-close');
-                    close(document.getElementById(id));
-                });
-            });
-
-            document.addEventListener('keydown', (e)=>{
-                if(e.key === 'Escape'){
-                    close(mDelete);
-                    close(mEdit);
-                }
-            });
-
-            // Eliminar
-            document.querySelectorAll('button[data-del-id]').forEach(btn=>{
-                btn.addEventListener('click', ()=>{
-                    const id = btn.getAttribute('data-del-id');
-                    const nombre = btn.getAttribute('data-del-nombre') || '';
-                    if(mDeleteTxt) mDeleteTxt.textContent = 'Se eliminará "' + nombre + '". ¿Deseas continuar?';
-                    if(mDeleteForm) mDeleteForm.action = '/certificaciones/consentimientos/' + encodeURIComponent(id) + '/eliminar';
-                    open(mDelete);
-                });
-            });
-
-            // Editar
-            document.querySelectorAll('button[data-edit-id]').forEach(btn=>{
-                btn.addEventListener('click', ()=>{
-                    const id = btn.getAttribute('data-edit-id');
-                    const nombre = btn.getAttribute('data-edit-nombre') || '';
-                    if(mEditNombre) mEditNombre.value = nombre;
-                    if(mEditForm) mEditForm.action = '/certificaciones/consentimientos/' + encodeURIComponent(id) + '/editar';
-                    open(mEdit);
-                });
-            });
-        })();
-    </script>
+    <script th:src="@{/js/pages/certificaciones/consentimientos-1.js(v=${@publicAssets.version})}"></script>
 
 </section>
 </html>

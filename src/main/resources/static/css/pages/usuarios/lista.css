@@ -1,0 +1,180 @@
+
+        .usuarios-table{
+            min-width: 1180px;
+            table-layout:auto;
+        }
+
+        .empty-state{
+            padding:14px 16px;
+            border:1px dashed var(--border);
+            border-radius:14px;
+            color:var(--muted);
+            background:#fff;
+        }
+
+        .row-actions{
+            display:flex;
+            gap:8px;
+            align-items:center;
+            justify-content:flex-start;
+            flex-wrap:nowrap;
+        }
+
+        .td-acciones-usuarios{
+            white-space:nowrap !important;
+            overflow:visible !important;
+            min-width:340px;
+        }
+
+        .btn-edit,
+        .btn-horarios,
+        .btn-close-sessions{
+            display:inline-flex !important;
+            visibility:visible !important;
+            opacity:1 !important;
+            align-items:center;
+            justify-content:center;
+            min-width:96px;
+            white-space:nowrap;
+        }
+
+        .acc-wrap{
+            display:flex;
+            flex-wrap:wrap;
+            gap:6px;
+        }
+        .acc-chip{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 10px;
+            border-radius:999px;
+            background:#f8fafc;
+            border:1px solid #cbd5e1;
+            color:#0f172a;
+            font-size:.85rem;
+            font-weight:800;
+            white-space:nowrap;
+        }
+        .acc-chip-muted{
+            background:#f1f5f9;
+            border-color:#e2e8f0;
+            color:#64748b;
+        }
+        .acc-chip-turnos{
+            background:#ecfdf5;
+            border-color:#bbf7d0;
+            color:#166534;
+        }
+
+        .btn-horarios{
+            background:#14532d;
+            border:1px solid #14532d;
+            color:#fff;
+        }
+        .btn-horarios:hover{
+            filter:brightness(.95);
+        }
+
+        .btn-close-sessions{
+            background:#1d4ed8;
+            border:1px solid #1d4ed8;
+            color:#fff;
+        }
+        .btn-close-sessions:hover{
+            filter:brightness(.95);
+        }
+
+        .btn-warning-action{
+            background:#1d4ed8;
+            border:1px solid #1d4ed8;
+            color:#fff;
+        }
+        .btn-warning-action:hover{
+            filter:brightness(.95);
+        }
+
+        .btn-danger{
+            background:#dc2626;
+            border:1px solid #dc2626;
+            color:#fff;
+        }
+        .btn-danger:hover{
+            filter: brightness(0.95);
+        }
+
+        .btn-delete-icon{
+            width:34px;
+            height:34px;
+            min-width:34px;
+            border-radius:999px;
+            border:1px solid #fecaca;
+            background:#fee2e2;
+            color:#dc2626;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            font-size:19px;
+            font-weight:900;
+            line-height:1;
+            cursor:pointer;
+            transition:.18s ease;
+            padding:0;
+            align-self:center;
+        }
+        .btn-delete-icon:hover{
+            background:#fecaca;
+            border-color:#fca5a5;
+            transform:scale(1.03);
+        }
+
+        .md-modal{
+            position:fixed;
+            inset:0;
+            display:none;
+            z-index:9999;
+        }
+        .md-modal.is-open{
+            display:block;
+        }
+        .md-modal-backdrop{
+            position:absolute;
+            inset:0;
+            background: rgba(0,0,0,0.25);
+            backdrop-filter: blur(6px);
+        }
+        .md-modal-card{
+            position:relative;
+            width:min(520px, calc(100% - 32px));
+            margin: 12vh auto 0 auto;
+            background:#fff;
+            border-radius:16px;
+            border:1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 18px 40px rgba(0,0,0,0.12);
+            padding:16px;
+        }
+        .md-modal-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:12px;
+        }
+        .md-modal-title{
+            font-size:1.15rem;
+            font-weight:800;
+        }
+        .md-modal-subtitle{
+            color: var(--muted);
+            margin-top:4px;
+        }
+        .md-modal-body{
+            padding:12px 0;
+            color:#111827;
+        }
+        .md-modal-actions{
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            padding-top:8px;
+        }
+    
