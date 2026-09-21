@@ -19,6 +19,20 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TemplateAssetRenderingTest {
+    @Test void moduleEntryPagesRenderWithTheirStylesInHead() throws Exception {
+        try (var fixture = new Fixture()) {
+            for (boolean admin : List.of(false, true)) {
+                fixture.context.setVariable("esAdmin", admin);
+                for (String name : List.of("contabilidad/index", "certificaciones/lista")) {
+                    String html = fixture.engine.process(name, fixture.context);
+                    assertThat(html).as(name).contains("<h1>", "</html>");
+                    assertThat(html.substring(0, html.indexOf("</head>")))
+                            .contains("/css/pages/" + name + ".css?v=" + PublicAssetCacheHeaders.VERSION);
+                }
+            }
+        }
+    }
+
     @Test void everyPageStylesFragmentRendersWithExistingVersionedResources() throws Exception {
         try (var fixture = new Fixture()) {
             Path root = Path.of("src/main/resources/templates");

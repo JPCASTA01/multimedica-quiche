@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-21: Corregido el argumento de estilos faltante que causaba 500 al abrir Contabilidad y Certificaciones; regresión reproducida, tres pruebas y compilación correctas. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-09-21: Corregidos estilos tardíos y extraídos recursos por módulo; pruebas locales correctas y 69–79 % menos transferencia repetida, con carga fría y gate Codex Security pendientes. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-18: Corregido en Supabase el CHECK legacy de login_rate_limit que causaba 500 al editar cuentas cerradas; compilación y 18 pruebas aprobadas, excepción al gate autorizada por el usuario. Detalle en BITACORA_ACTUAL.md.

@@ -1,5 +1,10 @@
 # BITACORA_ACTUAL
 
+### 2026-09-21 - Error 500 al abrir Contabilidad y Certificaciones
+- Causa: ambas entradas invocaban `pageWithAssets` con cuatro argumentos aunque el layout exige cinco desde la extracción de estilos. Thymeleaf reproduce `Cannot resolve fragment` antes de renderizar la página.
+- Corrección: en `contabilidad/index.html` y `certificaciones/lista.html`, líneas 7-8, se pasa de `~{::section}` a `~{::section}, ~{::pageStyles}`. Sin cambios en permisos, controladores, datos ni layout global.
+- Verificación: prueba de regresión falla antes del arreglo; después pasan las tres pruebas de `TemplateAssetRenderingTest`, incluido render completo de ambas entradas como ADMIN y usuario sin submódulos, con CSS versionado dentro del head. `./mvnw.cmd -q -DskipTests compile` y `git diff --check` correctos. Validación local; despliegue y comprobación productiva pendientes.
+
 ### 2026-09-21 - Carga HTML por etapas y corrección de estilos tardíos
 - Historial y solicitudes cargan estilos en head; layout compatible, viewport unificado, estilos compartidos y controles estáticos en servidor. Se extraen 86 CSS y 62 JS conservando ejecución y datos Thymeleaf privados. app.js normaliza solo subárboles añadidos; versión medident-static-v21 y caché mediante lista explícita de recursos públicos.
 - Validación: compilación correcta; suite Java 181 aprobadas, 3 omitidas, cero fallos; tres pruebas Node de viewport y sintaxis de 63 JS correctas. Auditoría de extracción y atributos de formularios sin diferencias funcionales. Navegador local con seis páginas ficticias, menús, modales, apertura automática y calendario comprobados.
