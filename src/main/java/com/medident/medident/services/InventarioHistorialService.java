@@ -55,7 +55,7 @@ public class InventarioHistorialService {
             """;
         params.add(clinica);
         if (destino != null) {
-            sql += " AND s.destino=? AND s.oculta_en_hijo=false";
+            sql += " AND s.destino=? AND s.oculta_en_hijo=false AND s.estado<>'RECHAZADA'";
             params.add(destino.name());
         }
         if (destino == null) {

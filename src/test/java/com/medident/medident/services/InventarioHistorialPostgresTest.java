@@ -72,10 +72,12 @@ class InventarioHistorialPostgresTest {
         String destino = scope.equals("general") ? "ENFERMERIA" : InventarioSolicitudAccess.destino(scope).name();
         datos(destino);
         var page = historial.listar(usuario, scope, 1);
-        assertThat(page.getTotalElements()).isEqualTo(4);
-        assertThat(page.getContent()).hasSize(4);
+        assertThat(page.getTotalElements()).isEqualTo(scope.equals("general") ? 4 : 3);
+        assertThat(page.getContent()).hasSize(scope.equals("general") ? 4 : 3);
         assertThat(page.getContent()).extracting(InventarioHistorialService.Fila::estado)
-                .containsExactlyInAnyOrder("APROBADA","PENDIENTE","RECHAZADA","PENDIENTE");
+                .containsExactlyInAnyOrder(scope.equals("general")
+                        ? new String[]{"APROBADA","PENDIENTE","RECHAZADA","PENDIENTE"}
+                        : new String[]{"APROBADA","PENDIENTE","PENDIENTE"});
         assertThat(page.getContent().stream().filter(InventarioHistorialService.Fila::requerimiento).toList())
                 .singleElement().satisfies(r -> {
                     assertThat(r.solicitudId()).isEqualTo(10L);
@@ -87,6 +89,26 @@ class InventarioHistorialPostgresTest {
             String otro = scope.equals("enfermeria") ? "carrito-rojo" : "enfermeria";
             assertThat(historial.listar(usuario, otro, 1).getTotalElements()).isZero();
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void rechazosSoloEnGeneralSinOcultarlosManualmente(String scope) {
+        String destino = InventarioSolicitudAccess.destino(scope).name();
+        datos(destino);
+        jdbc.update("""
+            INSERT INTO inventario_solicitud (id,clinica_id,destino,requerimiento_id,tipo,estado,fecha)
+            VALUES (15,1,?,1,'DEVOLUCION','RECHAZADA',CURRENT_TIMESTAMP),
+                   (16,1,?,NULL,'DEVOLUCION','RECHAZADA',CURRENT_TIMESTAMP)
+            """, destino, destino);
+        var hijo = historial.listar(usuario, scope, 1);
+        assertThat(hijo.getTotalElements()).isEqualTo(3);
+        assertThat(hijo.getContent()).noneMatch(f -> "RECHAZADA".equals(f.estado()));
+        var general = historial.listar(usuario, "general", 1);
+        assertThat(general.getTotalElements()).isEqualTo(6);
+        assertThat(general.getContent().stream().filter(f -> "RECHAZADA".equals(f.estado())))
+                .extracting(InventarioHistorialService.Fila::solicitudId)
+                .containsExactlyInAnyOrder(12L, 15L, 16L);
     }
 
     @Test void rechazoOcultoSeConservaEnPadreConEnviosAntiguos() {

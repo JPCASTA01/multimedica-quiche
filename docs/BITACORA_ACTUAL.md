@@ -1,5 +1,10 @@
 # BITACORA_ACTUAL
 
+### 2026-09-24 - Solicitudes rechazadas solo en historial de Farmacia General
+- El historial de Enfermería, Sala de Operaciones, Uso de Paciente Interno y Carrito Rojo excluye automáticamente RECHAZADA en la consulta compartida de filas y conteo. Aplica a rechazos anteriores y nuevos, tanto requerimientos como devoluciones vinculadas o independientes. General conserva los registros; no se eliminan datos ni se modifican stock, permisos o estados.
+- Verificación: diez casos de InventarioHistorialPostgresTest aprobados sobre PostgreSQL local aislado con tablas temporales y datos ficticios. Se comprueban los cuatro hijos, conservación en General, conteos/paginación, aislamiento de clínica/destino y envíos antiguos. Comandos: `./mvnw.cmd -q "-Dtest=InventarioHistorialPostgresTest" "-Dinventario.test.postgres=true" test` y `./mvnw.cmd -q -DskipTests compile`; `git diff --check` correcto.
+- Pendiente: el gate obligatorio Codex Security para SQL nativo no pudo ejecutarse porque el plugin no está disponible. Revisión local: predicado constante únicamente en rama de hijos, parámetros de clínica/destino conservados, sin escrituras. Sin despliegue; pendiente escáner o excepción explícita del usuario.
+
 ### 2026-09-23 - Etiquetas de tipo en Solicitudes e Historial
 - Solicitudes presenta Nuevo Requerimiento en azul claro (#dbeafe, texto #1e40af) y Devolución en morado claro (#f3e8ff, texto #7e22ce), reutilizando tamaño, relleno y bordes de las etiquetas de Estado. El historial compartido de Farmacia General y los cuatro hijos muestra las mismas etiquetas bajo la identificación, conservando referencias y acciones. Los envíos antiguos sin tipo no reciben una clasificación inventada.
 - Estilos compartidos en inventario-solicitudes.css y versión pública medident-static-v26. Verificación: seis pruebas existentes de InventarioSolicitudTemplateTest aprobadas, inspección visual en navegador con HTML Thymeleaf y datos ficticios, y compilación ./mvnw.cmd -q -DskipTests compile. Sin cambios de permisos, SQL ni movimientos de stock; sin despliegue.

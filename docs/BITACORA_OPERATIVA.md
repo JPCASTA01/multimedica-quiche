@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-24: Rechazos de requerimientos y devoluciones se muestran solo en historial de Farmacia General; diez pruebas PostgreSQL y compilación correctas, gate Codex Security pendiente. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-09-23: Solicitudes e Historial distinguen Nuevo Requerimiento con etiqueta azul y Devolución con morado claro; seis pruebas, revisión visual y compilación correctas. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-23: Reporte de Insumos y Farmacia agrega día/rango en fila compacta, autor de registros nuevos y filtros múltiples con limpieza; 33 pruebas, revisión visual y compilación correctas, excepción local a Codex Security autorizada. Detalle en BITACORA_ACTUAL.md.
