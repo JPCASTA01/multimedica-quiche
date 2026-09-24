@@ -19,7 +19,11 @@
 .sol-subtitle{margin-top:6px;color:var(--muted,#64748b)}
 .sol-requests{background:#6b21a8!important;color:#fff!important;border:0!important;text-decoration:none}
 .sol-history-shell .inv-table thead th{background:#214535;color:#fff}
-.sol-state{display:inline-block;padding:4px 9px;border-radius:8px;font-weight:600;line-height:1.25;white-space:nowrap}
+.sol-state,.sol-type{display:inline-block;padding:4px 9px;border-radius:8px;font-weight:600;line-height:1.25;white-space:nowrap}
+.sol-type-requerimiento{background:#dbeafe;color:#1e40af}
+.sol-type-devolucion{background:#f3e8ff;color:#7e22ce}
+.sol-history-type{margin-top:4px}
+.sol-history-type .sol-type{white-space:normal}
 .sol-state-aprobada{background:#e7f3e9;color:#245437}
 .sol-state-pendiente{background:#fff4cc;color:#715600}
 .sol-state-rechazada{background:#fbe8e8;color:#8b3030}

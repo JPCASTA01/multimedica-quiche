@@ -88,6 +88,7 @@ public class ContabilidadReporteInsumosFarmaciaService {
                     + "|" + normalizeText(fila.modulo())
                     + "|" + normalizeText(fila.paciente())
                     + "|" + normalizeText(fila.habitacion())
+                    + "|" + safe(fila.usuario())
                     + "|" + normalizeText(fila.tipo())
                     + "|" + normalizeText(fila.nombre());
 
@@ -103,7 +104,8 @@ public class ContabilidadReporteInsumosFarmaciaService {
                     existente.habitacion(),
                     existente.tipo(),
                     existente.nombre(),
-                    nvl(existente.cantidad()).add(nvl(fila.cantidad()))
+                    nvl(existente.cantidad()).add(nvl(fila.cantidad())),
+                    existente.usuario()
             ));
         }
         return new ArrayList<>(agrupadas.values());
@@ -141,7 +143,8 @@ public class ContabilidadReporteInsumosFarmaciaService {
                     safe(resumen.getHabitacionNombre()),
                     tipo,
                     safe(nombre),
-                    cantidad
+                    cantidad,
+                    firstText(row, "usuarioRegistro").isBlank() ? "Sin registro" : firstText(row, "usuarioRegistro")
             ));
         }
         return out;
@@ -167,7 +170,8 @@ public class ContabilidadReporteInsumosFarmaciaService {
                     safe(resumen.getHabitacionNombre()),
                     tipo,
                     safe(nombre),
-                    cantidad
+                    cantidad,
+                    firstText(row, "usuarioRegistro").isBlank() ? "Sin registro" : firstText(row, "usuarioRegistro")
             ));
         }
         return out;
@@ -312,7 +316,8 @@ public class ContabilidadReporteInsumosFarmaciaService {
             String habitacion,
             String tipo,
             String nombre,
-            BigDecimal cantidad
+            BigDecimal cantidad,
+            String usuario
     ) {
     }
 

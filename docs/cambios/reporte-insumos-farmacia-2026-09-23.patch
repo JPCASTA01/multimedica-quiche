@@ -1,0 +1,541 @@
+diff --git a/src/main/java/com/medident/medident/controllers/CirugiaMenorHabitacionesController.java b/src/main/java/com/medident/medident/controllers/CirugiaMenorHabitacionesController.java
+index 76cb73e..a2c2b1e 100644
+--- a/src/main/java/com/medident/medident/controllers/CirugiaMenorHabitacionesController.java
++++ b/src/main/java/com/medident/medident/controllers/CirugiaMenorHabitacionesController.java
+@@ -2536,6 +2536,7 @@ public class CirugiaMenorHabitacionesController {
+             if (cant <= 0) continue;
+ 
+             ResumenFarmaciaItem dto = new ResumenFarmaciaItem();
++            dto.usuarioRegistro = it.getUsuarioRegistro();
+             dto.medicamentoId = it.getMedicamentoId();
+             dto.nombre = it.getNombre();
+             dto.presentacion = it.getPresentacion();
+@@ -2570,6 +2571,7 @@ public class CirugiaMenorHabitacionesController {
+             resumen.insumosAgregados.add(toInsumoAgregado(cargo));
+ 
+             ResumenInsumoItem dto = new ResumenInsumoItem();
++            dto.usuarioRegistro = cargo.getUsuarioRegistro();
+             dto.nombre = cargoNombre(cargo);
+             dto.presentacion = cargoPresentacion(cargo);
+             dto.descripcion = cargoPresentacion(cargo);
+@@ -3474,6 +3476,7 @@ public class CirugiaMenorHabitacionesController {
+     }
+ 
+     public static class ResumenFarmaciaItem {
++        public String usuarioRegistro;
+         public Long medicamentoId;
+         public String nombre;
+         public String presentacion;
+@@ -3484,6 +3487,7 @@ public class CirugiaMenorHabitacionesController {
+     }
+ 
+     public static class ResumenInsumoItem {
++        public String usuarioRegistro;
+         public String nombre;
+         public String presentacion;
+         public BigDecimal precio = BigDecimal.ZERO;
+diff --git a/src/main/java/com/medident/medident/controllers/ContabilidadController.java b/src/main/java/com/medident/medident/controllers/ContabilidadController.java
+index c7349aa..28bc12e 100644
+--- a/src/main/java/com/medident/medident/controllers/ContabilidadController.java
++++ b/src/main/java/com/medident/medident/controllers/ContabilidadController.java
+@@ -14,6 +14,7 @@ import com.itextpdf.text.pdf.PdfWriter;
+ import com.medident.medident.model.NominaPagoHistorial;
+ import com.medident.medident.repositories.NominaPagoHistorialRepository;
+ import com.medident.medident.services.ContabilidadHonorariosService;
++import com.medident.medident.services.ReporteInsumosFiltros;
+ import com.medident.medident.services.ContabilidadGastosInternosService;
+ import com.medident.medident.services.ContabilidadNominaService;
+ import com.medident.medident.services.ContabilidadReporteInsumosFarmaciaService;
+@@ -874,11 +875,14 @@ public class ContabilidadController {
+             @RequestParam(value = "tf4", required = false) String tf4,
+             @RequestParam(value = "tf5", required = false) String tf5,
+             @RequestParam(value = "tf6", required = false) String tf6,
++            @RequestParam(value = "fechaModo", required = false) String fechaModo,
+             Model model
+     ) {
+         LocalDate hoy = LocalDate.now();
+         LocalDate desde = parseDateOrDefault(desdeStr, hoy);
+         LocalDate hasta = parseDateOrDefault(hastaStr, hoy);
++        boolean diaUnico = "dia".equals(fechaModo) || (fechaModo == null && desde.equals(hasta));
++        if (diaUnico) hasta = desde;
+         if (hasta.isBefore(desde)) {
+             LocalDate tmp = desde;
+             desde = hasta;
+@@ -893,6 +897,9 @@ public class ContabilidadController {
+         BigDecimal totalFiltrado = sumCantidadReporteInsumosFarmacia(filasFiltradas);
+         Map<String, String> filtrosTabla = buildTableFiltersMapReporteInsumosFarmacia(tf0, tf1, tf2, tf3, tf4, tf5, tf6);
+ 
++        model.addAttribute("fechaModo", diaUnico ? "dia" : "rango");
++        model.addAttribute("opcionesFiltros", ReporteInsumosFiltros.opciones(reporte.filas()));
++        model.addAttribute("filtrosTabla", filtrosTabla);
+         model.addAttribute("desde", desde);
+         model.addAttribute("hasta", hasta);
+         model.addAttribute("dashboard", reporte.dashboard());
+@@ -976,7 +983,7 @@ public class ContabilidadController {
+             subtotalQtyStyle.setAlignment(HorizontalAlignment.CENTER);
+ 
+             var sheet = workbook.createSheet("Detalle");
+-            String[] headers = {"Fecha", "Módulo", "Paciente", "Habitación", "Inventario viene", "Nombre", "Cantidad"};
++            String[] headers = {"Fecha", "Paciente", "Habitación", "Usuario", "Inventario viene", "Nombre", "Cantidad"};
+             var headerRow = sheet.createRow(0);
+             for (int i = 0; i < headers.length; i++) {
+                 headerRow.createCell(i).setCellValue(headers[i]);
+@@ -995,9 +1002,9 @@ public class ContabilidadController {
+                 }
+ 
+                 row.createCell(0).setCellValue(fila.mostrarContexto() ? formatDateTime(fila.fecha()) : "");
+-                row.createCell(1).setCellValue(fila.mostrarContexto() ? nonNull(fila.modulo()) : "");
+-                row.createCell(2).setCellValue(fila.mostrarContexto() ? nonNull(fila.paciente()) : "");
+-                row.createCell(3).setCellValue(fila.mostrarContexto() ? nonNull(fila.habitacion()) : "");
++                row.createCell(1).setCellValue(fila.mostrarContexto() ? nonNull(fila.paciente()) : "");
++                row.createCell(2).setCellValue(fila.mostrarContexto() ? nonNull(fila.habitacion()) : "");
++                row.createCell(3).setCellValue(nonNull(fila.usuario()));
+                 row.createCell(4).setCellValue(nonNull(fila.tipo()));
+                 row.createCell(5).setCellValue(nonNull(fila.nombre()));
+                 setQuantityCell(row, 6, fila.cantidad(), qtyStyle);
+@@ -1070,9 +1077,9 @@ public class ContabilidadController {
+             subtitle.setSpacingAfter(8f);
+             document.add(subtitle);
+ 
+-            PdfPTable table = new PdfPTable(new float[]{1.3f, 1.3f, 2.1f, 1.4f, 1.4f, 2.3f, 1f});
++            PdfPTable table = new PdfPTable(new float[]{1.3f, 2.1f, 1.4f, 1.3f, 1.4f, 2.3f, 1f});
+             table.setWidthPercentage(100f);
+-            String[] headers = {"Fecha", "Módulo", "Paciente", "Habitación", "Inventario viene", "Nombre", "Cantidad"};
++            String[] headers = {"Fecha", "Paciente", "Habitación", "Usuario", "Inventario viene", "Nombre", "Cantidad"};
+             for (String h : headers) {
+                 addPdfHeader(table, h, headerFont);
+             }
+@@ -1085,9 +1092,9 @@ public class ContabilidadController {
+                 }
+                 com.itextpdf.text.Font font = fila.mostrarContexto() ? cellBoldFont : cellFont;
+                 addPdfCell(table, fila.mostrarContexto() ? formatDateTime(fila.fecha()) : "", font, Element.ALIGN_LEFT);
+-                addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.modulo()) : "", font, Element.ALIGN_LEFT);
+                 addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.paciente()) : "", font, Element.ALIGN_LEFT);
+                 addPdfCell(table, fila.mostrarContexto() ? nonNull(fila.habitacion()) : "", font, Element.ALIGN_LEFT);
++                addPdfCell(table, nonNull(fila.usuario()), cellFont, Element.ALIGN_LEFT);
+                 addPdfCell(table, nonNull(fila.tipo()), cellFont, Element.ALIGN_LEFT);
+                 addPdfCell(table, nonNull(fila.nombre()), cellFont, Element.ALIGN_LEFT);
+                 addPdfCell(table, formatQuantityNumber(fila.cantidad()), cellFont, Element.ALIGN_CENTER);
+@@ -2549,51 +2556,7 @@ public class ContabilidadController {
+             List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> filas,
+             String... filtersRaw
+     ) {
+-        if (filas == null || filas.isEmpty()) {
+-            return List.of();
+-        }
+-
+-        String[] filters = new String[filtersRaw.length];
+-        boolean hasFilter = false;
+-        for (int i = 0; i < filtersRaw.length; i++) {
+-            filters[i] = normalizeFilterText(filtersRaw[i]);
+-            if (filters[i] != null && !filters[i].isBlank()) {
+-                hasFilter = true;
+-            }
+-        }
+-        if (!hasFilter) {
+-            return filas;
+-        }
+-
+-        List<ContabilidadReporteInsumosFarmaciaService.ReporteFila> out = new ArrayList<>();
+-        for (ContabilidadReporteInsumosFarmaciaService.ReporteFila fila : filas) {
+-            String[] values = new String[]{
+-                    normalizeFilterText(formatDateTime(fila.fecha())),
+-                    normalizeFilterText(nonNull(fila.modulo())),
+-                    normalizeFilterText(nonNull(fila.paciente())),
+-                    normalizeFilterText(nonNull(fila.habitacion())),
+-                    normalizeFilterText(nonNull(fila.tipo())),
+-                    normalizeFilterText(nonNull(fila.nombre())),
+-                    normalizeFilterText(formatMoneyNumber(fila.cantidad()))
+-            };
+-            boolean matches = true;
+-            int totalCols = Math.min(filters.length, values.length);
+-            for (int i = 0; i < totalCols; i++) {
+-                String filter = filters[i];
+-                if (filter == null || filter.isBlank()) {
+-                    continue;
+-                }
+-                String value = values[i];
+-                if (value == null || !value.contains(filter)) {
+-                    matches = false;
+-                    break;
+-                }
+-            }
+-            if (matches) {
+-                out.add(fila);
+-            }
+-        }
+-        return out;
++        return ReporteInsumosFiltros.aplicar(filas, filtersRaw);
+     }
+ 
+     private List<ReporteInsumosFarmaciaVistaRow> buildReporteInsumosFarmaciaVistaRows(
+@@ -2617,7 +2580,7 @@ public class ContabilidadController {
+             ContabilidadReporteInsumosFarmaciaService.ReporteFila first = group.getFirst();
+             out.add(new ReporteInsumosFarmaciaVistaRow(
+                     first.fecha(),
+-                    first.modulo(),
++                    first.usuario(),
+                     first.paciente(),
+                     first.habitacion(),
+                     "",
+@@ -2632,7 +2595,7 @@ public class ContabilidadController {
+                 subtotal = subtotal.add(nvl(fila.cantidad()));
+                 ReporteInsumosFarmaciaVistaRow detailRow = new ReporteInsumosFarmaciaVistaRow(
+                         fila.fecha(),
+-                        fila.modulo(),
++                        fila.usuario(),
+                         fila.paciente(),
+                         fila.habitacion(),
+                         fila.tipo(),
+@@ -2646,7 +2609,7 @@ public class ContabilidadController {
+             int subtotalIndex = out.size() - group.size() - 1;
+             out.set(subtotalIndex, new ReporteInsumosFarmaciaVistaRow(
+                     first.fecha(),
+-                    first.modulo(),
++                    first.usuario(),
+                     first.paciente(),
+                     first.habitacion(),
+                     "",
+@@ -3067,7 +3030,7 @@ public class ContabilidadController {
+ 
+     private record ReporteInsumosFarmaciaVistaRow(
+             LocalDateTime fecha,
+-            String modulo,
++            String usuario,
+             String paciente,
+             String habitacion,
+             String tipo,
+diff --git a/src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java b/src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+index 2614a2c..4b3368d 100644
+--- a/src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
++++ b/src/main/java/com/medident/medident/controllers/EmergenciaHabitacionesController.java
+@@ -2534,6 +2534,7 @@ public class EmergenciaHabitacionesController {
+             if (cant <= 0) continue;
+ 
+             ResumenFarmaciaItem dto = new ResumenFarmaciaItem();
++            dto.usuarioRegistro = it.getUsuarioRegistro();
+             dto.medicamentoId = it.getMedicamentoId();
+             dto.nombre = it.getNombre();
+             dto.presentacion = it.getPresentacion();
+@@ -2568,6 +2569,7 @@ public class EmergenciaHabitacionesController {
+             resumen.insumosAgregados.add(toInsumoAgregado(cargo));
+ 
+             ResumenInsumoItem dto = new ResumenInsumoItem();
++            dto.usuarioRegistro = cargo.getUsuarioRegistro();
+             dto.nombre = cargoNombre(cargo);
+             dto.presentacion = cargoPresentacion(cargo);
+             dto.descripcion = cargoPresentacion(cargo);
+@@ -3472,6 +3474,7 @@ public class EmergenciaHabitacionesController {
+     }
+ 
+     public static class ResumenFarmaciaItem {
++        public String usuarioRegistro;
+         public Long medicamentoId;
+         public String nombre;
+         public String presentacion;
+@@ -3482,6 +3485,7 @@ public class EmergenciaHabitacionesController {
+     }
+ 
+     public static class ResumenInsumoItem {
++        public String usuarioRegistro;
+         public String nombre;
+         public String presentacion;
+         public BigDecimal precio = BigDecimal.ZERO;
+diff --git a/src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java b/src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+index 2c824ef..e192098 100644
+--- a/src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
++++ b/src/main/java/com/medident/medident/controllers/GastosMedicosHabitacionesController.java
+@@ -2541,6 +2541,7 @@ public class GastosMedicosHabitacionesController {
+             if (it == null) continue;
+ 
+             ResumenFarmaciaItem x = new ResumenFarmaciaItem();
++            x.usuarioRegistro = it.getUsuarioRegistro();
+             x.medicamentoId = it.getMedicamentoId();
+             x.nombre = it.getNombre();
+             x.presentacion = it.getPresentacion();
+@@ -2588,6 +2589,7 @@ public class GastosMedicosHabitacionesController {
+ 
+         for (GmHabitacion.CargoExtra cargo : safeCargoList(h.getCargosExtras())) {
+             ResumenInsumoItem x = new ResumenInsumoItem();
++            x.usuarioRegistro = cargo.getUsuarioRegistro();
+             x.nombre = cargoNombre(cargo);
+             x.presentacion = cargoPresentacion(cargo);
+             x.precioUnitario = cargoPrecio(cargo);
+@@ -3564,6 +3566,7 @@ public class GastosMedicosHabitacionesController {
+             }
+ 
+             ResumenFarmaciaItem item = new ResumenFarmaciaItem();
++            item.usuarioRegistro = firstText(row, "usuarioRegistro");
+             item.medicamentoId = firstLong(row, "medicamentoId", "itemId", "productoId");
+             item.nombre = firstText(row, "nombre", "item", "medicamento", "producto", "descripcion");
+             item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
+@@ -3608,6 +3611,7 @@ public class GastosMedicosHabitacionesController {
+             }
+ 
+             ResumenInsumoItem item = new ResumenInsumoItem();
++            item.usuarioRegistro = firstText(row, "usuarioRegistro");
+             item.nombre = firstText(row, "nombre", "item", "insumo", "laboratorio", "descripcion");
+             item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
+             item.precioUnitario = firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario");
+@@ -4033,6 +4037,7 @@ public class GastosMedicosHabitacionesController {
+     }
+ 
+     public static class ResumenFarmaciaItem {
++        public String usuarioRegistro;
+         private Long medicamentoId;
+         private String nombre;
+         private String presentacion;
+@@ -4097,6 +4102,7 @@ public class GastosMedicosHabitacionesController {
+     }
+ 
+     public static class ResumenInsumoItem {
++        public String usuarioRegistro;
+         private String nombre;
+         private String presentacion;
+         private BigDecimal precioUnitario;
+diff --git a/src/main/java/com/medident/medident/model/CmHabitacion.java b/src/main/java/com/medident/medident/model/CmHabitacion.java
+index ae5387b..67fe701 100644
+--- a/src/main/java/com/medident/medident/model/CmHabitacion.java
++++ b/src/main/java/com/medident/medident/model/CmHabitacion.java
+@@ -28,6 +28,10 @@ public class CmHabitacion {
+         private BigDecimal precioUnitario = BigDecimal.ZERO;
+         private BigDecimal subtotal = BigDecimal.ZERO;
+         private LocalDateTime fechaAgregado;
++        private String usuarioRegistro;
++
++        public String getUsuarioRegistro() { return usuarioRegistro; }
++        public void setUsuarioRegistro(String usuarioRegistro) { this.usuarioRegistro = usuarioRegistro; }
+ 
+         public CargoExtra() {
+         }
+diff --git a/src/main/java/com/medident/medident/model/EmHabitacion.java b/src/main/java/com/medident/medident/model/EmHabitacion.java
+index c5b31a3..5a10320 100644
+--- a/src/main/java/com/medident/medident/model/EmHabitacion.java
++++ b/src/main/java/com/medident/medident/model/EmHabitacion.java
+@@ -28,6 +28,10 @@ public class EmHabitacion {
+         private BigDecimal precioUnitario = BigDecimal.ZERO;
+         private BigDecimal subtotal = BigDecimal.ZERO;
+         private LocalDateTime fechaAgregado;
++        private String usuarioRegistro;
++
++        public String getUsuarioRegistro() { return usuarioRegistro; }
++        public void setUsuarioRegistro(String usuarioRegistro) { this.usuarioRegistro = usuarioRegistro; }
+ 
+         public CargoExtra() {
+         }
+diff --git a/src/main/java/com/medident/medident/model/GmHabitacion.java b/src/main/java/com/medident/medident/model/GmHabitacion.java
+index 23438b5..f3bbae2 100644
+--- a/src/main/java/com/medident/medident/model/GmHabitacion.java
++++ b/src/main/java/com/medident/medident/model/GmHabitacion.java
+@@ -28,6 +28,10 @@ public class GmHabitacion {
+         private BigDecimal precioUnitario = BigDecimal.ZERO;
+         private BigDecimal subtotal = BigDecimal.ZERO;
+         private LocalDateTime fechaAgregado;
++        private String usuarioRegistro;
++
++        public String getUsuarioRegistro() { return usuarioRegistro; }
++        public void setUsuarioRegistro(String usuarioRegistro) { this.usuarioRegistro = usuarioRegistro; }
+ 
+         public CargoExtra() {
+         }
+diff --git a/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java b/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java
+index c280089..823eba3 100644
+--- a/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java
++++ b/src/main/java/com/medident/medident/services/CirugiaMenorHabitacionService.java
+@@ -217,6 +217,7 @@ public class CirugiaMenorHabitacionService {
+         it.setCantidad(qty);
+         it.setOrigen(origenNormalizado);
+         it.setFechaAgregado(LocalDateTime.now());
++        it.setUsuarioRegistro(UsuarioRegistroActual.nombre());
+ 
+         switch (origenNormalizado) {
+             case ORIGEN_ENFERMERIA -> {
+@@ -893,6 +894,7 @@ public class CirugiaMenorHabitacionService {
+             existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + qty);
+         } else {
+             CmHabitacion.CargoExtra extra = new CmHabitacion.CargoExtra();
++            extra.setUsuarioRegistro(UsuarioRegistroActual.nombre());
+             extra.setId(cargoExtraSeq.getAndIncrement());
+             extra.setTipo(tipo);
+             extra.setNombre(trimOrNull(nombre));
+@@ -1046,6 +1048,7 @@ public class CirugiaMenorHabitacionService {
+         List<CmGastoFarmaciaItem> out = new ArrayList<>();
+         for (Map<String, Object> row : filasHistoricas(json)) {
+             CmGastoFarmaciaItem i = new CmGastoFarmaciaItem();
++            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro"));
+             i.setId(itemSeq.getAndIncrement()); i.setMedicamentoId(longHistorico(row, "medicamentoId"));
+             i.setNombre(textoHistorico(row, "nombre")); i.setPresentacion(textoHistorico(row, "presentacion"));
+             i.setOrigen(textoHistorico(row, "origen")); i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario"));
+@@ -1074,7 +1077,8 @@ public class CirugiaMenorHabitacionService {
+ 
+     private void agregarCargosCirugia(List<CmHabitacion.CargoExtra> out, String json, CmHabitacion.TipoCargoExtra tipo) {
+         for (Map<String, Object> row : filasHistoricas(json)) {
+-            CmHabitacion.CargoExtra i = new CmHabitacion.CargoExtra(); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
++            CmHabitacion.CargoExtra i = new CmHabitacion.CargoExtra();
++            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro")); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
+             i.setNombre(textoHistorico(row, "nombre")); i.setDescripcion(textoHistorico(row, "presentacion", "descripcion"));
+             i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario")); i.setCantidad(enteroHistorico(row, "cantidad")); out.add(i);
+         }
+@@ -1153,6 +1157,7 @@ public class CirugiaMenorHabitacionService {
+         for (CmGastoFarmaciaItem x : safeList(in)) {
+             if (x == null) continue;
+             CmGastoFarmaciaItem c = new CmGastoFarmaciaItem();
++            c.setUsuarioRegistro(x.getUsuarioRegistro());
+             c.setId(x.getId());
+             c.setMedicamentoId(x.getMedicamentoId());
+             c.setNombre(x.getNombre());
+@@ -1188,6 +1193,7 @@ public class CirugiaMenorHabitacionService {
+         for (CmHabitacion.CargoExtra x : safeList(in)) {
+             if (x == null) continue;
+             CmHabitacion.CargoExtra c = new CmHabitacion.CargoExtra();
++            c.setUsuarioRegistro(x.getUsuarioRegistro());
+             c.setId(x.getId());
+             c.setTipo(x.getTipo());
+             c.setNombre(x.getNombre());
+diff --git a/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java b/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+index f1b2c56..183a399 100644
+--- a/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
++++ b/src/main/java/com/medident/medident/services/EmergenciaHabitacionService.java
+@@ -217,6 +217,7 @@ public class EmergenciaHabitacionService {
+         it.setCantidad(qty);
+         it.setOrigen(origenNormalizado);
+         it.setFechaAgregado(LocalDateTime.now());
++        it.setUsuarioRegistro(UsuarioRegistroActual.nombre());
+ 
+         switch (origenNormalizado) {
+             case ORIGEN_ENFERMERIA -> {
+@@ -889,6 +890,7 @@ public class EmergenciaHabitacionService {
+             existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + qty);
+         } else {
+             EmHabitacion.CargoExtra extra = new EmHabitacion.CargoExtra();
++            extra.setUsuarioRegistro(UsuarioRegistroActual.nombre());
+             extra.setId(cargoExtraSeq.getAndIncrement());
+             extra.setTipo(tipo);
+             extra.setNombre(trimOrNull(nombre));
+@@ -1042,6 +1044,7 @@ public class EmergenciaHabitacionService {
+         List<EmGastoFarmaciaItem> out = new ArrayList<>();
+         for (Map<String, Object> row : filasHistoricas(json)) {
+             EmGastoFarmaciaItem i = new EmGastoFarmaciaItem();
++            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro"));
+             i.setId(itemSeq.getAndIncrement()); i.setMedicamentoId(longHistorico(row, "medicamentoId"));
+             i.setNombre(textoHistorico(row, "nombre")); i.setPresentacion(textoHistorico(row, "presentacion"));
+             i.setOrigen(textoHistorico(row, "origen")); i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario"));
+@@ -1070,7 +1073,8 @@ public class EmergenciaHabitacionService {
+ 
+     private void agregarCargosEmergencia(List<EmHabitacion.CargoExtra> out, String json, EmHabitacion.TipoCargoExtra tipo) {
+         for (Map<String, Object> row : filasHistoricas(json)) {
+-            EmHabitacion.CargoExtra i = new EmHabitacion.CargoExtra(); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
++            EmHabitacion.CargoExtra i = new EmHabitacion.CargoExtra();
++            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro")); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
+             i.setNombre(textoHistorico(row, "nombre")); i.setDescripcion(textoHistorico(row, "presentacion", "descripcion"));
+             i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario")); i.setCantidad(enteroHistorico(row, "cantidad")); out.add(i);
+         }
+@@ -1149,6 +1153,7 @@ public class EmergenciaHabitacionService {
+         for (EmGastoFarmaciaItem x : safeList(in)) {
+             if (x == null) continue;
+             EmGastoFarmaciaItem c = new EmGastoFarmaciaItem();
++            c.setUsuarioRegistro(x.getUsuarioRegistro());
+             c.setId(x.getId());
+             c.setMedicamentoId(x.getMedicamentoId());
+             c.setNombre(x.getNombre());
+@@ -1184,6 +1189,7 @@ public class EmergenciaHabitacionService {
+         for (EmHabitacion.CargoExtra x : safeList(in)) {
+             if (x == null) continue;
+             EmHabitacion.CargoExtra c = new EmHabitacion.CargoExtra();
++            c.setUsuarioRegistro(x.getUsuarioRegistro());
+             c.setId(x.getId());
+             c.setTipo(x.getTipo());
+             c.setNombre(x.getNombre());
+diff --git a/src/main/java/com/medident/medident/services/GmHabitacionService.java b/src/main/java/com/medident/medident/services/GmHabitacionService.java
+index f24e8a9..f452774 100644
+--- a/src/main/java/com/medident/medident/services/GmHabitacionService.java
++++ b/src/main/java/com/medident/medident/services/GmHabitacionService.java
+@@ -149,6 +149,7 @@ public class GmHabitacionService {
+         for (CmGastoFarmaciaItem src : cm.getGastosFarmacia()) {
+             if (src == null) continue;
+             EmGastoFarmaciaItem dst = new EmGastoFarmaciaItem();
++            dst.setUsuarioRegistro(src.getUsuarioRegistro());
+             dst.setMedicamentoId(src.getMedicamentoId());
+             dst.setNombre(src.getNombre());
+             dst.setPresentacion(src.getPresentacion());
+@@ -178,6 +179,7 @@ public class GmHabitacionService {
+         for (CmHabitacion.CargoExtra src : cm.getCargosExtras()) {
+             if (src == null) continue;
+             EmHabitacion.CargoExtra dst = new EmHabitacion.CargoExtra();
++            dst.setUsuarioRegistro(src.getUsuarioRegistro());
+             dst.setTipo(src.getTipo() == CmHabitacion.TipoCargoExtra.LABORATORIO
+                     ? EmHabitacion.TipoCargoExtra.LABORATORIO
+                     : EmHabitacion.TipoCargoExtra.INSUMO);
+@@ -229,6 +231,7 @@ public class GmHabitacionService {
+                 if (src == null) continue;
+ 
+                 GmGastoFarmaciaItem dst = new GmGastoFarmaciaItem();
++                dst.setUsuarioRegistro(src.getUsuarioRegistro());
+                 dst.setId(farmaciaItemSeq.getAndIncrement());
+                 dst.setMedicamentoId(src.getMedicamentoId());
+                 dst.setNombre(src.getNombre());
+@@ -264,6 +267,7 @@ public class GmHabitacionService {
+                 if (src == null) continue;
+ 
+                 GmHabitacion.CargoExtra extra = new GmHabitacion.CargoExtra();
++                extra.setUsuarioRegistro(src.getUsuarioRegistro());
+                 extra.setId(cargoExtraSeq.getAndIncrement());
+                 extra.setTipo(src.getTipo() == EmHabitacion.TipoCargoExtra.LABORATORIO
+                         ? GmHabitacion.TipoCargoExtra.LABORATORIO
+@@ -283,7 +287,7 @@ public class GmHabitacionService {
+                 if (src.getCantidad() == null || src.getCantidad() <= 0) continue;
+ 
+                 GmHabitacion.CargoExtra extra = new GmHabitacion.CargoExtra();
+-                extra.setId(cargoExtraSeq.getAndIncrement());
++                    extra.setId(cargoExtraSeq.getAndIncrement());
+                 extra.setTipo(src.isLaboratorio()
+                         ? GmHabitacion.TipoCargoExtra.LABORATORIO
+                         : GmHabitacion.TipoCargoExtra.INSUMO);
+@@ -871,6 +875,7 @@ public class GmHabitacionService {
+             existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + cantidad);
+         } else {
+             GmHabitacion.CargoExtra extra = new GmHabitacion.CargoExtra();
++            extra.setUsuarioRegistro(UsuarioRegistroActual.nombre());
+             extra.setId(cargoExtraSeq.getAndIncrement());
+             extra.setTipo(tipo);
+             extra.setNombre(trimOrNull(nombre));
+@@ -1010,6 +1015,7 @@ public class GmHabitacionService {
+         item.setCantidad(cantidad);
+         item.setOrigen(origenNormalizado);
+         item.setFechaAgregado(java.time.LocalDateTime.now());
++        item.setUsuarioRegistro(UsuarioRegistroActual.nombre());
+ 
+         switch (origenNormalizado) {
+             case ORIGEN_ENFERMERIA -> {
+@@ -1607,6 +1613,7 @@ public class GmHabitacionService {
+             GmGastoFarmaciaItem item = new GmGastoFarmaciaItem();
+             item.setId(farmaciaItemSeq.getAndIncrement());
+             item.setMedicamentoId(firstLong(row, "medicamentoId", "itemId", "productoId"));
++            item.setUsuarioRegistro(firstText(row, "usuarioRegistro"));
+             item.setNombre(firstText(row, "nombre", "item", "medicamento", "producto", "descripcion"));
+             item.setPresentacion(firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
+             item.setOrigen(normalizarOrigen(firstText(row, "origen", "source", "tipoOrigen"), ORIGEN_INTERNA));
+@@ -1650,6 +1657,7 @@ public class GmHabitacionService {
+             GmHabitacion.CargoExtra cargo = new GmHabitacion.CargoExtra();
+             cargo.setId(cargoExtraSeq.getAndIncrement());
+             cargo.setTipo(tipo);
++            cargo.setUsuarioRegistro(firstText(row, "usuarioRegistro"));
+             cargo.setNombre(firstText(row, "nombre", "item", "insumo", "laboratorio", "descripcion"));
+             cargo.setDescripcion(firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
+             cargo.setPrecioUnitario(firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario"));
+@@ -1804,6 +1812,7 @@ public class GmHabitacionService {
+         for (GmGastoFarmaciaItem item : items) {
+             if (item == null) continue;
+             GmGastoFarmaciaItem copy = new GmGastoFarmaciaItem();
++            copy.setUsuarioRegistro(item.getUsuarioRegistro());
+             copy.setId(item.getId());
+             copy.setMedicamentoId(item.getMedicamentoId());
+             copy.setNombre(item.getNombre());
+@@ -1843,6 +1852,7 @@ public class GmHabitacionService {
+         for (GmHabitacion.CargoExtra cargo : cargos) {
+             if (cargo == null) continue;
+             GmHabitacion.CargoExtra copy = new GmHabitacion.CargoExtra();
++            copy.setUsuarioRegistro(cargo.getUsuarioRegistro());
+             copy.setId(cargo.getId());
+             copy.setTipo(cargo.getTipo());
+             copy.setNombre(cargo.getNombre());

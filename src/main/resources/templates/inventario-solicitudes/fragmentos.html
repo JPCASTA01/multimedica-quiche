@@ -2,6 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <th:block th:fragment="acciones(scope)">
     <a class="btn" style="background:#214535;color:white" th:href="@{/solicitudes-inventario/{s}/historial(s=${scope},nuevo=true)}">Nuevo Requerimiento</a>
+    <a class="btn" style="background:#A66B00;color:white" th:href="@{/solicitudes-inventario/{s}/historial(s=${scope},devolucion=true)}">Nueva Devolución</a>
     <a class="btn" style="background:#0f766e;color:white" th:href="@{/solicitudes-inventario/{s}/historial(s=${scope})}">Historial</a>
 </th:block>
 <th:block th:fragment="estilos">

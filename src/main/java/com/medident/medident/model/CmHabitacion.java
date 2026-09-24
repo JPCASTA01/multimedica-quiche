@@ -28,6 +28,10 @@ public class CmHabitacion {
         private BigDecimal precioUnitario = BigDecimal.ZERO;
         private BigDecimal subtotal = BigDecimal.ZERO;
         private LocalDateTime fechaAgregado;
+        private String usuarioRegistro;
+
+        public String getUsuarioRegistro() { return usuarioRegistro; }
+        public void setUsuarioRegistro(String usuarioRegistro) { this.usuarioRegistro = usuarioRegistro; }
 
         public CargoExtra() {
         }

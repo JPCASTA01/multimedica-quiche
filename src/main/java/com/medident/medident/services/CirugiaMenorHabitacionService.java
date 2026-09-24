@@ -217,6 +217,7 @@ public class CirugiaMenorHabitacionService {
         it.setCantidad(qty);
         it.setOrigen(origenNormalizado);
         it.setFechaAgregado(LocalDateTime.now());
+        it.setUsuarioRegistro(UsuarioRegistroActual.nombre());
 
         switch (origenNormalizado) {
             case ORIGEN_ENFERMERIA -> {
@@ -893,6 +894,7 @@ public class CirugiaMenorHabitacionService {
             existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + qty);
         } else {
             CmHabitacion.CargoExtra extra = new CmHabitacion.CargoExtra();
+            extra.setUsuarioRegistro(UsuarioRegistroActual.nombre());
             extra.setId(cargoExtraSeq.getAndIncrement());
             extra.setTipo(tipo);
             extra.setNombre(trimOrNull(nombre));
@@ -1046,6 +1048,7 @@ public class CirugiaMenorHabitacionService {
         List<CmGastoFarmaciaItem> out = new ArrayList<>();
         for (Map<String, Object> row : filasHistoricas(json)) {
             CmGastoFarmaciaItem i = new CmGastoFarmaciaItem();
+            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro"));
             i.setId(itemSeq.getAndIncrement()); i.setMedicamentoId(longHistorico(row, "medicamentoId"));
             i.setNombre(textoHistorico(row, "nombre")); i.setPresentacion(textoHistorico(row, "presentacion"));
             i.setOrigen(textoHistorico(row, "origen")); i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario"));
@@ -1074,7 +1077,8 @@ public class CirugiaMenorHabitacionService {
 
     private void agregarCargosCirugia(List<CmHabitacion.CargoExtra> out, String json, CmHabitacion.TipoCargoExtra tipo) {
         for (Map<String, Object> row : filasHistoricas(json)) {
-            CmHabitacion.CargoExtra i = new CmHabitacion.CargoExtra(); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
+            CmHabitacion.CargoExtra i = new CmHabitacion.CargoExtra();
+            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro")); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
             i.setNombre(textoHistorico(row, "nombre")); i.setDescripcion(textoHistorico(row, "presentacion", "descripcion"));
             i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario")); i.setCantidad(enteroHistorico(row, "cantidad")); out.add(i);
         }
@@ -1153,6 +1157,7 @@ public class CirugiaMenorHabitacionService {
         for (CmGastoFarmaciaItem x : safeList(in)) {
             if (x == null) continue;
             CmGastoFarmaciaItem c = new CmGastoFarmaciaItem();
+            c.setUsuarioRegistro(x.getUsuarioRegistro());
             c.setId(x.getId());
             c.setMedicamentoId(x.getMedicamentoId());
             c.setNombre(x.getNombre());
@@ -1188,6 +1193,7 @@ public class CirugiaMenorHabitacionService {
         for (CmHabitacion.CargoExtra x : safeList(in)) {
             if (x == null) continue;
             CmHabitacion.CargoExtra c = new CmHabitacion.CargoExtra();
+            c.setUsuarioRegistro(x.getUsuarioRegistro());
             c.setId(x.getId());
             c.setTipo(x.getTipo());
             c.setNombre(x.getNombre());

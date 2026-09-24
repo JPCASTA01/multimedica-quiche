@@ -81,6 +81,7 @@ class GmHabitacionTrasladoServiceTest {
 
         GmGastoFarmaciaItem farmacia = new GmGastoFarmaciaItem();
         farmacia.setId(77L);
+        farmacia.setUsuarioRegistro("enfermera.origen");
         farmacia.setMedicamentoId(15L);
         farmacia.setNombre("Medicamento");
         farmacia.setCantidad(2);
@@ -115,6 +116,7 @@ class GmHabitacionTrasladoServiceTest {
         assertEquals(ingreso, destinoFinal.getFechaHoraIngreso());
         assertEquals(agregado, destinoFinal.getNotaImportanteFecha());
         assertEquals(agregado, destinoFinal.getGastosFarmacia().get(0).getFechaAgregado());
+        assertEquals("enfermera.origen", destinoFinal.getGastosFarmacia().get(0).getUsuarioRegistro());
         assertEquals(new BigDecimal("51.00"), destinoFinal.getTotalCuenta());
 
         assertEquals(102L, futuro.getHabitacionId());

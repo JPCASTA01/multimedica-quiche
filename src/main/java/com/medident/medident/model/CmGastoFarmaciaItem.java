@@ -19,6 +19,10 @@ public class CmGastoFarmaciaItem {
 
     // NUEVO: fecha/hora real en que se agrego a la cuenta
     private LocalDateTime fechaAgregado;
+    private String usuarioRegistro;
+
+    public String getUsuarioRegistro() { return usuarioRegistro; }
+    public void setUsuarioRegistro(String usuarioRegistro) { this.usuarioRegistro = usuarioRegistro; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

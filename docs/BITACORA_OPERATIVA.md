@@ -1,5 +1,11 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-23: Solicitudes e Historial distinguen Nuevo Requerimiento con etiqueta azul y Devolución con morado claro; seis pruebas, revisión visual y compilación correctas. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-23: Reporte de Insumos y Farmacia agrega día/rango en fila compacta, autor de registros nuevos y filtros múltiples con limpieza; 33 pruebas, revisión visual y compilación correctas, excepción local a Codex Security autorizada. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-23: Nueva Devolución independiente en los cuatro inventarios hijos, con aprobación y retorno atómico a Farmacia General; 53 pruebas y revisión visual aprobadas, gate Codex Security pendiente. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-09-21: Corregidas diez plantillas internas de Contabilidad/Certificaciones y habilitados scroll/zoom táctiles con vista de escritorio; 25 pruebas Java, tres Node y compilación correctas. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-21: Corregido el argumento de estilos faltante que causaba 500 al abrir Contabilidad y Certificaciones; regresión reproducida, tres pruebas y compilación correctas. Detalle en BITACORA_ACTUAL.md.

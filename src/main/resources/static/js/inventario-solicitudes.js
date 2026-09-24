@@ -60,7 +60,7 @@ window.SolInv = (() => {
                 throw new Error(result?.error || 'No se pudo guardar. Verifica tu sesión y actualiza antes de reintentar.');
             sessionStorage.setItem('inventarioSolicitudMensaje', message || (result?.id ? 'Solicitud #S-' + result.id + ' enviada a Farmacia General.' : 'Solicitud respondida correctamente.'));
             // A successful submission must not reopen the new request dialog on refresh.
-            const url = new URL(location.href); url.searchParams.delete('nuevo');
+            const url = new URL(location.href); url.searchParams.delete('nuevo'); url.searchParams.delete('devolucion');
             location.assign(url.toString());
         } catch (ex) { fail(ex.message); }
         finally { busy = false; form.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
@@ -106,25 +106,31 @@ window.SolInv = (() => {
         if (busy || !action) return;
         try { action(); } catch (ex) { fail(ex.message); }
     });
-    function nueva() {
+    function nueva(tipo = 'NUEVO_REQUERIMIENTO') {
+        const devolucion = tipo === 'DEVOLUCION';
         if (scope === 'general') return;
-        const token = open('Nuevo Requerimiento');
+        const token = open(devolucion ? 'Nueva Devolución' : 'Nuevo Requerimiento');
         dialog.classList.add('sol-new-request');
-        meta.textContent = 'Solicita varios medicamentos para este inventario y una misma persona encargada. Farmacia General debe aprobar el envío.';
+        meta.textContent = devolucion ? 'Devuelve medicamentos de este inventario a Farmacia General. Las existencias se validarán nuevamente al aprobar.' : 'Solicita varios medicamentos para este inventario y una misma persona encargada. Farmacia General debe aprobar el envío.';
         const grid = el('div', null, 'sol-request-grid');
-        const destinationField = el('label', 'Inventario destino', 'sol-field'), destination = el('input');
+        const destinationField = el('label', devolucion ? 'Inventario origen' : 'Inventario destino', 'sol-field'), destination = el('input');
         destination.value = label(scope.toUpperCase().replaceAll('-', '_')); destination.readOnly = true;
         destinationField.append(destination);
         const personField = el('label', 'Persona encargada', 'sol-field'), person = el('input');
         person.required = true; person.maxLength = 180; personField.append(person);
-        grid.append(destinationField, personField); body.append(grid);
+        grid.append(destinationField, personField);
+        if (devolucion) {
+            const field = el('label', 'Inventario destino', 'sol-field'), target = el('input');
+            target.value = 'Farmacia General'; target.readOnly = true; field.append(target); grid.append(field);
+        }
+        body.append(grid);
         const searchWrap = el('div', null, 'sol-request-search');
         const searchField = el('label', 'Agregar medicamento', 'sol-field'), search = el('input');
         search.placeholder = 'Busca por nombre o presentación...'; search.maxLength = 100; search.autocomplete = 'off'; searchField.append(search);
         const results = el('div', null, 'sol-results'); results.hidden = true;
         searchWrap.append(searchField, results); body.append(searchWrap);
         const rows = table(['Medicamento', 'Presentación', 'Disponible', 'Cantidad', 'Acción']);
-        const empty = el('tr'), emptyCell = el('td', 'Busca y agrega los medicamentos del requerimiento.');
+        const empty = el('tr'), emptyCell = el('td', devolucion ? 'Busca y agrega los medicamentos a devolver.' : 'Busca y agrega los medicamentos del requerimiento.');
         emptyCell.colSpan = 9; empty.append(emptyCell); rows.append(empty);
         search.addEventListener('keydown', e => {
             if (e.key === 'Enter') { e.preventDefault(); results.querySelector('button:not(:disabled)')?.click(); }
@@ -138,7 +144,7 @@ window.SolInv = (() => {
             timer = setTimeout(async () => {
                 controller = new AbortController();
                 try {
-                    const response = await fetch(base + '/catalogo?q=' + encodeURIComponent(q), {signal:controller.signal,headers:{Accept:'application/json'}});
+                    const response = await fetch(base + '/catalogo?tipo=' + encodeURIComponent(tipo) + '&q=' + encodeURIComponent(q), {signal:controller.signal,headers:{Accept:'application/json'}});
                     if (!response.ok) throw new Error('No se pudo consultar el catálogo.');
                     const data = await response.json();
                     if (token !== version || search.value.trim() !== q) return;
@@ -154,7 +160,7 @@ window.SolInv = (() => {
                             selected.set(m.id, m); const row = el('tr');
                             const name = el('td'); name.append(el('b', m.nombre));
                             row.append(name, el('td', m.presentacion || '—'), el('td', stock));
-                            const input = qty(row, m.id, 1); input.min = '1';
+                            const input = qty(row, m.id, 1, devolucion ? m.stockActual : null); input.min = '1';
                             input.setAttribute('aria-label', 'Cantidad de ' + m.nombre);
                             const td = el('td'), remove = trash(m.nombre, () => {
                                 selected.delete(m.id); row.remove(); empty.hidden = selected.size > 0; search.focus();
@@ -168,7 +174,7 @@ window.SolInv = (() => {
         });
         accept.hidden = false; accept.textContent = 'Enviar';
         action = () => {
-            const data = quantities(); data.set('personaRecibe', person.value.trim()); data.set('idempotencyKey', key);
+            const data = quantities(); data.set('tipo', tipo); data.set('personaRecibe', person.value.trim()); data.set('idempotencyKey', key);
             send('', data);
         };
     }

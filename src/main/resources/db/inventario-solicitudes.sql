@@ -9,8 +9,7 @@ CREATE TABLE IF NOT EXISTS inventario_solicitud (
  idempotency_key VARCHAR(36) NOT NULL UNIQUE,
  fecha TIMESTAMP NOT NULL, fecha_resolucion TIMESTAMP,
  requerimiento_id BIGINT,
- version BIGINT NOT NULL DEFAULT 0,
- CHECK (tipo <> 'DEVOLUCION' OR requerimiento_id IS NOT NULL)
+ version BIGINT NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS inventario_solicitud_item (
  id BIGSERIAL PRIMARY KEY,

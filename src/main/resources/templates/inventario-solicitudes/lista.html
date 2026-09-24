@@ -33,7 +33,7 @@
                     <td class="col-sep" aria-hidden="true">|</td>
                     <td th:text="${s.solicitante}"></td>
                     <td class="col-sep" aria-hidden="true">|</td>
-                    <td th:text="${s.tipo.name() == 'DEVOLUCION' ? 'Devolución' : 'Nuevo Requerimiento'}"></td>
+                    <td><span th:class="${s.tipo.name() == 'DEVOLUCION' ? 'sol-type sol-type-devolucion' : 'sol-type sol-type-requerimiento'}" th:text="${s.tipo.name() == 'DEVOLUCION' ? 'Devolución' : 'Nuevo Requerimiento'}"></span></td>
                     <td class="col-sep" aria-hidden="true">|</td>
                     <td><span th:class="${s.estado.name() == 'PENDIENTE' ? 'sol-state sol-state-pendiente' : null}" th:text="${s.estado.name() == 'PENDIENTE' ? 'Pendiente' : (s.estado.name() == 'APROBADA' ? 'Aceptada' : 'Rechazada')}"></span><small th:text="${s.motivo}"></small></td>
                     <td class="col-sep" aria-hidden="true">|</td>

@@ -2536,6 +2536,7 @@ public class CirugiaMenorHabitacionesController {
             if (cant <= 0) continue;
 
             ResumenFarmaciaItem dto = new ResumenFarmaciaItem();
+            dto.usuarioRegistro = it.getUsuarioRegistro();
             dto.medicamentoId = it.getMedicamentoId();
             dto.nombre = it.getNombre();
             dto.presentacion = it.getPresentacion();
@@ -2570,6 +2571,7 @@ public class CirugiaMenorHabitacionesController {
             resumen.insumosAgregados.add(toInsumoAgregado(cargo));
 
             ResumenInsumoItem dto = new ResumenInsumoItem();
+            dto.usuarioRegistro = cargo.getUsuarioRegistro();
             dto.nombre = cargoNombre(cargo);
             dto.presentacion = cargoPresentacion(cargo);
             dto.descripcion = cargoPresentacion(cargo);
@@ -3474,6 +3476,7 @@ public class CirugiaMenorHabitacionesController {
     }
 
     public static class ResumenFarmaciaItem {
+        public String usuarioRegistro;
         public Long medicamentoId;
         public String nombre;
         public String presentacion;
@@ -3484,6 +3487,7 @@ public class CirugiaMenorHabitacionesController {
     }
 
     public static class ResumenInsumoItem {
+        public String usuarioRegistro;
         public String nombre;
         public String presentacion;
         public BigDecimal precio = BigDecimal.ZERO;

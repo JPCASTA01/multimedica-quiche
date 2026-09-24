@@ -28,6 +28,14 @@ import static org.mockito.Mockito.when;
 
 class HabitacionDosisRepetidaServiceTest {
 
+    @org.junit.jupiter.api.BeforeEach
+    void actor() {
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("enfermera.prueba", "", java.util.List.of()));
+    }
+    @org.junit.jupiter.api.AfterEach
+    void clearActor() { org.springframework.security.core.context.SecurityContextHolder.clearContext(); }
+
     private static final LocalDateTime ORIGINAL_DATE = LocalDateTime.of(2026, 9, 3, 8, 15);
 
     @Test
@@ -64,6 +72,10 @@ class HabitacionDosisRepetidaServiceTest {
         assertThat(nueva.getId()).isNotEqualTo(original.getId());
         assertThat(nueva.getCantidad()).isEqualTo(2);
         assertThat(nueva.getFechaAgregado()).isBetween(before, after);
+        assertThat(nueva.getUsuarioRegistro()).isEqualTo("enfermera.prueba");
+        assertThat(original.getUsuarioRegistro()).isNull();
+        service.agregarCargoExtraInsumo(habitacion.getId(), 1L, "Gasa", "Unidad", BigDecimal.ONE, 1);
+        assertThat(habitacion.getCargosExtras().getFirst().getUsuarioRegistro()).isEqualTo("enfermera.prueba");
     }
 
     @Test
@@ -99,6 +111,10 @@ class HabitacionDosisRepetidaServiceTest {
         assertThat(nueva.getId()).isNotEqualTo(original.getId());
         assertThat(nueva.getCantidad()).isEqualTo(3);
         assertThat(nueva.getFechaAgregado()).isBetween(before, after);
+        assertThat(nueva.getUsuarioRegistro()).isEqualTo("enfermera.prueba");
+        assertThat(original.getUsuarioRegistro()).isNull();
+        service.agregarCargoExtraInsumo(habitacion.getId(), 1L, "Gasa", "Unidad", BigDecimal.ONE, 1);
+        assertThat(habitacion.getCargosExtras().getFirst().getUsuarioRegistro()).isEqualTo("enfermera.prueba");
     }
 
     @Test
@@ -134,6 +150,10 @@ class HabitacionDosisRepetidaServiceTest {
         assertThat(nueva.getId()).isNotEqualTo(original.getId());
         assertThat(nueva.getCantidad()).isEqualTo(1);
         assertThat(nueva.getFechaAgregado()).isBetween(before, after);
+        assertThat(nueva.getUsuarioRegistro()).isEqualTo("enfermera.prueba");
+        assertThat(original.getUsuarioRegistro()).isNull();
+        service.agregarCargoExtraInsumo(habitacion.getId(), 1L, "Gasa", "Unidad", BigDecimal.ONE, 1);
+        assertThat(habitacion.getCargosExtras().getFirst().getUsuarioRegistro()).isEqualTo("enfermera.prueba");
     }
 
     private static ObjectMapper objectMapper() {

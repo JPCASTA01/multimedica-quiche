@@ -59,6 +59,7 @@ class GmHabitacionServiceRestaurarCuentaTest {
 
         GmGastoFarmaciaItem item = new GmGastoFarmaciaItem();
         item.setId(10L);
+        item.setUsuarioRegistro("enfermera.original");
         item.setMedicamentoId(77L);
         item.setNombre("Ceftriaxona");
         item.setPresentacion("Ampolla");
@@ -94,6 +95,7 @@ class GmHabitacionServiceRestaurarCuentaTest {
         assertThat(restaurada.getCuentaActivaUuid()).isEqualTo("cuenta-activa-ana");
         assertThat(restaurada.getGastosFarmacia()).hasSize(1);
         assertThat(restaurada.getGastosFarmacia().get(0).getMedicamentoId()).isEqualTo(77L);
+        assertThat(restaurada.getGastosFarmacia().get(0).getUsuarioRegistro()).isEqualTo("enfermera.original");
         assertThat(restaurada.getTotalIntervencion()).isEqualByComparingTo("50.00");
     }
 
@@ -112,10 +114,10 @@ class GmHabitacionServiceRestaurarCuentaTest {
         historico.setDiagnostico("Dengue");
         historico.setPlanTratamiento("Hidratacion");
         historico.setFarmaciaDetalleJson("""
-                [{"nombre":"Paracetamol","presentacion":"Tableta","origen":"EXTERNA","precioUnitario":8.5,"cantidad":2,"subtotal":17.0}]
+                [{"nombre":"Paracetamol","presentacion":"Tableta","origen":"EXTERNA","precioUnitario":8.5,"cantidad":2,"subtotal":17.0,"usuarioRegistro":"enfermera.original"}]
                 """);
         historico.setInsumosDetalleJson("""
-                [{"nombre":"Guantes","presentacion":"Caja","precioUnitario":12.0,"cantidad":1,"subtotal":12.0}]
+                [{"nombre":"Guantes","presentacion":"Caja","precioUnitario":12.0,"cantidad":1,"subtotal":12.0,"usuarioRegistro":"enfermero.insumos"}]
                 """);
         historico.setLaboratoriosDetalleJson("""
                 [{"nombre":"Hemograma","presentacion":"Perfil","precioUnitario":35.0,"cantidad":1,"subtotal":35.0}]
@@ -135,6 +137,9 @@ class GmHabitacionServiceRestaurarCuentaTest {
         assertThat(restaurada.getEstado()).isEqualTo(GmHabitacion.Estado.OCUPADA);
         assertThat(restaurada.getPacienteNombre()).isEqualTo("Mario Perez");
         assertThat(restaurada.getPlanTratamiento()).isEqualTo("Hidratacion");
+        assertThat(restaurada.getGastosFarmacia().getFirst().getUsuarioRegistro()).isEqualTo("enfermera.original");
+        assertThat(restaurada.getCargosExtras()).filteredOn(cargo -> cargo.getNombre().equals("Guantes"))
+                .extracting(GmHabitacion.CargoExtra::getUsuarioRegistro).containsExactly("enfermero.insumos");
         assertThat(restaurada.getCuentaActivaUuid()).isNotBlank();
         assertThat(restaurada.getFechaHoraEgreso()).isNull();
         assertThat(restaurada.getGastosFarmacia()).hasSize(1);

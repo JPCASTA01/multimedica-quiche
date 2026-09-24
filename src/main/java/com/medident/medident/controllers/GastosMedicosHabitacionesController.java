@@ -2541,6 +2541,7 @@ public class GastosMedicosHabitacionesController {
             if (it == null) continue;
 
             ResumenFarmaciaItem x = new ResumenFarmaciaItem();
+            x.usuarioRegistro = it.getUsuarioRegistro();
             x.medicamentoId = it.getMedicamentoId();
             x.nombre = it.getNombre();
             x.presentacion = it.getPresentacion();
@@ -2588,6 +2589,7 @@ public class GastosMedicosHabitacionesController {
 
         for (GmHabitacion.CargoExtra cargo : safeCargoList(h.getCargosExtras())) {
             ResumenInsumoItem x = new ResumenInsumoItem();
+            x.usuarioRegistro = cargo.getUsuarioRegistro();
             x.nombre = cargoNombre(cargo);
             x.presentacion = cargoPresentacion(cargo);
             x.precioUnitario = cargoPrecio(cargo);
@@ -3564,6 +3566,7 @@ public class GastosMedicosHabitacionesController {
             }
 
             ResumenFarmaciaItem item = new ResumenFarmaciaItem();
+            item.usuarioRegistro = firstText(row, "usuarioRegistro");
             item.medicamentoId = firstLong(row, "medicamentoId", "itemId", "productoId");
             item.nombre = firstText(row, "nombre", "item", "medicamento", "producto", "descripcion");
             item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
@@ -3608,6 +3611,7 @@ public class GastosMedicosHabitacionesController {
             }
 
             ResumenInsumoItem item = new ResumenInsumoItem();
+            item.usuarioRegistro = firstText(row, "usuarioRegistro");
             item.nombre = firstText(row, "nombre", "item", "insumo", "laboratorio", "descripcion");
             item.presentacion = firstText(row, "presentacion", "detalle", "descripcion", "tipo");
             item.precioUnitario = firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario");
@@ -4033,6 +4037,7 @@ public class GastosMedicosHabitacionesController {
     }
 
     public static class ResumenFarmaciaItem {
+        public String usuarioRegistro;
         private Long medicamentoId;
         private String nombre;
         private String presentacion;
@@ -4097,6 +4102,7 @@ public class GastosMedicosHabitacionesController {
     }
 
     public static class ResumenInsumoItem {
+        public String usuarioRegistro;
         private String nombre;
         private String presentacion;
         private BigDecimal precioUnitario;

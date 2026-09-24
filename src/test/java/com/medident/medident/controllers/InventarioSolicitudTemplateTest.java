@@ -98,4 +98,16 @@ class InventarioSolicitudTemplateTest {
         Path dir=Path.of("target","solicitudes-qa"); Files.createDirectories(dir);
         Files.writeString(dir.resolve(name),html);
     }
+
+    @Test void nuevaDevolucionRenderizaSinRequerimientoNiReversion() throws Exception {
+        var row = new InventarioHistorialService.Fila(LocalDateTime.now(),9L,false,null,"Solicitud #S-9","",3,"Encargada",
+                HistorialEnvioInventarioDestino.ENFERMERIA,"enfermera",false,false,9L,"DEVOLUCION","APROBADA");
+        when(historial.listar(any(),eq("enfermeria"),eq(1))).thenReturn(new PageImpl<>(List.of(row)));
+        String html = mvc.perform(request("/solicitudes-inventario/enfermeria/historial?devolucion=true",false))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("Nueva Devolución", "#A66B00", "SolInv.nueva('DEVOLUCION');", "Devolución a Farmacia General")
+                .doesNotContain("Requerimiento #null", "Retornar medicamentos", "Ver devolución");
+        assertThat(html.indexOf("Nuevo Requerimiento")).isLessThan(html.indexOf("Nueva Devolución"));
+        export("devolucion.html", html);
+    }
 }

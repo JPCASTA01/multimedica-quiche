@@ -52,6 +52,30 @@ class InventarioSolicitudSecurityMvcTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true));
         verify(service).ocultar(usuario, "enfermeria", 4L);
     }
+    @Test void nuevaDevolucionRequiereCsrfYConservaTipo() throws Exception {
+        var tipo = com.medident.medident.model.InventarioSolicitud.Tipo.DEVOLUCION;
+        mvc.perform(post("/solicitudes-inventario/enfermeria").with(user("enfermera"))
+                .param("tipo", "DEVOLUCION").param("personaRecibe", "Persona")
+                .param("medicamentoIds", "1").param("cantidades", "3").param("idempotencyKey", "key"))
+                .andExpect(status().is3xxRedirection());
+        verifyNoInteractions(service);
+        when(service.crear(eq(usuario), eq("enfermeria"), isNull(), eq("Persona"),
+                eq(java.util.List.of(1L)), eq(java.util.List.of(3)), eq("key"), eq(tipo))).thenReturn(9L);
+        mvc.perform(post("/solicitudes-inventario/enfermeria").with(user("enfermera")).with(csrf())
+                .param("tipo", "DEVOLUCION").param("personaRecibe", "Persona")
+                .param("medicamentoIds", "1").param("cantidades", "3").param("idempotencyKey", "key"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(9));
+        verify(service).crear(usuario, "enfermeria", null, "Persona", java.util.List.of(1L), java.util.List.of(3), "key", tipo);
+    }
+
+    @Test void tipoInvalidoNoLlegaAlServicio() throws Exception {
+        mvc.perform(post("/solicitudes-inventario/enfermeria").with(user("enfermera")).with(csrf())
+                .param("tipo", "OTRO").param("personaRecibe", "Persona")
+                .param("medicamentoIds", "1").param("cantidades", "3").param("idempotencyKey", "key"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
     @Configuration @EnableWebMvc @EnableWebSecurity
     @Import({SecurityConfig.class, InventarioSolicitudController.class})
     static class Config {

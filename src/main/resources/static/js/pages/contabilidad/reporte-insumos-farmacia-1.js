@@ -1,84 +1,113 @@
+(() => {
+    const form = document.getElementById('rifAutoForm');
+    if (!form) return;
+    const desde = document.getElementById('rifDesde');
+    const hasta = document.getElementById('rifHasta');
+    const buttons = [...document.querySelectorAll('[data-col-filter]')];
+    const dialog = document.getElementById('rifFilterDialog');
+    const list = document.getElementById('rifFilterOptions');
+    const search = document.getElementById('rifFilterSearch');
+    const params = new URLSearchParams(location.search);
+    const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase().trim();
+    let activeButton;
+    let checks = [];
 
-        (() => {
-            const form = document.getElementById('rifAutoForm');
-            const desde = document.getElementById('rifDesde');
-            const hasta = document.getElementById('rifHasta');
-            const filters = Array.from(document.querySelectorAll('[data-col-filter]'));
-            const FILTERS_STORAGE_KEY = 'contabilidad.reporteInsumosFarmacia.tableFilters.v1';
-            const normalize = (v) => (v || '').trim().toUpperCase();
+    function syncDates() {
+        const single = form.querySelector('[name="fechaModo"]:checked').value === 'dia';
+        document.getElementById('rifHastaField').hidden = single;
+        document.getElementById('rifDesdeLabel').textContent = single ? 'Fecha' : 'Desde';
+    }
+    form.querySelectorAll('[name="fechaModo"]').forEach(radio => radio.addEventListener('change', syncDates));
+    desde.addEventListener('change', syncDates);
+    form.addEventListener('submit', () => {
+        if (form.querySelector('[name="fechaModo"]:checked').value === 'dia') hasta.value = desde.value;
+    });
+    syncDates();
 
-            function readStoredFilters() {
-                try {
-                    const parsed = JSON.parse(localStorage.getItem(FILTERS_STORAGE_KEY) || '{}');
-                    return parsed && typeof parsed === 'object' ? parsed : {};
-                } catch (e) {
-                    return {};
-                }
+    function setFilter(index, value) {
+        const name = `tf${index}`;
+        let input = form.querySelector(`[name="${name}"]`);
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            form.append(input);
+        }
+        input.value = value;
+    }
+    function close() { dialog.close(); }
+    dialog.addEventListener('close', () => {
+        activeButton?.setAttribute('aria-expanded', 'false');
+        activeButton?.focus();
+    });
+    document.getElementById('rifFilterCancel').addEventListener('click', close);
+    dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
+
+    buttons.forEach(button => {
+        const index = button.dataset.colFilter;
+        const raw = params.get(`tf${index}`);
+        if (raw) {
+            button.classList.add('is-filtered');
+            button.title = `${button.dataset.label}: filtro aplicado`;
+        }
+        button.addEventListener('click', () => {
+            activeButton = button;
+            button.setAttribute('aria-expanded', 'true');
+            document.getElementById('rifFilterTitle').textContent = `Filtrar ${button.dataset.label}`;
+            search.value = '';
+            list.replaceChildren();
+            let selected;
+            if (raw?.startsWith('[')) {
+                try { selected = new Set(JSON.parse(raw)); } catch { selected = new Set(); }
             }
-
-            function writeStoredFilters(payload) {
-                try {
-                    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(payload || {}));
-                } catch (e) {
-                }
-            }
-
-            function hydrateFromUrl() {
-                const params = new URLSearchParams(window.location.search);
-                filters.forEach((input) => {
-                    const idx = input.getAttribute('data-col-filter');
-                    input.value = params.get(`tf${idx}`) || '';
-                });
-            }
-
-            function hydrateFromStorageIfNeeded() {
-                const params = new URLSearchParams(window.location.search);
-                const hasAnyTf = filters.some((input) => {
-                    const idx = input.getAttribute('data-col-filter');
-                    return params.has(`tf${idx}`);
-                });
-                if (hasAnyTf) return;
-                const stored = readStoredFilters();
-                filters.forEach((input) => {
-                    const idx = input.getAttribute('data-col-filter');
-                    input.value = stored[idx] || '';
-                });
-            }
-
-            function submitFiltersToServer() {
-                const url = new URL(window.location.href);
-                filters.forEach((input) => {
-                    const idx = input.getAttribute('data-col-filter');
-                    const key = `tf${idx}`;
-                    const value = (input.value || '').trim();
-                    if (value) url.searchParams.set(key, value);
-                    else url.searchParams.delete(key);
-                });
-                url.searchParams.set('desde', desde?.value || '');
-                url.searchParams.set('hasta', hasta?.value || '');
-                window.location.href = url.toString();
-            }
-
-            let filterTimeout;
-            filters.forEach((input) => {
-                input.addEventListener('input', () => {
-                    const payload = {};
-                    filters.forEach((f) => {
-                        payload[f.getAttribute('data-col-filter')] = f.value || '';
-                    });
-                    writeStoredFilters(payload);
-                    clearTimeout(filterTimeout);
-                    filterTimeout = setTimeout(submitFiltersToServer, 260);
-                });
-                input.addEventListener('keydown', (event) => {
-                    if (event.key === 'Enter') {
-                        event.preventDefault();
-                        submitFiltersToServer();
-                    }
-                });
+            const values = [...document.querySelector(`[data-filter-options="${index}"]`).options].map(option => option.value);
+            selected?.forEach(value => { if (typeof value === 'string' && !values.includes(value)) values.push(value); });
+            checks = values.map(value => {
+                const label = document.createElement('label');
+                const check = document.createElement('input');
+                check.type = 'checkbox';
+                check.value = value;
+                check.checked = selected ? selected.has(value) : !raw || normalize(value).includes(normalize(raw));
+                const text = document.createElement('span');
+                text.textContent = value || '(Vacío)';
+                label.append(check, text);
+                list.append(label);
+                return check;
             });
-
-            hydrateFromUrl();
-            hydrateFromStorageIfNeeded();
-        })();
-    
+            if (!checks.length) list.textContent = 'No hay valores en este periodo.';
+            dialog.showModal();
+            search.focus();
+        });
+    });
+    search.addEventListener('input', () => {
+        const query = normalize(search.value);
+        checks.forEach(check => { check.parentElement.hidden = !normalize(check.value).includes(query); });
+    });
+    document.getElementById('rifSelectAll').addEventListener('click', () => {
+        checks.filter(check => !check.parentElement.hidden).forEach(check => { check.checked = true; });
+    });
+    document.getElementById('rifSelectNone').addEventListener('click', () => {
+        checks.forEach(check => { check.checked = false; });
+    });
+    function apply() {
+        const selected = checks.filter(check => check.checked).map(check => check.value);
+        setFilter(activeButton.dataset.colFilter, selected.length === checks.length ? '' : JSON.stringify(selected));
+        close();
+        form.requestSubmit();
+    }
+    document.getElementById('rifFilterForm').addEventListener('submit', event => {
+        event.preventDefault();
+        apply();
+    });
+    dialog.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && event.target.tagName !== 'BUTTON' && !event.isComposing) {
+            event.preventDefault();
+            apply();
+        }
+    });
+    document.getElementById('rifClearFilters').addEventListener('click', () => {
+        buttons.forEach(button => setFilter(button.dataset.colFilter, ''));
+        try { localStorage.removeItem('contabilidad.reporteInsumosFarmacia.tableFilters.v1'); } catch { /* Optional storage. */ }
+        form.requestSubmit();
+    });
+})();

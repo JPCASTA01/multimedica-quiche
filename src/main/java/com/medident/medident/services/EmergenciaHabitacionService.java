@@ -217,6 +217,7 @@ public class EmergenciaHabitacionService {
         it.setCantidad(qty);
         it.setOrigen(origenNormalizado);
         it.setFechaAgregado(LocalDateTime.now());
+        it.setUsuarioRegistro(UsuarioRegistroActual.nombre());
 
         switch (origenNormalizado) {
             case ORIGEN_ENFERMERIA -> {
@@ -889,6 +890,7 @@ public class EmergenciaHabitacionService {
             existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + qty);
         } else {
             EmHabitacion.CargoExtra extra = new EmHabitacion.CargoExtra();
+            extra.setUsuarioRegistro(UsuarioRegistroActual.nombre());
             extra.setId(cargoExtraSeq.getAndIncrement());
             extra.setTipo(tipo);
             extra.setNombre(trimOrNull(nombre));
@@ -1042,6 +1044,7 @@ public class EmergenciaHabitacionService {
         List<EmGastoFarmaciaItem> out = new ArrayList<>();
         for (Map<String, Object> row : filasHistoricas(json)) {
             EmGastoFarmaciaItem i = new EmGastoFarmaciaItem();
+            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro"));
             i.setId(itemSeq.getAndIncrement()); i.setMedicamentoId(longHistorico(row, "medicamentoId"));
             i.setNombre(textoHistorico(row, "nombre")); i.setPresentacion(textoHistorico(row, "presentacion"));
             i.setOrigen(textoHistorico(row, "origen")); i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario"));
@@ -1070,7 +1073,8 @@ public class EmergenciaHabitacionService {
 
     private void agregarCargosEmergencia(List<EmHabitacion.CargoExtra> out, String json, EmHabitacion.TipoCargoExtra tipo) {
         for (Map<String, Object> row : filasHistoricas(json)) {
-            EmHabitacion.CargoExtra i = new EmHabitacion.CargoExtra(); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
+            EmHabitacion.CargoExtra i = new EmHabitacion.CargoExtra();
+            i.setUsuarioRegistro(textoHistorico(row, "usuarioRegistro")); i.setId(cargoExtraSeq.getAndIncrement()); i.setTipo(tipo);
             i.setNombre(textoHistorico(row, "nombre")); i.setDescripcion(textoHistorico(row, "presentacion", "descripcion"));
             i.setPrecioUnitario(decimalHistorico(row, "precioUnitario", "precio", "costoUnitario")); i.setCantidad(enteroHistorico(row, "cantidad")); out.add(i);
         }
@@ -1149,6 +1153,7 @@ public class EmergenciaHabitacionService {
         for (EmGastoFarmaciaItem x : safeList(in)) {
             if (x == null) continue;
             EmGastoFarmaciaItem c = new EmGastoFarmaciaItem();
+            c.setUsuarioRegistro(x.getUsuarioRegistro());
             c.setId(x.getId());
             c.setMedicamentoId(x.getMedicamentoId());
             c.setNombre(x.getNombre());
@@ -1184,6 +1189,7 @@ public class EmergenciaHabitacionService {
         for (EmHabitacion.CargoExtra x : safeList(in)) {
             if (x == null) continue;
             EmHabitacion.CargoExtra c = new EmHabitacion.CargoExtra();
+            c.setUsuarioRegistro(x.getUsuarioRegistro());
             c.setId(x.getId());
             c.setTipo(x.getTipo());
             c.setNombre(x.getNombre());

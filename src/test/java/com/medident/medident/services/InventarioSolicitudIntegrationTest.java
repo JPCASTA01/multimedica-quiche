@@ -58,6 +58,104 @@ class InventarioSolicitudIntegrationTest {
     }
     int stock() { return medicamentos.findById(medicamento).orElseThrow().getStockActual(); }
 
+    Long devolverLibre(String scope, int cantidad, String key) {
+        return service.crear(admin, scope, null, "Encargada", List.of(medicamento), List.of(cantidad), key, Tipo.DEVOLUCION);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void devolucionIndependienteUsaStockHijoYConservaHistorial(String scope) {
+        Long r = aceptar(scope, 10);
+        var catalogo = service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION);
+        assertThat(catalogo).hasSize(1);
+        assertThat(catalogo.getFirst().id()).isEqualTo(medicamento);
+        assertThat(catalogo.getFirst().stockActual()).isEqualTo(10);
+        assertThat(service.catalogo(admin, scope, "Medicamento").getFirst().stockActual()).isEqualTo(90);
+        assertThatThrownBy(() -> devolverLibre(scope, 11, UUID.randomUUID().toString())).isInstanceOf(IllegalArgumentException.class);
+        String key = UUID.randomUUID().toString();
+        Long id = devolverLibre(scope, 8, key);
+        assertThat(devolverLibre(scope, 8, key)).isEqualTo(id);
+        assertThat(stock()).isEqualTo(90);
+        assertThat(service.detalle(admin, scope, id).requerimientoId()).isNull();
+        assertThat(service.listar(admin, "general", 1).getContent()).extracting(InventarioSolicitudService.Detalle::id).contains(id);
+        service.aprobar(admin, id, List.of(medicamento), List.of(6));
+        assertThat(stock()).isEqualTo(96);
+        assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION).getFirst().stockActual()).isEqualTo(4);
+        assertThat(devolverLibre(scope, 8, key)).isEqualTo(id);
+        assertThatThrownBy(() -> service.aprobar(admin, id, List.of(medicamento), List.of(6))).hasMessageContaining("respondida");
+        assertThat(service.recibido(admin, scope, r).puedeRetornar()).isTrue();
+        for (String vista : List.of(scope, "general")) {
+            var fila = historial.listar(admin, vista, 1).getContent().stream().filter(f -> Objects.equals(f.solicitudId(), id)).findFirst().orElseThrow();
+            assertThat(fila.requerimiento()).isFalse(); assertThat(fila.devoluciones()).isFalse();
+            assertThat(fila.requerimientoNumero()).isNull(); assertThat(fila.estado()).isEqualTo("APROBADA");
+        }
+        Long rechazo = devolverLibre(scope, 2, UUID.randomUUID().toString());
+        service.rechazar(admin, rechazo, "Revisar existencias");
+        assertThat(stock()).isEqualTo(96);
+        assertThat(service.detalle(admin, scope, rechazo).estado()).isEqualTo(Estado.RECHAZADA);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void devolucionesPendientesNoReservanYRevalidanStock(String scope) throws Exception {
+        aceptar(scope, 10);
+        Long a = devolverLibre(scope, 8, UUID.randomUUID().toString());
+        Long b = devolverLibre(scope, 8, UUID.randomUUID().toString());
+        service.aprobar(admin, a, List.of(medicamento), List.of(8));
+        assertThatThrownBy(() -> service.aprobar(admin, b, List.of(medicamento), List.of(8))).hasMessageContaining("Stock insuficiente");
+        assertThat(service.detalle(admin, scope, b).estado()).isEqualTo(Estado.PENDIENTE);
+        assertThat(stock()).isEqualTo(98);
+        assertThat(carrera(() -> service.aprobar(admin, b, List.of(medicamento), List.of(2)))).containsExactlyInAnyOrder(true, false);
+        assertThat(stock()).isEqualTo(100);
+    }
+
+    @Test void devolucionLibreValidaPermisosClinicaYOrigen() {
+        aceptar("carrito-rojo", 10);
+        var sinPermiso = usuario("enfermera", "ENFERMERA", Set.of(ModuloSistema.INV_ENFERMERIA));
+        assertThatThrownBy(() -> service.catalogo(sinPermiso, "carrito-rojo", "Medicamento", Tipo.DEVOLUCION)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> devolverLibre("enfermeria", 1, UUID.randomUUID().toString())).isInstanceOf(IllegalArgumentException.class);
+        Long id = devolverLibre("carrito-rojo", 2, UUID.randomUUID().toString());
+        assertThatThrownBy(() -> service.aprobar(sinPermiso, id, List.of(medicamento), List.of(2))).isInstanceOf(AccessDeniedException.class);
+        var otro = usuario("otro", "ADMIN", Set.of());
+        otro.setClinica(clinicas.saveAndFlush(new Clinica("Otra clínica", "", "")));
+        assertThat(service.catalogo(otro, "carrito-rojo", "Medicamento", Tipo.DEVOLUCION)).isEmpty();
+        assertThatThrownBy(() -> service.crear(otro, "carrito-rojo", null, "Persona", List.of(medicamento), List.of(1), UUID.randomUUID().toString(), Tipo.DEVOLUCION)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.detalle(admin, "enfermeria", id)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void devolucionesLibresConcurrentesNoDuplicanNiSobregiranStock(String scope) throws Exception {
+        aceptar(scope, 10);
+        String key = UUID.randomUUID().toString();
+        assertThat(carrera(() -> devolverLibre(scope, 8, key))).contains(true);
+        Long primera = solicitudes.findByIdempotencyKey(key).orElseThrow().getId();
+        assertThat(historial.listar(admin, scope, 1).getTotalElements()).isEqualTo(2);
+        Long segunda = devolverLibre(scope, 8, UUID.randomUUID().toString());
+        var ids = List.of(primera, segunda);
+        var indice = new java.util.concurrent.atomic.AtomicInteger();
+        assertThat(carrera(() -> service.aprobar(admin, ids.get(indice.getAndIncrement()), List.of(medicamento), List.of(8))))
+                .containsExactlyInAnyOrder(true, false);
+        assertThat(stock()).isEqualTo(98);
+        assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION).getFirst().stockActual()).isEqualTo(2);
+    }
+
+    @Test void devolucionLibreMultilineaFallaSinMoverNingunArticulo() {
+        aceptar("carrito-rojo", 10);
+        var m = new Medicamento(); m.setClinica(clinica); m.setNombre("Segundo medicamento");
+        m.setTipoFarmacia(TipoFarmacia.INTERNA); m.setStockActual(30); m.setStockMinimo(0);
+        Long segundo = medicamentos.saveAndFlush(m).getId();
+        Long envio = service.crear(admin, "carrito-rojo", null, "Persona", List.of(segundo), List.of(5), UUID.randomUUID().toString());
+        service.aprobar(admin, envio, List.of(segundo), List.of(5));
+        Long id = service.crear(admin, "carrito-rojo", null, "Persona", List.of(medicamento, segundo), List.of(3, 5), UUID.randomUUID().toString(), Tipo.DEVOLUCION);
+        var hijo = hijos.findByParentMedicamento_IdAndClinica_IdAndTipo(segundo, clinica.getId(), TipoInventarioFisicoHijo.CARRITO_ROJO).orElseThrow();
+        hijo.setStockActual(1); hijos.saveAndFlush(hijo);
+        assertThatThrownBy(() -> service.aprobar(admin, id, List.of(medicamento, segundo), List.of(3, 5))).hasMessageContaining("Stock insuficiente");
+        assertThat(stock()).isEqualTo(90);
+        assertThat(medicamentos.findById(segundo).orElseThrow().getStockActual()).isEqualTo(25);
+        assertThat(service.detalle(admin, "general", id).estado()).isEqualTo(Estado.PENDIENTE);
+        service.aprobar(admin, id, List.of(medicamento), List.of(3));
+        assertThat(stock()).isEqualTo(93);
+        assertThat(service.detalle(admin, "general", id).items()).anyMatch(i -> i.medicamentoId().equals(segundo) && i.aprobada() == 0);
+    }
+
     @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
     void cicloCompletoConDevolucionUnicaYRequerimientoIntegrado(String scope) {
         Long id = solicitar(scope, 10);

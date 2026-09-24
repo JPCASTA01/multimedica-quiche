@@ -149,6 +149,7 @@ public class GmHabitacionService {
         for (CmGastoFarmaciaItem src : cm.getGastosFarmacia()) {
             if (src == null) continue;
             EmGastoFarmaciaItem dst = new EmGastoFarmaciaItem();
+            dst.setUsuarioRegistro(src.getUsuarioRegistro());
             dst.setMedicamentoId(src.getMedicamentoId());
             dst.setNombre(src.getNombre());
             dst.setPresentacion(src.getPresentacion());
@@ -178,6 +179,7 @@ public class GmHabitacionService {
         for (CmHabitacion.CargoExtra src : cm.getCargosExtras()) {
             if (src == null) continue;
             EmHabitacion.CargoExtra dst = new EmHabitacion.CargoExtra();
+            dst.setUsuarioRegistro(src.getUsuarioRegistro());
             dst.setTipo(src.getTipo() == CmHabitacion.TipoCargoExtra.LABORATORIO
                     ? EmHabitacion.TipoCargoExtra.LABORATORIO
                     : EmHabitacion.TipoCargoExtra.INSUMO);
@@ -229,6 +231,7 @@ public class GmHabitacionService {
                 if (src == null) continue;
 
                 GmGastoFarmaciaItem dst = new GmGastoFarmaciaItem();
+                dst.setUsuarioRegistro(src.getUsuarioRegistro());
                 dst.setId(farmaciaItemSeq.getAndIncrement());
                 dst.setMedicamentoId(src.getMedicamentoId());
                 dst.setNombre(src.getNombre());
@@ -264,6 +267,7 @@ public class GmHabitacionService {
                 if (src == null) continue;
 
                 GmHabitacion.CargoExtra extra = new GmHabitacion.CargoExtra();
+                extra.setUsuarioRegistro(src.getUsuarioRegistro());
                 extra.setId(cargoExtraSeq.getAndIncrement());
                 extra.setTipo(src.getTipo() == EmHabitacion.TipoCargoExtra.LABORATORIO
                         ? GmHabitacion.TipoCargoExtra.LABORATORIO
@@ -283,7 +287,7 @@ public class GmHabitacionService {
                 if (src.getCantidad() == null || src.getCantidad() <= 0) continue;
 
                 GmHabitacion.CargoExtra extra = new GmHabitacion.CargoExtra();
-                extra.setId(cargoExtraSeq.getAndIncrement());
+                    extra.setId(cargoExtraSeq.getAndIncrement());
                 extra.setTipo(src.isLaboratorio()
                         ? GmHabitacion.TipoCargoExtra.LABORATORIO
                         : GmHabitacion.TipoCargoExtra.INSUMO);
@@ -871,6 +875,7 @@ public class GmHabitacionService {
             existente.setCantidad((existente.getCantidad() == null ? 0 : existente.getCantidad()) + cantidad);
         } else {
             GmHabitacion.CargoExtra extra = new GmHabitacion.CargoExtra();
+            extra.setUsuarioRegistro(UsuarioRegistroActual.nombre());
             extra.setId(cargoExtraSeq.getAndIncrement());
             extra.setTipo(tipo);
             extra.setNombre(trimOrNull(nombre));
@@ -1010,6 +1015,7 @@ public class GmHabitacionService {
         item.setCantidad(cantidad);
         item.setOrigen(origenNormalizado);
         item.setFechaAgregado(java.time.LocalDateTime.now());
+        item.setUsuarioRegistro(UsuarioRegistroActual.nombre());
 
         switch (origenNormalizado) {
             case ORIGEN_ENFERMERIA -> {
@@ -1607,6 +1613,7 @@ public class GmHabitacionService {
             GmGastoFarmaciaItem item = new GmGastoFarmaciaItem();
             item.setId(farmaciaItemSeq.getAndIncrement());
             item.setMedicamentoId(firstLong(row, "medicamentoId", "itemId", "productoId"));
+            item.setUsuarioRegistro(firstText(row, "usuarioRegistro"));
             item.setNombre(firstText(row, "nombre", "item", "medicamento", "producto", "descripcion"));
             item.setPresentacion(firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
             item.setOrigen(normalizarOrigen(firstText(row, "origen", "source", "tipoOrigen"), ORIGEN_INTERNA));
@@ -1650,6 +1657,7 @@ public class GmHabitacionService {
             GmHabitacion.CargoExtra cargo = new GmHabitacion.CargoExtra();
             cargo.setId(cargoExtraSeq.getAndIncrement());
             cargo.setTipo(tipo);
+            cargo.setUsuarioRegistro(firstText(row, "usuarioRegistro"));
             cargo.setNombre(firstText(row, "nombre", "item", "insumo", "laboratorio", "descripcion"));
             cargo.setDescripcion(firstText(row, "presentacion", "detalle", "descripcion", "tipo"));
             cargo.setPrecioUnitario(firstBigDecimal(row, "precioUnitario", "precio", "pu", "costoUnitario", "valorUnitario"));
@@ -1804,6 +1812,7 @@ public class GmHabitacionService {
         for (GmGastoFarmaciaItem item : items) {
             if (item == null) continue;
             GmGastoFarmaciaItem copy = new GmGastoFarmaciaItem();
+            copy.setUsuarioRegistro(item.getUsuarioRegistro());
             copy.setId(item.getId());
             copy.setMedicamentoId(item.getMedicamentoId());
             copy.setNombre(item.getNombre());
@@ -1843,6 +1852,7 @@ public class GmHabitacionService {
         for (GmHabitacion.CargoExtra cargo : cargos) {
             if (cargo == null) continue;
             GmHabitacion.CargoExtra copy = new GmHabitacion.CargoExtra();
+            copy.setUsuarioRegistro(cargo.getUsuarioRegistro());
             copy.setId(cargo.getId());
             copy.setTipo(cargo.getTipo());
             copy.setNombre(cargo.getNombre());

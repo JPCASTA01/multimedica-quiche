@@ -37,6 +37,19 @@ class InventarioSolicitudMigrationTest {
             migration.execute(db);
             assertThat(jdbc.queryForObject("SELECT oculta_en_hijo FROM inventario_solicitud WHERE id=1", Boolean.class)).isTrue();
             assertThat(jdbc.queryForObject("SELECT motivo FROM inventario_solicitud WHERE id=1", String.class)).isEqualTo("Conservar motivo");
+            jdbc.execute("ALTER TABLE inventario_solicitud ADD CONSTRAINT legacy_return_check CHECK (tipo <> 'DEVOLUCION' OR requerimiento_id IS NOT NULL)");
+            var upgrade = new InventarioSolicitudMigration(db);
+            upgrade.run(null);
+            upgrade.run(null);
+            jdbc.update("""
+                INSERT INTO inventario_solicitud
+                  (id,clinica_id,destino,tipo,estado,solicitante,persona_recibe,idempotency_key,fecha)
+                VALUES (2,1,'ENFERMERIA','DEVOLUCION','PENDIENTE','usuario','Persona','nueva',CURRENT_TIMESTAMP)
+                """);
+            assertThat(jdbc.queryForObject("SELECT requerimiento_id FROM inventario_solicitud WHERE id=2", Long.class)).isNull();
+            assertThat(jdbc.queryForObject("SELECT motivo FROM inventario_solicitud WHERE id=1", String.class)).isEqualTo("Conservar motivo");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("UPDATE inventario_solicitud SET tipo='INVALIDO' WHERE id=2"))
+                    .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
         } finally { db.shutdown(); }
     }
 }

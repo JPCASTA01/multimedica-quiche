@@ -18,12 +18,18 @@ public class InventarioSolicitudService {
     private final MedicamentoRepository medicamentos;
     private final InventarioRequerimientoService envios;
     private final InventarioPadreHijoService movimientos;
+    private final InventarioEnfermeriaItemRepository enfermeria;
+    private final InventarioSalaOperacionesRepository sala;
+    private final InventarioFisicoHijoItemRepository hijos;
 
     public InventarioSolicitudService(InventarioSolicitudRepository solicitudes,
             InventarioRequerimientoRepository requerimientos, MedicamentoRepository medicamentos,
-            InventarioRequerimientoService envios, InventarioPadreHijoService movimientos) {
+            InventarioRequerimientoService envios, InventarioPadreHijoService movimientos,
+            InventarioEnfermeriaItemRepository enfermeria, InventarioSalaOperacionesRepository sala,
+            InventarioFisicoHijoItemRepository hijos) {
         this.solicitudes = solicitudes; this.requerimientos = requerimientos;
         this.medicamentos = medicamentos; this.envios = envios; this.movimientos = movimientos;
+        this.enfermeria = enfermeria; this.sala = sala; this.hijos = hijos;
     }
 
     public record Linea(Long medicamentoId, String nombre, String presentacion, int solicitada, Integer aprobada) {}
@@ -64,8 +70,30 @@ public class InventarioSolicitudService {
     public Detalle detalle(Usuario u, String scope, Long id) { return dto(buscar(u, scope, id), true); }
 
     public List<Opcion> catalogo(Usuario u, String scope, String q) {
-        Long clinica = InventarioSolicitudAccess.validar(u, InventarioSolicitudAccess.destino(scope));
+        return catalogo(u, scope, q, Tipo.NUEVO_REQUERIMIENTO);
+    }
+
+    public List<Opcion> catalogo(Usuario u, String scope, String q, Tipo tipo) {
+        var destino = InventarioSolicitudAccess.destino(scope);
+        Long clinica = InventarioSolicitudAccess.validar(u, destino);
         if (q == null || q.trim().length() < 2) return List.of();
+        if (tipo == Tipo.DEVOLUCION) {
+            if (destino == null) throw new IllegalArgumentException("Selecciona un inventario solicitante.");
+            String texto = q.trim().substring(0, Math.min(q.trim().length(), 100));
+            var pagina = PageRequest.of(0, 20);
+            return switch (destino) {
+                case ENFERMERIA -> enfermeria.buscarDisponiblesParaCuenta(clinica, texto, pagina).stream()
+                        .filter(i -> i.getParentMedicamentoId() != null)
+                        .map(i -> new Opcion(i.getParentMedicamentoId(), i.getMedicamento().getNombre(),
+                                i.getMedicamento().getPresentacion(), i.getStockEnfermeria())).toList();
+                case SALA_OPERACIONES -> sala.buscarDisponiblesParaCuenta(clinica, texto, pagina).stream()
+                        .map(i -> new Opcion(i.getParentMedicamentoId(), i.getNombre(), i.getPresentacion(), i.getStockActual())).toList();
+                case USO_PACIENTE_INTERNO, CARRITO_ROJO -> hijos.buscarDisponiblesParaCuenta(clinica,
+                        TipoInventarioFisicoHijo.valueOf(destino.name()), texto, pagina).stream()
+                        .map(i -> new Opcion(i.getParentMedicamento().getId(), i.getParentMedicamento().getNombre(),
+                                i.getParentMedicamento().getPresentacion(), i.getStockActual())).toList();
+            };
+        }
         return medicamentos.buscarEnInventario(clinica, TipoFarmacia.INTERNA, q.trim().substring(0, Math.min(q.trim().length(), 100)),
                 PageRequest.of(0, 20)).stream().filter(Medicamento::isActivo)
                 .map(m -> new Opcion(m.getId(), m.getNombre(), m.getPresentacion(), m.getStockActual())).toList();
@@ -126,6 +154,11 @@ public class InventarioSolicitudService {
 
     @Transactional
     public Long crear(Usuario u, String scope, Long numero, String persona, List<Long> ids, List<Integer> cantidades, String key) {
+        return crear(u, scope, numero, persona, ids, cantidades, key, null);
+    }
+
+    @Transactional
+    public Long crear(Usuario u, String scope, Long numero, String persona, List<Long> ids, List<Integer> cantidades, String key, Tipo tipoSolicitado) {
         var destino = InventarioSolicitudAccess.destino(scope);
         Long clinica = InventarioSolicitudAccess.validar(u, destino);
         if (destino == null) throw new IllegalArgumentException("Selecciona un inventario solicitante.");
@@ -133,7 +166,9 @@ public class InventarioSolicitudService {
         String llave;
         try { llave = UUID.fromString(key).toString(); }
         catch (RuntimeException ex) { throw new IllegalArgumentException("Identificador de envío inválido. Abre el formulario nuevamente."); }
-        Tipo tipo = numero == null ? Tipo.NUEVO_REQUERIMIENTO : Tipo.DEVOLUCION;
+        Tipo tipo = tipoSolicitado == null ? (numero == null ? Tipo.NUEVO_REQUERIMIENTO : Tipo.DEVOLUCION) : tipoSolicitado;
+        if (numero != null && tipo != Tipo.DEVOLUCION)
+            throw new IllegalArgumentException("El requerimiento asociado solo corresponde a una devolución.");
         var previa = solicitudes.findByIdempotencyKey(llave);
         if (previa.isPresent()) {
             var s = previa.get();
@@ -155,6 +190,13 @@ public class InventarioSolicitudService {
         }
         if (persona == null || persona.isBlank() || persona.trim().length() > 180)
             throw new IllegalArgumentException("Indica la persona encargada (máximo 180 caracteres).");
+        if (tipo == Tipo.DEVOLUCION && numero == null) {
+            // Match approval's lock order: all parents sorted by ID, then child stock.
+            for (Long id : lineas.keySet()) medicamentos.findForUpdateByIdAndClinicaId(id, clinica)
+                    .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));
+            for (var e : lineas.entrySet())
+                movimientos.validarDevolucionDesdeDestino(clinica, e.getKey(), e.getValue(), destino);
+        }
         var s = new InventarioSolicitud();
         s.setClinicaId(clinica); s.setDestino(destino); s.setTipo(tipo); s.setEstado(Estado.PENDIENTE);
         s.setSolicitante(u.getUsername()); s.setPersonaRecibe(persona.trim()); s.setFecha(LocalDateTime.now());
@@ -175,7 +217,8 @@ public class InventarioSolicitudService {
     private InventarioSolicitud bloquearResolucion(Usuario u, Long id) {
         Long clinica = InventarioSolicitudAccess.validar(u, null);
         var snapshot = solicitudes.referencia(id, clinica).orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada."));
-        if (snapshot.getTipo() == Tipo.DEVOLUCION) recibido(u, "general", snapshot.getRequerimientoId(), true);
+        if (snapshot.getTipo() == Tipo.DEVOLUCION && snapshot.getRequerimientoId() != null)
+            recibido(u, "general", snapshot.getRequerimientoId(), true);
         return solicitudes.bloquear(id, clinica).orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada."));
     }
 
@@ -193,11 +236,13 @@ public class InventarioSolicitudService {
                     UUID.nameUUIDFromBytes(("solicitud:" + s.getId()).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), u);
             s.setRequerimientoId(r.getId());
         } else {
-            var r = recibido(u, "general", s.getRequerimientoId(), true);
-            if (solicitudes.existsByClinicaIdAndRequerimientoIdAndTipoAndEstadoIn(
-                    s.getClinicaId(), r.getId(), Tipo.DEVOLUCION, List.of(Estado.APROBADA)))
-                throw new IllegalArgumentException("Este requerimiento ya tiene una devolución aprobada. Solo puedes rechazar esta solicitud.");
-            validarSaldo(r, lineas, s.getId());
+            if (s.getRequerimientoId() != null) {
+                var r = recibido(u, "general", s.getRequerimientoId(), true);
+                if (solicitudes.existsByClinicaIdAndRequerimientoIdAndTipoAndEstadoIn(
+                        s.getClinicaId(), r.getId(), Tipo.DEVOLUCION, List.of(Estado.APROBADA)))
+                    throw new IllegalArgumentException("Este requerimiento ya tiene una devolución aprobada. Solo puedes rechazar esta solicitud.");
+                validarSaldo(r, lineas, s.getId());
+            }
             for (var e : lineas.entrySet()) {
                 var m = medicamentos.findForUpdateByIdAndClinicaId(e.getKey(), s.getClinicaId())
                         .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));

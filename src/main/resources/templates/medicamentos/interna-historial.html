@@ -23,6 +23,7 @@
                 <a class="btn btn-back-custom" th:href="${scope == 'general' ? '/medicamentos/interna' : (scope == 'enfermeria' ? '/medicamentos/enfermeria' : '/inventario/' + scope)}">Volver a inventario</a>
                 <a th:if="${scope == 'general'}" class="btn sol-requests" th:href="@{/solicitudes-inventario/general}">Solicitudes</a>
                 <button th:if="${scope != 'general'}" class="btn sol-accept" type="button" onclick="SolInv.nueva()">Nuevo Requerimiento</button>
+                <button th:if="${scope != 'general'}" class="btn" style="background:#A66B00;color:white" type="button" onclick="SolInv.nueva('DEVOLUCION')">Nueva Devolución</button>
             </div>
         </div>
 
@@ -71,7 +72,12 @@
                             Enoxaparina 40mg
                         </span>
                         <small th:if="${item.solicitudId != null and item.requerimiento}" th:text="${'Solicitud #S-' + item.solicitudId}"></small>
-                        <small th:if="${item.tipoSolicitud == 'DEVOLUCION'}" th:text="${'Devolución · Requerimiento #' + item.requerimientoNumero}"></small>
+                        <div class="sol-history-type" th:if="${item.requerimiento or item.tipoSolicitud != null}">
+                            <span th:class="${item.tipoSolicitud == 'DEVOLUCION' ? 'sol-type sol-type-devolucion' : 'sol-type sol-type-requerimiento'}"
+                                  th:text="${item.tipoSolicitud == 'DEVOLUCION' ? 'Devolución' : 'Nuevo Requerimiento'}"
+                                  th:title="${item.tipoSolicitud == 'DEVOLUCION' ? (item.requerimientoNumero == null ? 'Devolución a Farmacia General' : 'Devolución · Requerimiento #' + item.requerimientoNumero) : null}"></span>
+                        </div>
+                        <small th:if="${item.tipoSolicitud == 'DEVOLUCION' and item.requerimientoNumero != null}" th:text="${'Requerimiento #' + item.requerimientoNumero}"></small>
                     </td>
                     <td class="col-sep">|</td>
                     <td class="col-presentation" data-label="Estado / Presentación">
@@ -135,6 +141,7 @@
     <div th:replace="~{layout/ui :: miniPager(${scope == 'general' ? '/medicamentos/interna/historial' : '/solicitudes-inventario/' + scope + '/historial'}, ${historialPage.number + 1}, ${historialPage.totalPages}, 25, '')}"></div>
     <th:block th:replace="~{inventario-solicitudes/fragmentos :: modal(${scope})}"></th:block>
     <script th:if="${abrirNueva == true}">SolInv.nueva();</script>
+    <script th:if="${abrirDevolucion == true}">SolInv.nueva('DEVOLUCION');</script>
 
     <div class="history-modal" id="historyRequestModal" aria-hidden="true">
         <div class="history-backdrop" onclick="HistorialInv.closeRequest()"></div>

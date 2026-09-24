@@ -1,6 +1,7 @@
 package com.medident.medident.controllers;
 
 import com.medident.medident.model.Usuario;
+import com.medident.medident.model.InventarioSolicitud.Tipo;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.*;
 import org.springframework.stereotype.Controller;
@@ -28,10 +29,11 @@ public class InventarioSolicitudController {
     }
     @GetMapping
     public String lista(@PathVariable String scope, @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "false") boolean nuevo, @AuthenticationPrincipal UserDetails details, Model model) {
+            @RequestParam(defaultValue = "false") boolean nuevo,
+            @RequestParam(defaultValue = "false") boolean devolucion, @AuthenticationPrincipal UserDetails details, Model model) {
         if (!"general".equals(scope)) {
             InventarioSolicitudAccess.validar(usuario(details), InventarioSolicitudAccess.destino(scope));
-            return "redirect:/solicitudes-inventario/" + scope + "/historial?page=" + Math.max(1, page) + (nuevo ? "&nuevo=true" : "");
+            return "redirect:/solicitudes-inventario/" + scope + "/historial?page=" + Math.max(1, page) + (nuevo ? "&nuevo=true" : "") + (devolucion ? "&devolucion=true" : "");
         }
         var datos = service.listar(usuario(details), scope, page);
         model.addAttribute("solicitudes", datos);
@@ -42,12 +44,14 @@ public class InventarioSolicitudController {
     @GetMapping("/historial")
     public String historial(@PathVariable String scope, @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "false") boolean nuevo,
+            @RequestParam(defaultValue = "false") boolean devolucion,
             @AuthenticationPrincipal UserDetails details, Model model) {
         if ("general".equals(scope)) return "redirect:/medicamentos/interna/historial?page=" + Math.max(1, page);
         var datos = historial.listar(usuario(details), scope, page);
         model.addAttribute("historialEnvios", datos.getContent()); model.addAttribute("historialPage", datos);
         model.addAttribute("scope", scope); model.addAttribute("esAdmin", false);
-        model.addAttribute("abrirNueva", nuevo);
+        model.addAttribute("abrirNueva", nuevo && !devolucion);
+        model.addAttribute("abrirDevolucion", devolucion);
         model.addAttribute("nombreInventario", InventarioSolicitudAccess.nombre(scope));
         return "medicamentos/interna-historial";
     }
@@ -56,8 +60,8 @@ public class InventarioSolicitudController {
         return service.detalle(usuario(u), scope, id);
     }
     @GetMapping("/catalogo") @ResponseBody
-    public List<InventarioSolicitudService.Opcion> catalogo(@PathVariable String scope, @RequestParam String q, @AuthenticationPrincipal UserDetails u) {
-        return service.catalogo(usuario(u), scope, q);
+    public List<InventarioSolicitudService.Opcion> catalogo(@PathVariable String scope, @RequestParam String q, @RequestParam(defaultValue = "NUEVO_REQUERIMIENTO") Tipo tipo, @AuthenticationPrincipal UserDetails u) {
+        return service.catalogo(usuario(u), scope, q, tipo);
     }
     @GetMapping("/requerimientos/{id}") @ResponseBody
     public InventarioSolicitudService.Recibido recibido(@PathVariable String scope, @PathVariable Long id, @AuthenticationPrincipal UserDetails u) {
@@ -69,9 +73,9 @@ public class InventarioSolicitudController {
     }
     @PostMapping @ResponseBody
     public Map<String, Object> crear(@PathVariable String scope, @RequestParam(required = false) Long requerimientoId,
-            @RequestParam(defaultValue = "") String personaRecibe, @RequestParam List<Long> medicamentoIds,
+            @RequestParam(required = false) Tipo tipo, @RequestParam(defaultValue = "") String personaRecibe, @RequestParam List<Long> medicamentoIds,
             @RequestParam List<Integer> cantidades, @RequestParam String idempotencyKey, @AuthenticationPrincipal UserDetails u) {
-        return Map.of("id", service.crear(usuario(u), scope, requerimientoId, personaRecibe, medicamentoIds, cantidades, idempotencyKey));
+        return Map.of("id", service.crear(usuario(u), scope, requerimientoId, personaRecibe, medicamentoIds, cantidades, idempotencyKey, tipo));
     }
     @PostMapping("/{id}/aprobar") @ResponseBody
     public Map<String, Boolean> aprobar(@PathVariable String scope, @PathVariable Long id,
