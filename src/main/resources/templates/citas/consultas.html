@@ -4,7 +4,8 @@
         'Consultas - Multimedica Quiche',
         'Consultas',
         ${activeKey},
-        ~{::content}
+        ~{::content},
+        ~{::pageStyles}
       )}">
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/citas/consultas.css(v=${@publicAssets.version})}">

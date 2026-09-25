@@ -216,6 +216,8 @@ public class GmHabitacionService {
         }
 
         gm.setPacienteNombre(trimOrNull(em.getPacienteNombre()));
+        gm.setPacienteNombres(em.getPacienteNombres());
+        gm.setPacienteApellidos(em.getPacienteApellidos());
         gm.setPacienteEdad(em.getPacienteEdad());
         gm.setPacienteEdadMeses(em.getPacienteEdadMeses());
         gm.setPacienteDpi(trimOrNull(em.getPacienteDpi()));
@@ -223,6 +225,9 @@ public class GmHabitacionService {
         gm.setPacienteCorreo(trimOrNull(em.getPacienteCorreo()));
         gm.setTituloProcedimiento(trimOrNull(em.getDiagnostico()));
         gm.setPlanTratamiento(trimOrNull(em.getPlanTratamiento()));
+        gm.setDoctorAsignado(em.getDoctorAsignado());
+        gm.setNotaImportante(em.getNotaImportante());
+        gm.setNotaImportanteFecha(em.getNotaImportanteFecha());
         gm.setFechaHoraIngreso(em.getFechaHoraIngreso());
         gm.setFechaHoraEgreso(em.getFechaHoraEgreso());
 
@@ -442,8 +447,14 @@ public class GmHabitacionService {
             if (h == null) continue;
             if (h.getEstado() == GmHabitacion.Estado.DISPONIBLE) out.add(h);
         }
-        out.sort(Comparator.comparing(GmHabitacion::getId));
+        out.sort(Comparator.comparing(GmHabitacion::getNumeroHabitacion,
+                        Comparator.nullsLast(Integer::compareTo))
+                .thenComparing(GmHabitacion::getId));
         return out;
+    }
+
+    void restaurarEnMemoriaTrasEncamamiento(GmHabitacion snapshot) {
+        db.put(snapshot.getId(), snapshot);
     }
 
     public void crear(String aliasHabitacion) {

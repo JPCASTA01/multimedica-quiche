@@ -19,6 +19,26 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TemplateAssetRenderingTest {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"citas/consultas", "cirugias/index"})
+    void topbarClinicalPagesRenderWithTheirStyles(String name) throws Exception {
+        try (var fixture = new Fixture()) {
+            fixture.context.setVariable("rows", List.of());
+            fixture.context.setVariable("consultas", List.of());
+            fixture.context.setVariable("currentPage", 1);
+            fixture.context.setVariable("totalPages", 1);
+            fixture.context.setVariable("pageSize", 25);
+            fixture.context.setVariable("total", 0);
+            for (boolean admin : List.of(false, true)) {
+                fixture.context.setVariable("esAdmin", admin);
+                String html = fixture.engine.process(name, fixture.context);
+                assertThat(html).contains("</html>", "href=\"/citas/consultas\"", "href=\"/cirugias\"");
+                assertThat(html.substring(0, html.indexOf("</head>")))
+                        .contains("/css/pages/" + name + ".css?v=" + PublicAssetCacheHeaders.VERSION);
+            }
+        }
+    }
+
     @org.junit.jupiter.api.TestFactory
     List<org.junit.jupiter.api.DynamicTest> accountingAndCertificatePagesRenderCompletely() throws Exception {
         var tests = new ArrayList<org.junit.jupiter.api.DynamicTest>();

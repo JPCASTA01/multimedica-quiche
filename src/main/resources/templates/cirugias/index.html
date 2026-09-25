@@ -4,7 +4,8 @@
         'Cirugías - Multimedica Quiche',
         'Cirugías',
         ${activeKey},
-        ~{::content}
+        ~{::content},
+        ~{::pageStyles}
       )}">
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/cirugias/index.css(v=${@publicAssets.version})}">

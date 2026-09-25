@@ -68,6 +68,7 @@ class HabitacionesDeduplicacionHelperTest {
     void emergenciaEncuentraFarmaciaDuplicadaPorOrigenEItem() throws Exception {
         EmergenciaHabitacionesController controller = new EmergenciaHabitacionesController(
                 mock(EmergenciaHabitacionService.class),
+                mock(com.medident.medident.services.EmergenciaEncamamientoService.class),
                 mock(MedicamentoRepository.class),
                 mock(InsumoRepository.class),
                 mock(LaboratorioRepository.class),

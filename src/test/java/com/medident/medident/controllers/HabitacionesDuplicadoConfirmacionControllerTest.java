@@ -99,6 +99,7 @@ class HabitacionesDuplicadoConfirmacionControllerTest {
 
         EmergenciaHabitacionesController controller = new EmergenciaHabitacionesController(
                 habitacionService,
+                mock(com.medident.medident.services.EmergenciaEncamamientoService.class),
                 mock(MedicamentoRepository.class),
                 mock(InsumoRepository.class),
                 mock(LaboratorioRepository.class),

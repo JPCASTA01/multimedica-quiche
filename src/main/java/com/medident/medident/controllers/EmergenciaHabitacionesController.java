@@ -31,6 +31,7 @@ import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.AuditTrailService;
 import com.medident.medident.services.AuditoriaHelper;
 import com.medident.medident.services.EmergenciaHabitacionService;
+import com.medident.medident.services.EmergenciaEncamamientoService;
 import com.medident.medident.services.FarmaciaCuentaAccessPolicy;
 import com.medident.medident.services.GmHabitacionService;
 import com.medident.medident.services.GmMovimientoCuentaService;
@@ -67,6 +68,7 @@ import java.util.UUID;
 public class EmergenciaHabitacionesController {
 
     private final EmergenciaHabitacionService habitacionService;
+    private final EmergenciaEncamamientoService encamamientoService;
     private final MedicamentoRepository medicamentoRepository;
     private final InsumoRepository insumoRepository;
     private final GmMovimientoCuentaService movimientoCuentaService;
@@ -90,6 +92,7 @@ public class EmergenciaHabitacionesController {
 
     public EmergenciaHabitacionesController(
             EmergenciaHabitacionService habitacionService,
+            EmergenciaEncamamientoService encamamientoService,
             MedicamentoRepository medicamentoRepository,
             InsumoRepository insumoRepository,
             LaboratorioRepository laboratorioRepository,
@@ -106,6 +109,7 @@ public class EmergenciaHabitacionesController {
             AuditTrailService auditTrailService
     ) {
         this.habitacionService = habitacionService;
+        this.encamamientoService = encamamientoService;
         this.medicamentoRepository = medicamentoRepository;
         this.insumoRepository = insumoRepository;
         this.laboratorioRepository = laboratorioRepository;
@@ -364,10 +368,15 @@ public class EmergenciaHabitacionesController {
             RedirectAttributes ra
     ) {
         try {
-            EmHabitacion em = copyHabitacionEm(habitacionService.getOrThrow(id));
+            List<GastosMedicosHabitacionesController.PagoParcial> pagosGm = getPagosFromSession(session, id)
+                    .stream().map(pago -> objectMapper.convertValue(pago,
+                            GastosMedicosHabitacionesController.PagoParcial.class)).toList();
+            EmHabitacion em = encamamientoService.trasladar(id, gmHabitacionId);
 
-            gmHabitacionService.recibirDesdeEmergencia(gmHabitacionId, em);
-            habitacionService.limpiarDespuesDeEncamamiento(id);
+            session.setAttribute("gm_pagos_" + gmHabitacionId, new ArrayList<>(pagosGm));
+            session.removeAttribute("gm_resumen_" + gmHabitacionId);
+            session.removeAttribute(pagosSessionKey(id));
+            session.removeAttribute(resumenSessionKey(id));
 
             auditTrailService.registrarCambio(
                     "EMERGENCIA",
@@ -376,30 +385,14 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     AuditoriaHelper.labelEmHabitacion(em),
-                    "Se encamÃ³ al paciente hacia Gastos MÃ©dicos.",
+                    "Se trasladó la cuenta completa a Gastos Médicos y se liberó Emergencia sin devolver inventario.",
                     List.of(
-                            auditTrailService.cambioSimple("habitacionDestino", "HabitaciÃ³n destino GM", null, gmHabitacionId, "TRASLADO"),
+                            auditTrailService.cambioSimple("habitacionDestino", "Habitación destino GM", null, gmHabitacionId, "TRASLADO"),
                             auditTrailService.cambioSimple("pacienteNombre", "Paciente trasladado", em.getPacienteNombre(), null, "TRASLADO")
                     )
             );
 
-            session.removeAttribute(pagosSessionKey(id));
-            session.removeAttribute(resumenSessionKey(id));
-            auditTrailService.registrarCambio(
-                    "EMERGENCIA",
-                    "HABITACIONES",
-                    "LIMPIAR_CUENTA",
-                    "EM_HABITACION",
-                    id,
-                    AuditoriaHelper.labelEmHabitacion(em),
-                    "Se limpio la cuenta y se devolvio el inventario en Emergencia.",
-                    auditTrailService.cambiosDeCreacion(
-                            AuditoriaHelper.emPacienteLabels(),
-                            AuditoriaHelper.snapshotEmPaciente(em)
-                    )
-            );
-
-            ra.addFlashAttribute("success", "Paciente encamado en Gastos MÃ©dicos correctamente.");
+            ra.addFlashAttribute("success", "Cuenta trasladada a Gastos Médicos. Emergencia quedó disponible.");
             return "redirect:/emergencia";
 
         } catch (Exception ex) {
@@ -410,7 +403,7 @@ public class EmergenciaHabitacionesController {
                     "EM_HABITACION",
                     id,
                     "Emergencia #" + id,
-                    "Fall? el encamamiento: " + safe(ex.getMessage()),
+                    "Falló el encamamiento: " + safe(ex.getMessage()),
                     null
             );
             ra.addFlashAttribute("error", ex.getMessage());

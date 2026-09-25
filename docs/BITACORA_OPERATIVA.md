@@ -1,5 +1,11 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-25: INDEX deja de forzar administrador y conserva permisos reales para menú/notificaciones; regresión reproducida, cinco pruebas aprobadas y compilación correcta; revisión acotada documentada, gate exhaustivo pendiente. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-25: Corrección local del traslado Emergencia→GM sin devolución de stock, con rollback, conservación de datos/abonos y destinos por correlativo; 23 pruebas aprobadas y reconciliación productiva completada sin mover inventario; pendiente despliegue del usuario y gate de seguridad del código. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-25: Corregido error 500 en Consultas/Cirugías del topbar por argumento de estilos faltante en el layout; regresión reproducida en ambas páginas, 17 pruebas y compilación correctas. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-09-25: Historiales hijos ocultan las flechas por fila y conservan Ver/Nueva Devolución; General mantiene Ver devolución. Doce pruebas y compilación correctas. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-24: Rechazos sin motivo se conservan solo en historial de Farmacia General, sin mover stock; diez pruebas PostgreSQL previas y 50 pruebas adicionales aprobadas, compilación correcta y gate Codex Security pendiente. Detalle en BITACORA_ACTUAL.md.

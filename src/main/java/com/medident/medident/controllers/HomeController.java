@@ -20,7 +20,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 
@@ -65,9 +64,6 @@ public class HomeController {
                 "dashboardSubtitle",
                 "Sistema de gestión para sanatorios y clínicas.\nRevisa cirugías, consultas y accesos rápidos."
         );
-
-        model.addAttribute("esAdmin", true);
-        model.addAttribute("modulosPermitidos", new HashSet<String>());
 
         Usuario usuario = usuarioActual(principal);
         Long clinicaId = usuario.getClinica().getId();
