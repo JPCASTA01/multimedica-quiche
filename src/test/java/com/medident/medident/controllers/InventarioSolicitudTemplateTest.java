@@ -4,6 +4,8 @@ import com.medident.medident.model.*;
 import com.medident.medident.repositories.UsuarioRepository;
 import com.medident.medident.services.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.*;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -28,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(username = "inventario")
 class InventarioSolicitudTemplateTest {
     @Autowired MockMvc mvc;
+    @Autowired org.thymeleaf.spring6.SpringTemplateEngine templateEngine;
     @MockBean InventarioSolicitudService solicitudes;
     @MockBean InventarioHistorialService historial;
     @MockBean UsuarioRepository usuarios;
@@ -49,13 +52,15 @@ class InventarioSolicitudTemplateTest {
         assertThat(html).contains("Solicitud / Requerimiento","enfermera","solDialog","solAccept","solReject");
         export("solicitudes.html",html);
     }
-    @Test void historialSecundarioRenderizaRetornarDevolucionesYPaginacionSinEditar() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void historialSecundarioSoloMuestraVerYPaginacion(String scope) throws Exception {
         var row = new InventarioHistorialService.Fila(LocalDateTime.now(),2L,true,2L,"Requerimiento #2","",15,"Encargada",
                 HistorialEnvioInventarioDestino.ENFERMERIA,"farmacia",true,true,3L,"NUEVO_REQUERIMIENTO","APROBADA");
-        when(historial.listar(any(),eq("enfermeria"),eq(1))).thenReturn(new PageImpl<>(Collections.nCopies(25,row),PageRequest.of(0,25),26));
-        String html = mvc.perform(request("/solicitudes-inventario/enfermeria/historial",false)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("Ver devolución","farmacia","mini-pager","page=2","size=25","Aceptada","Ver solicitud")
-                .doesNotContain("Retornar medicamentos","Mis solicitudes","onclick=\"HistorialInv.openEdit","onclick=\"HistorialInv.openDelete");
+        when(historial.listar(any(),eq(scope),eq(1))).thenReturn(new PageImpl<>(Collections.nCopies(25,row),PageRequest.of(0,25),26));
+        String html = mvc.perform(request("/solicitudes-inventario/" + scope + "/historial",false)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("Nueva Devolución","farmacia","mini-pager","page=2","size=25","Aceptada","Ver solicitud")
+                .doesNotContain("class=\"sol-return\"","Ver devolución","Retornar medicamentos","Mis solicitudes","onclick=\"HistorialInv.openEdit","onclick=\"HistorialInv.openDelete");
         export("historial.html",html);
     }
     @Test void listaVaciaSecundariaTieneBotonNuevo() throws Exception {
@@ -74,7 +79,7 @@ class InventarioSolicitudTemplateTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl(
                     "/solicitudes-inventario/carrito-rojo/historial?page=1"));
     }
-    @Test void historialMuestraPendientesRechazosYRetornarSoloCuandoCorresponde() throws Exception {
+    @Test void historialMuestraEstadosSinRetornarPorFila() throws Exception {
         var rows = List.of(
             new InventarioHistorialService.Fila(LocalDateTime.now(),2L,true,2L,"Requerimiento #2","",15,"Encargada",
                 HistorialEnvioInventarioDestino.ENFERMERIA,"farmacia",false,false,3L,"NUEVO_REQUERIMIENTO","APROBADA"),
@@ -85,10 +90,20 @@ class InventarioSolicitudTemplateTest {
         when(historial.listar(any(),eq("enfermeria"),eq(1))).thenReturn(new PageImpl<>(rows,PageRequest.of(0,25),3));
         String html = mvc.perform(request("/solicitudes-inventario/enfermeria/historial",false)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("Retornar medicamentos","Rechazada","Pendiente","Ver rechazo","Devolución · Requerimiento #2")
-                .doesNotContain("Mis solicitudes","aria-label=\"Ver devolución\"");
+        assertThat(html).contains("Rechazada","Pendiente","Ver rechazo","Devolución · Requerimiento #2")
+                .doesNotContain("Retornar medicamentos","class=\"sol-return\"","Mis solicitudes","aria-label=\"Ver devolución\"");
         export("historial-estados.html",html);
     }
+    @Test void generalConservaVerDevolucion() {
+        var row = new InventarioHistorialService.Fila(LocalDateTime.now(),2L,true,2L,"Requerimiento #2","",15,"Encargada",
+                HistorialEnvioInventarioDestino.ENFERMERIA,"farmacia",true,true,3L,"NUEVO_REQUERIMIENTO","APROBADA");
+        var context = new org.thymeleaf.context.Context();
+        context.setVariables(Map.of("scope", "general", "esAdmin", true, "item", row));
+        String html = templateEngine.process("medicamentos/interna-historial", Set.of("div.sol-history-actions"), context);
+        assertThat(html).contains("Ver solicitud", "Ver devolución", "SolInv.devoluciones(event, this)")
+                .doesNotContain("Retornar medicamentos");
+    }
+
     private void export(String name, String html) throws Exception {
         String head = html.substring(0, html.indexOf("</head>"));
         String body = html.substring(html.indexOf("<body"));

@@ -196,13 +196,46 @@ class InventarioSolicitudIntegrationTest {
         assertThatThrownBy(() -> envios.eliminar(clinica.getId(), r, admin)).hasMessageContaining("devoluciones");
     }
 
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void rechazarSinMotivoPersisteSoloEnHistorialGeneralSinMoverStock(String scope) {
+        Long r = aceptar(scope, 10);
+        List<Long> ids = List.of(solicitar(scope, 3), retornar(scope, r, 2),
+                devolverLibre(scope, 2, UUID.randomUUID().toString()));
+        String[] motivos = {null, "", "   "};
+        for (int n = 0; n < ids.size(); n++) {
+            Long id = ids.get(n);
+            service.rechazar(admin, id, motivos[n]);
+            var persistida = service.detalle(admin, "general", id);
+            assertThat(persistida.estado()).isEqualTo(Estado.RECHAZADA);
+            assertThat(persistida.motivo()).isEmpty();
+            assertThat(persistida.aprobador()).isEqualTo(admin.getUsername());
+            assertThat(persistida.fechaResolucion()).isNotNull();
+            assertThat(persistida.items()).allMatch(i -> i.aprobada() == null);
+            assertThat(historial.listar(admin, scope, 1).getContent()).noneMatch(f -> id.equals(f.solicitudId()));
+            assertThat(historial.listar(admin, "general", 1).getContent())
+                    .anyMatch(f -> id.equals(f.solicitudId()) && "RECHAZADA".equals(f.estado()));
+            assertThat(service.listar(admin, "general", 1).getContent()).noneMatch(s -> id.equals(s.id()));
+            assertThat(service.listar(admin, scope, 1).getContent()).noneMatch(s -> id.equals(s.id()));
+            assertThatThrownBy(() -> service.aprobar(admin, id, List.of(medicamento), List.of(1)))
+                    .hasMessageContaining("ya fue respondida");
+            assertThatThrownBy(() -> service.rechazar(admin, id, ""))
+                    .hasMessageContaining("ya fue respondida");
+            assertThat(stock()).isEqualTo(90);
+            assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION).getFirst().stockActual()).isEqualTo(10);
+        }
+        assertThat(historial.listar(admin, scope, 1).getTotalElements()).isEqualTo(1);
+        assertThat(historial.listar(admin, "general", 1).getTotalElements()).isEqualTo(4);
+        assertThat(service.recibido(admin, scope, r).puedeRetornar()).isTrue();
+        assertThat(service.recibido(admin, scope, r).items().getFirst().saldo()).isEqualTo(10);
+    }
+
     @Test void rechazoLiberaSaldoYConservaMotivoSinMoverStock() {
         Long r = aceptar("carrito-rojo", 10), d = retornar("carrito-rojo", r, 8);
-        assertThatThrownBy(() -> service.rechazar(admin, d, " ")).hasMessageContaining("motivo");
+        assertThatThrownBy(() -> service.rechazar(admin, d, "x".repeat(501))).hasMessageContaining("motivo");
         service.rechazar(admin, d, "No corresponde");
         assertThat(stock()).isEqualTo(90);
         assertThat(service.recibido(admin, "carrito-rojo", r).items().getFirst().saldo()).isEqualTo(10);
-        assertThat(service.listar(admin, "carrito-rojo", 1).getContent().getFirst().motivo()).isEqualTo("No corresponde");
+        assertThat(service.detalle(admin, "general", d).motivo()).isEqualTo("No corresponde");
         assertThat(historial.listar(admin, "carrito-rojo", 1).getContent().getFirst().devoluciones()).isFalse();
         assertThat(service.recibido(admin, "carrito-rojo", r).puedeRetornar()).isTrue();
         envios.editar(clinica.getId(), r, List.of(medicamento), List.of(9), admin);
@@ -276,7 +309,7 @@ class InventarioSolicitudIntegrationTest {
         Long id = solicitar(scope, 3);
         assertThatThrownBy(() -> service.ocultar(admin, scope, id)).hasMessageContaining("rechazadas");
         service.rechazar(admin, id, "Motivo que debe conservarse");
-        assertThat(historial.listar(admin, scope, 1).getTotalElements()).isEqualTo(1);
+        assertThat(historial.listar(admin, scope, 1).getTotalElements()).isZero();
         assertThatThrownBy(() -> service.ocultar(admin, "general", id)).isInstanceOf(AccessDeniedException.class);
         String otroScope = scope.equals("enfermeria") ? "carrito-rojo" : "enfermeria";
         assertThatThrownBy(() -> service.ocultar(admin, otroScope, id)).isInstanceOf(AccessDeniedException.class);

@@ -199,13 +199,10 @@ window.SolInv = (() => {
                 separators(row); rows.append(row);
             });
             if (editable) {
-                const field = el('label', 'Motivo (obligatorio para rechazar)', 'sol-field'), reason = el('textarea');
-                reason.maxLength = 500; field.append(reason); body.append(field);
                 accept.hidden = false; reject.hidden = false;
                 action = () => send('/' + id + '/aprobar', quantities());
                 reject.onclick = () => {
-                    if (!reason.value.trim()) { fail('Indica el motivo del rechazo.'); reason.focus(); return; }
-                    send('/' + id + '/rechazar', new URLSearchParams({motivo:reason.value.trim()}));
+                    send('/' + id + '/rechazar', new URLSearchParams(), 'Solicitud rechazada. Se conserva en el historial de Farmacia General.');
                 };
             }
             if (s.estado === 'RECHAZADA' && scope !== 'general') {

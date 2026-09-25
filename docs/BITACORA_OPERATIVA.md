@@ -1,6 +1,8 @@
 # BITACORA_OPERATIVA
 
-- 2026-09-24: Rechazos de requerimientos y devoluciones se muestran solo en historial de Farmacia General; diez pruebas PostgreSQL y compilación correctas, gate Codex Security pendiente. Detalle en BITACORA_ACTUAL.md.
+- 2026-09-25: Historiales hijos ocultan las flechas por fila y conservan Ver/Nueva Devolución; General mantiene Ver devolución. Doce pruebas y compilación correctas. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-09-24: Rechazos sin motivo se conservan solo en historial de Farmacia General, sin mover stock; diez pruebas PostgreSQL previas y 50 pruebas adicionales aprobadas, compilación correcta y gate Codex Security pendiente. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-23: Solicitudes e Historial distinguen Nuevo Requerimiento con etiqueta azul y Devolución con morado claro; seis pruebas, revisión visual y compilación correctas. Detalle en BITACORA_ACTUAL.md.
 

@@ -13,7 +13,7 @@ import java.util.Set;
 /** Cache only reviewed, packaged public assets; never infer publicity from a suffix. */
 @Component("publicAssets")
 public class PublicAssetCacheHeaders implements HeaderWriter {
-    public static final String VERSION = "medident-static-v26";
+    public static final String VERSION = "medident-static-v27";
     static final Set<String> PUBLIC_PATHS = Set.of(
             "/css/app.css",
             "/css/inventario-solicitudes.css",

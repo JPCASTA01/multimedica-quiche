@@ -105,10 +105,11 @@
                                 th:title="${item.estado == 'RECHAZADA' ? 'Ver rechazo' : 'Ver solicitud'}">Ver</button>
                         <button th:if="${item.requerimiento and item.solicitudId == null}" type="button" class="btn sol-accept"
                                 th:attr="data-numero=${item.requerimientoNumero}" onclick="SolInv.recibido(event, this)" title="Ver requerimiento">Ver</button>
-                        <button th:if="${item.requerimiento and item.devoluciones}" type="button" class="sol-return"
+                        <button th:if="${scope == 'general' and item.requerimiento and item.devoluciones}" type="button" class="sol-return"
                                 title="Ver devolución" aria-label="Ver devolución"
                                 th:attr="data-numero=${item.requerimientoNumero}" onclick="SolInv.devoluciones(event, this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg></button>
-                        <button th:if="${item.requerimiento and scope != 'general' and !item.protegido}" type="button" class="sol-return"
+                        <!-- Retorno por fila desactivado visualmente; conservar para una futura reactivación. -->
+                        <button th:if="${false and item.requerimiento and scope != 'general' and !item.protegido}" type="button" class="sol-return"
                                 title="Retornar medicamentos" aria-label="Retornar medicamentos"
                                 th:attr="data-numero=${item.requerimientoNumero}" onclick="SolInv.recibido(event, this, true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg></button>
                         <div class="history-row-actions" th:if="${item.requerimiento and esAdmin and !item.protegido}">

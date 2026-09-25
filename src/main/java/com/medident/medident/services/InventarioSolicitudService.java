@@ -55,7 +55,7 @@ public class InventarioSolicitudService {
         var pageable = PageRequest.of(Math.max(0, page - 1), 20);
         return (destino == null ? solicitudes.findByClinicaIdAndEstadoOrderByFechaDescIdDesc(clinica, Estado.PENDIENTE, pageable)
                 : solicitudes.findByClinicaIdAndDestinoAndOcultaEnHijoFalseAndEstadoInOrderByFechaDescIdDesc(clinica, destino,
-                    List.of(Estado.PENDIENTE, Estado.APROBADA, Estado.RECHAZADA), pageable)).map(s -> dto(s, false));
+                    List.of(Estado.PENDIENTE, Estado.APROBADA), pageable)).map(s -> dto(s, false));
     }
 
     private InventarioSolicitud buscar(Usuario u, String scope, Long id) {
@@ -261,9 +261,10 @@ public class InventarioSolicitudService {
     public void rechazar(Usuario u, Long id, String motivo) {
         var s = bloquearResolucion(u, id);
         if (s.getEstado() != Estado.PENDIENTE) throw new IllegalArgumentException("La solicitud ya fue respondida.");
-        if (motivo == null || motivo.isBlank() || motivo.trim().length() > 500)
-            throw new IllegalArgumentException("Indica el motivo del rechazo (máximo 500 caracteres).");
-        s.setEstado(Estado.RECHAZADA); s.setMotivo(motivo.trim()); s.setAprobador(u.getUsername());
+        String motivoOpcional = motivo == null ? "" : motivo.trim();
+        if (motivoOpcional.length() > 500)
+            throw new IllegalArgumentException("El motivo no puede superar 500 caracteres.");
+        s.setEstado(Estado.RECHAZADA); s.setMotivo(motivoOpcional); s.setAprobador(u.getUsername());
         s.setFechaResolucion(LocalDateTime.now());
     }
 

@@ -89,7 +89,7 @@ public class InventarioSolicitudController {
     }
     @PostMapping("/{id}/rechazar") @ResponseBody
     public Map<String, Boolean> rechazar(@PathVariable String scope, @PathVariable Long id,
-            @RequestParam String motivo, @AuthenticationPrincipal UserDetails u) {
+            @RequestParam(defaultValue = "") String motivo, @AuthenticationPrincipal UserDetails u) {
         if (!"general".equals(scope)) throw new AccessDeniedException("Solo Farmacia General puede rechazar.");
         service.rechazar(usuario(u), id, motivo); return Map.of("ok", true);
     }

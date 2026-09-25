@@ -68,6 +68,18 @@ class InventarioSolicitudSecurityMvcTest {
         verify(service).crear(usuario, "enfermeria", null, "Persona", java.util.List.of(1L), java.util.List.of(3), "key", tipo);
     }
 
+    @Test void rechazarSinMotivoConSesionYCsrf() throws Exception {
+        mvc.perform(post("/solicitudes-inventario/general/4/rechazar").with(user("enfermera")).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true));
+        verify(service).rechazar(usuario, 4L, "");
+    }
+
+    @Test void rechazarSinCsrfNoLlegaAlServicio() throws Exception {
+        mvc.perform(post("/solicitudes-inventario/general/4/rechazar").with(user("enfermera")))
+                .andExpect(status().is3xxRedirection());
+        verifyNoInteractions(service);
+    }
+
     @Test void tipoInvalidoNoLlegaAlServicio() throws Exception {
         mvc.perform(post("/solicitudes-inventario/enfermeria").with(user("enfermera")).with(csrf())
                 .param("tipo", "OTRO").param("personaRecibe", "Persona")
