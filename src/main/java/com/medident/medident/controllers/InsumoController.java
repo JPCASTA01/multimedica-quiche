@@ -58,6 +58,14 @@ public class InsumoController {
                 ? insumoRepository.buscar(clinicaId, q.trim(), pageable)
                 : insumoRepository.findByClinica_IdOrderByTituloAsc(clinicaId, pageable);
 
+        if (currentPage > Math.max(1, insumosPage.getTotalPages())) {
+            currentPage = Math.max(1, insumosPage.getTotalPages());
+            Pageable lastPage = PageRequest.of(currentPage - 1, pageSize, pageable.getSort());
+            insumosPage = q != null && !q.isBlank()
+                    ? insumoRepository.buscar(clinicaId, q.trim(), lastPage)
+                    : insumoRepository.findByClinica_IdOrderByTituloAsc(clinicaId, lastPage);
+        }
+
         model.addAttribute("insumos", insumosPage.getContent());
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("currentPage", currentPage);
@@ -79,7 +87,8 @@ public class InsumoController {
     // CREAR / EDITAR
     // =========================
     @GetMapping("/nuevo")
-    public String nuevo(Model model) {
+    public String nuevo(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                        Model model) {
         model.addAttribute("insumo", new Insumo());
         model.addAttribute("modo", "nuevo");
         return "medicamentos/insumos-form";
@@ -103,7 +112,8 @@ public class InsumoController {
     }
 
     @GetMapping("/{id}/editar")
-    public String editar(@PathVariable Long id,
+    public String editar(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                         @PathVariable Long id,
                          Model model,
                          @AuthenticationPrincipal UserDetails userDetails) {
 
@@ -119,7 +129,8 @@ public class InsumoController {
     }
 
     @PostMapping("/{id}")
-    public String actualizar(@PathVariable Long id,
+    public String actualizar(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                             @PathVariable Long id,
                              @ModelAttribute Insumo form,
                              @AuthenticationPrincipal UserDetails userDetails) {
 
@@ -136,7 +147,7 @@ public class InsumoController {
 
         insumoRepository.save(actual);
 
-        return "redirect:/medicamentos/insumos";
+        return navigation.redirect("/medicamentos/insumos", "q");
     }
 
     // =========================

@@ -101,7 +101,7 @@ class InventarioHijoAlertasTest {
         RedirectAttributesModelMap ra = new RedirectAttributesModelMap();
         UserDetails userDetails = User.withUsername("demo").password("x").authorities("INV_ENFERMERIA").build();
 
-        String view = controller.sumarStock(10L, 3, ra, userDetails);
+        String view = controller.sumarStock(new InventoryNavigation(), 10L, 3, ra, userDetails);
 
         assertThat(view).isEqualTo("redirect:/medicamentos/enfermeria");
         assertThat(ra.getFlashAttributes().get("msgError"))

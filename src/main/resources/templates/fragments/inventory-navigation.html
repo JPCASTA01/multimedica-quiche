@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="fields(page, query)">
+    <input type="hidden" name="returnPage" th:value="${page}">
+    <input type="hidden" name="returnQuery" th:value="${query}">
+</th:block>
+</html>

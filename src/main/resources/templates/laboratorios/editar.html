@@ -18,12 +18,13 @@
                 <h1 style="margin:0;">Editar registro</h1>
                 <p>Actualizar laboratorio del Inventario de Costos.</p>
             </div>
-            <a class="btn btn-back" th:href="@{/inventario/laboratorios}">Volver</a>
+            <a class="btn btn-back" th:href="@{/inventario/laboratorios(page=${inventoryNavigation.returnPage},q=${inventoryNavigation.returnQuery})}">Volver</a>
         </div>
 
         <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
         <form th:action="@{'/inventario/laboratorios/actualizar/' + ${item.id}}" th:object="${item}" method="post">
+            <th:block th:replace="~{fragments/inventory-navigation :: fields(${inventoryNavigation.returnPage}, ${inventoryNavigation.returnQuery})}"></th:block>
 
             <div class="section-box">
                 <div class="section-head">
@@ -67,7 +68,7 @@
             </div>
 
             <div class="actions">
-                <a class="btn btn-secondary" th:href="@{/inventario/laboratorios}">Cancelar</a>
+                <a class="btn btn-secondary" th:href="@{/inventario/laboratorios(page=${inventoryNavigation.returnPage},q=${inventoryNavigation.returnQuery})}">Cancelar</a>
                 <button type="submit" class="btn btn-primary">Guardar cambios</button>
             </div>
         </form>

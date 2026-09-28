@@ -310,7 +310,8 @@ public class MedicamentoController {
     }
 
     @PostMapping("/{id}/agregar-stock")
-    public String agregarStock(@PathVariable Long id,
+    public String agregarStock(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                               @PathVariable Long id,
                                @RequestParam Integer cantidadAgregar,
                                @RequestParam TipoFarmacia tipoFarmacia,
                                @AuthenticationPrincipal UserDetails userDetails,
@@ -321,13 +322,13 @@ public class MedicamentoController {
 
         if (medicamento == null || medicamento.getTipoFarmacia() != tipoFarmacia) {
             ra.addFlashAttribute("msgError", "No se encontró el registro solicitado.");
-            return redirectPorTipo(tipoFarmacia);
+            return navigation.redirect(rutaPorTipo(tipoFarmacia), "buscar");
         }
 
         int cantidad = cantidadAgregar != null ? cantidadAgregar : 0;
         if (cantidad <= 0) {
             ra.addFlashAttribute("msgError", "La cantidad a agregar debe ser mayor a 0.");
-            return redirectPorTipo(tipoFarmacia);
+            return navigation.redirect(rutaPorTipo(tipoFarmacia), "buscar");
         }
 
         int stockActual = medicamento.getStockActual() != null ? medicamento.getStockActual() : 0;
@@ -336,11 +337,12 @@ public class MedicamentoController {
         limpiarDescarteSiYaNoHayAlerta(medicamento);
 
         ra.addFlashAttribute("msgOk", "Stock actualizado correctamente.");
-        return redirectPorTipo(tipoFarmacia);
+        return navigation.redirect(rutaPorTipo(tipoFarmacia), "buscar");
     }
 
     @PostMapping("/{id}/enviar-inventario")
-    public String enviarInventario(@PathVariable Long id,
+    public String enviarInventario(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                                   @PathVariable Long id,
                                    @RequestParam Integer cantidadEnviar,
                                    @RequestParam HistorialEnvioInventarioDestino destino,
                                    @RequestParam String personaRecibe,
@@ -364,21 +366,22 @@ public class MedicamentoController {
             log.error("Error enviando medicamento a inventario hijo. MedicamentoId={}, ClinicaId={}", id, clinicaId, e);
             ra.addFlashAttribute("msgError", "No se pudo completar el envio al inventario seleccionado.");
         }
-        return redirectPorTipo(TipoFarmacia.INTERNA);
+        return navigation.redirect(rutaPorTipo(TipoFarmacia.INTERNA), "buscar");
     }
 
     @PostMapping("/actualizar-minimos")
-    public String actualizarMinimos(@RequestParam TipoFarmacia tipoFarmacia,
+    public String actualizarMinimos(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                                    @RequestParam TipoFarmacia tipoFarmacia,
                                     @RequestParam(name = "itemIds", required = false) List<Long> itemIds,
                                     @RequestParam(name = "minimos", required = false) List<Integer> minimos,
                                     @AuthenticationPrincipal UserDetails userDetails,
                                     RedirectAttributes ra) {
         if (tipoFarmacia != TipoFarmacia.INTERNA && tipoFarmacia != TipoFarmacia.PUBLICO) {
-            return redirectPorTipo(tipoFarmacia);
+            return navigation.redirect(rutaPorTipo(tipoFarmacia), "buscar");
         }
         Long clinicaId = obtenerClinicaIdDesdeUsuario(userDetails);
         if (itemIds == null || minimos == null || itemIds.isEmpty() || minimos.isEmpty()) {
-            return redirectPorTipo(tipoFarmacia);
+            return navigation.redirect(rutaPorTipo(tipoFarmacia), "buscar");
         }
         int total = Math.min(itemIds.size(), minimos.size());
         for (int i = 0; i < total; i++) {
@@ -391,7 +394,7 @@ public class MedicamentoController {
             medicamentoRepository.save(m);
         }
         ra.addFlashAttribute("msgOk", "Minimos actualizados correctamente.");
-        return redirectPorTipo(tipoFarmacia);
+        return navigation.redirect(rutaPorTipo(tipoFarmacia), "buscar");
     }
 
     @PostMapping("/import-excel")
@@ -947,7 +950,8 @@ public class MedicamentoController {
     }
 
     @GetMapping("/{id}/editar")
-    public String editar(@PathVariable Long id,
+    public String editar(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                         @PathVariable Long id,
                          @RequestParam(required = false) TipoFarmacia tipoFarmacia,
                          org.springframework.ui.Model model,
                          @AuthenticationPrincipal UserDetails userDetails) {
@@ -963,13 +967,14 @@ public class MedicamentoController {
         model.addAttribute("proveedores", proveedorRepository.findAll());
         model.addAttribute("tipoFarmacia", tipoFinal);
         model.addAttribute("tituloFarmacia", tituloPorTipo(tipoFinal));
-        model.addAttribute("rutaVolver", rutaPorTipo(tipoFinal));
+        model.addAttribute("rutaVolver", navigation.url(rutaPorTipo(tipoFinal), "buscar"));
 
         return "medicamentos/editar";
     }
 
     @PostMapping("/{id}")
-    public String actualizar(@PathVariable Long id,
+    public String actualizar(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                             @PathVariable Long id,
                              @ModelAttribute Medicamento form,
                              @RequestParam(required = false) Long proveedorId,
                              @RequestParam TipoFarmacia tipoFarmacia,
@@ -1013,7 +1018,7 @@ public class MedicamentoController {
         }
         limpiarDescarteSiYaNoHayAlerta(actual);
 
-        return redirectPorTipo(tipoFarmacia);
+        return navigation.redirect(rutaPorTipo(tipoFarmacia), "buscar");
     }
 
     @GetMapping("/suggest")
@@ -1123,6 +1128,14 @@ public class MedicamentoController {
                     tipoFarmacia,
                     pageable
             );
+        }
+
+        if (currentPage > Math.max(1, medicamentosPage.getTotalPages())) {
+            currentPage = Math.max(1, medicamentosPage.getTotalPages());
+            Pageable lastPage = PageRequest.of(currentPage - 1, pageSize, pageable.getSort());
+            medicamentosPage = buscar != null && !buscar.isBlank()
+                    ? medicamentoRepository.buscarEnInventario(clinicaId, tipoFarmacia, buscar.trim(), lastPage)
+                    : medicamentoRepository.findByClinica_IdAndTipoFarmacia(clinicaId, tipoFarmacia, lastPage);
         }
 
         model.addAttribute("medicamentos", medicamentosPage.getContent());

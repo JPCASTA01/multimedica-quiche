@@ -28,6 +28,7 @@
         <form th:action="@{/medicamentos/{id}(id=${medicamento.id})}"
               method="post"
               style="margin-top:16px;">
+            <th:block th:replace="~{fragments/inventory-navigation :: fields(${inventoryNavigation.returnPage}, ${inventoryNavigation.returnQuery})}"></th:block>
 
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <input type="hidden" name="tipoFarmacia" th:value="${tipoFarmacia}" />

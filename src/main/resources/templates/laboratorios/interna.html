@@ -86,7 +86,7 @@
           <td class="actions-cell">
             <div class="row-actions">
               <a class="btn btn-outline"
-                 th:href="@{'/inventario/laboratorios/editar/' + ${item.id}}">
+                 th:href="@{/inventario/laboratorios/editar/{id}(id=${item.id},returnPage=${currentPage},returnQuery=${q})}">
                 Editar
               </a>
 

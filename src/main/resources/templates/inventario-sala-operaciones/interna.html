@@ -47,6 +47,7 @@
 
         <div class="inv-table-wrap" id="minEditScopeSO" th:if="${items != null and !#lists.isEmpty(items)}">
             <form id="bulkMinFormSO" method="post" th:action="@{/inventario/sala-operaciones/actualizar-minimos}">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${q})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <table class="inv-table">
                 <thead>
@@ -214,6 +215,7 @@
             </div>
 
             <form id="addItemsFormSO" method="post" style="margin-top:14px;">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${q})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <div>
                     <label for="cantidadAgregarSO">Cantidad a agregar</label>
@@ -237,6 +239,7 @@
                 </div>
             </div>
             <form id="editStockFormSO" method="post" style="margin-top:14px;">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${q})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <input type="hidden" id="editAjustarUsoInternoSO" name="ajustarUsoInterno" value="false" />
                 <div>

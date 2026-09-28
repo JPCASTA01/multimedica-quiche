@@ -73,6 +73,12 @@ public class InventarioFisicoHijoController {
         int pageSize = INVENTORY_PAGE_SIZE;
         Pageable pageable = PageRequest.of(currentPage - 1, pageSize);
         Page<InventarioFisicoHijoItem> itemsPage = inventarioService.listar(clinicaId, tipo, q, pageable);
+        if (currentPage > Math.max(1, itemsPage.getTotalPages())) {
+            currentPage = Math.max(1, itemsPage.getTotalPages());
+            Pageable lastPage = PageRequest.of(currentPage - 1, pageSize, pageable.getSort());
+            itemsPage = inventarioService.listar(clinicaId, tipo, q, lastPage);
+        }
+
         configurarModelo(model, tipo, itemsPage.getContent(), q);
         model.addAttribute("currentPage", currentPage);
         model.addAttribute("pageSize", pageSize);
@@ -90,7 +96,8 @@ public class InventarioFisicoHijoController {
     }
 
     @PostMapping("/{id}/agregar-stock")
-    public String agregarStock(@PathVariable String slug,
+    public String agregarStock(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                               @PathVariable String slug,
                                @PathVariable Long id,
                                @RequestParam Integer cantidadAgregar,
                                @AuthenticationPrincipal UserDetails userDetails,
@@ -110,11 +117,12 @@ public class InventarioFisicoHijoController {
         } catch (Exception ex) {
             ra.addFlashAttribute("error", "No se pudo agregar el stock: " + ex.getMessage());
         }
-        return redirect(tipo);
+        return navigation.redirect("/inventario/" + slug, "q");
     }
 
     @PostMapping("/{id}/actualizar-stock")
-    public String actualizarStock(@PathVariable String slug,
+    public String actualizarStock(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                                  @PathVariable String slug,
                                   @PathVariable Long id,
                                   @RequestParam Integer stockActual,
                                   @RequestParam(value = "ajustarFarmaciaGeneral", defaultValue = "false") boolean ajustarFarmaciaGeneral,
@@ -135,11 +143,12 @@ public class InventarioFisicoHijoController {
         } catch (Exception ex) {
             ra.addFlashAttribute("error", "No se pudo actualizar la cantidad: " + ex.getMessage());
         }
-        return redirect(tipo);
+        return navigation.redirect("/inventario/" + slug, "q");
     }
 
     @PostMapping("/actualizar-minimos")
-    public String actualizarMinimos(@PathVariable String slug,
+    public String actualizarMinimos(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                                    @PathVariable String slug,
                                     @RequestParam(name = "itemIds", required = false) List<Long> itemIds,
                                     @RequestParam(name = "minimos", required = false) List<Integer> minimos,
                                     @AuthenticationPrincipal UserDetails userDetails,
@@ -156,7 +165,7 @@ public class InventarioFisicoHijoController {
             }
         }
         ra.addFlashAttribute("ok", "Mínimos actualizados correctamente.");
-        return redirect(tipo);
+        return navigation.redirect("/inventario/" + slug, "q");
     }
 
     @GetMapping("/template-excel")

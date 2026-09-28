@@ -107,6 +107,14 @@ public class InventarioSalaOperacionesController {
         Page<InventarioSalaOperaciones> itemsPage = q != null && !q.isBlank()
                 ? inventarioSalaOperacionesRepository.buscarEnInventarioPorClinica(clinicaId, q.trim(), pageable)
                 : inventarioSalaOperacionesRepository.findAllByClinicaId(clinicaId, pageable);
+        if (currentPage > Math.max(1, itemsPage.getTotalPages())) {
+            currentPage = Math.max(1, itemsPage.getTotalPages());
+            Pageable lastPage = PageRequest.of(currentPage - 1, pageSize, pageable.getSort());
+            itemsPage = q != null && !q.isBlank()
+                    ? inventarioSalaOperacionesRepository.buscarEnInventarioPorClinica(clinicaId, q.trim(), lastPage)
+                    : inventarioSalaOperacionesRepository.findAllByClinicaId(clinicaId, lastPage);
+        }
+
         List<InventarioSalaOperaciones> items = itemsPage.getContent();
         List<InventarioSalaOperaciones> itemsParaDuplicados = filtrarItemsSala(clinicaId, q);
 
@@ -164,7 +172,8 @@ public class InventarioSalaOperacionesController {
     }
 
     @PostMapping("/actualizar-stock/{id}")
-    public String actualizarStock(@PathVariable Long id,
+    public String actualizarStock(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                                  @PathVariable Long id,
                                   @RequestParam Integer stockActual,
                                   @RequestParam(value = "ajustarUsoInterno", defaultValue = "false") boolean ajustarUsoInterno,
                                   @AuthenticationPrincipal UserDetails userDetails,
@@ -175,16 +184,16 @@ public class InventarioSalaOperacionesController {
             InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
             if (item == null || item.getParentMedicamentoId() == null || clinicaId == null) {
                 ra.addFlashAttribute("error", "No se encontro el item de Sala solicitado.");
-                return "redirect:/inventario/sala-operaciones";
+                return navigation.redirect("/inventario/sala-operaciones", "q");
             }
             if (!inventarioPadreHijoService.perteneceAClinica(clinicaId, item.getParentMedicamentoId())) {
                 ra.addFlashAttribute("error", "El item no pertenece a la clinica actual.");
-                return "redirect:/inventario/sala-operaciones";
+                return navigation.redirect("/inventario/sala-operaciones", "q");
             }
             int objetivo = stockActual != null ? stockActual : 0;
             if (objetivo < 0) {
                 ra.addFlashAttribute("error", "La cantidad no puede ser negativa.");
-                return "redirect:/inventario/sala-operaciones";
+                return navigation.redirect("/inventario/sala-operaciones", "q");
             }
             if (ajustarUsoInterno) {
                 inventarioPadreHijoService.ajustarObjetivoSala(clinicaId, item.getParentMedicamentoId(), objetivo);
@@ -196,18 +205,19 @@ public class InventarioSalaOperacionesController {
         } catch (Exception e) {
             ra.addFlashAttribute("error", "No se pudo actualizar cantidad en Sala: " + e.getMessage());
         }
-        return "redirect:/inventario/sala-operaciones";
+        return navigation.redirect("/inventario/sala-operaciones", "q");
     }
 
     @PostMapping("/actualizar-minimos")
-    public String actualizarMinimos(@RequestParam(name = "itemIds", required = false) List<Long> itemIds,
+    public String actualizarMinimos(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                                    @RequestParam(name = "itemIds", required = false) List<Long> itemIds,
                                     @RequestParam(name = "minimos", required = false) List<Integer> minimos,
                                     @AuthenticationPrincipal UserDetails userDetails,
                                     RedirectAttributes ra) {
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = usuario != null && usuario.getClinica() != null ? usuario.getClinica().getId() : null;
         if (clinicaId == null || itemIds == null || minimos == null || itemIds.isEmpty() || minimos.isEmpty()) {
-            return "redirect:/inventario/sala-operaciones";
+            return navigation.redirect("/inventario/sala-operaciones", "q");
         }
         int total = Math.min(itemIds.size(), minimos.size());
         for (int i = 0; i < total; i++) {
@@ -221,7 +231,7 @@ public class InventarioSalaOperacionesController {
             inventarioSalaOperacionesRepository.save(item);
         }
         ra.addFlashAttribute("ok", "Minimos actualizados correctamente.");
-        return "redirect:/inventario/sala-operaciones";
+        return navigation.redirect("/inventario/sala-operaciones", "q");
     }
 
     @Transactional
@@ -249,7 +259,8 @@ public class InventarioSalaOperacionesController {
 
 
     @PostMapping("/agregar-stock/{id}")
-    public String agregarStock(@PathVariable Long id,
+    public String agregarStock(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                               @PathVariable Long id,
                                @RequestParam Integer cantidadAgregar,
                                @AuthenticationPrincipal UserDetails userDetails,
                                RedirectAttributes ra) {
@@ -258,18 +269,18 @@ public class InventarioSalaOperacionesController {
             Long clinicaId = usuario.getClinica() != null ? usuario.getClinica().getId() : null;
             InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findById(id).orElse(null);
             if (item == null) {
-                ra.addFlashAttribute("error", "No se encontrÃƒÂ³ el registro solicitado.");
-                return "redirect:/inventario/sala-operaciones";
+                ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
+                return navigation.redirect("/inventario/sala-operaciones", "q");
             }
 
             int cantidad = cantidadAgregar != null ? cantidadAgregar : 0;
             if (cantidad <= 0) {
                 ra.addFlashAttribute("error", "La cantidad a agregar debe ser mayor a 0.");
-                return "redirect:/inventario/sala-operaciones";
+                return navigation.redirect("/inventario/sala-operaciones", "q");
             }
             if (item.getParentMedicamentoId() == null || clinicaId == null) {
-                ra.addFlashAttribute("error", "El item no tiene vÃƒÂ­nculo al inventario padre.");
-                return "redirect:/inventario/sala-operaciones";
+                ra.addFlashAttribute("error", "El item no tiene vínculo al inventario padre.");
+                return navigation.redirect("/inventario/sala-operaciones", "q");
             }
 
             inventarioPadreHijoService.moverHaciaSala(clinicaId, item.getParentMedicamentoId(), cantidad);
@@ -278,7 +289,7 @@ public class InventarioSalaOperacionesController {
             ra.addFlashAttribute("error", "No se pudo actualizar el stock: " + e.getMessage());
         }
 
-        return "redirect:/inventario/sala-operaciones";
+        return navigation.redirect("/inventario/sala-operaciones", "q");
     }
 
 

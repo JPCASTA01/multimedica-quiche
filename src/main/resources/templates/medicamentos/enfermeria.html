@@ -48,6 +48,7 @@
 
         <div class="inv-table-wrap" id="minEditScopeEnf">
             <form id="bulkMinFormEnf" method="post" th:action="@{/medicamentos/enfermeria/actualizar-minimos}">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${buscar})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <table class="inv-table">
                 <thead>
@@ -257,6 +258,7 @@
             </div>
 
             <form method="post" id="moreForm" style="margin-top:14px;">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${buscar})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
                 <div class="form-grid">
@@ -287,6 +289,7 @@
             </div>
 
             <form method="post" id="editForm" style="margin-top:14px;">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${buscar})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <input type="hidden" id="editAjustarUsoInterno" name="ajustarUsoInterno" value="false" />
 

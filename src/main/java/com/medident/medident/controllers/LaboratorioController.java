@@ -71,6 +71,14 @@ public class LaboratorioController {
             itemsPage = laboratorioRepository.findListado(clinicaId, pageable);
         }
 
+        if (currentPage > Math.max(1, itemsPage.getTotalPages())) {
+            currentPage = Math.max(1, itemsPage.getTotalPages());
+            Pageable lastPage = PageRequest.of(currentPage - 1, pageSize, pageable.getSort());
+            itemsPage = q != null && !q.trim().isEmpty()
+                    ? laboratorioRepository.buscarEnLaboratorios(clinicaId, q.trim(), lastPage)
+                    : laboratorioRepository.findListado(clinicaId, lastPage);
+        }
+
         model.addAttribute("items", itemsPage.getContent());
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("currentPage", currentPage);
@@ -129,7 +137,8 @@ public class LaboratorioController {
     }
 
     @GetMapping("/editar/{id}")
-    public String editar(@PathVariable Long id,
+    public String editar(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                         @PathVariable Long id,
                          Model model,
                          RedirectAttributes ra,
                          @AuthenticationPrincipal UserDetails userDetails) {
@@ -144,12 +153,13 @@ public class LaboratorioController {
                 })
                 .orElseGet(() -> {
                     ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
-                    return "redirect:/inventario/laboratorios";
+                    return navigation.redirect("/inventario/laboratorios", "q");
                 });
     }
 
     @PostMapping("/actualizar/{id}")
-    public String actualizar(@PathVariable Long id,
+    public String actualizar(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                             @PathVariable Long id,
                              @ModelAttribute("item") Laboratorio form,
                              RedirectAttributes ra,
                              Model model,
@@ -172,7 +182,7 @@ public class LaboratorioController {
                         laboratorioRepository.save(item);
 
                         ra.addFlashAttribute("ok", "Registro actualizado correctamente.");
-                        return "redirect:/inventario/laboratorios";
+                        return navigation.redirect("/inventario/laboratorios", "q");
                     } catch (Exception e) {
                         model.addAttribute("item", form);
                         model.addAttribute("error", "No se pudo actualizar: " + e.getMessage());
@@ -181,7 +191,7 @@ public class LaboratorioController {
                 })
                 .orElseGet(() -> {
                     ra.addFlashAttribute("error", "No se encontró el registro solicitado.");
-                    return "redirect:/inventario/laboratorios";
+                    return navigation.redirect("/inventario/laboratorios", "q");
                 });
     }
 

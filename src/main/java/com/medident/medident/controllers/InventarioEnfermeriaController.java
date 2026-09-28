@@ -97,6 +97,14 @@ public class InventarioEnfermeriaController {
         Page<InventarioEnfermeriaItem> itemsPage = buscar != null && !buscar.isBlank()
                 ? inventarioEnfermeriaItemRepository.buscar(clinicaId, buscar.trim(), pageable)
                 : inventarioEnfermeriaItemRepository.findAllConMedicamento(clinicaId, pageable);
+        if (currentPage > Math.max(1, itemsPage.getTotalPages())) {
+            currentPage = Math.max(1, itemsPage.getTotalPages());
+            Pageable lastPage = PageRequest.of(currentPage - 1, pageSize, pageable.getSort());
+            itemsPage = buscar != null && !buscar.isBlank()
+                    ? inventarioEnfermeriaItemRepository.buscar(clinicaId, buscar.trim(), lastPage)
+                    : inventarioEnfermeriaItemRepository.findAllConMedicamento(clinicaId, lastPage);
+        }
+
         List<InventarioEnfermeriaItem> items = itemsPage.getContent();
         List<InventarioEnfermeriaItem> itemsParaDuplicados = filtrarItemsEnfermeria(clinicaId, buscar);
 
@@ -466,7 +474,8 @@ public class InventarioEnfermeriaController {
     }
 
     @PostMapping("/{id}/sumar")
-    public String sumarStock(@PathVariable Long id,
+    public String sumarStock(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                             @PathVariable Long id,
                              @RequestParam Integer cantidadAgregar,
                              RedirectAttributes ra,
                              @AuthenticationPrincipal UserDetails userDetails) {
@@ -479,18 +488,18 @@ public class InventarioEnfermeriaController {
         if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null ||
                 !Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
             ra.addFlashAttribute("msgError", "No se encontro la hoja esperada en el Excel.");
-            return redirectEnfermeria();
+            return navigation.redirect("/medicamentos/enfermeria", "buscar");
         }
 
         int cantidad = cantidadAgregar != null ? cantidadAgregar : 0;
         if (cantidad <= 0) {
             ra.addFlashAttribute("msgError", "La cantidad a agregar debe ser mayor a 0.");
-            return redirectEnfermeria();
+            return navigation.redirect("/medicamentos/enfermeria", "buscar");
         }
 
         if (item.getParentMedicamentoId() == null) {
-            ra.addFlashAttribute("msgError", "Este item no tiene vÃƒÂ­nculo al Inventario Padre (Uso Interno).");
-            return redirectEnfermeria();
+            ra.addFlashAttribute("msgError", "Este item no tiene vínculo al Inventario Padre (Uso Interno).");
+            return navigation.redirect("/medicamentos/enfermeria", "buscar");
         }
 
         try {
@@ -499,11 +508,12 @@ public class InventarioEnfermeriaController {
         } catch (IllegalArgumentException ex) {
             ra.addFlashAttribute("msgError", "No se pudo actualizar el stock: " + ex.getMessage());
         }
-        return redirectEnfermeria();
+        return navigation.redirect("/medicamentos/enfermeria", "buscar");
     }
 
     @PostMapping("/{id}/actualizar")
-    public String actualizar(@PathVariable Long id,
+    public String actualizar(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                             @PathVariable Long id,
                              @RequestParam Integer stockEnfermeria,
                              @RequestParam(value = "ajustarUsoInterno", defaultValue = "false") boolean ajustarUsoInterno,
                              RedirectAttributes ra,
@@ -517,13 +527,13 @@ public class InventarioEnfermeriaController {
         if (item == null || item.getMedicamento() == null || item.getMedicamento().getClinica() == null ||
                 !Objects.equals(item.getMedicamento().getClinica().getId(), clinicaId)) {
             ra.addFlashAttribute("msgError", "No se encontro la hoja esperada en el Excel.");
-            return redirectEnfermeria();
+            return navigation.redirect("/medicamentos/enfermeria", "buscar");
         }
 
         int nuevoStockEnfermeria = stockEnfermeria != null ? stockEnfermeria : 0;
         if (nuevoStockEnfermeria < 0) {
             ra.addFlashAttribute("msgError", "La cantidad de enfermer\u00eda.");
-            return redirectEnfermeria();
+            return navigation.redirect("/medicamentos/enfermeria", "buscar");
         }
 
         int stockAnterior = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
@@ -550,18 +560,19 @@ public class InventarioEnfermeriaController {
         limpiarDescarteFarmaciaSiYaNoHayAlerta(medicamento);
 
         ra.addFlashAttribute("msgOk", "Inventario de enfermer\u00edamente.");
-        return redirectEnfermeria();
+        return navigation.redirect("/medicamentos/enfermeria", "buscar");
     }
 
     @PostMapping("/actualizar-minimos")
-    public String actualizarMinimos(@RequestParam(name = "itemIds", required = false) List<Long> itemIds,
+    public String actualizarMinimos(@ModelAttribute("inventoryNavigation") InventoryNavigation navigation,
+                                    @RequestParam(name = "itemIds", required = false) List<Long> itemIds,
                                     @RequestParam(name = "minimos", required = false) List<Integer> minimos,
                                     RedirectAttributes ra,
                                     @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuario = obtenerUsuarioAutenticado(userDetails);
         Long clinicaId = obtenerClinicaId(usuario);
         if (itemIds == null || minimos == null || itemIds.isEmpty() || minimos.isEmpty()) {
-            return redirectEnfermeria();
+            return navigation.redirect("/medicamentos/enfermeria", "buscar");
         }
         int total = Math.min(itemIds.size(), minimos.size());
         for (int i = 0; i < total; i++) {
@@ -578,7 +589,7 @@ public class InventarioEnfermeriaController {
             medicamentoRepository.save(item.getMedicamento());
         }
         ra.addFlashAttribute("msgOk", "Minimos actualizados correctamente.");
-        return redirectEnfermeria();
+        return navigation.redirect("/medicamentos/enfermeria", "buscar");
     }
 
     @PostMapping("/{id}/eliminar")

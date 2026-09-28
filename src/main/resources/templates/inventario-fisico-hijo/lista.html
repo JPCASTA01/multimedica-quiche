@@ -44,6 +44,7 @@
 
             <div class="ifh-table-wrap" id="ifhMinEditScope">
                 <form id="ifhMinForm" method="post" th:action="${basePath + '/actualizar-minimos'}">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${q})}"></th:block>
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                     <table class="ifh-table">
                         <thead>
@@ -120,6 +121,7 @@
             <h3 id="addModalTitle">Agregar desde Farmacia General</h3>
             <div class="ifh-muted" id="addName">Medicamento</div>
             <form id="addForm" method="post">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${q})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <div class="ifh-field">
                     <label for="addQuantity">Cantidad a agregar</label>
@@ -138,6 +140,7 @@
             <h3 id="editModalTitle">Editar Cantidad</h3>
             <div class="ifh-muted" id="editName">Medicamento</div>
             <form id="editForm" method="post">
+                <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${q})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <input type="hidden" id="editAdjustParent" name="ajustarFarmaciaGeneral" value="false">
                 <div class="ifh-field">

@@ -19,11 +19,12 @@
                     <h1 class="title" th:text="${modo == 'editar'} ? 'Editar insumo' : 'Nuevo insumo'">Nuevo insumo</h1>
                     <div class="sub">Título, descripción y costo fijo.</div>
                 </div>
-                <a class="btn btn-outline" th:href="@{/medicamentos/insumos}">Volver</a>
+                <a class="btn btn-outline" th:href="@{/medicamentos/insumos(page=${inventoryNavigation.returnPage},q=${inventoryNavigation.returnQuery})}">Volver</a>
             </div>
 
             <form th:action="${modo == 'editar'} ? @{/medicamentos/insumos/{id}(id=${insumo.id})} : @{/medicamentos/insumos}"
                   method="post">
+            <th:block th:replace="~{fragments/inventory-navigation :: fields(${inventoryNavigation.returnPage}, ${inventoryNavigation.returnQuery})}"></th:block>
 
                 <div class="field">
                     <label>Título</label>
@@ -52,7 +53,7 @@
                 </div>
 
                 <div class="actions">
-                    <a class="btn btn-outline" th:href="@{/medicamentos/insumos}">Cancelar</a>
+                    <a class="btn btn-outline" th:href="@{/medicamentos/insumos(page=${inventoryNavigation.returnPage},q=${inventoryNavigation.returnQuery})}">Cancelar</a>
                     <button type="submit" class="btn btn-primary"
                             th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Crear'">Crear</button>
                 </div>
