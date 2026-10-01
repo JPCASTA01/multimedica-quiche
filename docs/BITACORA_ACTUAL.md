@@ -1,5 +1,10 @@
 # BITACORA_ACTUAL
 
+### 2026-09-30 - Límite de creación ampliado a 25 usuarios activos
+- `UsuarioController.java`, línea 38: bloque anterior `private static final long MAX_USUARIOS = 20L;`; bloque nuevo `private static final long MAX_USUARIOS = 25L;`. En la línea 94, el mensaje anterior `Se alcanzó el límite máximo de 20 usuarios.` pasa a `Se alcanzó el límite máximo de 25 usuarios.`; el resto del mensaje se conserva.
+- Se mantiene el conteo global `countByActivoTrue()` al crear cuentas. Cambio acotado a la cuota y su mensaje; sin cambios de autenticación, autorización, sesiones, SQL, migraciones ni secretos.
+- Verificación: `./mvnw.cmd -q -DskipTests compile` completado correctamente. Sin despliegue.
+
 ### 2026-09-28 - Inventarios conservan cualquier página y búsqueda al guardar
 - Causa: los formularios de edición/cantidad/mínimos volvían a la ruta base del inventario, omitiendo la página y el filtro que originaron la operación.
 - Cambio: contexto opcional `InventoryNavigation` (`returnPage`, `returnQuery`) por petición; enlaces de edición y campos ocultos mediante un fragmento Thymeleaf compartido. Los controladores construyen el retorno a su ruta local con `page`, tamaño fijo 20 y `buscar` o `q` codificado. Aplica a Farmacia General, Público, Enfermería, Sala, Uso de Paciente Interno, Carrito Rojo, Insumos y Laboratorios; incluye agregar stock y envío individual desde General, confirmaciones y errores existentes. Volver/Cancelar en formularios separados conserva el contexto. Clientes sin parámetros mantienen el retorno anterior.

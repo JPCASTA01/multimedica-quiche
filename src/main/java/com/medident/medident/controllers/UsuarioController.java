@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 public class UsuarioController {
 
     private static final Logger log = LoggerFactory.getLogger(UsuarioController.class);
-    private static final long MAX_USUARIOS = 20L;
+    private static final long MAX_USUARIOS = 25L;
     private static final Path UPLOAD_DIR = Paths.get("uploads", "perfiles");
 
     private final UsuarioRepository usuarioRepository;
@@ -91,7 +91,7 @@ public class UsuarioController {
         cargarUsuarioTopbar(model, authentication);
 
         if (usuarioRepository.countByActivoTrue() >= MAX_USUARIOS) {
-            model.addAttribute("error", "Se alcanzó el límite máximo de 20 usuarios. Para crear uno nuevo, elimina o desactiva otro usuario antes de continuar.");
+            model.addAttribute("error", "Se alcanzó el límite máximo de 25 usuarios. Para crear uno nuevo, elimina o desactiva otro usuario antes de continuar.");
             cargarCatalogos(model);
             model.addAttribute("modo", "nuevo");
             return "usuarios/form";

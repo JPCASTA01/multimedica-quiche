@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-09-30: Creación de usuarios amplía el límite global de 20 a 25 activos y actualiza el mensaje; compilación correcta, sin despliegue. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-09-28: Los ocho inventarios conservan cualquier página y búsqueda al guardar productos, cantidades y mínimos; 45 pruebas dirigidas y navegación con datos ficticios verificadas, compilación correcta y sin despliegue. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-25: INDEX deja de forzar administrador y conserva permisos reales para menú/notificaciones; regresión reproducida, cinco pruebas aprobadas y compilación correcta; revisión acotada documentada, gate exhaustivo pendiente. Detalle en BITACORA_ACTUAL.md.
