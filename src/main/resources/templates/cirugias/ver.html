@@ -4,7 +4,8 @@
         'Ver Cirugía - Multimedica Quiche',
         'Notas operatorias',
         ${activeKey},
-        ~{::content}
+        ~{::content},
+        ~{::pageStyles}
       )}">
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/cirugias/ver.css(v=${@publicAssets.version})}">

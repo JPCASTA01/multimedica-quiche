@@ -1,5 +1,11 @@
 # BITACORA_ACTUAL
 
+### 2026-10-05 - Error 500 en notas operatorias y evolución de GM y detalle de Cirugías
+- Causa reproducida mediante Thymeleaf real en ambas páginas de GM: `Cannot resolve fragment`; el layout `pageWithAssets` exige cinco parámetros y las plantillas enviaban cuatro. Se añade `~{::pageStyles}` en `gastos-medicos/habitaciones/notas-cuenta.html`, `notas-evolucion-cuenta.html` y `cirugias/ver.html`, líneas 7-8. Se mantienen estilos y scripts propios versionados.
+- Revisión dirigida del flujo: los enlaces de detalle GM llevan a los endpoints de apertura, que redirigen a las páginas de cuenta correspondientes. Revisión ampliada de plantillas por la recurrencia del defecto encontró exactamente estas tres llamadas que terminaban después de `~{::content}`; no es una auditoría funcional de todas las URLs.
+- Regresión: dos pruebas de GM fallaron antes del cambio con la firma de cuatro argumentos. Después, TemplateAssetRenderingTest pasa 20 pruebas; los tres casos nuevos renderizan páginas completas con datos ficticios para usuario/ADMIN, verifican CSS en head y URLs de PDF/recursos o adjuntos. Comando: `./mvnw.cmd -q "-Dtest=TemplateAssetRenderingTest" test`.
+- Compilación de cierre: `./mvnw.cmd -q -DskipTests compile`, salida 0; `git diff --check` correcto. Aplicada skill `vercel:verification` al diagnóstico de la primera frontera rota. Sin cambios de permisos, controller/service, SQL, sesiones, datos clínicos ni estáticos globales. Sin despliegue ni prueba HTTP contra producción; creación/persistencia, autoguardado, PDF y carga de adjuntos no se validaron integralmente contra base de datos.
+
 ### 2026-09-30 - Límite de creación ampliado a 25 usuarios activos
 - `UsuarioController.java`, línea 38: bloque anterior `private static final long MAX_USUARIOS = 20L;`; bloque nuevo `private static final long MAX_USUARIOS = 25L;`. En la línea 94, el mensaje anterior `Se alcanzó el límite máximo de 20 usuarios.` pasa a `Se alcanzó el límite máximo de 25 usuarios.`; el resto del mensaje se conserva.
 - Se mantiene el conteo global `countByActivoTrue()` al crear cuentas. Cambio acotado a la cuota y su mensaje; sin cambios de autenticación, autorización, sesiones, SQL, migraciones ni secretos.

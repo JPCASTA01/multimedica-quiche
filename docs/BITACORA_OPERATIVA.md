@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-10-05: Corregido argumento de layout faltante que causaba 500 en notas operatorias/evolución de GM y detalle de Cirugías; 20 pruebas de renderizado y compilación correctas, sin despliegue. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-09-30: Creación de usuarios amplía el límite global de 20 a 25 activos y actualiza el mensaje; compilación correcta, sin despliegue. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-28: Los ocho inventarios conservan cualquier página y búsqueda al guardar productos, cantidades y mínimos; 45 pruebas dirigidas y navegación con datos ficticios verificadas, compilación correcta y sin despliegue. Detalle en BITACORA_ACTUAL.md.

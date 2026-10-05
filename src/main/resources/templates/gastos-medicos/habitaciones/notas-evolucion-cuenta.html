@@ -4,7 +4,8 @@
         'Notas de Evolución Habitación - Multimedica Quiche',
         'Notas de evolución',
         ${activeKey},
-        ~{::content}
+        ~{::content},
+        ~{::pageStyles}
       )}">
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/gastos-medicos/habitaciones/notas-evolucion-cuenta.css(v=${@publicAssets.version})}">

@@ -19,6 +19,47 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TemplateAssetRenderingTest {
+    @Test void surgeryNotesRenderWithTheirStylesAndUrls() throws Exception {
+        try (var fixture = new Fixture()) {
+            var cirugia = new com.medident.medident.model.CalProcedimiento();
+            org.springframework.test.util.ReflectionTestUtils.setField(cirugia, "id", 42L);
+            fixture.context.setVariable("cirugia", cirugia);
+            fixture.context.setVariable("activeKey", "cirugias");
+            for (String list : List.of("entriesPro", "entriesHal", "entriesCie", "entriesCom", "entriesEvo", "docs"))
+                fixture.context.setVariable(list, List.of());
+            for (boolean admin : List.of(false, true)) {
+                fixture.context.setVariable("esAdmin", admin);
+                String html = fixture.engine.process("cirugias/ver", fixture.context);
+                assertThat(html).contains("</html>", "href=\"/cirugias/42/pdf\"", "action=\"/cirugias/42/docs/upload\"");
+                assertThat(html.substring(0, html.indexOf("</head>")))
+                        .contains("/css/pages/cirugias/ver.css?v=" + PublicAssetCacheHeaders.VERSION);
+            }
+        }
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"notas-cuenta", "notas-evolucion-cuenta"})
+    void accountNotesRenderWithTheirStylesAndAccountUrls(String page) throws Exception {
+        try (var fixture = new Fixture()) {
+            var cuenta = new com.medident.medident.model.NotaOperatoriaCuenta();
+            org.springframework.test.util.ReflectionTestUtils.setField(cuenta, "id", 42L);
+            cuenta.setHabitacionId(7L);
+            fixture.context.setVariable("cuenta", cuenta);
+            fixture.context.setVariable("activeKey", "gastos-medicos");
+            for (String list : List.of("entriesPro", "entriesHal", "entriesCie", "entriesCom", "entriesEvo", "docs"))
+                fixture.context.setVariable(list, List.of());
+            for (boolean admin : List.of(false, true)) {
+                fixture.context.setVariable("esAdmin", admin);
+                String name = "gastos-medicos/habitaciones/" + page;
+                String html = fixture.engine.process(name, fixture.context);
+                assertThat(html).contains("</html>", "/gastos-medicos/habitaciones/notas-cuenta/42/pdf",
+                        "/js/pages/" + name + "-1.js?v=" + PublicAssetCacheHeaders.VERSION);
+                assertThat(html.substring(0, html.indexOf("</head>")))
+                        .contains("/css/pages/" + name + ".css?v=" + PublicAssetCacheHeaders.VERSION);
+            }
+        }
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings={"citas/consultas", "cirugias/index"})
     void topbarClinicalPagesRenderWithTheirStyles(String name) throws Exception {
