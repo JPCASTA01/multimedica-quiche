@@ -257,6 +257,7 @@ public class CorreccionCuentaCerradaService {
     }
 
     private void ajustarInventarioHospitalario(Map<String, Object> row, int anterior, int nueva, Usuario operador) {
+        if (anterior == nueva) return;
         Long clinicaId = operador.getClinica() == null ? null : operador.getClinica().getId();
         if (clinicaId == null) throw new IllegalArgumentException("El usuario no tiene clinica asignada.");
         String nombre = safe(row.get("nombre"));
@@ -282,7 +283,8 @@ public class CorreccionCuentaCerradaService {
 
         TipoInventarioFisicoHijo tipoHijo = origen.contains("USO_PACIENTE") ? TipoInventarioFisicoHijo.USO_PACIENTE_INTERNO
                 : (origen.contains("CARRITO_ROJO") ? TipoInventarioFisicoHijo.CARRITO_ROJO : null);
-        TipoFarmacia tipoFarmacia = origen.contains("EXTERNA") || origen.contains("PUBLICO") ? TipoFarmacia.PUBLICO : TipoFarmacia.INTERNA;
+        TipoFarmacia tipoFarmacia = origen.contains("ENFERMERIA") ? TipoFarmacia.ENFERMERIA
+                : (origen.contains("EXTERNA") || origen.contains("PUBLICO") ? TipoFarmacia.PUBLICO : TipoFarmacia.INTERNA);
         Medicamento med = inventarioId != null && tipoHijo == null
                 ? medicamentoRepo.findForUpdateByIdAndClinicaId(inventarioId, clinicaId).orElseGet(() -> resolverMedicamento(clinicaId, tipoFarmacia, nombre, presentacion))
                 : resolverMedicamento(clinicaId, tipoFarmacia, nombre, presentacion);

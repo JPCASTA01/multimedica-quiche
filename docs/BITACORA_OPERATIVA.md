@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-10-15: Corregida validación de Enfermería al editar cuentas cerradas y omitido inventario sin cambio de cantidad; 10 pruebas y compilación correctas, sin despliegue ni cambios productivos. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-10-05: Corregido argumento de layout faltante que causaba 500 en notas operatorias/evolución de GM y detalle de Cirugías; 20 pruebas de renderizado y compilación correctas, sin despliegue. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-09-30: Creación de usuarios amplía el límite global de 20 a 25 activos y actualiza el mensaje; compilación correcta, sin despliegue. Detalle en BITACORA_ACTUAL.md.

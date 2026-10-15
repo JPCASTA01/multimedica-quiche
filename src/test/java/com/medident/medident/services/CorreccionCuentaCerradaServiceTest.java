@@ -167,6 +167,106 @@ class CorreccionCuentaCerradaServiceTest {
         verify(correccionRepo).save(any(CorreccionCuentaCerrada.class));
     }
 
+    @Test
+    void eliminaHonorarioSinConsultarNiModificarInventarios() {
+        var resumen = prepararCuentaEnfermeria();
+
+        var resultado = service.corregirHospitalaria("resumen-enfermeria", solicitudEnfermeria(1, 0), "operador");
+
+        assertEquals(new BigDecimal("5.00"), resultado.total());
+        assertEquals("[]", resumen.getHonorariosDetalleJson());
+        verifyNoInteractions(medicamentoRepo, enfermeriaRepo, salaRepo, hijoRepo);
+        verify(resumenRepo).save(resumen);
+        verify(correccionRepo).save(any(CorreccionCuentaCerrada.class));
+    }
+
+    @Test
+    void eliminaMedicamentoEnfermeriaDevuelveStockYConservaHonorario() {
+        var resumen = prepararCuentaEnfermeria();
+        var item = prepararStockEnfermeria(4);
+
+        var resultado = service.corregirHospitalaria("resumen-enfermeria", solicitudEnfermeria(0, 1), "operador");
+
+        assertEquals(new BigDecimal("225.00"), resultado.total());
+        assertEquals("[]", resumen.getFarmaciaDetalleJson());
+        assertEquals(5, item.getStockEnfermeria());
+        verify(enfermeriaRepo).save(item);
+        verify(medicamentoRepo, never()).save(any());
+        verify(correccionRepo).save(any(CorreccionCuentaCerrada.class));
+    }
+
+    @Test
+    void aumentaCantidadEnfermeriaDescuentaSoloStockHijo() {
+        prepararCuentaEnfermeria();
+        var item = prepararStockEnfermeria(4);
+
+        var resultado = service.corregirHospitalaria("resumen-enfermeria", solicitudEnfermeria(2, 1), "operador");
+
+        assertEquals(new BigDecimal("235.00"), resultado.total());
+        assertEquals(3, item.getStockEnfermeria());
+        verify(enfermeriaRepo).save(item);
+        verify(medicamentoRepo, never()).save(any());
+    }
+
+    @Test
+    void rechazaAumentoEnfermeriaSinStock() {
+        prepararCuentaEnfermeria();
+        var item = prepararStockEnfermeria(0);
+
+        var ex = assertThrows(IllegalArgumentException.class, () ->
+                service.corregirHospitalaria("resumen-enfermeria", solicitudEnfermeria(2, 1), "operador"));
+
+        assertTrue(ex.getMessage().contains("Stock insuficiente"));
+        assertEquals(0, item.getStockEnfermeria());
+        verify(enfermeriaRepo, never()).save(any());
+        verify(resumenRepo, never()).save(any());
+        verifyNoInteractions(correccionRepo);
+    }
+
+    @Test
+    void rechazaMedicamentoDeOtroTipoParaOrigenEnfermeria() {
+        prepararCuentaEnfermeria();
+        medicamento.setTipoFarmacia(TipoFarmacia.INTERNA);
+        when(medicamentoRepo.findForUpdateByIdAndClinicaId(33L, 7L)).thenReturn(Optional.of(medicamento));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.corregirHospitalaria("resumen-enfermeria", solicitudEnfermeria(2, 1), "operador"));
+
+        verifyNoInteractions(enfermeriaRepo, correccionRepo);
+        verify(resumenRepo, never()).save(any());
+    }
+
+    private GmResumenHistorico prepararCuentaEnfermeria() {
+        GmResumenHistorico resumen = new GmResumenHistorico();
+        resumen.setResumenUuid("resumen-enfermeria");
+        resumen.setHabitacionId(1L);
+        resumen.setFarmaciaDetalleJson("""
+                [{"medicamentoId":33,"nombre":"JERINGA 10CC","presentacion":"UNIDAD",
+                  "origen":"ENFERMERIA","precioUnitario":5,"cantidad":1,"subtotal":5}]
+                """);
+        resumen.setInsumosDetalleJson("[]");
+        resumen.setLaboratoriosDetalleJson("[]");
+        resumen.setHonorariosDetalleJson("[{\"doctorNombre\":\"Honorario ficticio\",\"origen\":\"MANUAL\",\"monto\":225}]");
+        resumen.setTotalFarmacia(new BigDecimal("5.00"));
+        resumen.setTotalHonorarios(new BigDecimal("225.00"));
+        resumen.setTotalGeneral(new BigDecimal("230.00"));
+        when(resumenRepo.findForUpdateByResumenUuid("resumen-enfermeria")).thenReturn(Optional.of(resumen));
+        return resumen;
+    }
+
+    private InventarioEnfermeriaItem prepararStockEnfermeria(int stock) {
+        medicamento.setTipoFarmacia(TipoFarmacia.ENFERMERIA);
+        var item = new InventarioEnfermeriaItem(medicamento, stock);
+        when(medicamentoRepo.findForUpdateByIdAndClinicaId(33L, 7L)).thenReturn(Optional.of(medicamento));
+        when(enfermeriaRepo.findForUpdateByMedicamentoId(33L)).thenReturn(Optional.of(item));
+        return item;
+    }
+
+    private Solicitud solicitudEnfermeria(int cantidad, int honorario) {
+        return new Solicitud(0L, List.of(new CambioLinea("FARMACIA:0", cantidad),
+                new CambioLinea("HONORARIOS:0", honorario)), List.of(), "admin2", "secreto123");
+    }
+
     private void prepararVentaBloqueada() {
         when(ventaRepo.findForUpdateWithDetailsById(55L)).thenReturn(Optional.of(venta));
         lenient().when(medicamentoRepo.findForUpdateByIdAndClinicaId(33L, 7L)).thenReturn(Optional.of(medicamento));
