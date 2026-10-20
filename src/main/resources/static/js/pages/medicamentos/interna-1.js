@@ -78,6 +78,8 @@
                 document.getElementById('cantidadEnviarInterna').value = '';
                 document.getElementById('destinoEnviarInterna').value = '';
                 document.getElementById('personaRecibeInterna').value = '';
+                const sendError = document.getElementById('sendErrorInterna');
+                if (sendError) sendError.hidden = true;
                 sendModal().classList.add('open');
             };
             const closeSend = () => sendModal().classList.remove('open');
@@ -359,6 +361,13 @@
             };
 
             const bind = () => {
+                sendForm().addEventListener('invalid', (event) => {
+                    const error = document.getElementById('sendErrorInterna');
+                    if (!error) return;
+                    event.preventDefault();
+                    error.textContent = 'El envío todavía no se ha realizado. Indica una cantidad mayor a cero, el inventario destino y quién recibe.';
+                    error.hidden = false;
+                }, true);
                 const input = fi();
                 input.addEventListener('change', () => setFileName(input.files?.[0]));
 
@@ -445,4 +454,4 @@
                 startMinimoBulkEdit
             };
         })();
-    
+

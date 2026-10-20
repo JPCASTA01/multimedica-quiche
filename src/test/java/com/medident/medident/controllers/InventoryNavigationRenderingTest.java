@@ -101,6 +101,18 @@ class InventoryNavigationRenderingTest {
                     new org.thymeleaf.spring6.context.webmvc.SpringWebMvcThymeleafRequestContext(springContext, request));
             String html = fixture.engine.process(template, context);
             assertThat(html).contains("</html>").doesNotContain("th:replace=");
+            if (template.equals("medicamentos/interna") && type.equals("INTERNA")) {
+                for (boolean failed : List.of(false, true)) {
+                    context.setVariable("mostrarResultadoEnvio", true);
+                    context.setVariable("msgOk", failed ? null : "Envio realizado correctamente.");
+                    context.setVariable("msgError", failed ? "Stock insuficiente" : null);
+                    String result = fixture.engine.process(template, context);
+                    assertThat(result).contains("id=\"sendResultInterna\"", "is-centered open",
+                            failed ? "Envío no realizado" : "Envío realizado",
+                            failed ? "No se modificaron las existencias" : "Se descontó la cantidad");
+                    java.nio.file.Files.writeString(java.nio.file.Path.of("target", "envio-resultado-" + (failed ? "error" : "ok") + ".html"), result);
+                }
+            }
             if (template.equals("medicamentos/insumos") || template.equals("laboratorios/interna")) {
                 assertThat(html).contains("returnPage=3", "returnQuery=");
             } else {

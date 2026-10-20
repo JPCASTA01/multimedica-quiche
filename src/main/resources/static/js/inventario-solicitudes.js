@@ -11,6 +11,12 @@ window.SolInv = (() => {
     const reject = document.getElementById('solReject');
     const error = document.getElementById('solError');
     const meta = document.getElementById('solMeta');
+    const stockDialog = document.getElementById('solStockDialog');
+    document.getElementById('solStockClose').addEventListener('click', () => stockDialog.close());
+    function stockWarning(message) {
+        document.getElementById('solStockMessage').textContent = message;
+        if (!stockDialog.open) stockDialog.showModal();
+    }
     let action = null, busy = false, version = 0, controller = null, timer;
     const selected = new Map();
     const label = v => ({ENFERMERIA:'Enfermería', SALA_OPERACIONES:'Sala de Operaciones',
@@ -22,7 +28,10 @@ window.SolInv = (() => {
         if (cls) node.className = cls;
         return node;
     }
-    function fail(message) { error.textContent = message; error.hidden = !message; }
+    function fail(message) {
+        error.textContent = message; error.hidden = !message;
+        if (/stock insuficiente|existencias insuficientes/i.test(message)) stockWarning(message);
+    }
     function close() {
         if (busy) return;
         version++; clearTimeout(timer); controller?.abort(); dialog.close();
@@ -62,7 +71,11 @@ window.SolInv = (() => {
             // A successful submission must not reopen the new request dialog on refresh.
             const url = new URL(location.href); url.searchParams.delete('nuevo'); url.searchParams.delete('devolucion');
             location.assign(url.toString());
-        } catch (ex) { fail(ex.message); }
+        } catch (ex) {
+            const stockInsuficiente = /stock insuficiente/i.test(ex.message);
+            fail(ex.message + (stockInsuficiente && path.endsWith('/aprobar')
+                ? '\nLa solicitud sigue pendiente: no se descontó ni se sumó ningún artículo. Ajusta la cantidad o quita el artículo sin existencias y vuelve a aprobar.' : ''));
+        }
         finally { busy = false; form.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
     }
     function table(headers) {
@@ -106,12 +119,18 @@ window.SolInv = (() => {
         if (busy || !action) return;
         try { action(); } catch (ex) { fail(ex.message); }
     });
+    form.addEventListener('invalid', e => {
+        if (e.target.matches('input[data-med]') && e.target.validity.rangeOverflow) {
+            e.preventDefault();
+            stockWarning('La cantidad supera las existencias o el saldo disponible. Máximo: ' + e.target.max + '.');
+        }
+    }, true);
     function nueva(tipo = 'NUEVO_REQUERIMIENTO') {
         const devolucion = tipo === 'DEVOLUCION';
         if (scope === 'general') return;
         const token = open(devolucion ? 'Nueva Devolución' : 'Nuevo Requerimiento');
         dialog.classList.add('sol-new-request');
-        meta.textContent = devolucion ? 'Devuelve medicamentos de este inventario a Farmacia General. Las existencias se validarán nuevamente al aprobar.' : 'Solicita varios medicamentos para este inventario y una misma persona encargada. Farmacia General debe aprobar el envío.';
+        meta.textContent = devolucion ? 'Devuelve medicamentos de este inventario a Farmacia General. Las existencias se validarán nuevamente al aprobar.' : 'Farmacia General debe aprobar el envío. Al aprobar se descuenta de Farmacia General y se suma a este inventario. Una solicitud pendiente no reserva existencias.';
         const grid = el('div', null, 'sol-request-grid');
         const destinationField = el('label', devolucion ? 'Inventario origen' : 'Inventario destino', 'sol-field'), destination = el('input');
         destination.value = label(scope.toUpperCase().replaceAll('-', '_')); destination.readOnly = true;
@@ -157,6 +176,10 @@ window.SolInv = (() => {
                         b.disabled = selected.has(m.id);
                         b.addEventListener('click', () => {
                             if (selected.has(m.id) || selected.size >= 200) return;
+                            if (!(m.stockActual > 0)) {
+                                stockWarning('No hay existencias disponibles de ' + m.nombre + ' en el inventario origen.');
+                                return;
+                            }
                             selected.set(m.id, m); const row = el('tr');
                             const name = el('td'); name.append(el('b', m.nombre));
                             row.append(name, el('td', m.presentacion || '—'), el('td', stock));
@@ -174,6 +197,13 @@ window.SolInv = (() => {
         });
         accept.hidden = false; accept.textContent = 'Enviar';
         action = () => {
+            for (const input of rows.querySelectorAll('input[data-med]')) {
+                const m = selected.get(Number(input.dataset.med));
+                if (Number(input.value) > (m.stockActual || 0)) {
+                    stockWarning('Stock insuficiente para ' + m.nombre + '. Solicitado: ' + input.value + ', disponible: ' + (m.stockActual || 0) + '.');
+                    return;
+                }
+            }
             const data = quantities(); data.set('tipo', tipo); data.set('personaRecibe', person.value.trim()); data.set('idempotencyKey', key);
             send('', data);
         };
@@ -186,6 +216,8 @@ window.SolInv = (() => {
             meta.textContent = label(s.destino) + ' | ' + (s.tipo === 'DEVOLUCION' ? 'Devolución' : 'Nuevo Requerimiento') +
                 '\nSolicitante: ' + s.solicitante + ' | ' + date(s.fecha) + '\nPersona encargada: ' + s.personaRecibe +
                 (s.requerimientoId ? '\nRequerimiento #' + s.requerimientoId : '') + (s.motivo ? '\nMotivo: ' + s.motivo : '');
+            meta.textContent += '\nEstado: ' + ({PENDIENTE:'Pendiente de aprobación; todavía no se han movido existencias.',
+                APROBADA:'Aprobada; se ejecutó el movimiento entre inventarios.', RECHAZADA:'Rechazada; no se movieron existencias.'}[s.estado] || s.estado);
             const editable = scope === 'general' && s.estado === 'PENDIENTE';
             const headers = ['Medicamento / Presentación', 'Solicitado', editable ? 'Aprobar' : 'Aprobado'];
             if (editable) headers.push('Quitar');

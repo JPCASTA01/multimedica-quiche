@@ -190,7 +190,7 @@ public class InventarioSolicitudService {
         }
         if (persona == null || persona.isBlank() || persona.trim().length() > 180)
             throw new IllegalArgumentException("Indica la persona encargada (máximo 180 caracteres).");
-        if (tipo == Tipo.DEVOLUCION && numero == null) {
+        if (tipo == Tipo.DEVOLUCION) {
             // Match approval's lock order: all parents sorted by ID, then child stock.
             for (Long id : lineas.keySet()) medicamentos.findForUpdateByIdAndClinicaId(id, clinica)
                     .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));
@@ -206,6 +206,13 @@ public class InventarioSolicitudService {
                     .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));
             if (m.getTipoFarmacia() != TipoFarmacia.INTERNA || (r == null && !m.isActivo()))
                 throw new IllegalArgumentException("Medicamento no disponible en Farmacia General.");
+            if (tipo == Tipo.NUEVO_REQUERIMIENTO) {
+                int disponible = m.getStockActual() == null ? 0 : m.getStockActual();
+                if (e.getValue() > disponible)
+                    throw new IllegalArgumentException("Stock insuficiente en Farmacia General para '"
+                            + m.getNombre() + "'. Solicitado: " + e.getValue()
+                            + ", disponible: " + disponible + ".");
+            }
             var i = new InventarioSolicitudItem();
             i.setMedicamentoId(m.getId()); i.setNombre(m.getNombre()); i.setPresentacion(m.getPresentacion());
             i.setCantidadSolicitada(e.getValue()); s.agregar(i);

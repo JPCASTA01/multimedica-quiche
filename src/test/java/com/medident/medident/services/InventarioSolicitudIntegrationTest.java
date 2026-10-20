@@ -25,6 +25,8 @@ import static org.assertj.core.api.Assertions.*;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class InventarioSolicitudIntegrationTest {
     @Autowired InventarioSolicitudService service;
+    @Autowired InventarioPadreHijoService movimientos;
+    @Autowired HistorialEnvioInventarioRepository enviosIndividuales;
     @Autowired InventarioRequerimientoService envios;
     @Autowired InventarioHistorialService historial;
     @Autowired InventarioSolicitudRepository solicitudes;
@@ -58,8 +60,77 @@ class InventarioSolicitudIntegrationTest {
     }
     int stock() { return medicamentos.findById(medicamento).orElseThrow().getStockActual(); }
 
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void enviarIndividualDosVecesMueveAmbasUnidadesYGuardaAmbosHistoriales(String scope) {
+        var parent = medicamentos.findById(medicamento).orElseThrow();
+        parent.setStockActual(2); medicamentos.saveAndFlush(parent);
+        var destino = InventarioSolicitudAccess.destino(scope);
+        for (int n = 1; n <= 2; n++) {
+            var envio = movimientos.enviarDesdeInterna(clinica.getId(), medicamento, 1, destino, "Encargada", admin);
+            assertThat(enviosIndividuales.findById(envio.getId())).isPresent();
+            assertThat(stock()).isEqualTo(2 - n);
+            assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION).getFirst().stockActual()).isEqualTo(n);
+        }
+        assertThatThrownBy(() -> movimientos.enviarDesdeInterna(clinica.getId(), medicamento, 1, destino, "Encargada", admin))
+                .hasMessageContaining("Stock insuficiente");
+        assertThat(enviosIndividuales.findByClinica_IdOrderByFechaEnvioDescIdDesc(clinica.getId())).hasSize(2);
+        assertThat(stock()).isZero();
+    }
+
     Long devolverLibre(String scope, int cantidad, String key) {
         return service.crear(admin, scope, null, "Encargada", List.of(medicamento), List.of(cantidad), key, Tipo.DEVOLUCION);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void nuevoRequerimientoValidaStockSinReservarYDescuentaSoloAlAprobar(String scope) {
+        String key = UUID.randomUUID().toString();
+        assertThatThrownBy(() -> service.crear(admin, scope, null, "Encargada", List.of(medicamento),
+                List.of(101), key)).hasMessageContaining("Stock insuficiente").hasMessageContaining("disponible: 100");
+        assertThat(solicitudes.findByIdempotencyKey(key)).isEmpty();
+        assertThat(stock()).isEqualTo(100);
+        Long id = solicitar(scope, 10);
+        assertThat(stock()).isEqualTo(100);
+        service.aprobar(admin, id, List.of(medicamento), List.of(10));
+        assertThat(stock()).isEqualTo(90);
+        assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION).getFirst().stockActual()).isEqualTo(10);
+        assertThatThrownBy(() -> service.aprobar(admin, id, List.of(medicamento), List.of(10))).hasMessageContaining("respondida");
+        assertThat(stock()).isEqualTo(90);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void nuevoRequerimientoRevalidaStockAlAprobarSinMovimientoParcial(String scope) {
+        Long id = solicitar(scope, 10);
+        aceptar(scope, 95);
+        assertThatThrownBy(() -> service.aprobar(admin, id, List.of(medicamento), List.of(10)))
+                .hasMessageContaining("Stock insuficiente");
+        assertThat(stock()).isEqualTo(5);
+        assertThat(service.detalle(admin, scope, id).estado()).isEqualTo(Estado.PENDIENTE);
+        assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION).getFirst().stockActual()).isEqualTo(95);
+        assertThatThrownBy(() -> solicitar(scope, 6)).hasMessageContaining("Stock insuficiente");
+        aceptar(scope, 5);
+        assertThatThrownBy(() -> solicitar(scope, 1)).hasMessageContaining("disponible: 0");
+    }
+
+    @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
+    void articuloAgotadoCancelaTodoElEnvioYPermiteAprobarQuitandoLaLinea(String scope) {
+        var segundo = new Medicamento(); segundo.setClinica(clinica); segundo.setNombre("Segundo articulo");
+        segundo.setPresentacion("Unidad"); segundo.setTipoFarmacia(TipoFarmacia.INTERNA);
+        segundo.setStockActual(7); segundo.setStockMinimo(0);
+        Long segundoId = medicamentos.saveAndFlush(segundo).getId();
+        Long id = service.crear(admin, scope, null, "Encargada", List.of(medicamento, segundoId),
+                List.of(3, 7), UUID.randomUUID().toString());
+        segundo.setStockActual(0); medicamentos.saveAndFlush(segundo);
+        assertThatThrownBy(() -> service.aprobar(admin, id, List.of(medicamento, segundoId), List.of(3, 7)))
+                .hasMessageContaining("Stock insuficiente").hasMessageContaining("Segundo articulo");
+        assertThat(stock()).isEqualTo(100);
+        assertThat(service.detalle(admin, scope, id).estado()).isEqualTo(Estado.PENDIENTE);
+        assertThat(service.detalle(admin, scope, id).requerimientoId()).isNull();
+        assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION)).isEmpty();
+        service.aprobar(admin, id, List.of(medicamento), List.of(3));
+        assertThat(stock()).isEqualTo(97);
+        assertThat(service.catalogo(admin, scope, "Medicamento", Tipo.DEVOLUCION).getFirst().stockActual()).isEqualTo(3);
+        assertThat(service.detalle(admin, scope, id).items()).filteredOn(i -> i.medicamentoId().equals(segundoId))
+                .allMatch(i -> i.aprobada() == 0);
     }
 
     @ParameterizedTest @ValueSource(strings={"enfermeria","sala-operaciones","uso-paciente-interno","carrito-rojo"})
@@ -244,7 +315,7 @@ class InventarioSolicitudIntegrationTest {
     }
 
     @Test void stockInsuficienteDejaPendienteYSinMovimiento() {
-        Long id = solicitar("enfermeria", 150);
+        Long id = solicitar("enfermeria", 100);
         assertThatThrownBy(() -> service.aprobar(admin, id, List.of(medicamento), List.of(150))).hasMessageContaining("Stock insuficiente");
         assertThat(service.detalle(admin, "general", id).estado()).isEqualTo(Estado.PENDIENTE);
         assertThat(stock()).isEqualTo(100);

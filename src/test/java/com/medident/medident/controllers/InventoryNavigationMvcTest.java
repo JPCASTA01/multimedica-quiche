@@ -220,4 +220,24 @@ class InventoryNavigationMvcTest {
         return path + "?page=" + page + "&size=20" + (query.isEmpty() ? "" : "&" + key + "="
                 + URLEncoder.encode(query, StandardCharsets.UTF_8));
     }
+
+    @Test void envioIndividualConfirmaResultadoYConservaFiltro() throws Exception {
+        mvc.perform(post("/medicamentos/10/enviar-inventario").param("cantidadEnviar", "1")
+                        .param("destino", "SALA_OPERACIONES").param("personaRecibe", "Encargada")
+                        .param("returnPage", "3").param("returnQuery", "punta"))
+                .andExpect(redirectedUrl(expected("/medicamentos/interna", "buscar", 3, "punta")))
+                .andExpect(flash().attribute("mostrarResultadoEnvio", true))
+                .andExpect(flash().attribute("msgOk", "Envio realizado correctamente."));
+        verify(padreHijo).enviarDesdeInterna(eq(7L), eq(10L), eq(1), eq(HistorialEnvioInventarioDestino.SALA_OPERACIONES), eq("Encargada"), any());
+    }
+
+    @Test void envioIndividualFallidoMuestraResultadoSinExito() throws Exception {
+        doThrow(new IllegalArgumentException("Stock insuficiente"))
+                .when(padreHijo).enviarDesdeInterna(anyLong(), anyLong(), anyInt(), any(), anyString(), any());
+        mvc.perform(post("/medicamentos/10/enviar-inventario").param("cantidadEnviar", "1")
+                        .param("destino", "SALA_OPERACIONES").param("personaRecibe", "Encargada"))
+                .andExpect(flash().attribute("mostrarResultadoEnvio", true))
+                .andExpect(flash().attribute("msgError", "Stock insuficiente"))
+                .andExpect(flash().attributeCount(2));
+    }
 }

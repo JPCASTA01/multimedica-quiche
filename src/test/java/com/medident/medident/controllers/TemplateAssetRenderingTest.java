@@ -147,7 +147,7 @@ class TemplateAssetRenderingTest {
                     var resources = Pattern.compile("href=\"([^\"]+)\"").matcher(html);
                     while (resources.find()) {
                         String url = resources.group(1);
-                        assertThat(url).endsWith("?v=" + PublicAssetCacheHeaders.VERSION);
+                        assertThat(url).matches(".*\\?v=" + Pattern.quote(PublicAssetCacheHeaders.VERSION) + "(?:&(?:amp;)?rev=\\d{8})?");
                         assertThat(getClass().getResource("/static" + url.split("\\?")[0])).as(url).isNotNull();
                     }
                 }

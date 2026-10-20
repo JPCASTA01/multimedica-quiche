@@ -366,6 +366,7 @@ public class MedicamentoController {
             log.error("Error enviando medicamento a inventario hijo. MedicamentoId={}, ClinicaId={}", id, clinicaId, e);
             ra.addFlashAttribute("msgError", "No se pudo completar el envio al inventario seleccionado.");
         }
+        ra.addFlashAttribute("mostrarResultadoEnvio", true);
         return navigation.redirect(rutaPorTipo(TipoFarmacia.INTERNA), "buscar");
     }
 

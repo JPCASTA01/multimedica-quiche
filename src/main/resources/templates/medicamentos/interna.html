@@ -4,7 +4,7 @@
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/medicamentos/interna.css(v=${@publicAssets.version})}">
 
-<link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/medicamentos/interna-1.js(v=${@publicAssets.version})}">
+<link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/medicamentos/interna-1.js(v=${@publicAssets.version},rev='20261020')}">
 </th:block>
 
 
@@ -256,6 +256,7 @@
             <form id="sendFormInterna" method="post" style="margin-top:14px;">
                 <th:block th:replace="~{fragments/inventory-navigation :: fields(${currentPage}, ${buscar})}"></th:block>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <p id="sendErrorInterna" class="flash err" role="alert" hidden></p>
 
                 <div>
                     <label for="cantidadEnviarInterna">Cantidad a enviar</label>
@@ -283,6 +284,16 @@
                     <button type="submit" class="btn-send-item">Confirmar envio</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div th:if="${mostrarResultadoEnvio == true}" class="m-modal is-centered open" id="sendResultInterna">
+        <div class="m-backdrop" onclick="document.getElementById('sendResultInterna').remove()"></div>
+        <div class="m-dialog" role="dialog" aria-modal="true" aria-labelledby="sendResultTitleInterna">
+            <h3 id="sendResultTitleInterna" th:text="${msgError != null ? 'Envío no realizado' : 'Envío realizado'}">Resultado del envío</h3>
+            <p th:text="${msgError != null ? msgError : msgOk}"></p>
+            <p th:text="${msgError != null ? 'No se modificaron las existencias. Corrige el error antes de volver a enviar.' : 'Se descontó la cantidad de Farmacia General y se sumó al inventario destino.'}"></p>
+            <button type="button" class="btn btn-cancel-dark" onclick="document.getElementById('sendResultInterna').remove()">Entendido</button>
         </div>
     </div>
 
@@ -436,7 +447,7 @@
         </div>
     </div>
 
-    <script th:src="@{/js/pages/medicamentos/interna-1.js(v=${@publicAssets.version})}"></script>
+    <script th:src="@{/js/pages/medicamentos/interna-1.js(v=${@publicAssets.version},rev='20261020')}"></script>
 
 </th:block>
 </html>

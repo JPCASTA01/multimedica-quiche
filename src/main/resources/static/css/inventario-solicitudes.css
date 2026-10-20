@@ -3,6 +3,7 @@
 .sol-actions{justify-content:flex-end;margin-top:16px}.sol-pagination{justify-content:center;margin:20px 0}
 .sol-dialog{width:min(880px,calc(100vw - 32px));max-height:88vh;border:1px solid #dbe3ed;border-radius:22px;padding:24px;color:#0b1f3a;background:white;box-shadow:0 24px 80px #0b1f3a40;overflow:auto}
 .sol-dialog::backdrop{background:#0b1f3a66;backdrop-filter:blur(5px)}
+.sol-stock-dialog{width:min(460px,calc(100vw - 32px));margin:auto}.sol-stock-dialog p{white-space:pre-line;line-height:1.5}
 .sol-dialog h2{margin:0;font-size:22px}.sol-meta{white-space:pre-line;color:#475569}
 .sol-accept{background:#214535!important;color:white!important;border:0!important}
 .sol-reject{background:#7f1d1d!important;color:white!important;border:0!important}

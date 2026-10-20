@@ -1,0 +1,12 @@
+diff --git a/src/main/java/com/medident/medident/controllers/MedicamentoController.java b/src/main/java/com/medident/medident/controllers/MedicamentoController.java
+index 6eabdf9..b56f61c 100644
+--- a/src/main/java/com/medident/medident/controllers/MedicamentoController.java
++++ b/src/main/java/com/medident/medident/controllers/MedicamentoController.java
+@@ -366,6 +366,7 @@ public class MedicamentoController {
+             log.error("Error enviando medicamento a inventario hijo. MedicamentoId={}, ClinicaId={}", id, clinicaId, e);
+             ra.addFlashAttribute("msgError", "No se pudo completar el envio al inventario seleccionado.");
+         }
++        ra.addFlashAttribute("mostrarResultadoEnvio", true);
+         return navigation.redirect(rutaPorTipo(TipoFarmacia.INTERNA), "buscar");
+     }
+ 

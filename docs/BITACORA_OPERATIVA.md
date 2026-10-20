@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-10-20: Solicitudes y Enviar incorporan feedback con blur; JDBC de solo lectura confirma faltantes en #S-153 y ausencia de envío individual de punta larga; movimientos verificados con H2, sin ajustes productivos ni despliegue. Pruebas y compilación en BITACORA_ACTUAL.md.
+
 - 2026-10-15: Corregida validación de Enfermería al editar cuentas cerradas y omitido inventario sin cambio de cantidad; 10 pruebas y compilación correctas, sin despliegue ni cambios productivos. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-10-05: Corregido argumento de layout faltante que causaba 500 en notas operatorias/evolución de GM y detalle de Cirugías; 20 pruebas de renderizado y compilación correctas, sin despliegue. Detalle en BITACORA_ACTUAL.md.
