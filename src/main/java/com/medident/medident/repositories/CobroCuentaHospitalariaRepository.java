@@ -54,4 +54,43 @@ public interface CobroCuentaHospitalariaRepository extends JpaRepository<CobroCu
     List<CobroCuentaHospitalaria> findByClinica_IdOrderByFechaHoraDesc(Long clinicaId);
 
     List<CobroCuentaHospitalaria> findByResumenUuidInOrderByFechaHoraDesc(Collection<String> resumenUuids);
+
+    @Query("""
+            select min(c.fechaHora) from CobroCuentaHospitalaria c
+            where c.clinica.id = :clinicaId and c.modulo = :modulo
+              and c.fechaHora >= :desde and c.fechaHora < :hasta
+              and not exists (
+                  select previo.id from CobroCuentaHospitalaria previo
+                  where previo.clinica.id = :clinicaId and previo.modulo = :modulo
+                    and previo.resumenUuid = c.resumenUuid and previo.fechaHora < :desde
+              )
+            group by c.resumenUuid
+            """)
+    List<LocalDateTime> fechasPrimerCierre(Long clinicaId,
+                                          CobroCuentaHospitalaria.ModuloCuentaHospitalaria modulo,
+                                          LocalDateTime desde, LocalDateTime hasta);
+
+    @Query("""
+            select c.pacienteId as pacienteId, coalesce(nullif(trim(p.dpi), ''), c.pacienteDpi) as dpi
+            from CobroCuentaHospitalaria c
+            left join Paciente p on p.id = c.pacienteId and p.clinica.id = :clinicaId
+            where c.clinica.id = :clinicaId and c.modulo in :modulos
+              and c.fechaHora >= :desde and c.fechaHora < :hasta
+              and not exists (
+                  select previo.id from CobroCuentaHospitalaria previo
+                  where previo.clinica.id = :clinicaId and previo.modulo = c.modulo
+                    and previo.resumenUuid = c.resumenUuid and (
+                        previo.fechaHora < c.fechaHora
+                        or (previo.fechaHora = c.fechaHora and previo.id < c.id)
+                    )
+              )
+            """)
+    List<PacienteAtendido> pacientesDePrimerosCierres(
+            Long clinicaId, Collection<CobroCuentaHospitalaria.ModuloCuentaHospitalaria> modulos,
+            LocalDateTime desde, LocalDateTime hasta);
+
+    interface PacienteAtendido {
+        Long getPacienteId();
+        String getDpi();
+    }
 }

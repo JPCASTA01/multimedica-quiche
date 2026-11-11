@@ -2,342 +2,69 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: pageWithAssets('Multimedica Quiche - Inicio','Inicio','inicio', ~{::content}, ~{::pageStyles})}">
 <th:block th:fragment="pageStyles">
-<link rel="stylesheet" th:href="@{/css/pages/index.css(v=${@publicAssets.version})}">
+<link rel="stylesheet" th:href="@{/css/pages/index.css(v=${@publicAssets.version},rev=20261113)}">
 
-<link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/index-1.js(v=${@publicAssets.version})}">
+<link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/index-1.js(v=${@publicAssets.version},rev=20261112)}">
 </th:block>
 
 <head></head>
 <body>
 
 <div th:fragment="content">
-
-
-
     <div class="db-wrap">
-        <div class="card db-shell">
+        <section class="db-indicators" aria-label="Indicadores de operación"
+                 th:if="${dashboard.pacientesVistos != null or dashboard.ocupacion != null or dashboard.emergenciasHoy != null or dashboard.farmacia != null}">
+            <a class="db-indicator" th:if="${dashboard.pacientesVistos != null}" th:href="@{/pacientes}">
+                <span class="db-indicator-heading">
+                    <span class="db-indicator-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/></svg></span>
+                    Pacientes vistos hoy <span class="db-indicator-arrow" aria-hidden="true">↗</span>
+                </span>
+                <strong class="db-indicator-value" th:text="${#numbers.formatInteger(dashboard.pacientesVistos, 1, 'COMMA')}">0</strong>
+                <span class="db-indicator-note">Atenciones cerradas hoy</span>
+            </a>
+            <a class="db-indicator" th:if="${dashboard.ocupacion != null}" th:href="@{/gastos-medicos/habitaciones}">
+                <span class="db-indicator-heading">
+                    <span class="db-indicator-icon db-indicator-icon--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18v-6m18 6v-6M5 12V7h14v5M3 16h18M3 12h18M12 7v5"/></svg></span>
+                    Habitaciones ocupadas <span class="db-indicator-arrow" aria-hidden="true">↗</span>
+                </span>
+                <span class="db-occupancy">
+                    <strong class="db-indicator-value" th:text="${dashboard.ocupacion.ocupadas}">0</strong>
+                    <span class="db-indicator-note" th:text="|de ${dashboard.ocupacion.total}|">de 0</span>
+                    <meter th:if="${dashboard.ocupacion.total > 0}" min="0" th:max="${dashboard.ocupacion.total}"
+                           th:value="${dashboard.ocupacion.ocupadas}" aria-label="Ocupación de habitaciones"></meter>
+                </span>
+                <span class="db-indicator-note" th:text="|${dashboard.ocupacion.disponibles} disponibles|">0 disponibles</span>
+            </a>
+            <a class="db-indicator" th:if="${dashboard.emergenciasHoy != null}" th:href="@{/emergencia}">
+                <span class="db-indicator-heading">
+                    <span class="db-indicator-icon db-indicator-icon--amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span>
+                    Emergencias atendidas <span class="db-indicator-arrow" aria-hidden="true">↗</span>
+                </span>
+                <strong class="db-indicator-value" th:text="${dashboard.emergenciasHoy}">0</strong>
+                <span class="db-indicator-note">Atenciones cerradas hoy</span>
+            </a>
+            <a class="db-indicator" th:if="${dashboard.farmacia != null}" th:href="@{/farmacia/atencion}">
+                <span class="db-indicator-heading">
+                    <span class="db-indicator-icon db-indicator-icon--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M21 10h-5v4h5"/></svg></span>
+                    Farmacia <span class="db-indicator-arrow" aria-hidden="true">↗</span>
+                </span>
+                <strong class="db-indicator-value db-pharmacy-state"
+                        th:classappend="${dashboard.farmacia.abierta ? 'db-pharmacy-state--open' : (dashboard.farmacia.estado == 'Cerrada' ? 'db-pharmacy-state--closed' : '')}"
+                        th:text="${dashboard.farmacia.estado}">Sin apertura</strong>
+                <span class="db-indicator-note" th:if="${dashboard.farmacia.hora != null}"
+                      th:text="|${dashboard.farmacia.abierta ? 'Desde las' : 'Cierre a las'} ${#temporals.format(dashboard.farmacia.hora,'HH:mm')}|">Hora</span>
+                <span class="db-indicator-note" th:unless="${dashboard.farmacia.hora != null}">Caja del día</span>
+            </a>
+        </section>
 
-            <div class="db-grid">
-
-                <div class="db-panel">
-                    <div class="db-panel-head db-panel-head--surg">PROCEDIMIENTOS Y CIRUGÍAS DE HOY</div>
-                    <div class="db-panel-body">
-
-                        <div th:if="${cirugiasHoy == null or #lists.isEmpty(cirugiasHoy)}" class="db-empty">
-                            NO HAY CIRUGÍAS PROGRAMADAS
-                        </div>
-
-                        <div th:each="it : ${cirugiasHoy}"
-                             class="db-item db-item--surg js-open-modal"
-                             th:attr="data-tipo=${it.tipo},
-                                      data-titulo=${it.titulo},
-                                      data-paciente=${it.paciente},
-                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
-                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
-                                      data-habitacion=${it.habitacion},
-                                      data-quirofano=${it.quirofano},
-                                      data-detalle=${it.detalle},
-                                      data-link=${it.linkEditar}">
-
-                            <div class="db-date">
-                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">14</div>
-                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
-                            </div>
-
-                            <div class="db-content db-content--yellow">
-                                <div class="db-title" th:text="${it.titulo}">Endoscopía diagnóstica con el Dr. Principal en Quirófano</div>
-                                <div class="db-sub" th:text="${it.paciente}">Paciente · edad · quirófano</div>
-                            </div>
-
-                            <div class="db-actions" aria-hidden="true">
-                                <a class="db-iconbtn js-direct-go"
-                                   th:href="${it.linkEditar}"
-                                   title="Ir al registro"
-                                   onclick="event.stopPropagation();">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="7"></circle>
-                                        <path d="M21 21l-4.3-4.3"></path>
-                                    </svg>
-                                </a>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <div class="db-panel">
-                    <div class="db-panel-head db-panel-head--surg db-panel-head--with-filter">
-                        <div class="db-panel-head-top">
-                            <span></span>
-                            <span class="db-panel-head-title">PROCEDIMIENTOS Y CIRUGÍAS</span>
-                            <form class="db-panel-head-form" th:action="@{/inicio}" method="get">
-                                <input type="hidden"
-                                       name="fechaConsultas"
-                                       th:value="${#temporals.format(fechaConsultasSeleccionada,'yyyy-MM-dd')}" />
-
-                                <div class="md-date-picker"
-                                     data-md-date-picker
-                                     data-target-input="#fechaCirugiasPicker"
-                                     data-submit-form="nearest">
-                                    <button type="button" class="md-date-trigger" data-md-date-trigger aria-label="Seleccionar fecha de cirugías">
-            <span class="md-date-trigger-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M7 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M17 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M3 9H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"/>
-                </svg>
-            </span>
-                                        <span class="md-date-trigger-text"
-                                              data-md-date-label
-                                              th:text="${#temporals.format(fechaCirugiasSeleccionada,'dd-MM-yyyy')}">01-01-2026</span>
-                                        <span class="md-date-trigger-caret" aria-hidden="true">▾</span>
-                                    </button>
-
-                                    <button type="button"
-                                            class="db-date-modal-backdrop"
-                                            data-md-date-close-overlay
-                                            aria-label="Cerrar calendario"></button>
-
-                                    <div class="md-date-popover" data-md-date-popover hidden>
-                                        <div class="md-date-head">
-                                            <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
-                                            <div class="md-date-title" data-md-date-title>Mes 2026</div>
-                                            <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
-                                        </div>
-
-                                        <div class="md-date-weekdays">
-                                            <span>L</span>
-                                            <span>M</span>
-                                            <span>M</span>
-                                            <span>J</span>
-                                            <span>V</span>
-                                            <span>S</span>
-                                            <span>D</span>
-                                        </div>
-
-                                        <div class="md-date-grid" data-md-date-grid></div>
-
-                                        <div class="md-date-actions">
-                                            <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
-                                            <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <input type="hidden"
-                                       id="fechaCirugiasPicker"
-                                       name="fechaCirugias"
-                                       th:value="${#temporals.format(fechaCirugiasSeleccionada,'yyyy-MM-dd')}" />
-                            </form>
-                        </div>
-                    </div>
-                    <div class="db-panel-body">
-
-                        <div th:if="${cirugiasFiltro == null or #lists.isEmpty(cirugiasFiltro)}" class="db-empty">
-                            NO HAY CIRUGÍAS PROGRAMADAS
-                        </div>
-
-                        <div th:each="it : ${cirugiasFiltro}"
-                             class="db-item db-item--surg js-open-modal"
-                             th:attr="data-tipo=${it.tipo},
-                                      data-titulo=${it.titulo},
-                                      data-paciente=${it.paciente},
-                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
-                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
-                                      data-habitacion=${it.habitacion},
-                                      data-quirofano=${it.quirofano},
-                                      data-detalle=${it.detalle},
-                                      data-link=${it.linkEditar}">
-
-                            <div class="db-date">
-                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">15</div>
-                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">1:30PM</div>
-                            </div>
-
-                            <div class="db-content db-content--yellow">
-                                <div class="db-title" th:text="${it.titulo}">Cirugía con Dr. Principal en Quirófano</div>
-                                <div class="db-sub" th:text="${it.paciente}">Paciente · edad · quirófano</div>
-                            </div>
-
-                            <div class="db-actions" aria-hidden="true">
-                                <a class="db-iconbtn js-direct-go"
-                                   th:href="${it.linkEditar}"
-                                   title="Ir al registro"
-                                   onclick="event.stopPropagation();">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="7"></circle>
-                                        <path d="M21 21l-4.3-4.3"></path>
-                                    </svg>
-                                </a>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <div class="db-panel">
-                    <div class="db-panel-head db-panel-head--cons">CONSULTAS DE HOY</div>
-                    <div class="db-panel-body">
-
-                        <div th:if="${consultasHoy == null or #lists.isEmpty(consultasHoy)}" class="db-empty">
-                            NO HAY CITAS PROGRAMADAS
-                        </div>
-
-                        <div th:each="it : ${consultasHoy}"
-                             class="db-item db-item--cons js-open-modal"
-                             th:attr="data-tipo=${it.tipo},
-                                      data-titulo=${it.titulo},
-                                      data-paciente=${it.paciente},
-                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
-                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
-                                      data-habitacion=${it.habitacion},
-                                      data-quirofano=${it.quirofano},
-                                      data-detalle=${it.detalle},
-                                      data-link=${it.linkEditar}">
-
-                            <div class="db-date">
-                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">22</div>
-                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">12:00PM</div>
-                            </div>
-
-                            <div class="db-content db-content--blue">
-                                <div class="db-title" th:text="${it.paciente}">Paciente</div>
-                                <div class="db-sub" th:text="${it.titulo}">Motivo</div>
-                            </div>
-
-                            <div class="db-actions" aria-hidden="true">
-                                <button type="button" class="db-iconbtn js-open-only" title="Ver resumen">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="7"></circle>
-                                        <path d="M21 21l-4.3-4.3"></path>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <div class="db-panel">
-                    <div class="db-panel-head db-panel-head--cons db-panel-head--with-filter">
-                        <div class="db-panel-head-top">
-                            <span></span>
-                            <span class="db-panel-head-title">CONSULTAS</span>
-                            <form class="db-panel-head-form" th:action="@{/inicio}" method="get">
-                                <input type="hidden"
-                                       name="fechaCirugias"
-                                       th:value="${#temporals.format(fechaCirugiasSeleccionada,'yyyy-MM-dd')}" />
-
-                                <div class="md-date-picker"
-                                     data-md-date-picker
-                                     data-target-input="#fechaConsultasPicker"
-                                     data-submit-form="nearest">
-                                    <button type="button" class="md-date-trigger" data-md-date-trigger aria-label="Seleccionar fecha de consultas">
-            <span class="md-date-trigger-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M7 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M17 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M3 9H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"/>
-                </svg>
-            </span>
-                                        <span class="md-date-trigger-text"
-                                              data-md-date-label
-                                              th:text="${#temporals.format(fechaConsultasSeleccionada,'dd-MM-yyyy')}">01-01-2026</span>
-                                        <span class="md-date-trigger-caret" aria-hidden="true">▾</span>
-                                    </button>
-
-                                    <button type="button"
-                                            class="db-date-modal-backdrop"
-                                            data-md-date-close-overlay
-                                            aria-label="Cerrar calendario"></button>
-
-                                    <div class="md-date-popover" data-md-date-popover hidden>
-                                        <div class="md-date-head">
-                                            <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
-                                            <div class="md-date-title" data-md-date-title>Mes 2026</div>
-                                            <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
-                                        </div>
-
-                                        <div class="md-date-weekdays">
-                                            <span>L</span>
-                                            <span>M</span>
-                                            <span>M</span>
-                                            <span>J</span>
-                                            <span>V</span>
-                                            <span>S</span>
-                                            <span>D</span>
-                                        </div>
-
-                                        <div class="md-date-grid" data-md-date-grid></div>
-
-                                        <div class="md-date-actions">
-                                            <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
-                                            <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <input type="hidden"
-                                       id="fechaConsultasPicker"
-                                       name="fechaConsultas"
-                                       th:value="${#temporals.format(fechaConsultasSeleccionada,'yyyy-MM-dd')}" />
-                            </form>
-                        </div>
-                    </div>
-                    <div class="db-panel-body">
-
-                        <div th:if="${consultasFiltro == null or #lists.isEmpty(consultasFiltro)}" class="db-empty">
-                            NO HAY CITAS PROGRAMADAS
-                        </div>
-
-                        <div th:each="it : ${consultasFiltro}"
-                             class="db-item db-item--cons js-open-modal"
-                             th:attr="data-tipo=${it.tipo},
-                                      data-titulo=${it.titulo},
-                                      data-paciente=${it.paciente},
-                                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
-                                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
-                                      data-habitacion=${it.habitacion},
-                                      data-quirofano=${it.quirofano},
-                                      data-detalle=${it.detalle},
-                                      data-link=${it.linkEditar}">
-
-                            <div class="db-date">
-                                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">23</div>
-                                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
-                                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mma')}">9:00AM</div>
-                            </div>
-
-                            <div class="db-content db-content--blue">
-                                <div class="db-title" th:text="${it.paciente}">Paciente</div>
-                                <div class="db-sub" th:text="${it.titulo}">Motivo</div>
-                            </div>
-
-                            <div class="db-actions" aria-hidden="true">
-                                <button type="button" class="db-iconbtn js-open-only" title="Ver resumen">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="7"></circle>
-                                        <path d="M21 21l-4.3-4.3"></path>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
+        <section class="db-grid" th:if="${verConsultas}" aria-label="Consultas">
+            <div th:replace="~{::agendaPanel('Consultas de hoy', ${consultasHoy}, null, null, null, false)}"></div>
+            <div th:replace="~{::agendaPanel('Consultas por fecha', ${consultasFiltro}, ${fechaConsultasSeleccionada}, 'fechaConsultas', ${fechaCirugiasSeleccionada}, false)}"></div>
+        </section>
+        <section class="db-grid" th:if="${verCirugias}" aria-label="Cirugías">
+            <div th:replace="~{::agendaPanel('Cirugías de hoy', ${cirugiasHoy}, null, null, null, true)}"></div>
+            <div th:replace="~{::agendaPanel('Cirugías por fecha', ${cirugiasFiltro}, ${fechaCirugiasSeleccionada}, 'fechaCirugias', ${fechaConsultasSeleccionada}, true)}"></div>
+        </section>
     </div>
 
     <dialog id="dlgEvento" class="md-dialog">
@@ -388,9 +115,122 @@
         </div>
     </dialog>
 
-    <script th:src="@{/js/pages/index-1.js(v=${@publicAssets.version})}"></script>
+    <script th:src="@{/js/pages/index-1.js(v=${@publicAssets.version},rev=20261112)}"></script>
 
 </div>
+
+
+<section class="db-panel" th:fragment="agendaPanel(titulo, eventos, fecha, parametro, otraFecha, esCirugia)"
+         th:classappend="${esCirugia ? 'db-panel--cirugia' : ''}">
+    <div class="db-panel-head">
+        <div>
+            <h2 th:text="${titulo}">Agenda</h2>
+            <p th:with="total=${eventos.size()}, etiqueta=${esCirugia ? (total == 1 ? 'cirugía' : 'cirugías') : (total == 1 ? 'cita' : 'citas')}">
+                <span th:if="${fecha != null}" th:text="|${#temporals.format(fecha,'EEEE, d MMM')} · |"></span><span th:text="|${total} ${etiqueta}|">0 citas</span>
+            </p>
+        </div>
+        <form th:if="${fecha != null}" class="db-panel-head-form" th:action="@{/inicio}" method="get">
+            <input th:if="${otraFecha != null}" type="hidden" th:name="${esCirugia ? 'fechaConsultas' : 'fechaCirugias'}"
+                   th:value="${#temporals.format(otraFecha,'yyyy-MM-dd')}" />
+            <div class="md-date-picker"
+                 data-md-date-picker
+                 th:attr="data-target-input=|#${parametro}Picker|"
+                 data-submit-form="nearest">
+                <button type="button" class="md-date-trigger" data-md-date-trigger th:aria-label="${esCirugia ? 'Seleccionar fecha de cirugías' : 'Seleccionar fecha de consultas'}">
+                    <span class="md-date-trigger-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M7 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M17 2V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M3 9H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                    </span>
+                    <span class="md-date-trigger-text"
+                          data-md-date-label
+                          th:text="${#temporals.format(fecha,'dd-MM-yyyy')}">01-01-2026</span>
+                    <span class="md-date-trigger-caret" aria-hidden="true">▾</span>
+                </button>
+
+                <button type="button"
+                        class="db-date-modal-backdrop"
+                        data-md-date-close-overlay
+                        aria-label="Cerrar calendario"></button>
+
+                <div class="md-date-popover" data-md-date-popover hidden>
+                    <div class="md-date-head">
+                        <button type="button" class="md-date-nav" data-md-nav="-1" aria-label="Mes anterior">◀</button>
+                        <div class="md-date-title" data-md-date-title>Mes 2026</div>
+                        <button type="button" class="md-date-nav" data-md-nav="1" aria-label="Mes siguiente">▶</button>
+                    </div>
+
+                    <div class="md-date-weekdays">
+                        <span>L</span>
+                        <span>M</span>
+                        <span>M</span>
+                        <span>J</span>
+                        <span>V</span>
+                        <span>S</span>
+                        <span>D</span>
+                    </div>
+
+                    <div class="md-date-grid" data-md-date-grid></div>
+
+                    <div class="md-date-actions">
+                        <button type="button" class="btn btn-secondary" data-md-date-today>Hoy</button>
+                        <button type="button" class="btn btn-primary" data-md-date-close>Cerrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <input type="hidden"
+                   th:id="|${parametro}Picker|"
+                   th:name="${parametro}"
+                   th:value="${#temporals.format(fecha,'yyyy-MM-dd')}" />
+        </form>
+    </div>
+    <div class="db-panel-body">
+        <p class="db-empty" th:if="${eventos.isEmpty()}" th:text="${esCirugia ? 'No hay cirugías programadas' : 'No hay citas programadas'}">No hay citas programadas</p>
+        <div th:each="it, fila : ${eventos}"
+             class="db-item js-open-modal"
+             th:attr="data-tipo=${it.tipo},
+                      data-titulo=${it.titulo},
+                      data-paciente=${it.paciente},
+                      data-fecha=${#temporals.format(it.fechaHora,'dd/MM/yyyy')},
+                      data-hora=${#temporals.format(it.fechaHora,'h:mma')},
+                      data-habitacion=${it.habitacion},
+                      data-quirofano=${it.quirofano},
+                      data-detalle=${it.detalle},
+                      data-link=${it.linkEditar},
+                      hidden=${fila.index >= 3 ? 'hidden' : null}">
+
+            <div class="db-date">
+                <div class="db-date-day" th:text="${#temporals.format(it.fechaHora,'dd')}">22</div>
+                <div class="db-date-mon" th:text="${#temporals.format(it.fechaHora,'MMM')}">ENE</div>
+                <div class="db-date-time" th:text="${#temporals.format(it.fechaHora,'h:mm a')}">12:00 p. m.</div>
+            </div>
+
+            <div class="db-content">
+                <div class="db-title" th:text="${it.paciente}">Paciente</div>
+                <div class="db-sub" th:text="${it.titulo}">Motivo</div>
+            </div>
+
+            <div class="db-actions">
+                <button type="button" class="db-iconbtn js-open-only">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="M21 21l-4.3-4.3"></path>
+                    </svg><span th:text="${esCirugia ? 'Ver cirugía' : 'Ver cita'}">Ver cita</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="db-pager" th:if="${eventos.size() > 3}" th:aria-label="|Paginación de ${titulo}|" role="group">
+        <button type="button" class="db-iconbtn" data-db-prev disabled aria-label="Página anterior">‹</button>
+        <span data-db-page aria-live="polite">Página 1</span>
+        <button type="button" class="db-iconbtn" data-db-next aria-label="Página siguiente">›</button>
+    </div>
+</section>
 
 </body>
 </html>

@@ -159,4 +159,36 @@
                 if (ev.key === 'Escape') closeDlg();
             });
         })();
-    
+(() => {
+    const pageSize = 3;
+    for (const panel of document.querySelectorAll('.db-panel')) {
+        const previous = panel.querySelector('[data-db-prev]');
+        if (!previous) continue;
+
+        const rows = [...panel.querySelectorAll('.db-item')];
+        const next = panel.querySelector('[data-db-next]');
+        const status = panel.querySelector('[data-db-page]');
+        const total = Math.ceil(rows.length / pageSize);
+        let page = 0;
+
+        function showPage() {
+            const start = page * pageSize;
+            rows.forEach((row, index) => { row.hidden = index < start || index >= start + pageSize; });
+            status.textContent = 'Página ' + (page + 1) + ' de ' + total;
+            previous.disabled = page === 0;
+            next.disabled = page === total - 1;
+        }
+
+        previous.addEventListener('click', () => {
+            page--;
+            showPage();
+            if (previous.disabled) next.focus();
+        });
+        next.addEventListener('click', () => {
+            page++;
+            showPage();
+            if (next.disabled) previous.focus();
+        });
+        showPage();
+    }
+})();

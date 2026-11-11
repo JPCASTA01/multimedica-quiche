@@ -1,13 +1,13 @@
 package com.medident.medident.controller;
 
-import com.medident.medident.model.CalProcedimiento;
 import com.medident.medident.model.Cita;
+import com.medident.medident.model.CalProcedimiento;
 import com.medident.medident.model.Paciente;
 import com.medident.medident.model.Usuario;
 import com.medident.medident.repositories.CalProcedimientoRepository;
 import com.medident.medident.repositories.CitaRepository;
 import com.medident.medident.repositories.UsuarioRepository;
-import com.medident.medident.services.GmHabitacionService;
+import com.medident.medident.services.DashboardInicioService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,39 +19,41 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @Controller
 public class HomeController {
 
+    private static final ZoneId GUATEMALA = ZoneId.of("America/Guatemala");
     private final CitaRepository citaRepository;
     private final CalProcedimientoRepository procedimientoRepository;
     private final UsuarioRepository usuarioRepository;
-    private final GmHabitacionService gmHabitacionService;
+    private final DashboardInicioService dashboardInicio;
 
     public HomeController(
             CitaRepository citaRepository,
             CalProcedimientoRepository procedimientoRepository,
             UsuarioRepository usuarioRepository,
-            GmHabitacionService gmHabitacionService
+            DashboardInicioService dashboardInicio
     ) {
         this.citaRepository = citaRepository;
         this.procedimientoRepository = procedimientoRepository;
         this.usuarioRepository = usuarioRepository;
-        this.gmHabitacionService = gmHabitacionService;
+        this.dashboardInicio = dashboardInicio;
     }
 
     @GetMapping({"/", "/inicio"})
     public String inicio(
-            @RequestParam(value = "fechaCirugias", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate fechaCirugias,
-
             @RequestParam(value = "fechaConsultas", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaConsultas,
+            @RequestParam(value = "fechaCirugias", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fechaCirugias,
 
             Model model,
             Principal principal
@@ -59,40 +61,39 @@ public class HomeController {
 
         model.addAttribute("activeKey", "inicio");
 
-        model.addAttribute("dashboardTitle", "Multimedica Quiche");
-        model.addAttribute(
-                "dashboardSubtitle",
-                "Sistema de gestión para sanatorios y clínicas.\nRevisa cirugías, consultas y accesos rápidos."
-        );
-
         Usuario usuario = usuarioActual(principal);
         Long clinicaId = usuario.getClinica().getId();
 
         model.addAttribute("usuarioNombreTopbar", nombreMostrableUsuario(usuario, principal));
 
-        LocalDate hoy = LocalDate.now();
-        LocalDate fechaCirugiasSeleccionada = (fechaCirugias != null) ? fechaCirugias : hoy.plusDays(1);
+        LocalDate hoy = LocalDate.now(GUATEMALA);
         LocalDate fechaConsultasSeleccionada = (fechaConsultas != null) ? fechaConsultas : hoy.plusDays(1);
+        LocalDate fechaCirugiasSeleccionada = (fechaCirugias != null) ? fechaCirugias : hoy.plusDays(1);
+        Set<?> permisos = model.getAttribute("modulosPermitidos") instanceof Set<?> modulos ? modulos : Set.of();
 
-        List<AgendaItem> cirugiasHoy = loadCirugias(clinicaId, hoy);
-        List<AgendaItem> cirugiasFiltradas = loadCirugias(clinicaId, fechaCirugiasSeleccionada);
-
-        List<AgendaItem> consultasHoy = loadConsultas(clinicaId, hoy);
-        List<AgendaItem> consultasFiltradas = loadConsultas(clinicaId, fechaConsultasSeleccionada);
-
-        model.addAttribute("cirugiasHoy", cirugiasHoy);
-        model.addAttribute("cirugiasFiltro", cirugiasFiltradas);
+        boolean puedeVerConsultas = permisos.contains("CITAS");
+        List<AgendaItem> consultasHoy = puedeVerConsultas ? loadConsultas(clinicaId, hoy) : List.of();
+        List<AgendaItem> consultasFiltradas = puedeVerConsultas && !hoy.equals(fechaConsultasSeleccionada)
+                ? loadConsultas(clinicaId, fechaConsultasSeleccionada) : consultasHoy;
 
         model.addAttribute("consultasHoy", consultasHoy);
         model.addAttribute("consultasFiltro", consultasFiltradas);
-
-        model.addAttribute("hoy", hoy);
-        model.addAttribute("fechaCirugiasSeleccionada", fechaCirugiasSeleccionada);
+        model.addAttribute("verConsultas", puedeVerConsultas);
         model.addAttribute("fechaConsultasSeleccionada", fechaConsultasSeleccionada);
 
+        boolean puedeVerCirugias = permisos.contains("CIRUGIAS");
+        List<AgendaItem> cirugiasHoy = puedeVerCirugias ? loadCirugias(clinicaId, hoy) : List.of();
+        List<AgendaItem> cirugiasFiltradas = puedeVerCirugias && !hoy.equals(fechaCirugiasSeleccionada)
+                ? loadCirugias(clinicaId, fechaCirugiasSeleccionada) : cirugiasHoy;
+        model.addAttribute("verCirugias", puedeVerCirugias);
+        model.addAttribute("cirugiasHoy", cirugiasHoy);
+        model.addAttribute("cirugiasFiltro", cirugiasFiltradas);
+        model.addAttribute("fechaCirugiasSeleccionada", fechaCirugiasSeleccionada);
         model.addAttribute("cirugiasHoyCount", cirugiasHoy.size());
         model.addAttribute("consultasHoyCount", consultasHoy.size());
         model.addAttribute("agendaHoyCount", cirugiasHoy.size() + consultasHoy.size());
+
+        model.addAttribute("dashboard", dashboardInicio.cargar(clinicaId, hoy, permisos));
 
         return "index";
     }
@@ -123,17 +124,26 @@ public class HomeController {
     }
 
     private List<AgendaItem> loadCirugias(Long clinicaId, LocalDate date) {
-        Range r = dayRange(date);
+        Range rango = dayRange(date);
+        return procedimientoRepository.findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
+                        clinicaId, rango.start, rango.endInclusive)
+                .stream().map(this::toAgendaCirugia).toList();
+    }
 
-        List<CalProcedimiento> procedimientos = procedimientoRepository.findByClinica_IdAndFechaHoraBetweenOrderByFechaHoraAsc(
-                clinicaId, r.start, r.endInclusive
-        );
-
-        List<AgendaItem> out = new ArrayList<>();
-        for (CalProcedimiento p : procedimientos) {
-            out.add(toAgendaProcedimiento(p));
-        }
-        return out;
+    private AgendaItem toAgendaCirugia(CalProcedimiento procedimiento) {
+        String nombre = nz(procedimiento.getPacienteNombreSnapshot()).trim();
+        Integer edad = procedimiento.getPacienteEdadSnapshot();
+        String paciente = nombre.isEmpty() ? "Paciente no registrado"
+                : edad == null ? nombre : nombre + " · " + edad + " años";
+        String cirugia = nz(procedimiento.getTituloCirugiaSnapshot()).trim();
+        if (cirugia.isEmpty()) cirugia = "Cirugía programada";
+        String cirujano = nz(procedimiento.getCirujano()).trim();
+        String titulo = cirujano.isEmpty() ? cirugia : cirugia + " · " + cirujano;
+        String quirofano = nz(procedimiento.getQuirofano()).trim();
+        String detalle = "Procedimiento: " + cirugia;
+        if (!cirujano.isEmpty()) detalle += "\nCirujano: " + cirujano;
+        return new AgendaItem("PROCEDIMIENTO", procedimiento.getId(), titulo, paciente, "-", quirofano,
+                detalle, procedimiento.getFechaHora(), "/cirugias/" + procedimiento.getId() + "#notas-operatorias");
     }
 
     private static Range dayRange(LocalDate d) {
@@ -207,80 +217,6 @@ public class HomeController {
                 paciente + " · " + tipoHuman,
                 "-",
                 "-",
-                detalle.toString(),
-                fh,
-                linkEditar
-        );
-    }
-
-    private AgendaItem toAgendaProcedimiento(CalProcedimiento p) {
-        LocalDateTime fh = p.getFechaHora();
-
-        String tipoProcedimiento = nz(p.getTituloCirugiaSnapshot()).trim();
-
-        if (tipoProcedimiento.isBlank()) {
-            tipoProcedimiento = nz(p.getDxPreOp()).trim();
-        }
-
-        if (tipoProcedimiento.isBlank()) {
-            tipoProcedimiento = nz(p.getDxPostOp()).trim();
-        }
-
-        if (tipoProcedimiento.isBlank()) {
-            tipoProcedimiento = "Procedimiento";
-        }
-
-        Long habitacionId = p.getHabitacionId();
-
-        String cirujano = nz(p.getCirujano()).trim();
-        String titulo = tipoProcedimiento + (cirujano.isBlank() ? "" : (" · " + cirujano));
-
-        String quirofano = nz(p.getQuirofano()).trim();
-        String habitacion = (habitacionId != null) ? ("Hab. " + habitacionId) : "-";
-
-        String pacienteLine = (habitacionId != null) ? ("Habitación " + habitacionId) : "-";
-
-        try {
-            String snapNombre = nz(p.getPacienteNombreSnapshot()).trim();
-            Integer snapEdad = p.getPacienteEdadSnapshot();
-            if (!snapNombre.isBlank()) {
-                pacienteLine = (snapEdad != null && snapEdad > 0)
-                        ? (snapNombre + " · " + snapEdad + "años")
-                        : snapNombre;
-            }
-        } catch (Exception ignored) {
-        }
-
-        if (!quirofano.isBlank()) {
-            pacienteLine = pacienteLine + " - Quirófano: " + quirofano;
-        }
-
-        StringBuilder detalle = new StringBuilder();
-        detalle.append("Procedimiento: ").append(tipoProcedimiento);
-        detalle.append("\nCirujano: ").append(cirujano.isBlank() ? "-" : cirujano);
-
-        String a1 = nz(p.getPrimerAyudante()).trim();
-        String a2 = nz(p.getSegundoAyudante()).trim();
-        String ane = nz(p.getAnestesiologo()).trim();
-        String enf = nz(p.getEnfermeria()).trim();
-
-        if (!a1.isBlank()) detalle.append("\n1er Ayudante: ").append(a1);
-        if (!a2.isBlank()) detalle.append("\n2do Ayudante: ").append(a2);
-        if (!ane.isBlank()) detalle.append("\nAnestesiólogo: ").append(ane);
-        if (!enf.isBlank()) detalle.append("\nEnfermería: ").append(enf);
-
-        if (!quirofano.isBlank()) detalle.append("\nQuirófano: ").append(quirofano);
-        if (p.getDuracionMinutos() != null) detalle.append("\nDuración: ").append(p.getDuracionMinutos()).append(" min");
-
-        String linkEditar = "/cirugias/" + p.getId() + "#notas-operatorias";
-
-        return new AgendaItem(
-                "PROCEDIMIENTO",
-                p.getId(),
-                titulo,
-                pacienteLine,
-                habitacion,
-                quirofano,
                 detalle.toString(),
                 fh,
                 linkEditar

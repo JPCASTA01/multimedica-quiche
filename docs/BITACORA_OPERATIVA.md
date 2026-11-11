@@ -1,5 +1,13 @@
 # BITACORA_OPERATIVA
 
+- 2026-11-10: Inicio distribuye la altura entre Consultas y Cirugías, ajusta la tipografía y diferencia los estados de Farmacia por color. Vista sin desplazamiento verificada. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-10: Inicio compacto incorpora dos agendas de Cirugías, retira gráfica y panel de stock, y pagina las cuatro listas. Compilación, 25 pruebas y vista sin desplazamiento verificadas. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-10: Inicio compacto con pacientes vistos hoy, gráfica ampliada y stock ajustado. Compilación, 25 pruebas y navegación local verificadas. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-10: Inicio operativo integra consultas desplazables, indicadores enlazados, actividad semanal y stock. Permisos de citas verificados, compilación y suite aprobadas, sin despliegue. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-10-20: Solicitudes y Enviar incorporan feedback con blur; JDBC de solo lectura confirma faltantes en #S-153 y ausencia de envío individual de punta larga; movimientos verificados con H2, sin ajustes productivos ni despliegue. Pruebas y compilación en BITACORA_ACTUAL.md.
 
 - 2026-10-15: Corregida validación de Enfermería al editar cuentas cerradas y omitido inventario sin cambio de cantidad; 10 pruebas y compilación correctas, sin despliegue ni cambios productivos. Detalle en BITACORA_ACTUAL.md.
