@@ -91,6 +91,7 @@ public class EmergenciaHabitacionService {
     private Medicamento consumirMedicamentoEnfermeria(Long medicamentoId, int cantidad) {
         InventarioEnfermeriaItem item = getInventarioEnfermeriaOrThrow(medicamentoId);
         Medicamento m = item.getMedicamento();
+        m.validarDisponible();
 
         int stockEnfermeria = item.getStockEnfermeria() != null ? item.getStockEnfermeria() : 0;
         if (stockEnfermeria < cantidad) {
@@ -117,6 +118,7 @@ public class EmergenciaHabitacionService {
         Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.PUBLICO)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Farmacia Externa."));
 
+        m.validarDisponible();
         int stock = m.getStockActual() == null ? 0 : m.getStockActual();
         if (stock < cantidad) {
             throw new IllegalArgumentException("Stock insuficiente en farmacia externa. Disponible: " + stock);
@@ -141,6 +143,11 @@ public class EmergenciaHabitacionService {
         InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findForUpdateById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item no encontrado en Sala de Operaciones."));
 
+        if (!item.isActivo()) throw new IllegalArgumentException("El medicamento fue retirado.");
+        if (item.getParentMedicamentoId() != null) {
+            medicamentoRepository.findById(item.getParentMedicamentoId())
+                    .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado.")).validarDisponible();
+        }
         int stock = item.getStockActual() == null ? 0 : item.getStockActual();
         if (stock < cantidad) {
             throw new IllegalArgumentException("Stock insuficiente en sala de operaciones. Disponible: " + stock);

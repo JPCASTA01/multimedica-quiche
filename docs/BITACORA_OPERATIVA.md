@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-11-16: Baja lógica de medicamentos retira los cinco inventarios vinculados y conserva cuentas anteriores; permisos por inventario y edición concurrente protegidos, 318 pruebas aprobadas/5 omitidas, compilación y revisión acotada verificadas, sin despliegue. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-11-10: Inicio distribuye la altura entre Consultas y Cirugías, ajusta la tipografía y diferencia los estados de Farmacia por color. Vista sin desplazamiento verificada. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-11-10: Inicio compacto incorpora dos agendas de Cirugías, retira gráfica y panel de stock, y pagina las cuatro listas. Compilación, 25 pruebas y vista sin desplazamiento verificadas. Detalle en BITACORA_ACTUAL.md.

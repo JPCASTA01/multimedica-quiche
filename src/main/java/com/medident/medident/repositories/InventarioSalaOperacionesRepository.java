@@ -58,7 +58,7 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
     @Query("""
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
-                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+                select m.id from Medicamento m where m.eliminado = false and m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
             order by i.nombre asc
             """)
@@ -67,14 +67,14 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
     @Query(value = """
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
-                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+                select m.id from Medicamento m where m.eliminado = false and m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
             order by i.nombre asc, i.id asc
             """,
             countQuery = """
             select count(i) from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
-                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+                select m.id from Medicamento m where m.eliminado = false and m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
             """)
     Page<InventarioSalaOperaciones> findAllByClinicaId(@Param("clinicaId") Long clinicaId,
@@ -83,7 +83,7 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
     @Query("""
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
-                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+                select m.id from Medicamento m where m.eliminado = false and m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
               and (
                     lower(i.nombre) like lower(concat('%', :q, '%'))
@@ -97,7 +97,7 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
     @Query(value = """
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
-                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+                select m.id from Medicamento m where m.eliminado = false and m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
               and (
                     lower(i.nombre) like lower(concat('%', :q, '%'))
@@ -109,7 +109,7 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             countQuery = """
             select count(i) from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
-                select m.id from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+                select m.id from Medicamento m where m.eliminado = false and m.clinica.id = :clinicaId and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
               and (
                     lower(i.nombre) like lower(concat('%', :q, '%'))
@@ -125,7 +125,7 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
                 select m.id from Medicamento m
-                where m.clinica.id = :clinicaId
+                where m.eliminado = false and m.clinica.id = :clinicaId
                   and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
               and i.activo = true
@@ -141,7 +141,7 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             select count(i) from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
                 select m.id from Medicamento m
-                where m.clinica.id = :clinicaId
+                where m.eliminado = false and m.clinica.id = :clinicaId
                   and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
               and i.activo = true
@@ -161,7 +161,7 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             select i from InventarioSalaOperaciones i
             where i.parentMedicamentoId in (
                 select m.id from Medicamento m
-                where m.clinica.id = :clinicaId
+                where m.eliminado = false and m.clinica.id = :clinicaId
                   and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
             )
               and i.activo = true

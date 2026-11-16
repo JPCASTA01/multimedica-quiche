@@ -140,3 +140,7 @@ ALTER TABLE inventario_solicitud ADD COLUMN IF NOT EXISTS oculta_en_hijo BOOLEAN
 CREATE INDEX IF NOT EXISTS ix_solicitud_inventario ON inventario_solicitud (clinica_id, destino, estado, fecha DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_solicitud_requerimiento ON inventario_solicitud (clinica_id, requerimiento_id, tipo, estado);
 CREATE INDEX IF NOT EXISTS ix_requerimiento_destino_fecha ON inventario_requerimiento (clinica_id, destino, fecha_envio DESC, id DESC);
+
+-- Baja lógica: conserva referencias históricas; se ejecuta antes de JPA.
+ALTER TABLE IF EXISTS medicamentos ADD COLUMN IF NOT EXISTS eliminado BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE IF EXISTS medicamentos ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;

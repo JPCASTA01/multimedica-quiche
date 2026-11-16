@@ -56,6 +56,7 @@ public class GmFarmaciaInternaService {
         Medicamento m = medicamentoRepository.findForUpdateByIdAndTipoFarmacia(medicamentoId, TipoFarmacia.INTERNA)
                 .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado."));
         validarFarmaciaInterna(m);
+        m.validarDisponible();
 
         int stock = (m.getStockActual() == null) ? 0 : m.getStockActual();
         if (stock < cantidad) {

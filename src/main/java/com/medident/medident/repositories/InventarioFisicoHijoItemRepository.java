@@ -18,12 +18,14 @@ import java.util.Optional;
 public interface InventarioFisicoHijoItemRepository extends JpaRepository<InventarioFisicoHijoItem, Long> {
 
     @EntityGraph(attributePaths = {"parentMedicamento", "parentMedicamento.proveedor", "clinica"})
+    @Query("select i from InventarioFisicoHijoItem i where i.clinica.id = :clinicaId and i.tipo = :tipo and i.parentMedicamento.eliminado = false order by i.parentMedicamento.nombre asc")
     List<InventarioFisicoHijoItem> findByClinica_IdAndTipoOrderByParentMedicamento_NombreAsc(
             Long clinicaId,
             TipoInventarioFisicoHijo tipo
     );
 
     @EntityGraph(attributePaths = {"parentMedicamento", "parentMedicamento.proveedor", "clinica"})
+    @Query("select i from InventarioFisicoHijoItem i where i.clinica.id = :clinicaId and i.tipo = :tipo and i.parentMedicamento.eliminado = false order by i.parentMedicamento.nombre asc")
     Page<InventarioFisicoHijoItem> findByClinica_IdAndTipoOrderByParentMedicamento_NombreAsc(
             Long clinicaId,
             TipoInventarioFisicoHijo tipo,
@@ -35,6 +37,7 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
             select i from InventarioFisicoHijoItem i
             where i.clinica.id = :clinicaId
               and i.tipo = :tipo
+              and i.parentMedicamento.eliminado = false
               and (
                     lower(i.parentMedicamento.nombre) like lower(concat('%', :q, '%'))
                  or lower(coalesce(i.parentMedicamento.presentacion, '')) like lower(concat('%', :q, '%'))
@@ -52,6 +55,7 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
             select i from InventarioFisicoHijoItem i
             where i.clinica.id = :clinicaId
               and i.tipo = :tipo
+              and i.parentMedicamento.eliminado = false
               and (
                     lower(i.parentMedicamento.nombre) like lower(concat('%', :q, '%'))
                  or lower(coalesce(i.parentMedicamento.presentacion, '')) like lower(concat('%', :q, '%'))
@@ -62,6 +66,7 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
             select count(i) from InventarioFisicoHijoItem i
             where i.clinica.id = :clinicaId
               and i.tipo = :tipo
+              and i.parentMedicamento.eliminado = false
               and (
                     lower(i.parentMedicamento.nombre) like lower(concat('%', :q, '%'))
                  or lower(coalesce(i.parentMedicamento.presentacion, '')) like lower(concat('%', :q, '%'))

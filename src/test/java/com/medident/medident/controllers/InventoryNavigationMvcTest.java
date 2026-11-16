@@ -64,6 +64,7 @@ class InventoryNavigationMvcTest {
         ReflectionTestUtils.setField(clinica, "id", 7L);
         Usuario usuario = new Usuario();
         usuario.setUsername("navigation-test");
+        usuario.setRol("ADMIN");
         usuario.setClinica(clinica);
         lenient().when(usuarios.findByUsername("navigation-test")).thenReturn(Optional.of(usuario));
         medicamento = new Medicamento();

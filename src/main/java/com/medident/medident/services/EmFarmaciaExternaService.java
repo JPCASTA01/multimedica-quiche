@@ -30,6 +30,7 @@ public class EmFarmaciaExternaService {
             throw new IllegalArgumentException("Este medicamento no pertenece a Farmacia Externa (PUBLICO).");
         }
 
+        m.validarDisponible();
         Integer stock = (m.getStockActual() == null) ? 0 : m.getStockActual();
         if (stock < cantidad) {
             throw new IllegalArgumentException("Stock insuficiente. Disponible: " + stock);

@@ -194,6 +194,7 @@ public class InventarioFisicoHijoService {
                                                        int cantidad) {
         if (cantidad <= 0) throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
         InventarioFisicoHijoItem item = obtenerParaActualizar(clinicaId, tipo, itemId);
+        item.getParentMedicamento().validarDisponible();
         int disponible = stock(item);
         if (disponible < cantidad) {
             throw new IllegalStateException("Stock insuficiente en " + tipo.getLabel() + ". Disponible: " + disponible);
@@ -272,6 +273,7 @@ public class InventarioFisicoHijoService {
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
             throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
+        if (parent.isEliminado()) throw new IllegalArgumentException("El medicamento fue retirado.");
         return parent;
     }
 
@@ -281,6 +283,7 @@ public class InventarioFisicoHijoService {
         if (parent.getTipoFarmacia() != TipoFarmacia.INTERNA) {
             throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
+        if (parent.isEliminado()) throw new IllegalArgumentException("El medicamento fue retirado.");
         return parent;
     }
 

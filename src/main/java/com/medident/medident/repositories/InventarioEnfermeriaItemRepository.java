@@ -20,6 +20,7 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
             left join fetch m.proveedor p
+            where m.eliminado = false
             order by m.nombre asc
             """)
     List<InventarioEnfermeriaItem> findAllConMedicamento();
@@ -29,7 +30,7 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
             left join fetch m.proveedor p
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
             order by m.nombre asc
             """)
     List<InventarioEnfermeriaItem> findAllConMedicamento(@Param("clinicaId") Long clinicaId);
@@ -39,14 +40,14 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
             left join fetch m.proveedor p
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
             order by m.nombre asc, ie.id asc
             """,
             countQuery = """
             select count(ie)
             from InventarioEnfermeriaItem ie
             join ie.medicamento m
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
             """)
     Page<InventarioEnfermeriaItem> findAllConMedicamento(@Param("clinicaId") Long clinicaId,
                                                          Pageable pageable);
@@ -65,8 +66,8 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
             left join fetch m.proveedor p
-            where lower(m.nombre) like lower(concat('%', :q, '%'))
-               or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
+            where m.eliminado = false and (lower(m.nombre) like lower(concat('%', :q, '%'))
+               or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%')))
             order by m.nombre asc
             """)
     List<InventarioEnfermeriaItem> buscar(@Param("q") String q);
@@ -76,7 +77,7 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
             left join fetch m.proveedor p
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
               and (lower(m.nombre) like lower(concat('%', :q, '%'))
                or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%')))
             order by m.nombre asc
@@ -88,7 +89,7 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
             left join fetch m.proveedor p
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
               and (lower(m.nombre) like lower(concat('%', :q, '%'))
                or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%')))
             order by m.nombre asc, ie.id asc
@@ -97,7 +98,7 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             select count(ie)
             from InventarioEnfermeriaItem ie
             join ie.medicamento m
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
               and (lower(m.nombre) like lower(concat('%', :q, '%'))
                or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%')))
             """)
@@ -109,7 +110,7 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             select ie
             from InventarioEnfermeriaItem ie
             join fetch ie.medicamento m
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
               and m.activo = true
               and coalesce(ie.stockEnfermeria, 0) > 0
               and (
@@ -123,7 +124,7 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             select count(ie)
             from InventarioEnfermeriaItem ie
             join ie.medicamento m
-            where m.clinica.id = :clinicaId
+            where m.eliminado = false and m.clinica.id = :clinicaId
               and m.activo = true
               and coalesce(ie.stockEnfermeria, 0) > 0
               and (

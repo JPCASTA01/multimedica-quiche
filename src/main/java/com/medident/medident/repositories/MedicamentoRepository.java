@@ -30,18 +30,22 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
     Optional<Medicamento> findForUpdateByIdAndTipoFarmacia(@Param("id") Long id,
                                                             @Param("tipoFarmacia") TipoFarmacia tipoFarmacia);
 
+    @Query("select m from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = :tipoFarmacia and m.eliminado = false")
     List<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId, TipoFarmacia tipoFarmacia);
 
+    @Query("select m from Medicamento m where m.clinica.id = :clinicaId and m.tipoFarmacia = :tipoFarmacia and m.eliminado = false")
     Page<Medicamento> findByClinica_IdAndTipoFarmacia(Long clinicaId,
                                                       TipoFarmacia tipoFarmacia,
                                                       Pageable pageable);
 
+    @Query("select m from Medicamento m where m.tipoFarmacia = :tipoFarmacia and m.eliminado = false order by m.id asc")
     List<Medicamento> findByTipoFarmaciaOrderByIdAsc(TipoFarmacia tipoFarmacia);
 
     @Query("""
             select m from Medicamento m
             where (:clinicaId is null or m.clinica.id = :clinicaId)
               and m.tipoFarmacia = :tipoFarmacia
+              and m.eliminado = false
               and (
                     lower(m.nombre) like lower(concat('%', :q, '%'))
                  or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
@@ -56,6 +60,7 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
             select m from Medicamento m
             where (:clinicaId is null or m.clinica.id = :clinicaId)
               and m.tipoFarmacia = :tipoFarmacia
+              and m.eliminado = false
               and (
                     lower(m.nombre) like lower(concat('%', :q, '%'))
                  or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
@@ -71,6 +76,7 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
             select m from Medicamento m
             where (:clinicaId is null or m.clinica.id = :clinicaId)
               and m.tipoFarmacia = :tipoFarmacia
+              and m.eliminado = false
               and (
                     lower(m.nombre) like lower(concat('%', :q, '%'))
                  or lower(coalesce(m.presentacion, '')) like lower(concat('%', :q, '%'))
@@ -93,6 +99,7 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
             select m from Medicamento m
             where (:clinicaId is null or m.clinica.id = :clinicaId)
               and m.tipoFarmacia = :tipoFarmacia
+              and m.eliminado = false
               and m.activo = true
               and coalesce(m.stockActual, 0) > 0
               and (
@@ -120,6 +127,7 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
             select m from Medicamento m
             where m.clinica.id = :clinicaId
               and m.tipoFarmacia = :tipoFarmacia
+              and m.eliminado = false
               and lower(m.nombre) = lower(:nombre)
               and lower(coalesce(m.presentacion, '')) = lower(coalesce(:presentacion, ''))
             """)
@@ -132,6 +140,7 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
             select m from Medicamento m
             where m.clinica.id = :clinicaId
               and m.tipoFarmacia = :tipoFarmacia
+              and m.eliminado = false
               and m.activo = true
               and coalesce(m.stockActual, 0) <= coalesce(m.stockMinimo, 0)
               and coalesce(m.stockMinimo, 0) > 0

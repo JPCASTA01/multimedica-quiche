@@ -169,6 +169,7 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
+        parent.validarDisponible();
         int disponible = parent.getStockActual() != null ? parent.getStockActual() : 0;
         if (disponible < cantidad) {
             throw new IllegalArgumentException("Stock insuficiente en Farmacia General. Disponible: " + disponible);
@@ -213,11 +214,13 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
+        parent.validarDisponible();
         int disponible = parent.getStockActual() != null ? parent.getStockActual() : 0;
         if (disponible < cantidad) {
             throw new IllegalArgumentException("Stock insuficiente en Farmacia General. Disponible: " + disponible);
         }
 
+        if (parent.isEliminado()) throw new IllegalArgumentException("El medicamento fue retirado.");
         InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseGet(() -> {
                     InventarioSalaOperaciones created = new InventarioSalaOperaciones();
@@ -352,6 +355,7 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
+        if (parent.isEliminado()) throw new IllegalArgumentException("El medicamento fue retirado.");
         InventarioEnfermeriaItem item = inventarioEnfermeriaItemRepository
                 .findByParentMedicamentoIdAndMedicamento_Clinica_Id(parentMedicamentoId, clinicaId)
                 .orElseGet(() -> {
@@ -403,6 +407,7 @@ public class InventarioPadreHijoService {
             throw new IllegalArgumentException("El medicamento seleccionado no pertenece a Farmacia General.");
         }
 
+        if (parent.isEliminado()) throw new IllegalArgumentException("El medicamento fue retirado.");
         InventarioSalaOperaciones item = inventarioSalaOperacionesRepository.findByParentMedicamentoIdAndClinicaId(parentMedicamentoId, clinicaId)
                 .orElseGet(() -> {
                     InventarioSalaOperaciones created = new InventarioSalaOperaciones();
@@ -500,6 +505,33 @@ public class InventarioPadreHijoService {
         asegurarVinculoEnfermeria(clinicaId, parentMedicamentoId);
         asegurarVinculoSala(clinicaId, parentMedicamentoId);
         inventarioFisicoHijoService.sincronizarPadre(clinicaId, parentMedicamentoId);
+    }
+
+    /** Retira el catálogo completo sin borrar las referencias de las cuentas. */
+    @Transactional
+    public void retirarMedicamento(Long clinicaId, Long medicamentoId) {
+        if (clinicaId == null) throw new IllegalArgumentException("Clínica requerida.");
+        Medicamento parent = medicamentoRepository.findForUpdateByIdAndClinicaId(medicamentoId, clinicaId)
+                .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado en tu clínica."));
+        if (parent.getTipoFarmacia() == TipoFarmacia.INTERNA) {
+            inventarioEnfermeriaItemRepository
+                    .findForUpdateByParentMedicamentoIdAndClinicaId(medicamentoId, clinicaId)
+                    .ifPresent(item -> {
+                        Medicamento child = item.getMedicamento();
+                        child.setActivo(false);
+                        child.setEliminado(true);
+                        medicamentoRepository.save(child);
+                    });
+            inventarioSalaOperacionesRepository
+                    .findForUpdateByParentMedicamentoIdAndClinicaId(medicamentoId, clinicaId)
+                    .ifPresent(item -> {
+                        item.setActivo(false);
+                        inventarioSalaOperacionesRepository.save(item);
+                    });
+        }
+        parent.setActivo(false);
+        parent.setEliminado(true);
+        medicamentoRepository.save(parent);
     }
 
     @Transactional

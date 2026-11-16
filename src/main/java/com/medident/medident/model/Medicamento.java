@@ -13,6 +13,10 @@ public class Medicamento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private Long version;
+
     private String nombre;
     private String presentacion;
     private Integer stockActual;
@@ -31,6 +35,19 @@ public class Medicamento {
     private LocalDate fechaVencimiento;
 
     private boolean activo = true;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean eliminado;
+
+    public boolean isEliminado() { return eliminado; }
+
+    public void setEliminado(boolean eliminado) { this.eliminado = eliminado; }
+
+    public void validarDisponible() {
+        if (eliminado || !activo) {
+            throw new IllegalArgumentException("El medicamento fue retirado y no está disponible para agregar.");
+        }
+    }
 
     // NUEVO: tipo de farmacia
     @Enumerated(EnumType.STRING)

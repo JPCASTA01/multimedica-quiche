@@ -554,12 +554,9 @@ public class MedicamentoController {
         Medicamento medicamento = medicamentoRepository.findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Medicamento no encontrado o no pertenece a tu clínica."));
 
+        validarGestionInventario(obtenerUsuarioAutenticado(userDetails), medicamento.getTipoFarmacia());
         try {
-            limpiarTodasLasAlertasDelMedicamento(medicamento);
-            if (medicamento.getTipoFarmacia() == TipoFarmacia.INTERNA && clinicaId != null) {
-                inventarioPadreHijoService.eliminarEspejosDeMaestroInterno(clinicaId, medicamento.getId());
-            }
-            medicamentoRepository.delete(medicamento);
+            inventarioPadreHijoService.retirarMedicamento(clinicaId, medicamento.getId());
             ra.addFlashAttribute("msgOk", "Medicamento eliminado correctamente.");
         } catch (Exception e) {
             log.error("Error eliminando medicamento. MedicamentoId={}, ClinicaId={}", id, clinicaId, e);
@@ -986,6 +983,11 @@ public class MedicamentoController {
         Medicamento actual = medicamentoRepository.findByIdAndClinica_Id(id, clinicaId)
                 .orElseThrow(() -> new RuntimeException("Medicamento no encontrado o no pertenece a tu clinica."));
 
+        if (actual.isEliminado()) throw new IllegalArgumentException("El medicamento fue retirado.");
+
+        Usuario operador = obtenerUsuarioAutenticado(userDetails);
+        validarGestionInventario(operador, actual.getTipoFarmacia());
+        validarGestionInventario(operador, tipoFarmacia);
         TipoFarmacia tipoAnterior = actual.getTipoFarmacia();
 
         actual.setNombre(form.getNombre());
@@ -1352,6 +1354,17 @@ public class MedicamentoController {
 
         if (stockActual > stockMinimo || stockMinimo <= 0 || !medicamento.isActivo()) {
             limpiarDescarte(convertirOrigen(medicamento.getTipoFarmacia()), medicamento.getId());
+        }
+    }
+
+    private void validarGestionInventario(Usuario usuario, TipoFarmacia tipo) {
+        com.medident.medident.model.ModuloSistema modulo = switch (tipo) {
+            case INTERNA -> com.medident.medident.model.ModuloSistema.INV_FARMACIA_INTERNA;
+            case PUBLICO -> com.medident.medident.model.ModuloSistema.INV_FARMACIA_PUBLICA;
+            case ENFERMERIA -> com.medident.medident.model.ModuloSistema.INV_ENFERMERIA;
+        };
+        if (usuario == null || (!usuario.esAdmin() && !usuario.tieneModulo(modulo))) {
+            throw new org.springframework.security.access.AccessDeniedException("No tienes permiso para gestionar este inventario.");
         }
     }
 
