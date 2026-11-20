@@ -268,7 +268,7 @@ class CorreccionCuentaCerradaServiceTest {
     }
 
     private void prepararVentaBloqueada() {
-        when(ventaRepo.findForUpdateWithDetailsById(55L)).thenReturn(Optional.of(venta));
+        when(ventaRepo.findForUpdateById(55L)).thenReturn(Optional.of(venta));
         lenient().when(medicamentoRepo.findForUpdateByIdAndClinicaId(33L, 7L)).thenReturn(Optional.of(medicamento));
         lenient().when(cajaRepo.findById(44L)).thenReturn(Optional.of(caja));
     }

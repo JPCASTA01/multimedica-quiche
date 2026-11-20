@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medident.medident.dto.CorreccionCuentaCerradaDtos.*;
 import com.medident.medident.model.*;
 import com.medident.medident.repositories.*;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,6 +79,24 @@ public class CorreccionCuentaCerradaService {
     }
 
     @Transactional(readOnly = true)
+    public List<MedicamentoDisponible> buscarMedicamentosFarmacia(Long ventaId, String q, String operadorUsername) {
+        Usuario operador = operador(operadorUsername);
+        validarAccesoFarmacia(operador);
+        VentaFarmacia venta = ventaRepo.findById(ventaId)
+                .orElseThrow(() -> new IllegalArgumentException("Venta no encontrada."));
+        validarClinica(operador, venta.getClinica());
+
+        String texto = safe(q).trim();
+        if (texto.length() < 2) return List.of();
+        if (texto.length() > 120) throw new IllegalArgumentException("La búsqueda admite hasta 120 caracteres.");
+        return medicamentoRepo.buscarDisponiblesEnInventarioPorUso(
+                        venta.getClinica().getId(), TipoFarmacia.PUBLICO, texto, PageRequest.of(0, 20)).stream()
+                .map(m -> new MedicamentoDisponible(m.getId(), m.getNombre(), m.getPresentacion(),
+                        money(m.getPrecioVenta()), m.getStockActual()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public Detalle detalleHospitalario(String uuid, String operadorUsername) {
         Usuario operador = operador(operadorUsername);
         GmResumenHistorico r = resumenRepo.findByResumenUuid(uuid)
@@ -101,13 +120,16 @@ public class CorreccionCuentaCerradaService {
         Usuario operador = operador(operadorUsername);
         validarAccesoFarmacia(operador);
         Usuario admin = validarAdmin(req, operador);
-        VentaFarmacia venta = ventaRepo.findForUpdateWithDetailsById(ventaId)
+        VentaFarmacia venta = ventaRepo.findForUpdateById(ventaId)
                 .orElseThrow(() -> new IllegalArgumentException("Venta no encontrada."));
-        venta.getPagosDetalle().size();
         validarClinica(operador, venta.getClinica());
         validarVersion(req, venta.getVersion());
 
         Map<Long, Integer> cantidades = cantidadesFarmacia(req, venta);
+        List<MedicamentoAgregado> agregados = validarMedicamentosAgregados(req);
+        if (agregados.isEmpty() && cantidades.values().stream().allMatch(v -> v == 0)) {
+            throw new IllegalArgumentException("No se pueden eliminar todas las líneas.");
+        }
         BigDecimal totalAntes = money(venta.getTotal());
         Map<String, Object> antes = snapshotFarmacia(venta);
 
@@ -122,7 +144,9 @@ public class CorreccionCuentaCerradaService {
                 d.setSubtotal(money(d.getPrecioUnitario()).multiply(BigDecimal.valueOf(nueva)).setScale(2, RoundingMode.HALF_UP));
             }
         }
-        if (venta.getDetalles().isEmpty()) throw new IllegalArgumentException("La venta debe conservar al menos una linea.");
+        for (MedicamentoAgregado agregado : agregados) {
+            agregarMedicamentoFarmacia(venta, agregado);
+        }
 
         BigDecimal totalNuevo = venta.getDetalles().stream().map(VentaFarmaciaDetalle::getSubtotal)
                 .map(CorreccionCuentaCerradaService::money).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -131,7 +155,7 @@ public class CorreccionCuentaCerradaService {
         aplicarCaja(venta, pagosAntes, pagosNuevos);
         aplicarPagosFarmacia(venta, pagosNuevos);
         venta.setTotal(totalNuevo);
-        ventaRepo.save(venta);
+        ventaRepo.saveAndFlush(venta);
 
         Map<String, Object> despues = snapshotFarmacia(venta);
         guardarAuditoria(CorreccionCuentaCerrada.TipoCuenta.FARMACIA, String.valueOf(ventaId), antes, despues,
@@ -193,8 +217,45 @@ public class CorreccionCuentaCerradaService {
         if (!raw.keySet().equals(esperadas) || out.containsValue(-1)) {
             throw new IllegalArgumentException("Las lineas enviadas no coinciden con la venta original.");
         }
-        if (out.values().stream().allMatch(v -> v == 0)) throw new IllegalArgumentException("No se pueden eliminar todas las lineas.");
         return out;
+    }
+
+    private List<MedicamentoAgregado> validarMedicamentosAgregados(Solicitud req) {
+        if (req.medicamentosAgregados() == null) return List.of();
+        Set<Long> ids = new HashSet<>();
+        for (MedicamentoAgregado agregado : req.medicamentosAgregados()) {
+            if (agregado == null || agregado.medicamentoId() == null || agregado.medicamentoId() <= 0
+                    || agregado.cantidad() == null || agregado.cantidad() < 1 || agregado.cantidad() > 9999
+                    || agregado.precioUnitario() == null || !ids.add(agregado.medicamentoId())) {
+                throw new IllegalArgumentException("Hay un medicamento nuevo duplicado o con datos inválidos.");
+            }
+        }
+        return req.medicamentosAgregados();
+    }
+
+    private void agregarMedicamentoFarmacia(VentaFarmacia venta, MedicamentoAgregado agregado) {
+        Medicamento medicamento = medicamentoRepo.findForUpdateByIdAndClinicaId(
+                        agregado.medicamentoId(), venta.getClinica().getId())
+                .filter(m -> m.getTipoFarmacia() == TipoFarmacia.PUBLICO)
+                .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado en Farmacia al Público."));
+        medicamento.validarDisponible();
+        BigDecimal precio = money(medicamento.getPrecioVenta());
+        if (precio.compareTo(agregado.precioUnitario()) != 0) {
+            throw new IllegalArgumentException("Cambió el precio de " + medicamento.getNombre()
+                    + ". Busca y selecciona el medicamento otra vez.");
+        }
+        ajustarStock(medicamento, -agregado.cantidad(), "Farmacia", medicamento.getNombre());
+        medicamentoRepo.save(medicamento);
+
+        VentaFarmaciaDetalle detalle = new VentaFarmaciaDetalle();
+        detalle.setVenta(venta);
+        detalle.setMedicamento(medicamento);
+        detalle.setNombreSnapshot(medicamento.getNombre());
+        detalle.setPresentacionSnapshot(medicamento.getPresentacion());
+        detalle.setPrecioUnitario(precio);
+        detalle.setCantidad(agregado.cantidad());
+        detalle.setSubtotal(precio.multiply(BigDecimal.valueOf(agregado.cantidad())));
+        venta.getDetalles().add(detalle);
     }
 
     private Map<String, Integer> cantidadesHospitalarias(Solicitud req, List<Linea> lineas) {

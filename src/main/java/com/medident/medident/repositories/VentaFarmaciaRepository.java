@@ -27,6 +27,6 @@ public interface VentaFarmaciaRepository extends JpaRepository<VentaFarmacia, Lo
     Optional<VentaFarmacia> findByClinica_IdAndIdempotencyKey(Long clinicaId, String idempotencyKey);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select distinct v from VentaFarmacia v left join fetch v.detalles d where v.id = :id")
-    Optional<VentaFarmacia> findForUpdateWithDetailsById(@Param("id") Long id);
+    @Query("select v from VentaFarmacia v where v.id = :id")
+    Optional<VentaFarmacia> findForUpdateById(@Param("id") Long id);
 }

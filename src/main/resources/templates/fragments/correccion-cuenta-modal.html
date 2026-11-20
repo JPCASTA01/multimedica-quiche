@@ -13,6 +13,13 @@
       <div class="cc-error" id="ccError"></div>
       <div id="ccBody" hidden>
         <div id="ccLines"></div>
+        <div id="ccMedicationPicker" class="cc-medication-picker cc-field" hidden>
+          <label for="ccMedicationQuery">Agregar medicamento</label>
+          <input type="search" id="ccMedicationQuery" maxlength="120" autocomplete="off"
+                 placeholder="Busca por nombre o presentación" aria-describedby="ccMedicationStatus">
+          <div id="ccMedicationStatus" class="cc-line-meta" role="status"></div>
+          <ul id="ccMedicationResults" class="cc-medication-results" aria-label="Medicamentos disponibles" hidden></ul>
+        </div>
         <div class="cc-total"><span>Total corregido:</span><span>Q. <span id="ccTotal">0.00</span></span></div>
         <div class="cc-payments" id="ccPayments" hidden><strong>Desglose de pago mixto</strong><div class="cc-pay-grid" id="ccPayGrid"></div></div>
         <div class="cc-auth"><strong>Autorización administrativa</strong><div class="cc-auth-grid" style="margin-top:9px"><div class="cc-field"><label for="ccAdminUser">Usuario ADMIN</label><input id="ccAdminUser" autocomplete="username" maxlength="80"></div><div class="cc-field"><label for="ccAdminPass">Contraseña ADMIN</label><input id="ccAdminPass" type="password" autocomplete="current-password"></div></div></div>
@@ -21,7 +28,7 @@
     </div>
   </div>
 
-  <script th:src="@{/js/pages/fragments/correccion-cuenta-modal-1.js(v=${@publicAssets.version})}"></script>
+  <script th:src="@{/js/pages/fragments/correccion-cuenta-modal-1.js(v=${@publicAssets.version},rev='20261120')}"></script>
 </th:block>
 </body>
 </html>

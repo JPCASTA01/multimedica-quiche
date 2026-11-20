@@ -3,7 +3,7 @@
       th:replace="~{layout/page :: pageWithAssets('Historial - Farmacia', 'Historial Financiero', 'historial-financiero', ~{::content}, ~{::pageStyles})}">
 <th:block th:fragment="pageStyles">
 <link rel="stylesheet" th:href="@{/css/pages/historial-financiero/farmacia.css(v=${@publicAssets.version})}">
-<link rel="stylesheet" th:href="@{/css/pages/fragments/correccion-cuenta-modal.css(v=${@publicAssets.version})}">
+<link rel="stylesheet" th:href="@{/css/pages/fragments/correccion-cuenta-modal.css(v=${@publicAssets.version},rev='20261120')}">
 
 <link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/historial-financiero/farmacia-1.js(v=${@publicAssets.version})}">
 </th:block>

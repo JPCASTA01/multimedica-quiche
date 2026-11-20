@@ -18,8 +18,19 @@ public final class CorreccionCuentaCerradaDtos {
 
     public record CambioLinea(String clave, Integer cantidad) {}
 
+    public record MedicamentoDisponible(Long id, String nombre, String presentacion,
+                                        BigDecimal precioUnitario, Integer stock) {}
+
+    public record MedicamentoAgregado(Long medicamentoId, Integer cantidad, BigDecimal precioUnitario) {}
+
     public record Solicitud(Long version, List<CambioLinea> lineas, List<Pago> pagos,
-                            String adminUsername, String adminPassword) {}
+                            String adminUsername, String adminPassword,
+                            List<MedicamentoAgregado> medicamentosAgregados) {
+        public Solicitud(Long version, List<CambioLinea> lineas, List<Pago> pagos,
+                         String adminUsername, String adminPassword) {
+            this(version, lineas, pagos, adminUsername, adminPassword, null);
+        }
+    }
 
     public record Resultado(BigDecimal total, String editadoPor) {}
 }

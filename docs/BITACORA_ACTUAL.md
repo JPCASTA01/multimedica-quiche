@@ -1,5 +1,10 @@
 # BITACORA_ACTUAL
 
+### 2026-11-20 - Medicamentos omitidos en ventas cerradas de Farmacia
+- Historial de Farmacia incorpora «Agregar medicamento» en «Editar cuenta cerrada». Busca por nombre o presentación entre productos activos del inventario público de la clínica con existencias. El editor recalcula el total y conserva los importes ingresados cuando el pago es mixto.
+- El servidor mantiene la autorización administrativa, bloquea la venta y cada medicamento que agrega, comprueba el precio consultado y el stock, y guarda las líneas, los pagos, la caja original y la auditoría en la misma transacción. Las líneas anteriores conservan su precio histórico.
+- Compilación, 33 pruebas dirigidas y comprobación en Chrome con datos ficticios a 1280 × 800 y 390 × 844 aprobadas. Revisión local de permisos, clínica, precio, stock y renderizado de resultados. El escaneo de Codex Security quedó pendiente: el modo diff rechazó el worktree a pesar de que la inspección confirmó HEAD y el modo estándar rechazó el directorio de salida bajo `C:\Users`. Código local, sin despliegue. Bloques anterior y nuevo del servicio en `target/correccion-farmacia-servicio.patch`.
+
 ### 2026-11-16 - Baja de medicamentos sin pérdida de cuentas anteriores
 - Eliminar desde Farmacia General ahora ejecuta una baja lógica transaccional por clínica. Conserva IDs, existencias y referencias históricas; retira el padre y su copia de Enfermería, desactiva Sala y oculta Uso de Paciente Interno/Carrito Rojo mediante el estado del padre. Farmacia al Público conserva su catálogo independiente: no se eliminan coincidencias por nombre.
 - Los listados, búsquedas, paginación e importación excluyen las bajas. Los inactivos sin baja continúan visibles en administración. Los nuevos consumos rechazan IDs retirados en GM, Emergencia, Cirugía Menor y servicios de farmacia; las devoluciones de consumos anteriores conservan acceso a sus registros.

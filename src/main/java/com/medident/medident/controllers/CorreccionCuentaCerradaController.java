@@ -1,6 +1,7 @@
 package com.medident.medident.controllers;
 
 import com.medident.medident.dto.CorreccionCuentaCerradaDtos.Detalle;
+import com.medident.medident.dto.CorreccionCuentaCerradaDtos.MedicamentoDisponible;
 import com.medident.medident.dto.CorreccionCuentaCerradaDtos.Resultado;
 import com.medident.medident.dto.CorreccionCuentaCerradaDtos.Solicitud;
 import com.medident.medident.services.CorreccionCuentaCerradaService;
@@ -9,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -23,6 +25,12 @@ public class CorreccionCuentaCerradaController {
     @GetMapping("/farmacia/{ventaId}")
     public Detalle detalleFarmacia(@PathVariable Long ventaId, Authentication auth) {
         return service.detalleFarmacia(ventaId, username(auth));
+    }
+
+    @GetMapping("/farmacia/{ventaId}/medicamentos")
+    public List<MedicamentoDisponible> buscarMedicamentosFarmacia(@PathVariable Long ventaId,
+                                                                  @RequestParam String q, Authentication auth) {
+        return service.buscarMedicamentosFarmacia(ventaId, q, username(auth));
     }
 
     @PostMapping("/farmacia/{ventaId}")
