@@ -374,6 +374,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers("/login", "/error", "/acceso-denegado").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/health/ready").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/farmacia-interna/medicamentos")
                         .hasAnyAuthority(

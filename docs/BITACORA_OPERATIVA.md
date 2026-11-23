@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-11-23: Confirmado agotamiento del heap en Render. Candidato local con sonda ligera, alertas filtradas y reportes optimizados; 335 pruebas aprobadas, 0 omitidas, escaneo de seguridad y despliegue pendientes. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-11-20: Las ventas cerradas del historial de Farmacia admiten medicamentos omitidos con autorización administrativa y ajuste de inventario, caja y auditoría. Compilación, 33 pruebas y Chrome verificados. Escaneo automatizado pendiente y sin despliegue. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-11-16: Baja lógica de medicamentos retira los cinco inventarios vinculados y conserva cuentas anteriores; permisos por inventario y edición concurrente protegidos, 318 pruebas aprobadas/5 omitidas, compilación y revisión acotada verificadas, sin despliegue. Detalle en BITACORA_ACTUAL.md.

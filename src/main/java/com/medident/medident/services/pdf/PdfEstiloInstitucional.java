@@ -57,7 +57,9 @@ public final class PdfEstiloInstitucional {
     }
 
     public static byte[] readLogoPngBytes() throws IOException {
-        return new ClassPathResource("static/img/logo-multimedica-quiche.png").getInputStream().readAllBytes();
+        try (var stream = new ClassPathResource("static/img/logo-multimedica-quiche.png").getInputStream()) {
+            return stream.readAllBytes();
+        }
     }
 
     public static PdfPCell celdaHeader(String text, Font font, int alignment) {

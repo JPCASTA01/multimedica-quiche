@@ -305,18 +305,8 @@ public class GlobalUserModelAdvice {
 
         if (usuario.getClinica() != null && usuario.getClinica().getId() != null) {
             Long clinicaId = usuario.getClinica().getId();
-            for (InventarioEnfermeriaItem ie : inventarioEnfermeriaItemRepository.findAllConMedicamento(clinicaId)) {
-                Medicamento m = ie.getMedicamento();
-                if (m == null) {
-                    continue;
-                }
-
-                int stockEnfermeria = ie.getStockEnfermeria() != null ? ie.getStockEnfermeria() : 0;
-                int stockMinimo = m.getStockMinimo() != null ? m.getStockMinimo() : 0;
-
-                if (stockMinimo > 0 && stockEnfermeria <= stockMinimo) {
-                    items.add(AlertaStockItemVm.fromEnfermeria(ie));
-                }
+            for (InventarioEnfermeriaItem ie : inventarioEnfermeriaItemRepository.findAlertasStock(clinicaId)) {
+                items.add(AlertaStockItemVm.fromEnfermeria(ie));
             }
 
             for (InventarioSalaOperaciones so : inventarioSalaOperacionesRepository.findAlertasStockActivas(clinicaId)) {

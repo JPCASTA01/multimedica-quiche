@@ -3,6 +3,8 @@ package com.medident.medident.config;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.availability.ApplicationAvailability;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -40,8 +42,11 @@ class PublicAssetCacheMvcTest {
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
-    @Import(SecurityConfig.class)
+    @Import({SecurityConfig.class, ReadinessRoute.class})
     static class Config implements WebMvcConfigurer {
+        @Bean ApplicationAvailability availability() {
+            return org.mockito.Mockito.mock(ApplicationAvailability.class);
+        }
         @Bean PublicAssetCacheHeaders publicAssets() { return new PublicAssetCacheHeaders(); }
         @Bean TestController testController() { return new TestController(); }
         @Bean com.medident.medident.services.UserDetailsServiceImpl users() {
@@ -86,6 +91,20 @@ class PublicAssetCacheMvcTest {
     @Controller static class TestController {
         @GetMapping("/login") String login() { return "login"; }
         @GetMapping({"/private", "/admin"}) @ResponseBody String secret() { return "synthetic"; }
+    }
+
+    @Test void readinessUsesTheSecurityChainAndNeverCreatesASession() throws Exception {
+        var availability = context.getBean(ApplicationAvailability.class);
+        for (var state : ReadinessState.values()) {
+            org.mockito.Mockito.when(availability.getReadinessState()).thenReturn(state);
+            var result = mvc.perform(get("/health/ready"))
+                    .andExpect(status().is(state == ReadinessState.ACCEPTING_TRAFFIC ? 204 : 503))
+                    .andExpect(header().doesNotExist("Set-Cookie"))
+                    .andExpect(content().string(""))
+                    .andReturn();
+            assertThat(result.getRequest().getSession(false)).isNull();
+        }
+        mvc.perform(get("/health/ready/private")).andExpect(redirectedUrlPattern("**/login"));
     }
 
     @Test void actualResourceHandlerDeliversCacheAnd304WithNoBody() throws Exception {
