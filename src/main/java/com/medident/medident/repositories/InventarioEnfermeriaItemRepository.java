@@ -35,6 +35,15 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             """)
     List<InventarioEnfermeriaItem> findAllConMedicamento(@Param("clinicaId") Long clinicaId);
 
+    @Query("""
+            select ie from InventarioEnfermeriaItem ie
+            join fetch ie.medicamento m
+            where m.clinica.id = :clinicaId and m.eliminado = false
+              and m.stockMinimo > 0 and coalesce(ie.stockEnfermeria, 0) <= m.stockMinimo
+            order by m.nombre asc
+            """)
+    List<InventarioEnfermeriaItem> findAlertasStock(@Param("clinicaId") Long clinicaId);
+
     @Query(value = """
             select ie
             from InventarioEnfermeriaItem ie

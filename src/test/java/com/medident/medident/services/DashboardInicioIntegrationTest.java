@@ -7,10 +7,12 @@ import com.medident.medident.model.CobroCuentaHospitalaria.AccionCuentaHospitala
 import com.medident.medident.model.CobroCuentaHospitalaria.ModuloCuentaHospitalaria;
 import com.medident.medident.model.GmHabitacion;
 import com.medident.medident.model.Medicamento;
+import com.medident.medident.model.InventarioEnfermeriaItem;
 import com.medident.medident.model.MetodoPagoHospitalario;
 import com.medident.medident.model.Paciente;
 import com.medident.medident.model.TipoFarmacia;
 import com.medident.medident.repositories.MedicamentoRepository;
+import com.medident.medident.repositories.InventarioEnfermeriaItemRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -38,6 +40,7 @@ class DashboardInicioIntegrationTest {
     @Autowired private TestEntityManager db;
     @Autowired private DashboardInicioService dashboard;
     @Autowired private MedicamentoRepository medicamentos;
+    @Autowired private InventarioEnfermeriaItemRepository enfermeria;
     @MockitoBean private GmHabitacionService habitaciones;
 
     @Test
@@ -99,6 +102,30 @@ class DashboardInicioIntegrationTest {
                 .extracting(Medicamento::getNombre).containsExactly("Agotado central");
         assertThat(medicamentos.findAlertasStockActivas(norte.getId(), TipoFarmacia.PUBLICO))
                 .extracting(Medicamento::getNombre).containsExactly("Agotado norte");
+    }
+
+    @Test
+    void alertasDeEnfermeriaConservanElUmbralInclusivoYElAislamientoPorClinica() {
+        Clinica central = db.persist(new Clinica("Central", null, null));
+        Clinica norte = db.persist(new Clinica("Norte", null, null));
+        itemEnfermeria(central, "En el minimo", 2, 2, false);
+        itemEnfermeria(central, "Agotado", 2, 0, false);
+        itemEnfermeria(central, "Suficiente", 2, 3, false);
+        itemEnfermeria(central, "Sin minimo", 0, 0, false);
+        itemEnfermeria(central, "Retirado", 2, 0, true);
+        itemEnfermeria(norte, "Otra clinica", 2, 0, false);
+        db.flush();
+        db.clear();
+        assertThat(enfermeria.findAlertasStock(central.getId()))
+                .extracting(item -> item.getMedicamento().getNombre())
+                .containsExactly("Agotado", "En el minimo");
+    }
+
+    private void itemEnfermeria(Clinica clinica, String nombre, int minimo, int cantidad, boolean retirado) {
+        Medicamento medicamento = new Medicamento(nombre, "unidad", 10, minimo, null, null, clinica);
+        medicamento.setEliminado(retirado);
+        db.persist(medicamento);
+        db.persist(new InventarioEnfermeriaItem(medicamento, cantidad));
     }
 
     private Paciente paciente(Clinica clinica, String nombre) {

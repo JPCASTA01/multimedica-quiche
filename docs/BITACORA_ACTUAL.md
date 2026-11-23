@@ -1,5 +1,25 @@
 # BITACORA_ACTUAL
 
+### 2026-11-23 - Agotamiento de heap en Render y candidato de mantenimiento
+
+**Incidente.** A las 11:49:42 de Guatemala Java registró `OutOfMemoryError: Java heap space`. El error se repitió en varios hilos, incluido el Poller de Tomcat. La instancia alcanzó 0.50 de 0.50 CPU a las 11:51. Spring completó el nuevo arranque a las 11:53:09 y Render registró recuperación a las 11:53. La métrica HTTP todavía contabilizó 502 en el minuto de las 11:54. Las trazas identifican asignaciones fallidas; el conjunto de objetos retenidos y la solicitud que inició el agotamiento siguen sin identificar.
+
+| Ventana de Render de 08:00 a 11:59, Guatemala (240 muestras por día) | Solicitudes | 5xx | Máxima CPU media por minuto (límite 0.50) | Memoria máxima, MiB |
+|---|---:|---:|---:|---:|
+| Jueves 19/11 | 4132 | 0 | 0.0330 | 480 |
+| Viernes 20/11 | 4124 | 0 | 0.0331 | 486 |
+| Lunes 23/11 | 3339 | 28 | 0.5000 | 473 |
+
+**Cambios locales.** Spring Boot pasa de 3.5.13 a 3.5.16 e iText de 5.5.13.3 a 5.5.13.6. La consulta JPQL de alertas de Enfermería conserva el filtro de clínica, baja lógica y mínimo inclusivo. El catálogo sintético contiene 400 productos y 8 cumplen el umbral. El PNG institucional conserva todos los píxeles, la densidad y los metadatos de color al eliminar el canal alfa totalmente opaco. Esto evita la descompresión por píxel que Java Flight Recorder detectó al exportar PDF. La lectura del logo cierra el flujo.
+
+**Sonda.** Render sigue usando `/login`. Cada visita sin cookie crea una sesión y renderiza HTML. La sesión productiva dura ocho horas de inactividad. La nueva ruta `GET /health/ready` pasa por Spring Security y devuelve 204 sin cuerpo ni sesión cuando Spring acepta tráfico y 503 cuando lo rechaza. Al detener PostgreSQL local después del arranque, respondió 204. Un fallo externo de base de datos requiere una señal independiente; esta sonda evalúa el proceso HTTP.
+
+**Prueba funcional.** Compilación y suite Maven correctas: 328 casos, 323 aprobados, cinco omitidos por requisitos de clústeres PostgreSQL específicos. Con PostgreSQL 18 en loopback se verificaron inicio de sesión, alertas visibles, relectura del guardado y exportación. Las cinco hojas Excel conservaron los valores y el logotipo. El PDF de una página se renderizó a 120 dpi: la diferencia se limitó al área del logotipo, de hasta un nivel sobre 255 por canal.
+
+**Carga.** Job Objects de Windows limitaron la JVM a 0.5 CPU y 512 MiB de memoria comprometida. Se configuró un heap experimental de 128 MiB; el heap efectivo de producción sigue sin medir. Una sonda concurrente con cada operación de Inicio con alertas, autoguardado, PDF o Excel. Tras el calentamiento se midieron 64 solicitudes por versión, todas correctas. CPU de 15.94 s a 8.55 s. La sonda pasó de 32 sesiones a cero y su p95 bajó de 316 a 11 ms. P95 de Inicio de 2997 a 1200 ms, PDF de 2357 a 531 ms, Excel de 1738 a 1296 ms y guardado de 493 a 501 ms. Las pausas acumuladas de GC de las grabaciones, incluido el calentamiento, pasaron de 8.47 a 3.96 s. Un candidato intermedio sin recodificar el logo consumió 17.11 s de CPU.
+
+**Despliegue y reversión.** Completar Codex Security antes de publicar. Desplegar conservando la ruta de salud existente. Validar login, permisos, reportes y el 204 de la nueva ruta; entonces cambiar la sonda en Render. Comparar dos ventanas de horario y volumen similares usando CPU, memoria, 5xx y reinicios. Si hay regresión, restaurar primero la ruta `/login` y después la revisión `443698e`. Bloques anteriores y nuevos de los archivos Java grandes en `target/cpu-incident-1123/bloques.patch`.
+
 ### 2026-11-20 - Medicamentos omitidos en ventas cerradas de Farmacia
 - Historial de Farmacia incorpora «Agregar medicamento» en «Editar cuenta cerrada». Busca por nombre o presentación entre productos activos del inventario público de la clínica con existencias. El editor recalcula el total y conserva los importes ingresados cuando el pago es mixto.
 - El servidor mantiene la autorización administrativa, bloquea la venta y cada medicamento que agrega, comprueba el precio consultado y el stock, y guarda las líneas, los pagos, la caja original y la auditoría en la misma transacción. Las líneas anteriores conservan su precio histórico.
