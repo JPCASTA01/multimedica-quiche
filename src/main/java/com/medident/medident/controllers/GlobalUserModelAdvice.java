@@ -34,12 +34,13 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @ControllerAdvice
 public class GlobalUserModelAdvice {
 
     private static final String REQ_CURRENT_USER = "__globalAdviceCurrentUser";
+    private static final String REQ_CONSULTAS = "__globalAdviceConsultasHoy";
+    private static final String REQ_CIRUGIAS = "__globalAdviceCirugiasHoy";
     private static final String REQ_ALERTAS_STOCK = "__globalAdviceAlertasStock";
 
     private final UsuarioRepository usuarioRepository;
@@ -104,6 +105,9 @@ public class GlobalUserModelAdvice {
 
     @ModelAttribute("consultasHoyCount")
     public int consultasHoyCount(Authentication authentication, HttpServletRequest request) {
+        if (request.getAttribute(REQ_CONSULTAS) instanceof Integer cached) {
+            return cached;
+        }
         Usuario usuario = resolveCurrentUser(authentication, request);
         if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
             return 0;
@@ -117,11 +121,16 @@ public class GlobalUserModelAdvice {
                 rango.start(),
                 rango.endInclusive()
         );
-        return Math.toIntExact(total);
+        int count = Math.toIntExact(total);
+        request.setAttribute(REQ_CONSULTAS, count);
+        return count;
     }
 
     @ModelAttribute("cirugiasHoyCount")
     public int cirugiasHoyCount(Authentication authentication, HttpServletRequest request) {
+        if (request.getAttribute(REQ_CIRUGIAS) instanceof Integer cached) {
+            return cached;
+        }
         Usuario usuario = resolveCurrentUser(authentication, request);
         if (usuario == null || usuario.getClinica() == null || usuario.getClinica().getId() == null) {
             return 0;
@@ -135,7 +144,9 @@ public class GlobalUserModelAdvice {
                         rango.start(),
                         rango.endInclusive()
                 );
-        return Math.toIntExact(total);
+        int count = Math.toIntExact(total);
+        request.setAttribute(REQ_CIRUGIAS, count);
+        return count;
     }
 
     @ModelAttribute("agendaHoyCount")
@@ -374,7 +385,7 @@ public class GlobalUserModelAdvice {
         return keys;
     }
 
-    private Set<String> obtenerKeysDescartadasPorOrigen(List<AlertaStockItemVm> items,
+    private List<String> obtenerKeysDescartadasPorOrigen(List<AlertaStockItemVm> items,
                                                         AlertaStockDescartada.InventarioOrigen origen) {
         List<Long> referencias = items.stream()
                 .filter(item -> item.getInventarioOrigen() == origen)
@@ -384,14 +395,10 @@ public class GlobalUserModelAdvice {
                 .toList();
 
         if (referencias.isEmpty()) {
-            return Set.of();
+            return List.of();
         }
 
-        return alertaStockDescartadaRepository
-                .findAllByInventarioOrigenAndReferenciaIdIn(origen, referencias)
-                .stream()
-                .map(AlertaStockDescartada::getAlertaKey)
-                .collect(Collectors.toSet());
+        return alertaStockDescartadaRepository.buscarClavesDescartadas(origen, referencias);
     }
 
     public static class AlertaStockBulkActionVm {

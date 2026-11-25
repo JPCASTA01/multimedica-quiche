@@ -71,9 +71,15 @@ public class DashboardInicioService {
 
     private Ocupacion cargarOcupacion() {
         // El catálogo operativo es el mismo que muestra Habitaciones.
-        var estados = habitaciones.listar().stream().map(habitacion -> habitacion.getEstado()).toList();
-        return new Ocupacion(estados.size(), estados.stream().filter(Estado.OCUPADA::equals).count(),
-                estados.stream().filter(Estado.DISPONIBLE::equals).count());
+        var catalogo = habitaciones.listar();
+        long ocupadas = 0;
+        long disponibles = 0;
+        for (var habitacion : catalogo) {
+            Estado estado = habitacion.getEstado();
+            if (estado == Estado.OCUPADA) ocupadas++;
+            if (estado == Estado.DISPONIBLE) disponibles++;
+        }
+        return new Ocupacion(catalogo.size(), ocupadas, disponibles);
     }
 
     private Farmacia cargarFarmacia(Long clinicaId, LocalDate hoy) {

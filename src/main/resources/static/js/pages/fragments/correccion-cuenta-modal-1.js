@@ -93,7 +93,7 @@
       cancelMedicationSearch();
       const text = query.value.trim();
       status.textContent = text.length < 2 ? '' : 'Buscando…';
-      if (text.length >= 2) searchTimer = setTimeout(() => searchMedications(text), 250);
+      if (text.length >= 2) searchTimer = setTimeout(() => searchMedications(text), 500);
     });
     query.addEventListener('keydown', event => {
       if (event.key === 'Enter') event.preventDefault();

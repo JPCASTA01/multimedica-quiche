@@ -1,6 +1,14 @@
 # BITACORA_OPERATIVA
 
-- 2026-11-23: Confirmado agotamiento del heap en Render. Candidato local con sonda ligera, alertas filtradas y reportes optimizados; 335 pruebas aprobadas, 0 omitidas, escaneo de seguridad y despliegue pendientes. Detalle en BITACORA_ACTUAL.md.
+- 2026-11-25: Reporte mensual Excel/PDF optimizado y espera de 500 ms en buscadores remotos identificados. Comparación PDF local idéntica. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-25: Ajustes locales de selectores en habitaciones, resúmenes diarios de actividad y exportación XLSX de Auditoría. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-25: Ajustes locales de lectura de descartes de stock y ocupación en Inicio. Revisadas las exportaciones de actividad, auditoría y contabilidad. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-25: Optimización local de conteos diarios de Agenda por petición y revisión agregada de las habitaciones en Supabase. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-23: Render activó deb2d53 con sonda ligera, alertas filtradas y reportes optimizados. Pruebas HTTP en producción correctas. Pendientes la revisión automática de seguridad y la comparación de carga. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-11-20: Las ventas cerradas del historial de Farmacia admiten medicamentos omitidos con autorización administrativa y ajuste de inventario, caja y auditoría. Compilación, 33 pruebas y Chrome verificados. Escaneo automatizado pendiente y sin despliegue. Detalle en BITACORA_ACTUAL.md.
 

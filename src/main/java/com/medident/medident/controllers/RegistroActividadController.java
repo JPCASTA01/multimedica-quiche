@@ -45,7 +45,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.function.Function;
+import com.medident.medident.repositories.RegistroActividadRepository.Frecuencia;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -99,7 +102,6 @@ public class RegistroActividadController {
                 registroActividadService.obtenerActividadAccesoPaginada(fechaSeleccionada, columnFilters, pageable);
         List<RegistroActividadAccesoRow> rows = rowsPage.getContent();
         List<UsuarioSesionActivaRow> usuariosActivos = registroActividadService.obtenerUsuariosActivos();
-        List<RegistroActividadAccesoRow> rowsForOptions = registroActividadService.obtenerActividadAcceso(fechaSeleccionada);
 
         cargarUsuarioTopbar(model, authentication);
 
@@ -110,7 +112,7 @@ public class RegistroActividadController {
         model.addAttribute("totalItems", rowsPage.getTotalElements());
         model.addAttribute("pageQuerySuffix", buildQuerySuffix(columnFilters));
         model.addAttribute("usuariosActivos", usuariosActivos);
-        model.addAttribute("moduloOptions", registroActividadService.modulosAccesoDisponibles(rowsForOptions));
+        model.addAttribute("moduloOptions", registroActividadService.modulosAccesoDelDia(fechaSeleccionada));
         model.addAttribute("eventoOptions", registroActividadService.eventosAccesoDisponibles());
         model.addAttribute("estadoOptions", registroActividadService.estadosAccesoDisponibles());
         model.addAttribute("totalUsuariosActivos", usuariosActivos.size());
@@ -121,8 +123,8 @@ public class RegistroActividadController {
         model.addAttribute("apiRateLimitSeverity", resolverSeveridadApiRateLimit(totalApiRateLimit24h));
         model.addAttribute("apiRateLimitHighThreshold24h", apiRateLimitAlertHigh24h);
         model.addAttribute("apiRateLimitCriticalThreshold24h", apiRateLimitAlertCritical24h);
-        model.addAttribute("topApiEndpoints", topApiEndpoints(rowsForOptions, 5));
-        model.addAttribute("topApiIps", topApiIps(rowsForOptions, 5));
+        model.addAttribute("topApiEndpoints", topApi(registroActividadService.frecuenciaApiDetalle(fechaSeleccionada), this::extraerEndpointDesdeDetalle));
+        model.addAttribute("topApiIps", topApi(registroActividadService.frecuenciaApiIp(fechaSeleccionada), this::safeText));
         for (int i = 0; i < columnFilters.size(); i++) {
             model.addAttribute("cf" + i, columnFilters.get(i));
         }
@@ -413,22 +415,14 @@ public class RegistroActividadController {
         return "normal";
     }
 
-    private List<TopCountRow> topApiEndpoints(List<RegistroActividadAccesoRow> rows, int limit) {
-        Map<String, Long> counts = rows.stream()
-                .filter(r -> "API_RATE_LIMIT".equalsIgnoreCase(safeText(r.getTipoEvento())))
-                .map(r -> extraerEndpointDesdeDetalle(r.getDetalle()))
-                .filter(v -> v != null && !v.isBlank())
-                .collect(Collectors.groupingBy(v -> v, Collectors.counting()));
-        return topRows(counts, limit);
-    }
-
-    private List<TopCountRow> topApiIps(List<RegistroActividadAccesoRow> rows, int limit) {
-        Map<String, Long> counts = rows.stream()
-                .filter(r -> "API_RATE_LIMIT".equalsIgnoreCase(safeText(r.getTipoEvento())))
-                .map(r -> safeText(r.getIp()))
-                .filter(v -> !"-".equals(v))
-                .collect(Collectors.groupingBy(v -> v, Collectors.counting()));
-        return topRows(counts, limit);
+    private List<TopCountRow> topApi(List<Frecuencia> grupos,
+                                     Function<String, String> etiqueta) {
+        Map<String, Long> counts = new HashMap<>();
+        for (var grupo : grupos) {
+            String valor = etiqueta.apply(grupo.getValor());
+            if (!valor.isBlank() && !"-".equals(valor)) counts.merge(valor, grupo.getTotal(), Long::sum);
+        }
+        return topRows(counts, 5);
     }
 
     private List<TopCountRow> topRows(Map<String, Long> counts, int limit) {
@@ -452,7 +446,7 @@ public class RegistroActividadController {
             return "";
         }
         String marker = "endpoint API:";
-        int idx = d.toLowerCase(Locale.ROOT).indexOf(marker);
+        int idx = d.toLowerCase(Locale.ROOT).indexOf(marker.toLowerCase(Locale.ROOT));
         if (idx < 0) {
             return d;
         }

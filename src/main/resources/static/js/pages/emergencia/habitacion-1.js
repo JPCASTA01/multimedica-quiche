@@ -181,9 +181,9 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
 
                 async function fetchJsonSafe(url, signal) {
                 const resp = await fetch(url, { headers: { 'Accept': 'application/json' }, signal });
-                if (!resp.ok) return [];
+                if (!resp.ok) throw new Error("HTTP " + resp.status);
                 const ct = (resp.headers.get('content-type') || '').toLowerCase();
-                if (!ct.includes('application/json')) return [];
+                if (!ct.includes('application/json')) throw new Error('Respuesta inesperada');
                 const data = await resp.json();
                 return Array.isArray(data) ? data : [];
             }
@@ -209,13 +209,8 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
             }
 
             async function preloadTop(fetcher, normalizer, limit = 10, signal) {
-                try {
-                    const raw = await fetcher('', signal);
-                    return normalizer(raw).slice(0, limit);
-                } catch (e) {
-                    if (e && e.name === 'AbortError') throw e;
-                    return [];
-                }
+                const raw = await fetcher('', signal);
+                return normalizer(raw).slice(0, limit);
             }
 
                 // ==============================
@@ -235,6 +230,7 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 if (!insumoScroll) return;
                 const query = String(q || '').trim();
                 if (query === insumoLastQuery) return;
+                insumoLastQuery = query;
                 if (insumoAbortController) insumoAbortController.abort();
                 insumoAbortController = new AbortController();
                 const signal = insumoAbortController.signal;
@@ -249,10 +245,11 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 items = normalizeInsumos(await fetchInsumosRaw(query, signal));
             }
 
-                insumoLastQuery = query;
+                if (signal.aborted) return;
                 renderSelectableList(insumoScroll, items, 'insumoIds', 'No se encontraron insumos.', INSUMOS_VISIBLE_LIMIT);
             } catch (e) {
-                if (e && e.name === 'AbortError') return;
+                if (signal.aborted || (e && e.name === 'AbortError')) return;
+                insumoLastQuery = null;
                 insumoScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">Error consultando insumos.</div>';
             }
             }
@@ -260,7 +257,7 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 if (insumoInput && insumoScroll) {
                 insumoInput.addEventListener('input', () => {
                 if (insumoTimer) clearTimeout(insumoTimer);
-                insumoTimer = setTimeout(() => loadInsumos((insumoInput.value || '').trim()), 180);
+                insumoTimer = setTimeout(() => loadInsumos((insumoInput.value || '').trim()), 500);
             });
 
                 insumoInput.addEventListener('focus', () => {
@@ -287,6 +284,7 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 if (!labScroll) return;
                 const query = String(q || '').trim();
                 if (query === labLastQuery) return;
+                labLastQuery = query;
                 if (labAbortController) labAbortController.abort();
                 labAbortController = new AbortController();
                 const signal = labAbortController.signal;
@@ -301,10 +299,11 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 items = normalizeLaboratorios(await fetchLaboratoriosRaw(query, signal));
             }
 
-                labLastQuery = query;
+                if (signal.aborted) return;
                 renderSelectableList(labScroll, items, 'laboratorioIds', 'No se encontraron laboratorios.', 10);
             } catch (e) {
-                if (e && e.name === 'AbortError') return;
+                if (signal.aborted || (e && e.name === 'AbortError')) return;
+                labLastQuery = null;
                 labScroll.innerHTML = '<div class="gm-muted" style="padding:12px;">Error consultando laboratorios.</div>';
             }
             }
@@ -312,7 +311,7 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 if (labInput && labScroll) {
                 labInput.addEventListener('input', () => {
                 if (labTimer) clearTimeout(labTimer);
-                labTimer = setTimeout(() => loadLaboratorios((labInput.value || '').trim()), 180);
+                labTimer = setTimeout(() => loadLaboratorios((labInput.value || '').trim()), 500);
             });
 
                 labInput.addEventListener('focus', () => {
@@ -585,7 +584,7 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                             return;
                         }
                         search(q, false).catch(() => empty('Error consultando farmacia.'));
-                    }, 220);
+                    }, 500);
                 });
 
                 form.addEventListener('submit', (e) => {
@@ -1018,7 +1017,7 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                     const q = (inputBuscar.value || '').trim();
                     if (q.length < 2) { closePanel(); return; }
                     renderSug(await fetchSuggest(q));
-                }, 180);
+                }, 500);
 
                 inputBuscar.addEventListener('input', onType);
                 inputBuscar.addEventListener('focus', () => {
@@ -1663,7 +1662,7 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                         console.error('No se pudieron buscar doctores (EM).', e);
                         closeDoctorPanel();
                     }
-                }, 180);
+                }, 500);
 
                 if (inputDoctorBuscar) {
                     inputDoctorBuscar.addEventListener('input', onDoctorSearchInput);

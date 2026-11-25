@@ -260,7 +260,7 @@ const mdConfig_cirugia_menor_habitacion_1 = JSON.parse(document.getElementById('
                 if (insumoInput && insumoScroll) {
                 insumoInput.addEventListener('input', () => {
                 if (insumoTimer) clearTimeout(insumoTimer);
-                insumoTimer = setTimeout(() => loadInsumos((insumoInput.value || '').trim()), 180);
+                insumoTimer = setTimeout(() => loadInsumos((insumoInput.value || '').trim()), 500);
             });
 
                 insumoInput.addEventListener('focus', () => {
@@ -312,7 +312,7 @@ const mdConfig_cirugia_menor_habitacion_1 = JSON.parse(document.getElementById('
                 if (labInput && labScroll) {
                 labInput.addEventListener('input', () => {
                 if (labTimer) clearTimeout(labTimer);
-                labTimer = setTimeout(() => loadLaboratorios((labInput.value || '').trim()), 180);
+                labTimer = setTimeout(() => loadLaboratorios((labInput.value || '').trim()), 500);
             });
 
                 labInput.addEventListener('focus', () => {
@@ -585,7 +585,7 @@ const mdConfig_cirugia_menor_habitacion_1 = JSON.parse(document.getElementById('
                             return;
                         }
                         search(q, false).catch(() => empty('Error consultando farmacia.'));
-                    }, 220);
+                    }, 500);
                 });
 
                 form.addEventListener('submit', (e) => {
@@ -1018,7 +1018,7 @@ const mdConfig_cirugia_menor_habitacion_1 = JSON.parse(document.getElementById('
                     const q = (inputBuscar.value || '').trim();
                     if (q.length < 2) { closePanel(); return; }
                     renderSug(await fetchSuggest(q));
-                }, 180);
+                }, 500);
 
                 inputBuscar.addEventListener('input', onType);
                 inputBuscar.addEventListener('focus', () => {
@@ -1663,7 +1663,7 @@ const mdConfig_cirugia_menor_habitacion_1 = JSON.parse(document.getElementById('
                         console.error('No se pudieron buscar doctores (EM).', e);
                         closeDoctorPanel();
                     }
-                }, 180);
+                }, 500);
 
                 if (inputDoctorBuscar) {
                     inputDoctorBuscar.addEventListener('input', onDoctorSearchInput);

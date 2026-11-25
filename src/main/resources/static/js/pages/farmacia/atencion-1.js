@@ -743,7 +743,11 @@ const mdConfig_farmacia_atencion_1 = JSON.parse(document.getElementById('md-conf
 
             const setupSearch = () => {
                 const input = document.getElementById('fxBuscar');
-                input.addEventListener('input', () => buscarLive(input.value || ''));
+                let searchTimer = null;
+                input.addEventListener('input', () => {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => buscarLive(input.value || ''), 500);
+                });
             };
 
             // =========================
@@ -814,7 +818,11 @@ const mdConfig_farmacia_atencion_1 = JSON.parse(document.getElementById('md-conf
             const setupInsumos = () => {
                 const input = document.getElementById('fxInsumoBuscar');
                 if(!input) return;
-                input.addEventListener('input', () => loadInsumos(input.value || ''));
+                let searchTimer = null;
+                input.addEventListener('input', () => {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => loadInsumos(input.value || ''), 500);
+                });
             };
 
             const addInsumo = (insumo) => {

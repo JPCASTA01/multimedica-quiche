@@ -443,14 +443,22 @@ public class RegistroActividadService {
         return out;
     }
 
-    public List<String> modulosAccesoDisponibles(List<RegistroActividadAccesoRow> rows) {
-        LinkedHashSet<String> modulos = new LinkedHashSet<>();
-        for (RegistroActividadAccesoRow row : rows) {
-            if (StringUtils.hasText(row.getModuloSubmodulo())) {
-                modulos.add(row.getModuloSubmodulo());
-            }
+    public List<String> modulosAccesoDelDia(LocalDate fecha) {
+        var modulos = new LinkedHashSet<String>();
+        var acciones = List.of(ACCION_LOGIN, ACCION_LOGOUT, ACCION_ACCESO_DENEGADO, ACCION_LOGIN_FALLIDO);
+        for (var grupo : registroActividadRepository.gruposAcceso(fecha.atStartOfDay(), fecha.plusDays(1).atStartOfDay(), acciones)) {
+            String modulo = moduloDeAcceso(grupo.getAccion(), safeText(grupo.getDescripcion()));
+            if (StringUtils.hasText(modulo)) modulos.add(modulo);
         }
         return new ArrayList<>(modulos);
+    }
+
+    public List<RegistroActividadRepository.Frecuencia> frecuenciaApiIp(LocalDate fecha) {
+        return registroActividadRepository.frecuenciaIp(fecha.atStartOfDay(), fecha.plusDays(1).atStartOfDay(), ACCION_API_RATE_LIMIT);
+    }
+
+    public List<RegistroActividadRepository.Frecuencia> frecuenciaApiDetalle(LocalDate fecha) {
+        return registroActividadRepository.frecuenciaDetalle(fecha.atStartOfDay(), fecha.plusDays(1).atStartOfDay(), ACCION_API_RATE_LIMIT);
     }
 
     public List<String> eventosAccesoDisponibles() {
@@ -535,33 +543,9 @@ public class RegistroActividadService {
 
         String accion = safeUpper(registro.getAccion());
         String detalle = safeText(registro.getDescripcion());
-        String tipoEvento;
-        String moduloSubmodulo;
-
-        switch (accion) {
-            case ACCION_LOGIN -> {
-                tipoEvento = ACCION_LOGIN;
-                moduloSubmodulo = "Seguridad | Login";
-            }
-            case ACCION_LOGOUT -> {
-                tipoEvento = ACCION_LOGOUT;
-                moduloSubmodulo = "Seguridad | Logout";
-            }
-            case ACCION_ACCESO_DENEGADO -> {
-                tipoEvento = ACCION_ACCESO_DENEGADO;
-                moduloSubmodulo = resolverModuloSubmodulo(extraerRutaDesdeDescripcion(detalle));
-            }
-            case ACCION_LOGIN_FALLIDO -> {
-                if (!esBloqueoDeLogin(detalle)) {
-                    return null;
-                }
-                tipoEvento = "BLOQUEO";
-                moduloSubmodulo = "Seguridad | Login";
-            }
-            default -> {
-                return null;
-            }
-        }
+        String moduloSubmodulo = moduloDeAcceso(accion, detalle);
+        if (moduloSubmodulo == null) return null;
+        String tipoEvento = ACCION_LOGIN_FALLIDO.equals(accion) ? "BLOQUEO" : accion;
 
         return new RegistroActividadAccesoRow(
                 registro.getFechaHora(),
@@ -573,6 +557,16 @@ public class RegistroActividadService {
                 safeText(registro.getResultado()),
                 safeText(registro.getIp())
         );
+    }
+
+    private String moduloDeAcceso(String accion, String detalle) {
+        return switch (accion) {
+            case ACCION_LOGIN -> "Seguridad | Login";
+            case ACCION_LOGOUT -> "Seguridad | Logout";
+            case ACCION_ACCESO_DENEGADO -> resolverModuloSubmodulo(extraerRutaDesdeDescripcion(detalle));
+            case ACCION_LOGIN_FALLIDO -> esBloqueoDeLogin(detalle) ? "Seguridad | Login" : null;
+            default -> null;
+        };
     }
 
     private boolean matchesColumnFilters(RegistroActividadAccesoRow row, List<String> filters) {

@@ -21,7 +21,7 @@ import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -142,8 +142,10 @@ public class AuditoriaController {
                                                 @RequestParam(required = false) String resultado) {
         List<AuditoriaEventoRow> rows = cargarRows(usuario, modulo, accion, entidad, fecha, resultado);
 
-        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(100); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            workbook.setCompressTempFiles(true);
             var sheet = workbook.createSheet("Auditoria");
+            sheet.trackAllColumnsForAutoSizing();
             CellStyle titleStyle = workbook.createCellStyle();
             titleStyle.setAlignment(HorizontalAlignment.CENTER);
             titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
@@ -187,7 +189,7 @@ public class AuditoriaController {
             centeredTextStyle.setAlignment(HorizontalAlignment.CENTER);
 
             try {
-                int pictureIndex = workbook.addPicture(readLogoPngBytes(), XSSFWorkbook.PICTURE_TYPE_PNG);
+                int pictureIndex = workbook.addPicture(readLogoPngBytes(), SXSSFWorkbook.PICTURE_TYPE_PNG);
                 var drawing = sheet.createDrawingPatriarch();
                 var anchor = workbook.getCreationHelper().createClientAnchor();
                 anchor.setCol1(6);

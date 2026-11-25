@@ -1,5 +1,8 @@
 package com.medident.medident.services;
 
+import com.medident.medident.model.AlertaStockDescartada;
+import com.medident.medident.model.AlertaStockDescartada.InventarioOrigen;
+import com.medident.medident.repositories.AlertaStockDescartadaRepository;
 import com.medident.medident.model.CajaFarmacia;
 import com.medident.medident.model.Clinica;
 import com.medident.medident.model.CobroCuentaHospitalaria;
@@ -38,6 +41,26 @@ class DashboardInicioIntegrationTest {
     private static final LocalDate HOY = LocalDate.of(2026, 11, 10);
 
     @Autowired private TestEntityManager db;
+    @Autowired private AlertaStockDescartadaRepository descartes;
+
+    @Test
+    void filtraClavesDescartadasPorOrigenYReferencia() {
+        for (var origen : List.of(InventarioOrigen.ENFERMERIA,
+                InventarioOrigen.SALA_OPERACIONES)) {
+            for (long id : List.of(10L, 20L)) {
+                var alerta = new AlertaStockDescartada();
+                alerta.setAlertaKey(origen.name() + ":" + id);
+                alerta.setInventarioOrigen(origen);
+                alerta.setReferenciaId(id);
+                alerta.setStockActualSnapshot(0);
+                alerta.setStockMinimoSnapshot(1);
+                db.persist(alerta);
+            }
+        }
+        assertThat(descartes.buscarClavesDescartadas(
+                InventarioOrigen.ENFERMERIA, List.of(10L)))
+                .containsExactly("ENFERMERIA:10");
+    }
     @Autowired private DashboardInicioService dashboard;
     @Autowired private MedicamentoRepository medicamentos;
     @Autowired private InventarioEnfermeriaItemRepository enfermeria;

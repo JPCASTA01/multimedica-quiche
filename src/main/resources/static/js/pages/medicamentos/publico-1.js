@@ -67,7 +67,7 @@ const mdConfig_medicamentos_publico_1 = JSON.parse(document.getElementById('md-c
                         const items = await fetchSuggest(q);
                         render(items);
                     } catch (e) { }
-                }, 250);
+                }, 500);
             });
 
             dd.addEventListener('click', (e) => {

@@ -3,6 +3,7 @@ package com.medident.medident.repositories;
 import com.medident.medident.model.AlertaStockDescartada;
 import com.medident.medident.model.AlertaStockDescartada.InventarioOrigen;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
@@ -13,6 +14,9 @@ public interface AlertaStockDescartadaRepository extends JpaRepository<AlertaSto
     Optional<AlertaStockDescartada> findByAlertaKey(String alertaKey);
 
     boolean existsByAlertaKey(String alertaKey);
+
+    @Query("select a.alertaKey from AlertaStockDescartada a where a.inventarioOrigen = ?1 and a.referenciaId in ?2")
+    List<String> buscarClavesDescartadas(InventarioOrigen origen, Collection<Long> referencias);
 
     List<AlertaStockDescartada> findAllByInventarioOrigen(InventarioOrigen inventarioOrigen);
 

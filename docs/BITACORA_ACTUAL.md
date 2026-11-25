@@ -1,6 +1,32 @@
 # BITACORA_ACTUAL
 
+### 2026-11-25 - Reporte mensual y búsquedas en vivo
+
+Excel mensual usa SXSSF con ventana de 100 filas, excepto Dashboard que mantiene acceso aleatorio para completar sus bloques. PDF mensual escribe la tabla en bloques y entrega su buffer mediante InputStreamResource. Logs agregados por formato, filas, duración y resultado. Prueba mensual existente aprobada. Muestra de 260 filas exportada antes y después: PDF de nueve páginas con PNG idénticos a 72 dpi. La prueba temporal fue retirada.
+
+Buscadores identificados en habitaciones GM, Emergencia y Cirugía Menor, pacientes y doctores dentro de esas habitaciones, medicamentos, solicitudes, corrección de cuenta y atención de farmacia esperan 500 ms tras escribir. JavaScript validado sintácticamente. Pendiente recorrido autenticado del conjunto de pantallas y medición productiva.
+
+### 2026-11-25 - Habitaciones, actividad diaria y Excel de auditoría
+
+Gastos Médicos solicita sugerencias de insumos y laboratorios al mostrar el selector o al enfocarlo. Ambos módulos de habitaciones deduplican la búsqueda pendiente, descartan respuestas obsoletas y permiten repetir una consulta fallida. Estáticos v28.
+
+Registro de Actividad obtiene las opciones del día por grupos de acción y descripción. Los rankings diarios de rutas e IP cuentan los eventos API_RATE_LIMIT, antes ausentes de la lista de accesos usada para calcularlos. Auditoría genera XLSX con una ventana de 100 filas y temporales comprimidos. Los registros seleccionados por los filtros y el archivo final continúan en memoria.
+
+### 2026-11-25 - Lecturas de stock y ocupación de Inicio
+
+La barra superior recupera solo las claves de las alertas descartadas mediante JPQL, con los filtros existentes de origen y referencias. Inicio recorre una vez el catálogo de habitaciones para contar ocupadas y disponibles. El total sigue incluyendo todos los estados.
+
+Registro de Actividad y Auditoría ya paginan la vista. Sus exportaciones XLSX construyen el libro en memoria y ajustan los anchos al final. Los listados mensual y de gastos internos de Contabilidad paginan sobre listas ya materializadas. La paginación en base requiere preservar los totales del período, el orden y el conjunto completo exportado.
+
+### 2026-11-25 - Conteos diarios de Agenda y tamaño de habitaciones
+
+Los indicadores de consultas y cirugías reutilizan sus conteos dentro de la petición HTTP. El total diario suma ambos valores. La siguiente petición vuelve a consultar la clínica. La prueba AgendaTopbarCountTest verifica los conteos individuales, la suma, las llamadas a repositorios y la actualización entre peticiones.
+
+La consulta agregada de solo lectura en Supabase encontró 13 habitaciones de Gastos Médicos con 89 702 bytes de JSON en total y un máximo individual de 37 996 bytes. El tamaño serializado permite priorizar otras investigaciones. La ocupación real del heap y el impacto en producción quedan por medir.
+
 ### 2026-11-23 - Agotamiento de heap en Render y candidato de mantenimiento
+
+**Resultado en producción.** Con autorización del responsable se fusionó el PR 1 en main (deb2d53). Render activó el código a las 12:54:30 y el cambio de sonda a las 12:56:44 de Guatemala (dep-dc28o5ijnfac73f41v9g). En la instancia final, tres GET a /health/ready devolvieron 204 sin cookie en 470, 259 y 175 ms. /login devolvió 200 con formulario y CSRF. /inicio sin sesión devolvió 302 a /login. Las pruebas autenticadas y de reportes se realizaron en el entorno local. La revisión automática de seguridad y la comparación de dos ventanas productivas equivalentes continúan pendientes.
 
 **Incidente.** A las 11:49:42 de Guatemala Java registró `OutOfMemoryError: Java heap space`. El error se repitió en varios hilos, incluido el Poller de Tomcat. La instancia alcanzó 0.50 de 0.50 CPU a las 11:51. Spring completó el nuevo arranque a las 11:53:09 y Render registró recuperación a las 11:53. La métrica HTTP todavía contabilizó 502 en el minuto de las 11:54. Las trazas identifican asignaciones fallidas; el conjunto de objetos retenidos y la solicitud que inició el agotamiento siguen sin identificar.
 

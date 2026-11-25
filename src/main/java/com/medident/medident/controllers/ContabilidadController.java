@@ -39,6 +39,12 @@ import org.apache.poi.ss.util.CellRangeAddressList;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream;
+import org.springframework.core.io.InputStreamResource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -78,6 +84,7 @@ import java.util.Set;
 @Controller
 @RequestMapping("/contabilidad")
 public class ContabilidadController {
+    private static final Logger log = LoggerFactory.getLogger(ContabilidadController.class);
     private static final int DEFAULT_PAGE_SIZE = 25;
 
     private final ContabilidadHonorariosService contabilidadHonorariosService;
@@ -210,22 +217,28 @@ public class ContabilidadController {
             @RequestParam(value = "tf10", required = false) String tf10,
             @RequestParam(value = "tf11", required = false) String tf11
     ) {
-        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        long inicio = System.nanoTime();
+        int cantidadFilas = 0;
+        log.info("Inicio reporte mensual formato=xlsx");
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(100); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            workbook.setCompressTempFiles(true);
             YearMonth mes = resolveReporteMensualYearMonth(mesStr, anio, mesNumero);
             ContabilidadReporteMensualService.ReporteMensualResultado reporte =
                     contabilidadReporteMensualService.generarReporte(mes, modulo, null, null);
             List<ContabilidadReporteMensualService.ReporteMensualFila> filas = applyTableFiltersReporteMensual(
                     reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11
             );
+            cantidadFilas = filas.size();
             BigDecimal totalFiltrado = sumTotalPacienteReporteMensual(filas);
-            ReporteMensualExcelStyles styles = createReporteMensualExcelStyles(workbook);
+            ReporteMensualExcelStyles styles = createReporteMensualExcelStyles(workbook.getXSSFWorkbook());
             List<ReporteMensualHonorarioRow> honorarioRows = buildReporteMensualHonorarioRows(filas);
             List<ReporteMensualAgrupadoRow> honorariosAgrupados = buildReporteMensualHonorariosAgrupados(honorarioRows);
             Map<String, BigDecimal> ingresosPorMetodo = buildReporteMensualIngresosPorMetodo(filas);
             BigDecimal totalHonorariosDetalle = sumReporteMensualHonorarioRows(honorarioRows);
             BigDecimal netoClinica = totalFiltrado.subtract(totalHonorariosDetalle);
 
-            Sheet dashboardSheet = workbook.createSheet("Dashboard");
+            var dashboardSheet = workbook.createSheet("Dashboard");
+            dashboardSheet.setRandomAccessWindowSize(-1);
             Sheet ingresosSheet = workbook.createSheet("Ingresos por origen");
             Sheet honorariosSheet = workbook.createSheet("Honorarios por pagar");
             Sheet detallePacientesSheet = workbook.createSheet("Detalle pacientes");
@@ -239,17 +252,19 @@ public class ContabilidadController {
 
             workbook.write(out);
             String filename = buildReporteMensualFileName(mes) + ".xlsx";
+            log.info("Reporte mensual generado formato=xlsx filas={} ms={}", cantidadFilas, (System.nanoTime() - inicio) / 1_000_000);
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                     .body(out.toByteArray());
         } catch (Exception ex) {
+            log.warn("Error en reporte mensual formato=xlsx filas={} ms={} tipo={}", cantidadFilas, (System.nanoTime() - inicio) / 1_000_000, ex.getClass().getSimpleName());
             return ResponseEntity.internalServerError().build();
         }
     }
 
     @GetMapping("/reporte-mensual/pdf")
-    public ResponseEntity<byte[]> exportarReporteMensualPdf(
+    public ResponseEntity<InputStreamResource> exportarReporteMensualPdf(
             @RequestParam(value = "mes", required = false) String mesStr,
             @RequestParam(value = "anio", required = false) Integer anio,
             @RequestParam(value = "mesNumero", required = false) Integer mesNumero,
@@ -267,13 +282,17 @@ public class ContabilidadController {
             @RequestParam(value = "tf10", required = false) String tf10,
             @RequestParam(value = "tf11", required = false) String tf11
     ) {
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        long inicio = System.nanoTime();
+        int cantidadFilas = 0;
+        log.info("Inicio reporte mensual formato=pdf");
+        try (var out = UnsynchronizedByteArrayOutputStream.builder().get()) {
             YearMonth mes = resolveReporteMensualYearMonth(mesStr, anio, mesNumero);
             ContabilidadReporteMensualService.ReporteMensualResultado reporte =
                     contabilidadReporteMensualService.generarReporte(mes, modulo, null, null);
             List<ContabilidadReporteMensualService.ReporteMensualFila> filas = applyTableFiltersReporteMensual(
                     reporte.filas(), tf0, tf1, tf2, tf3, tf4, tf5, tf6, tf7, tf8, tf9, tf10, tf11
             );
+            cantidadFilas = filas.size();
             BigDecimal totalFiltrado = sumTotalPacienteReporteMensual(filas);
 
             Document document = new Document(PageSize.A3.rotate(), 20, 20, 16, 16);
@@ -308,6 +327,10 @@ public class ContabilidadController {
             }
 
             for (ContabilidadReporteMensualService.ReporteMensualFila fila : filas) {
+                if (table.size() >= 100) {
+                    table.setComplete(false);
+                    document.add(table);
+                }
                 addPdfCell(table, formatDateTime(fila.fecha()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, reporteMensualModuloLabel(fila.modulo()), cellFont, Element.ALIGN_LEFT);
                 addPdfCell(table, nonNull(fila.habitacionNombre()), cellFont, Element.ALIGN_LEFT);
@@ -322,6 +345,7 @@ public class ContabilidadController {
                 addPdfCell(table, formatMoney(fila.farmaciaPublico()), cellFont, Element.ALIGN_RIGHT);
                 addPdfCell(table, formatMoney(fila.totalPaciente()), cellFont, Element.ALIGN_RIGHT);
             }
+            table.setComplete(true);
             document.add(table);
 
             Paragraph total = new Paragraph("Total filtrado: " + formatMoney(totalFiltrado), titleFont);
@@ -332,11 +356,14 @@ public class ContabilidadController {
             document.close();
 
             String filename = buildReporteMensualFileName(mes) + ".pdf";
+            log.info("Reporte mensual generado formato=pdf filas={} ms={}", cantidadFilas, (System.nanoTime() - inicio) / 1_000_000);
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
                     .contentType(MediaType.APPLICATION_PDF)
-                    .body(out.toByteArray());
+                    .contentLength(out.size())
+                    .body(new InputStreamResource(out.toInputStream()));
         } catch (Exception ex) {
+            log.warn("Error en reporte mensual formato=pdf filas={} ms={} tipo={}", cantidadFilas, (System.nanoTime() - inicio) / 1_000_000, ex.getClass().getSimpleName());
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -1716,7 +1743,7 @@ public class ContabilidadController {
         );
     }
 
-    private void populateReporteMensualDashboardSheet(XSSFWorkbook workbook,
+    private void populateReporteMensualDashboardSheet(Workbook workbook,
                                                       Sheet sheet,
                                                       ContabilidadReporteMensualService.ReporteMensualResultado reporte,
                                                       BigDecimal totalCobrado,
@@ -2127,7 +2154,7 @@ public class ContabilidadController {
         }
     }
 
-    private void addReporteMensualLogo(XSSFWorkbook workbook, Sheet sheet) {
+    private void addReporteMensualLogo(Workbook workbook, Sheet sheet) {
         try {
             byte[] logo = readLogoPngBytes();
             int pictureIndex = workbook.addPicture(logo, XSSFWorkbook.PICTURE_TYPE_PNG);

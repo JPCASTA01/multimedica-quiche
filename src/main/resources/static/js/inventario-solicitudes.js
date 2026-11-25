@@ -193,7 +193,7 @@ window.SolInv = (() => {
                         }); results.append(b);
                     });
                 } catch (ex) { if (ex.name !== 'AbortError' && token === version) fail(ex.message); }
-            }, 300);
+            }, 500);
         });
         accept.hidden = false; accept.textContent = 'Enviar';
         action = () => {

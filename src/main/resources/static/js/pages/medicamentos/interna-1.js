@@ -402,7 +402,7 @@
                 });
                 requestSearch().addEventListener('input', () => {
                     window.clearTimeout(requestSearchTimer);
-                    requestSearchTimer = window.setTimeout(searchRequestMedicines, 220);
+                    requestSearchTimer = window.setTimeout(searchRequestMedicines, 500);
                 });
                 requestSearch().addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') {

@@ -415,7 +415,7 @@
 
             document.getElementById('historyEditSearch').addEventListener('input', () => {
                 window.clearTimeout(editSearchTimer);
-                editSearchTimer = window.setTimeout(searchEditMedicines, 220);
+                editSearchTimer = window.setTimeout(searchEditMedicines, 500);
             });
 
             editForm().addEventListener('submit', event => {
