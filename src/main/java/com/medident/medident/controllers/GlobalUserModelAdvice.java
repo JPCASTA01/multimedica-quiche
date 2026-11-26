@@ -165,17 +165,19 @@ public class GlobalUserModelAdvice {
 
     @ModelAttribute("alertasStock")
     public List<AlertaStockItemVm> alertasStock(Authentication authentication, HttpServletRequest request) {
-        return resolveAlertasStock(authentication, request);
+        return esPanelAlertas(request) ? resolveAlertasStock(authentication, request) : List.of();
     }
 
     @ModelAttribute("alertasStockCount")
     public int alertasStockCount(Authentication authentication, HttpServletRequest request) {
-        return resolveAlertasStock(authentication, request).size();
+        return esPanelAlertas(request) ? resolveAlertasStock(authentication, request).size()
+                : (hayAlertas(authentication, request) ? 1 : 0);
     }
 
     @ModelAttribute("alertasStockAccionesMasivas")
     public List<AlertaStockBulkActionVm> alertasStockAccionesMasivas(Authentication authentication,
                                                                      HttpServletRequest request) {
+        if (!esPanelAlertas(request)) return List.of();
         List<AlertaStockItemVm> visibles = resolveAlertasStock(authentication, request);
         if (visibles.isEmpty()) {
             return List.of();
@@ -226,6 +228,26 @@ public class GlobalUserModelAdvice {
         );
 
         return acciones;
+    }
+
+    private boolean esPanelAlertas(HttpServletRequest request) {
+        return request.getRequestURI().equals(request.getContextPath() + "/stock-alertas/panel");
+    }
+
+    private boolean hayAlertas(Authentication authentication, HttpServletRequest request) {
+        Usuario usuario = resolveCurrentUser(authentication, request);
+        if (usuario == null || usuario.getClinica() == null) return false;
+        Long clinicaId = usuario.getClinica().getId();
+        if (clinicaId == null) return false;
+        var limite = org.springframework.data.domain.PageRequest.of(0, 1);
+        if (!medicamentoRepository.buscarPrimeraAlertaVisible(clinicaId, TipoFarmacia.INTERNA, AlertaStockDescartada.InventarioOrigen.FARMACIA_INTERNA, limite).isEmpty()) return true;
+        if (!medicamentoRepository.buscarPrimeraAlertaVisible(clinicaId, TipoFarmacia.PUBLICO, AlertaStockDescartada.InventarioOrigen.FARMACIA_PUBLICO, limite).isEmpty()) return true;
+        for (TipoInventarioFisicoHijo tipo : TipoInventarioFisicoHijo.values()) {
+            if (puedeVerInventarioFisicoHijo(usuario, tipo) && !inventarioFisicoHijoItemRepository.buscarPrimeraAlertaVisible(
+                    clinicaId, tipo, AlertaStockDescartada.InventarioOrigen.valueOf(tipo.name()), limite).isEmpty()) return true;
+        }
+        if (!inventarioEnfermeriaItemRepository.buscarPrimeraAlertaVisible(clinicaId, AlertaStockDescartada.InventarioOrigen.ENFERMERIA, limite).isEmpty()) return true;
+        return !inventarioSalaOperacionesRepository.buscarPrimeraAlertaVisible(clinicaId, AlertaStockDescartada.InventarioOrigen.SALA_OPERACIONES, limite).isEmpty();
     }
 
     private Usuario resolveCurrentUser(Authentication authentication, HttpServletRequest request) {

@@ -43,6 +43,17 @@ public interface InventarioEnfermeriaItemRepository extends JpaRepository<Invent
             order by m.nombre asc
             """)
     List<InventarioEnfermeriaItem> findAlertasStock(@Param("clinicaId") Long clinicaId);
+    @Query("""
+            select m.id from InventarioEnfermeriaItem ie
+            join ie.medicamento m
+            where m.clinica.id = :clinicaId and m.eliminado = false
+              and m.stockMinimo > 0 and coalesce(ie.stockEnfermeria, 0) <= m.stockMinimo
+             and not exists (select d.id from AlertaStockDescartada d where d.inventarioOrigen = :origen and d.referenciaId = m.id)
+            """)
+    List<Long> buscarPrimeraAlertaVisible(@Param("clinicaId") Long clinicaId,
+ @Param("origen") com.medident.medident.model.AlertaStockDescartada.InventarioOrigen origen,
+ org.springframework.data.domain.Pageable limite);
+
 
     @Query(value = """
             select ie

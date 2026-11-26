@@ -1,5 +1,39 @@
 # BITACORA_ACTUAL
 
+### 2026-11-26 - Habitación en una sola página y paciente compacto
+
+Se retiró la interfaz de secciones contraídas de Gastos Médicos y Emergencia, junto con sus recursos y preferencias de apertura. El paciente y las secciones vuelven a mostrarse desplegados. Los catálogos usan visibilidad en pantalla para posponer las sugerencias.
+
+Tipo de paciente se ubica a la izquierda de ingreso y egreso en escritorio. Sus botones tienen menor altura y fondo verde translúcido al seleccionarse. Se redujeron el título, márgenes del encabezado, navegación y separación vertical de filas. En pantallas estrechas, las fechas y botones se redistribuyen. Estáticos v31.
+
+Compilación y sintaxis JavaScript verificadas. Revisión visual local con una muestra del formulario real, sin datos clínicos. Publicación y recorrido autenticado de las pantallas pendientes.
+
+### 2026-11-26 - Habitaciones GM y Emergencia por secciones
+
+Secciones contraídas con botones accesibles, apertura breve animada y respeto a movimiento reducido. Los formularios permanecen en el DOM para conservar valores y validaciones al contraer. Navegación por ancla y errores de validación abren la sección correspondiente. Las secciones abiertas se recuerdan en localStorage por ruta y cuenta. GM usa cuentaActivaUuid con fecha de ingreso como alternativa; Emergencia usa fechaHoraIngreso. Si se modifica esta fecha en Emergencia se reinicia la preferencia visual. Una habitación disponible descarta la preferencia guardada.
+
+Los dos selectores de farmacia esperan a la apertura de su sección para consultar las sugerencias. Insumos y laboratorios siguen la misma regla. Emergencia dejó de consultar y agregar al modelo el inventarioFarmaciaExterna completo, que la plantilla no utiliza. Los cargos existentes, mapas y totales continúan preparándose al abrir la cuenta; esta intervención difiere los catálogos, no la preparación completa de la cuenta.
+
+Validación: compilación, sintaxis JavaScript y pruebas locales de apertura, plantillas, encamamiento, cierre de inventario y restauración. Prueba de navegador con fixture sin datos clínicos confirmó cero cargas iniciales, una carga al abrir, persistencia tras recarga y reinicio al cambiar la cuenta. Quedan pendientes recorrido autenticado de ambas pantallas y medición de memoria productiva. Sin despliegue en esta intervención. Estáticos v30.
+
+### 2026-11-26 - Alertas de stock bajo demanda
+
+El indicador usa consultas JPQL limitadas a un identificador y se detiene en la primera alerta visible. Las condiciones de clínica, inventario, umbral y descartes corresponden a las fuentes existentes. Los inventarios hijos conservan su comprobación de permisos. La barra inicial ya no materializa las listas ni el contador exacto. El icono rojo indica existencia.
+
+Al abrir el panel se solicita un fragmento autenticado, con Cache-Control no-store, mediante /stock-alertas/panel. Se reutilizan las listas, grupos y acciones previas, con escape Thymeleaf y formularios CSRF. Cada reapertura refresca el panel; se ofrece reintento tras errores. Las listas completas se cargan únicamente al abrirlo. Estáticos v29.
+
+Validación local: compilación, sintaxis de app.js, pruebas de aislamiento y descartes en repositorios, prueba de cortocircuito sin materializar listas y render del fragmento para administrador y usuario con verificación de escape y CSRF. Codex Security validó el alcance pero no pudo iniciar el escaneo por WindowsScanLocalPathError: el verificador considera reemplazable C:\Users. La revisión automática y el recorrido autenticado en navegador quedan pendientes antes de publicar.
+
+### 2026-11-26 - Prioridad operativa y entrada de Contabilidad
+
+Contabilidad muestra Reporte Mensual, Honorarios Médicos, Gastos Internos e Insumos y Farmacia, en ese orden, en la cuadrícula existente de dos columnas. Se retiró la tarjeta de Nómina y su mención de la introducción. El estado vacío considera los cuatro accesos visibles.
+
+Plan priorizado: (1) alertas con indicador de existencia por clínica y permisos, respetando descartes, y lista paginada al abrir el panel, refrescando tras acciones; (2) habitaciones GM y Emergencia con consultas bajo demanda y autoguardado confiable; (3) actividad y auditoría con página y agregados del período; (4) reportes bajo solicitud y concurrencia controlada tras pruebas; (5) diagnóstico del heap y atributos de sesión, usando agregados sin datos clínicos, antes de fijar límites o vencimientos. Cada fase debe verificar permisos, resultados y comportamiento entre dos usuarios. El peso de ocho sesiones no puede deducirse de la memoria total de Render.
+
+### 2026-11-25 - Publicación de optimizaciones
+
+Producción activó 100837c0aa825f5e3fdc3960f04f57003ab1e1ca en dep-dc3kt1oae00c73cj89t0. Render marcó Live a las 15:11:32 de Guatemala. Cierre local con compilación y 12 pruebas aprobadas. GET público /health/ready devolvió 204 en 468 ms. Login sirve medident-static-v28. El JS servido de Gastos Médicos contiene la espera de 500 ms y la carga al mostrar el selector. Al recargar la pantalla autenticada se solicitó un nuevo inicio de sesión. Quedan pendientes el recorrido autenticado tras el despliegue y la medición productiva de memoria.
+
 ### 2026-11-25 - Reporte mensual y búsquedas en vivo
 
 Excel mensual usa SXSSF con ventana de 100 filas, excepto Dashboard que mantiene acceso aleatorio para completar sus bloques. PDF mensual escribe la tabla en bloques y entrega su buffer mediante InputStreamResource. Logs agregados por formato, filas, duración y resultado. Prueba mensual existente aprobada. Muestra de 260 filas exportada antes y después: PDF de nueve páginas con PNG idénticos a 72 dpi. La prueba temporal fue retirada.

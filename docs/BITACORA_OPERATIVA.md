@@ -1,5 +1,15 @@
 # BITACORA_OPERATIVA
 
+- 2026-11-26: Habitaciones locales nuevamente desplegadas y formulario del paciente compacto, tipo de paciente junto a fechas y encabezado reducido. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-26: Habitaciones GM y Emergencia locales con secciones contraídas, catálogos al abrir y eliminación de una consulta completa sin uso en Emergencia. Validación y límites en BITACORA_ACTUAL.md.
+
+- 2026-11-26: Alertas locales con indicador de existencia y panel bajo demanda, estáticos v29 y validación funcional local. Escaneo automático bloqueado por el verificador de permisos de Windows. Detalle en BITACORA_ACTUAL.md.
+
+- 2026-11-26: Contabilidad local con cuatro tarjetas visibles y Nómina oculta. Plan de prioridad para alertas bajo demanda, habitaciones, actividad y reportes en BITACORA_ACTUAL.md.
+
+- 2026-11-25: Render publicó 100837c a las 15:11:32, sonda 204 y estáticos v28 verificados. Compilación y 12 pruebas aprobadas. Detalle en BITACORA_ACTUAL.md.
+
 - 2026-11-25: Reporte mensual Excel/PDF optimizado y espera de 500 ms en buscadores remotos identificados. Comparación PDF local idéntica. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-11-25: Ajustes locales de selectores en habitaciones, resúmenes diarios de actividad y exportación XLSX de Auditoría. Detalle en BITACORA_ACTUAL.md.

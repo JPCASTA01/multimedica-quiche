@@ -2,6 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/page :: pageWithAssets('Emergencia - Habitacion', 'Emergencia', 'emergencia', ~{::content}, ~{::pageStyles})}">
 <th:block th:fragment="pageStyles">
+
 <link rel="stylesheet" th:href="@{/css/pages/emergencia/habitacion.css(v=${@publicAssets.version})}">
 
 <link rel="preload" as="script" fetchpriority="low" th:href="@{/js/pages/emergencia/habitacion-1.js(v=${@publicAssets.version})}">
@@ -139,6 +140,27 @@
                         </div>
 
                         <div class="gm-paciente-meta">
+                            <div class="gm-field gm-paciente-tipo">
+                            <label>Tipo de paciente</label>
+
+                            <div class="gm-mode-box">
+                                <label class="gm-mode-option">
+                                    <input class="gm-mode-input" type="radio" name="tipoPaciente" value="NUEVO" checked>
+                                    <span class="gm-mode-btn">
+                                        <span class="gm-mode-dot"></span>
+                                        Paciente nuevo
+                                    </span>
+                                </label>
+
+                                <label class="gm-mode-option">
+                                    <input class="gm-mode-input" type="radio" name="tipoPaciente" value="REGISTRADO">
+                                    <span class="gm-mode-btn">
+                                        <span class="gm-mode-dot"></span>
+                                        Paciente registrado
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
                             <div class="gm-field">
                                 <label>Fecha y hora de ingreso</label>
 
@@ -249,28 +271,8 @@
                         </div>
                     </div>
 
-                    <div class="gm-grid-2" style="grid-template-columns: 1fr 2fr; gap:14px; align-items:end; margin-top:14px;">
-                        <div class="gm-field">
-                            <label>Tipo de paciente</label>
+                    <div class="gm-grid-2" style="grid-template-columns: 1fr; gap:10px; align-items:end; margin-top:8px;">
 
-                            <div class="gm-mode-box">
-                                <label class="gm-mode-option">
-                                    <input class="gm-mode-input" type="radio" name="tipoPaciente" value="NUEVO" checked>
-                                    <span class="gm-mode-btn">
-                                        <span class="gm-mode-dot"></span>
-                                        Paciente nuevo
-                                    </span>
-                                </label>
-
-                                <label class="gm-mode-option">
-                                    <input class="gm-mode-input" type="radio" name="tipoPaciente" value="REGISTRADO">
-                                    <span class="gm-mode-btn">
-                                        <span class="gm-mode-dot"></span>
-                                        Paciente registrado
-                                    </span>
-                                </label>
-                            </div>
-                        </div>
 
                         <div class="gm-field" id="gmPacienteBuscadorWrap" style="display:none;">
                             <label>Buscar paciente</label>

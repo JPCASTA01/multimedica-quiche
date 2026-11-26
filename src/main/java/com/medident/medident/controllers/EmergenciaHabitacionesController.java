@@ -271,9 +271,6 @@ public class EmergenciaHabitacionesController {
         try {
             EmHabitacion habitacion = habitacionService.getOrThrow(id);
 
-            List<Medicamento> inventarioFarmaciaExterna =
-                    medicamentoRepository.buscarPorTipoFarmacia(TipoFarmacia.ENFERMERIA, "");
-
             List<EmHabitacion.CargoExtra> cargos = safeCargoList(habitacion.getCargosExtras());
             List<EmHabitacion.CargoExtra> insumos = filtrarCargos(cargos, "INSUMO");
             List<EmHabitacion.CargoExtra> laboratorios = filtrarCargos(cargos, "LABORATORIO");
@@ -289,7 +286,6 @@ public class EmergenciaHabitacionesController {
             List<PagoParcial> pagos = getPagosFromSession(session, id);
             BigDecimal totalPagado = calcTotalPagado(pagos);
 
-            model.addAttribute("inventarioFarmaciaExterna", inventarioFarmaciaExterna);
             model.addAttribute("habitacionesGmDisponibles", gmHabitacionService.listarDisponibles());
 
             model.addAttribute("habitacion", habitacion);

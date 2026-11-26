@@ -125,6 +125,20 @@ class DashboardInicioIntegrationTest {
                 .extracting(Medicamento::getNombre).containsExactly("Agotado central");
         assertThat(medicamentos.findAlertasStockActivas(norte.getId(), TipoFarmacia.PUBLICO))
                 .extracting(Medicamento::getNombre).containsExactly("Agotado norte");
+        var limite = org.springframework.data.domain.PageRequest.of(0, 1);
+        var origen = InventarioOrigen.FARMACIA_PUBLICO;
+        var ids = medicamentos.buscarPrimeraAlertaVisible(central.getId(), TipoFarmacia.PUBLICO, origen, limite);
+        assertThat(ids).hasSize(1);
+        var descarte = new AlertaStockDescartada();
+        descarte.setInventarioOrigen(origen);
+        descarte.setReferenciaId(ids.get(0));
+        descarte.setAlertaKey(origen.name() + ":" + ids.get(0));
+        descarte.setStockActualSnapshot(0);
+        descarte.setStockMinimoSnapshot(10);
+        db.persist(descarte);
+        db.flush();
+        assertThat(medicamentos.buscarPrimeraAlertaVisible(central.getId(), TipoFarmacia.PUBLICO, origen, limite)).isEmpty();
+        assertThat(medicamentos.buscarPrimeraAlertaVisible(norte.getId(), TipoFarmacia.PUBLICO, origen, limite)).hasSize(1);
     }
 
     @Test

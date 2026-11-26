@@ -175,6 +175,20 @@ public interface InventarioFisicoHijoItemRepository extends JpaRepository<Invent
             @Param("clinicaId") Long clinicaId,
             @Param("tipo") TipoInventarioFisicoHijo tipo
     );
+    @Query("""
+            select i.id from InventarioFisicoHijoItem i
+            where i.clinica.id = :clinicaId
+              and i.tipo = :tipo
+              and i.alertasActivas = true
+              and i.parentMedicamento.activo = true
+              and i.stockActual <= i.stockMinimo
+             and not exists (select d.id from AlertaStockDescartada d where d.inventarioOrigen = :origen and d.referenciaId = i.id)
+            """)
+    List<Long> buscarPrimeraAlertaVisible(@Param("clinicaId") Long clinicaId,
+            @Param("tipo") TipoInventarioFisicoHijo tipo,
+ @Param("origen") com.medident.medident.model.AlertaStockDescartada.InventarioOrigen origen,
+ org.springframework.data.domain.Pageable limite);
+
 
     void deleteByParentMedicamento_IdAndClinica_Id(Long parentMedicamentoId, Long clinicaId);
 }

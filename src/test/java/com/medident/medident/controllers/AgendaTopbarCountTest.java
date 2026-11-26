@@ -38,5 +38,7 @@ class AgendaTopbarCountTest {
         verify(citas).countByClinica_IdAndFechaHoraBetween(eq(7L), any(), any());
         verify(cirugias).countByClinica_IdAndFechaHoraBetween(eq(7L), any(), any());
         assertEquals(6, advice.agendaHoyCount(auth, new MockHttpServletRequest()));
+        assertEquals(java.util.List.of(), advice.alertasStock(auth, request));
+        assertEquals(java.util.List.of(), advice.alertasStockAccionesMasivas(auth, request));
     }
 }

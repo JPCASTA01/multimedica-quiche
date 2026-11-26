@@ -919,12 +919,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const stockMenu = topbar.querySelector('#stockAlertsMenu');
       const userMenu = topbar.querySelector('#userMenu');
 
-      const forms = topbar.querySelectorAll('.js-alert-dismiss-form');
-      const adminOnlyButtons = topbar.querySelectorAll('.js-alert-admin-only');
-      const stockFilters = topbar.querySelectorAll('.js-stock-alert-filter');
-      const stockGroupControls = topbar.querySelectorAll('.stock-alert-group-control');
-      const stockAlertItems = topbar.querySelectorAll('.stock-alert-item[data-stock-origin]');
-      const stockAlertsList = topbar.querySelector('#stockAlertsList');
+      const stockGroupControls = () => topbar.querySelectorAll('.stock-alert-group-control');
+      const stockAlertItems = () => topbar.querySelectorAll('.stock-alert-item[data-stock-origin]');
+      const stockAlertsList = () => topbar.querySelector('#stockAlertsList');
       const modal = topbar.querySelector('#stockConfirmModal');
       const btnCancel = topbar.querySelector('#stockConfirmCancel');
       const btnAccept = topbar.querySelector('#stockConfirmAccept');
@@ -938,7 +935,7 @@ document.addEventListener('DOMContentLoaded', () => {
       function setActiveStockOrigin(origin) {
         activeStockOrigin = activeStockOrigin === origin ? null : origin;
 
-        stockGroupControls.forEach(control => {
+        stockGroupControls().forEach(control => {
           const isActive = activeStockOrigin !== null
             && control.getAttribute('data-stock-origin') === activeStockOrigin;
           control.classList.toggle('is-active', isActive);
@@ -954,13 +951,13 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         });
 
-        stockAlertItems.forEach(item => {
+        stockAlertItems().forEach(item => {
           item.hidden = activeStockOrigin === null
             || item.getAttribute('data-stock-origin') !== activeStockOrigin;
         });
 
-        if (stockAlertsList) {
-          stockAlertsList.hidden = activeStockOrigin === null;
+        if (stockAlertsList()) {
+          stockAlertsList().hidden = activeStockOrigin === null;
         }
       }
 
@@ -1010,29 +1007,40 @@ document.addEventListener('DOMContentLoaded', () => {
         adminModal.setAttribute('aria-hidden', 'true');
       }
 
-      forms.forEach(form => {
-        form.addEventListener('submit', function (e) {
-          e.preventDefault();
-          openConfirm(form);
-        });
+      topbar.addEventListener('submit', e => {
+        const form = e.target.closest('.js-alert-dismiss-form');
+        if (form) { e.preventDefault(); openConfirm(form); }
+      });
+      topbar.addEventListener('click', e => {
+        if (e.target.closest('.js-alert-admin-only')) {
+          e.preventDefault(); openAdminOnly();
+        }
+        const filter = e.target.closest('.js-stock-alert-filter');
+        if (filter) { e.preventDefault(); setActiveStockOrigin(filter.dataset.stockOrigin); }
       });
 
-      adminOnlyButtons.forEach(btn => {
-        btn.addEventListener('click', function (e) {
-          e.preventDefault();
-          openAdminOnly();
-        });
-      });
-
-      stockFilters.forEach(filter => {
-        filter.addEventListener('click', function (e) {
-          e.preventDefault();
-          const origin = filter.getAttribute('data-stock-origin');
-          if (origin) {
-            setActiveStockOrigin(origin);
-          }
-        });
-      });
+      let loadingStock = false;
+      async function loadStockPanel() {
+        if (loadingStock) return;
+        loadingStock = true;
+        const panel = stockMenu.querySelector('[data-panel-url]');
+        panel.textContent = 'Cargando alertas…';
+        try {
+          const response = await fetch(panel.dataset.panelUrl, { cache: 'no-store', headers: { Accept: 'text/html' } });
+          if (!response.ok || response.redirected) throw new Error('No se pudo cargar el panel');
+          const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+          const content = parsed.querySelector('.stock-alerts-dropdown[data-count]');
+          if (!content) throw new Error('Respuesta inesperada');
+          panel.replaceChildren(...content.childNodes);
+          activeStockOrigin = null;
+          const summary = stockMenu.querySelector('summary');
+          const hasAlerts = Number(content.dataset.count) > 0;
+          summary.classList.toggle('is-danger', hasAlerts);
+          summary.classList.toggle('is-ok', !hasAlerts);
+        } catch (error) {
+          panel.textContent = 'No se pudieron cargar las alertas. Cierra y vuelve a abrir para reintentar.';
+        } finally { loadingStock = false; }
+      }
 
       if (btnCancel) {
         btnCancel.addEventListener('click', closeConfirm);
@@ -1096,6 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (stockMenu) {
         stockMenu.addEventListener('toggle', function () {
           if (stockMenu.open) {
+            loadStockPanel();
             closeDetailsMenu(agendaMenu);
             closeDetailsMenu(userMenu);
           } else {

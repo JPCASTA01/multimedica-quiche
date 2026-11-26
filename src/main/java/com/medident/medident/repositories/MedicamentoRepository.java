@@ -137,6 +137,21 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Long> 
                                         @Param("presentacion") String presentacion);
 
     @Query("""
+            select m.id from Medicamento m
+            where m.clinica.id = :clinicaId
+              and m.tipoFarmacia = :tipoFarmacia
+              and m.eliminado = false
+              and m.activo = true
+              and coalesce(m.stockActual, 0) <= coalesce(m.stockMinimo, 0)
+              and coalesce(m.stockMinimo, 0) > 0
+             and not exists (select d.id from AlertaStockDescartada d where d.inventarioOrigen = :origen and d.referenciaId = m.id)
+            """)
+    List<Long> buscarPrimeraAlertaVisible(@Param("clinicaId") Long clinicaId,
+            @Param("tipoFarmacia") TipoFarmacia tipoFarmacia,
+            @Param("origen") com.medident.medident.model.AlertaStockDescartada.InventarioOrigen origen,
+            org.springframework.data.domain.Pageable limite);
+
+    @Query("""
             select m from Medicamento m
             where m.clinica.id = :clinicaId
               and m.tipoFarmacia = :tipoFarmacia

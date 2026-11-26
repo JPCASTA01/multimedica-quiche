@@ -170,6 +170,22 @@ public interface InventarioSalaOperacionesRepository extends JpaRepository<Inven
             order by coalesce(i.stockActual, 0) asc, i.nombre asc
             """)
     List<InventarioSalaOperaciones> findAlertasStockActivas(@Param("clinicaId") Long clinicaId);
+    @Query("""
+            select i.id from InventarioSalaOperaciones i
+            where i.parentMedicamentoId in (
+                select m.id from Medicamento m
+                where m.eliminado = false and m.clinica.id = :clinicaId
+                  and m.tipoFarmacia = com.medident.medident.model.TipoFarmacia.INTERNA
+            )
+              and i.activo = true
+              and coalesce(i.stockActual, 0) <= coalesce(i.stockMinimo, 0)
+              and coalesce(i.stockMinimo, 0) > 0
+             and not exists (select d.id from AlertaStockDescartada d where d.inventarioOrigen = :origen and d.referenciaId = i.id)
+            """)
+    List<Long> buscarPrimeraAlertaVisible(@Param("clinicaId") Long clinicaId,
+ @Param("origen") com.medident.medident.model.AlertaStockDescartada.InventarioOrigen origen,
+ org.springframework.data.domain.Pageable limite);
+
 
     @Query("""
             select i from InventarioSalaOperaciones i

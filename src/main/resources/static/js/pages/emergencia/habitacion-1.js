@@ -1,6 +1,18 @@
 const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-config-emergencia-habitacion-1').textContent);
 
         (function () {
+            function cuandoVisible(element, cargar) {
+                if (!element) return;
+                if (!('IntersectionObserver' in window)) { cargar(); return; }
+                const observer = new IntersectionObserver(entries => {
+                    if (entries.some(entry => entry.isIntersecting)) {
+                        observer.disconnect();
+                        cargar();
+                    }
+                });
+                observer.observe(element);
+            }
+
             document.querySelectorAll('form[data-keep-hash]').forEach(f => {
                 f.addEventListener('submit', () => {
                     try { sessionStorage.setItem('gm_last_hash', f.getAttribute('data-keep-hash')); } catch (e) {}
@@ -553,7 +565,9 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 }
 
                 clearSelection(true);
-                search('', true).catch(() => empty('No se pudieron cargar los items.'));
+                cuandoVisible(input, () => {
+                    search('', true).catch(() => empty('No se pudieron cargar los items.'));
+                });
 
                 if (select) {
                     select.addEventListener('change', () => {
@@ -1868,6 +1882,8 @@ const mdConfig_emergencia_habitacion_1 = JSON.parse(document.getElementById('md-
                 setupCanonicoFechaHora();
                 setupHonorarioDualMode();
                 setupFarmaciaSearch();
+                if (insumoScroll) cuandoVisible(insumoScroll, () => loadInsumos(''));
+                if (labScroll) cuandoVisible(labScroll, () => loadLaboratorios(''));
                 setupModals();
                 openRequiredModalsFromServer();
                 setupBloqueoCuentaSinPaciente();

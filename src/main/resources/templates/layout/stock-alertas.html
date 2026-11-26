@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+      <div class="stock-alerts-dropdown" th:fragment="panel" th:attr="data-count=${alertasStockCount}">
+        <div class="stock-alerts-head">
+          <div>
+            <div class="stock-alerts-title">Alertas de stock</div>
+            <div class="stock-alerts-sub"
+                 th:text="${alertasStockCount == 0 ? 'No hay alertas de stock.' : 'Items debajo del stock mínimo en los inventarios activos.'}">
+              No hay alertas de stock.
+            </div>
+          </div>
+        </div>
+
+        <div class="stock-alerts-bulk"
+             th:if="${alertasStockAccionesMasivas != null and !#lists.isEmpty(alertasStockAccionesMasivas)}"
+             aria-label="Inventarios con stock bajo">
+          <div class="stock-alert-group-control"
+               th:each="accion : ${alertasStockAccionesMasivas}"
+               th:attr="data-stock-origin=${accion.inventarioOrigen}">
+            <button type="button"
+                    class="stock-alert-chip js-stock-alert-filter"
+                    aria-expanded="false"
+                    th:attr="data-stock-origin=${accion.inventarioOrigen}"
+                    aria-controls="stockAlertsList"
+                    th:text="${accion.label + ' (' + accion.total + ')'}">
+              Inventario (0)
+            </button>
+
+            <div class="stock-alert-active-actions" aria-hidden="true">
+              <span class="stock-alert-chip-separator" aria-hidden="true">|</span>
+
+              <form th:if="${esAdmin}"
+                    th:action="${accion.actionUrl}"
+                    method="post"
+                    class="js-alert-dismiss-form"
+                    th:attr="data-alert-name=${'todas las alertas de ' + accion.label}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <button type="submit"
+                        class="stock-alert-trash"
+                        th:attr="aria-label=${'Descartar todas las alertas de ' + accion.label},title=${'Descartar todas las alertas de ' + accion.label}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 12H8L7 9zm3 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/>
+                  </svg>
+                </button>
+              </form>
+
+              <button th:if="${!esAdmin}"
+                      type="button"
+                      class="stock-alert-trash js-alert-admin-only"
+                      th:attr="data-alert-name=${'todas las alertas de ' + accion.label},aria-label=${'Descartar todas las alertas de ' + accion.label},title=${'Descartar todas las alertas de ' + accion.label}">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 12H8L7 9zm3 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stock-alerts-list" id="stockAlertsList" th:if="${alertasStockCount > 0}" hidden>
+          <div class="stock-alert-item"
+               th:each="a : ${alertasStock}"
+               th:attr="data-stock-origin=${a.inventarioOrigen},id=${'stock-alert-item-' + a.alertaKey}"
+               hidden>
+            <div class="stock-alert-item-main">
+              <div class="stock-alert-item-name" th:text="${a.nombre}">Item</div>
+
+              <div class="stock-alert-item-meta">
+                <span class="stock-alert-tag" th:text="${a.tipoLabel}">Inventario</span>
+                <span th:if="${a.presentacion != null and !#strings.isEmpty(a.presentacion)}"
+                      th:text="${a.presentacion}">Presentación</span>
+              </div>
+
+              <div class="stock-alert-item-stock">
+                Stock actual:
+                <b th:text="${a.stockActual}">0</b>
+                /
+                mínimo:
+                <b th:text="${a.stockMinimo}">0</b>
+              </div>
+            </div>
+
+            <div class="stock-alert-actions">
+              <a class="btn btn-sm btn-outline" th:href="${a.editarUrl}">
+                Ir al stock
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="stock-alerts-empty" th:if="${alertasStockCount == 0}">
+          Todo en orden por ahora.
+        </div>
+      </div>
+</body></html>

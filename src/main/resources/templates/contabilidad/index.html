@@ -23,7 +23,7 @@
                 <div>
                     <h1>Contabilidad</h1>
                     <p class="conta-subtitle">
-                        Control y reportes contables para honorarios medicos, nomina e ingresos mensuales por paciente.
+                        Reportes mensuales, honorarios médicos, gastos internos e insumos por paciente.
                     </p>
                 </div>
                 <div class="conta-badge">Acceso por permisos</div>
@@ -31,30 +31,21 @@
 
             <div class="conta-grid">
                 <div class="conta-item"
-                     th:if="${esAdmin or modulosPermitidos.contains('CONT_HONORARIOS_MEDICOS')}">
-                    <div class="conta-copy">
-                        <h3>Honorarios Medicos</h3>
-                        <p>Reporte filtrable por dia o rango, rol y doctor. Incluye exportacion a Excel y PDF institucional.</p>
-                    </div>
-                    <a class="conta-action" th:href="@{/contabilidad/honorarios-medicos}">Entrar</a>
-                </div>
-
-                <div class="conta-item"
-                     th:if="${esAdmin or modulosPermitidos.contains('CONT_NOMINA')}">
-                    <div class="conta-copy">
-                        <h3>Nomina</h3>
-                        <p>Gestion de pagos de personal, horas extra, descuentos y boletas de pago.</p>
-                    </div>
-                    <a class="conta-action" th:href="@{/contabilidad/nomina}">Entrar</a>
-                </div>
-
-                <div class="conta-item"
                      th:if="${esAdmin or modulosPermitidos.contains('CONT_REPORTE_MENSUAL')}">
                     <div class="conta-copy">
                         <h3>Reporte Mensual</h3>
                         <p>Ingresos por paciente del mes con dashboard visual, filtros y exportacion a Excel/PDF.</p>
                     </div>
                     <a class="conta-action" th:href="@{/contabilidad/reporte-mensual}">Entrar</a>
+                </div>
+
+                <div class="conta-item"
+                     th:if="${esAdmin or modulosPermitidos.contains('CONT_HONORARIOS_MEDICOS')}">
+                    <div class="conta-copy">
+                        <h3>Honorarios Medicos</h3>
+                        <p>Reporte filtrable por dia o rango, rol y doctor. Incluye exportacion a Excel y PDF institucional.</p>
+                    </div>
+                    <a class="conta-action" th:href="@{/contabilidad/honorarios-medicos}">Entrar</a>
                 </div>
 
                 <div class="conta-item"
@@ -76,7 +67,7 @@
                 </div>
             </div>
             <div class="conta-empty"
-                 th:if="${!esAdmin and !modulosPermitidos.contains('CONT_HONORARIOS_MEDICOS') and !modulosPermitidos.contains('CONT_NOMINA') and !modulosPermitidos.contains('CONT_REPORTE_MENSUAL') and !modulosPermitidos.contains('CONT_REPORTE_GASTOS_INTERNOS') and !modulosPermitidos.contains('CONT_REPORTE_INSUMOS_FARMACIA')}">
+                 th:if="${!esAdmin and !modulosPermitidos.contains('CONT_HONORARIOS_MEDICOS') and !modulosPermitidos.contains('CONT_REPORTE_MENSUAL') and !modulosPermitidos.contains('CONT_REPORTE_GASTOS_INTERNOS') and !modulosPermitidos.contains('CONT_REPORTE_INSUMOS_FARMACIA')}">
                 No tienes submódulos de Contabilidad asignados.
             </div>
         </div>
