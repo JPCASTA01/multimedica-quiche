@@ -1,5 +1,7 @@
 # BITACORA_OPERATIVA
 
+- 2026-11-26: Render publicó bea9672 a las 11:12:46. Sonda 204, archivos v31 coincidentes y 22 pruebas aprobadas. Detalle y pendientes en BITACORA_ACTUAL.md.
+
 - 2026-11-26: Habitaciones locales nuevamente desplegadas y formulario del paciente compacto, tipo de paciente junto a fechas y encabezado reducido. Detalle en BITACORA_ACTUAL.md.
 
 - 2026-11-26: Habitaciones GM y Emergencia locales con secciones contraídas, catálogos al abrir y eliminación de una consulta completa sin uso en Emergencia. Validación y límites en BITACORA_ACTUAL.md.
@@ -338,3 +340,5 @@ Detalle historico: `docs/BITACORA_ACTUAL.md` (activa corta) y `docs/bitacora-arc
 
 
 
+
+- 2026-11-28: Alta de enfermería en Doctores, descripción en cuentas y etiquetas de profesionales en Honorarios Médicos.

@@ -16,7 +16,7 @@
 
         <div class="doctor-form-header">
             <div>
-                <h1 class="doctor-form-title">Nuevo doctor</h1>
+                <h1 class="doctor-form-title" th:text="${esEnfermeria} ? 'Nuevo enfermero' : 'Nuevo doctor'">Nuevo doctor</h1>
                 <div class="doctor-form-subtitle">
                     Registro base de doctores para agenda, honorarios, recetas y procesos futuros del sistema.
                 </div>
@@ -76,7 +76,7 @@
                     </div>
 
                     <div class="doctor-grid">
-                        <div>
+                        <div th:unless="${esEnfermeria}">
                             <label class="doctor-label" for="especialidad">Especialidad</label>
                             <select id="especialidad" name="rolMedico">
                                 <option value="">Seleccionar especialidad</option>
@@ -108,9 +108,16 @@
                             </div>
                         </div>
 
+                        <div th:if="${esEnfermeria}">
+                            <label class="doctor-label" for="generoEnfermeria">Especialidad</label>
+                            <select id="generoEnfermeria" name="especialidadCustom" required>
+                                <option value="ENFERMERO" th:selected="${doctor.especialidad == 'ENFERMERO'}">Enfermero</option>
+                                <option value="ENFERMERA" th:selected="${doctor.especialidad == 'ENFERMERA'}">Enfermera</option>
+                            </select>
+                        </div>
                         <div>
-                            <label class="doctor-label" for="subespecialidad">Subespecialidad</label>
-                            <input id="subespecialidad" name="subespecialidad" type="text" th:value="${doctor.subespecialidad}">
+                            <label class="doctor-label" for="subespecialidad" th:text="${esEnfermeria} ? 'Descripción para la cuenta' : 'Subespecialidad'">Subespecialidad</label>
+                            <input id="subespecialidad" name="subespecialidad" type="text" maxlength="255" th:value="${doctor.subespecialidad}">
                         </div>
 
                         <div>
@@ -189,7 +196,7 @@
                 <a class="btn btn-soft" th:href="@{/doctores}">
                     Cancelar
                 </a>
-                <button type="submit" class="btn btn-primary">Guardar doctor</button>
+                <button type="submit" class="btn btn-primary" th:text="${esEnfermeria} ? 'Guardar enfermero' : 'Guardar doctor'">Guardar doctor</button>
             </div>
         </form>
 

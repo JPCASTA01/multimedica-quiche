@@ -292,6 +292,9 @@ public class GastosMedicosHabitacionesController {
         model.addAttribute("laboratoriosDias", buildItemDayMap(laboratorios));
         model.addAttribute("honorariosHoras", buildItemHourMap(habitacion.getHonorariosMedicos()));
         model.addAttribute("honorariosDias", buildItemDayMap(habitacion.getHonorariosMedicos()));
+            model.addAttribute("descripcionesEnfermeria", doctorRepository.findAll().stream()
+                    .filter(d -> d.isEnfermeria() && d.getSubespecialidad() != null && !d.getSubespecialidad().isBlank())
+                    .collect(java.util.stream.Collectors.toMap(Doctor::getId, Doctor::getSubespecialidad)));
         model.addAttribute("totalInsumos", nz(habitacion.getTotalInsumos()));
         model.addAttribute("totalLaboratorios", nz(habitacion.getTotalLaboratorios()));
         model.addAttribute("totalFarmaciaGlobal", calcularTotalFarmaciaGlobal(habitacion));

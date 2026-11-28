@@ -228,11 +228,18 @@ public class Doctor {
             return "";
         }
 
+        if (isEnfermeria()) return base;
+
         String lower = base.toLowerCase(Locale.ROOT);
         if (lower.matches("^(dr\\.?|dra\\.?|doctor|doctora)\\s+.*")) {
             return base;
         }
         return "Dr. " + base;
+    }
+
+    public boolean isEnfermeria() {
+        String especialidad = getEspecialidadLabel();
+        return especialidad != null && (especialidad.equalsIgnoreCase("ENFERMERO") || especialidad.equalsIgnoreCase("ENFERMERA"));
     }
 
     public String getTelefono() {

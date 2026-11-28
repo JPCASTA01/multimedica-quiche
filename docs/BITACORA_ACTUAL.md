@@ -1,5 +1,9 @@
 # BITACORA_ACTUAL
 
+### 2026-11-26 - Despliegue del formulario compacto y alertas
+
+Render activó bea96728808eef8e9f438401fd952f1c9aca5b34 en dep-dc46g5e0tbcc73cn5770 a las 11:12:46 de Guatemala. Las 22 pruebas seleccionadas finalizaron sin fallos. GET /health/ready devolvió 204 en 373 ms. Login sirve v31 y los dos CSS de habitaciones y app.js servidos coinciden con el código local normalizando saltos de línea. La consulta de logs de nivel error desde el arranque hasta las 11:13:42 no devolvió entradas. Pendientes recorrido autenticado y revisión automática de seguridad, cuyo bloqueo de permisos de Windows está descrito en la entrada de alertas.
+
 ### 2026-11-26 - Habitación en una sola página y paciente compacto
 
 Se retiró la interfaz de secciones contraídas de Gastos Médicos y Emergencia, junto con sus recursos y preferencias de apertura. El paciente y las secciones vuelven a mostrarse desplegados. Los catálogos usan visibilidad en pantalla para posponer las sugerencias.
@@ -1441,3 +1445,5 @@ Historico mensual: `docs/bitacora-archivo/`.
 
 
 
+
+- 2026-11-28: Doctores incorpora alta de enfermeros y enfermeras en la base compartida; la descripción se almacena en subespecialidad y se muestra en las cuentas vinculadas. Honorarios Médicos usa etiquetas neutrales para profesionales.

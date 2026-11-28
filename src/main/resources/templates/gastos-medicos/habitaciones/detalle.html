@@ -1005,6 +1005,7 @@
                                 <div class="gm-entry-divider">|</div>
                                 <div class="gm-entry-main">
                                     <div class="gm-entry-title" th:text="${h.doctorNombre}">Doctor</div>
+                                    <div class="gm-entry-subtitle" th:if="${h.doctorId != null and descripcionesEnfermeria[h.doctorId] != null}" th:text="${descripcionesEnfermeria[h.doctorId]}"></div>
                                     <div class="gm-entry-subtitle" th:text="${h.origen == 'BASE_DOCTORES' ? 'Vinculado a base de doctores' : 'Manual'}">Manual</div>
                                 </div>
                             </div>

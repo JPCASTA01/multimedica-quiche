@@ -57,6 +57,14 @@ public class DoctorController {
         return "doctores/nuevo";
     }
 
+    @GetMapping("/nuevo-enfermero")
+    public String nuevoEnfermero(Model model) {
+        Doctor doctor = new Doctor();
+        doctor.setEspecialidad("ENFERMERO");
+        prepararFormularioDoctor(model, doctor, null);
+        return "doctores/nuevo";
+    }
+
     @PostMapping
     public String guardarNuevo(@ModelAttribute Doctor doctor,
                                @RequestParam(value = "activo", required = false) String activo,
@@ -68,6 +76,9 @@ public class DoctorController {
 
         doctor.setActivo(activo != null);
         String especialidadCustomLimpia = limpiar(especialidadCustom);
+        if ("ENFERMERO".equals(especialidadCustomLimpia) || "ENFERMERA".equals(especialidadCustomLimpia)) {
+            doctor.setEspecialidad(especialidadCustomLimpia);
+        }
 
         if (doctor.getRolMedico() == null && especialidadCustomLimpia.isBlank()) {
             prepararFormularioDoctor(model, doctor, especialidadCustomLimpia);
@@ -129,6 +140,9 @@ public class DoctorController {
         }
 
         String especialidadCustomLimpia = limpiar(especialidadCustom);
+        if ("ENFERMERO".equals(especialidadCustomLimpia) || "ENFERMERA".equals(especialidadCustomLimpia)) {
+            doctorForm.setEspecialidad(especialidadCustomLimpia);
+        }
         if (doctorForm.getRolMedico() == null && especialidadCustomLimpia.isBlank()) {
             doctorForm.setId(id);
             doctorForm.setPinHash(doctor.getPinHash());
@@ -251,6 +265,7 @@ public class DoctorController {
 
     private void prepararFormularioDoctor(Model model, Doctor doctor, String especialidadCustomInput) {
         model.addAttribute("doctor", doctor);
+        model.addAttribute("esEnfermeria", doctor != null && doctor.isEnfermeria());
         model.addAttribute("rolesMedicos", Doctor.RolMedico.values());
         model.addAttribute("coloresAgenda", Doctor.ColorAgenda.values());
         String especialidadCustom = resolverEspecialidadCustom(doctor, especialidadCustomInput);

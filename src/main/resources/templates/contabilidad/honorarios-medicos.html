@@ -125,7 +125,7 @@
                 <thead>
                 <tr>
                     <th>Fecha</th>
-                    <th>Dr</th>
+                    <th>Profesional</th>
                     <th>Especialidad</th>
                     <th>Módulo</th>
                     <th>Habitación</th>
@@ -149,7 +149,7 @@
                 <th:block th:each="g, gStat : ${grupos}">
                     <tr class="ch-group-row" th:attr="data-group=${gStat.index}">
                         <td colspan="7">
-                            Dr: <span th:text="${g.doctorNombre}"></span>
+                            Profesional: <span th:text="${g.doctorNombre}"></span>
                             <span th:if="${g.especialidad != null and !#strings.isEmpty(g.especialidad)}">
                                 &nbsp;|&nbsp;Especialidad:&nbsp;<span th:text="${g.especialidad}"></span>
                             </span>
@@ -165,7 +165,7 @@
                         <td class="ch-right" th:text="${#numbers.formatDecimal(f.monto,1,'COMMA',2,'POINT')}"></td>
                     </tr>
                     <tr class="ch-subtotal-row" th:attr="data-group=${gStat.index}">
-                        <td colspan="6" class="ch-right">Subtotal Dr</td>
+                        <td colspan="6" class="ch-right">Subtotal profesional</td>
                         <td class="ch-right" th:text="${#numbers.formatDecimal(g.subtotal,1,'COMMA',2,'POINT')}"></td>
                     </tr>
                 </th:block>

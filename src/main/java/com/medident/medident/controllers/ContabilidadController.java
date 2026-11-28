@@ -1455,7 +1455,7 @@ public class ContabilidadController {
             for (HonorarioGrupoVista grupo : gruposFiltrados) {
                 var groupRow = sheet.createRow(rowIdx++);
                 var groupCell = groupRow.createCell(0);
-                StringBuilder groupLabel = new StringBuilder("Dr: ").append(nonNull(grupo.doctorNombre()));
+                StringBuilder groupLabel = new StringBuilder("Profesional: ").append(nonNull(grupo.doctorNombre()));
                 if (grupo.especialidad() != null && !grupo.especialidad().isBlank()) {
                     groupLabel.append(" | Especialidad: ").append(grupo.especialidad());
                 }
@@ -1584,7 +1584,7 @@ public class ContabilidadController {
             addPdfHeader(table, "Monto", headerFont);
 
             for (HonorarioGrupoVista grupo : gruposFiltrados) {
-                StringBuilder groupLabel = new StringBuilder("Dr: ").append(nonNull(grupo.doctorNombre()));
+                StringBuilder groupLabel = new StringBuilder("Profesional: ").append(nonNull(grupo.doctorNombre()));
                 if (grupo.especialidad() != null && !grupo.especialidad().isBlank()) {
                     groupLabel.append(" | Especialidad: ").append(grupo.especialidad());
                 }
